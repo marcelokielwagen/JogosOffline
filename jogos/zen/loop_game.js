@@ -254,7 +254,7 @@ function criar(canvas, op) {
     cx.lineCap = 'round'; cx.lineJoin = 'round';
     cx.lineWidth = larg;
     for (const p of P) { riscar(p, 'baixo', larg, lado * .055, cor(C.sombra)); if (p.tipo === 'ponte') riscar(p, 'cima', larg, lado * .055, cor(C.sombra)); }
-    const corpo = (p, k = 0) => mistura(mistura(C.pedra, C.tinta2, p.brilho * .55), C.luz, p.luz[k]);
+    const corpo = (p, k = 0) => mistura(mistura(C.pedra, C.luz, p.brilho * .7), C.luz, p.luz[k]);      // peça encaixada ganha a cor viva da paleta
     const sulcoDe = (p, k) => cor(mistura(mistura(C.areia, C.pedra, .12), C.sobre || C.areia, p.luz[k] * .6), .62);
     for (const p of P) if (p.tipo !== 'ponte') riscar(p, '', larg, 0, cor(corpo(p)));
     for (const p of P) if (p.tipo === 'ponte') riscar(p, 'baixo', larg, 0, cor(corpo(p, 1)));

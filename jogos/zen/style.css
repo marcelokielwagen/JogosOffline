@@ -38,6 +38,18 @@
 [data-tema=pastel][data-paleta="3"] { --areia:#eddfd3; --areia2:#e1cebe; --sulco:#d4beac; --tinta:#45342a; --tinta2:#695346; --luz:#4d6a55; --sobre:#ffffff; --pedra:#b89b87; --sombra:#ccb4a1; }
 [data-tema=pastel][data-paleta="4"] { --areia:#e5e1da; --areia2:#d6d1c8; --sulco:#c8c2b7; --tinta:#38342f; --tinta2:#5c574f; --luz:#7a4f5a; --sobre:#ffffff; --pedra:#a19a8e; --sombra:#bdb6aa; }
 
+/* Loop Zen: as mesmas ideias (areia, musgo, argila, flor), mas com cores mais vivas e alegres */
+[data-jogo=loop][data-tema=pastel]                  { --areia:#f5ecd3; --areia2:#ecdbb5; --sulco:#e0c993; --tinta:#3b3122; --tinta2:#6e5732; --luz:#1f8a5a; --sobre:#ffffff; --pedra:#d2a75a; --sombra:#dcc088; }
+[data-jogo=loop][data-tema=pastel][data-paleta="1"] { --areia:#e4f3dc; --areia2:#cfe8c3; --sulco:#b5d8a5; --tinta:#22402a; --tinta2:#3c6b44; --luz:#d65a24; --sobre:#ffffff; --pedra:#7cba70; --sombra:#a8d29a; }
+[data-jogo=loop][data-tema=pastel][data-paleta="2"] { --areia:#f4f1cc; --areia2:#e9e3a5; --sulco:#d9d185; --tinta:#383614; --tinta2:#5e5a1c; --luz:#1e8577; --sobre:#ffffff; --pedra:#c4b848; --sombra:#d6cd80; }
+[data-jogo=loop][data-tema=pastel][data-paleta="3"] { --areia:#fbe5d3; --areia2:#f5cfb1; --sulco:#ebb892; --tinta:#4a2a1b; --tinta2:#7c4429; --luz:#2a8550; --sobre:#ffffff; --pedra:#e08c5e; --sombra:#ecb592; }
+[data-jogo=loop][data-tema=pastel][data-paleta="4"] { --areia:#f7e5e9; --areia2:#efcdd5; --sulco:#e2b2be; --tinta:#43262e; --tinta2:#71414f; --luz:#b43a60; --sobre:#ffffff; --pedra:#d495a6; --sombra:#e2b3c0; }
+[data-jogo=loop][data-tema=noite]                  { --areia:#30291d; --areia2:#251f15; --sulco:#4a3f2b; --tinta:#f7efda; --tinta2:#d4c294; --luz:#6fd69c; --sobre:#0f2a1a; --pedra:#a8894e; --sombra:#17120b; }
+[data-jogo=loop][data-tema=noite][data-paleta="1"] { --areia:#243323; --areia2:#1a2719; --sulco:#384d35; --tinta:#eef7e7; --tinta2:#b3d4a7; --luz:#ff9b60; --sobre:#301405; --pedra:#5f9658; --sombra:#0f180e; }
+[data-jogo=loop][data-tema=noite][data-paleta="2"] { --areia:#33321a; --areia2:#272612; --sulco:#4c4a27; --tinta:#f6f3d6; --tinta2:#d6d08a; --luz:#f4cc45; --sobre:#2c2104; --pedra:#938d3a; --sombra:#18170a; }
+[data-jogo=loop][data-tema=noite][data-paleta="3"] { --areia:#3b271e; --areia2:#2d1c15; --sulco:#58392c; --tinta:#fcebe0; --tinta2:#e6b89c; --luz:#7cd9a1; --sobre:#0f2a1a; --pedra:#b56a46; --sombra:#1d110c; }
+[data-jogo=loop][data-tema=noite][data-paleta="4"] { --areia:#3b2830; --areia2:#2d1d24; --sulco:#573b47; --tinta:#fae9ef; --tinta2:#e0b2c2; --luz:#ff8fb3; --sobre:#3c0e20; --pedra:#a66a7d; --sombra:#1d1116; }
+
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; -webkit-tap-highlight-color: transparent; }

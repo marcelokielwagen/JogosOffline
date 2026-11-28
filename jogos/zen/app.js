@@ -74,8 +74,8 @@ function lerCores() {
 let coresAte = 0;
 function paleta(fase) {
   const p = String(Math.floor((fase - 1) / 10));
-  if (RAIZ.dataset.tema === S.tema && RAIZ.dataset.paleta === p) return;
-  RAIZ.dataset.tema = S.tema; RAIZ.dataset.paleta = p; coresAte = performance.now() + 1900;
+  if (RAIZ.dataset.tema === S.tema && RAIZ.dataset.paleta === p && RAIZ.dataset.jogo === S.jogo) return;
+  RAIZ.dataset.tema = S.tema; RAIZ.dataset.paleta = p; RAIZ.dataset.jogo = S.jogo; coresAte = performance.now() + 1900;
   setTimeout(() => { document.querySelector('meta[name=theme-color]').content = getComputedStyle(RAIZ).getPropertyValue('--areia').trim(); }, 1700);
 }
 
