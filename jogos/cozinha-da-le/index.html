@@ -1192,7 +1192,9 @@ function atualizaMesa(dt) {
   }
   for (let k = textos.length - 1; k >= 0; k--) { textos[k].t += dt; if (textos[k].t > textos[k].dur) textos.splice(k, 1); }
 }
-function confere(v) { const tp = topo(v); if (tp && tp.n >= PRONTO && !v.pronto) { v.pronto = .001; if (sel === v) sel = null; } }
+/* pilha cheia NÃO vai sozinha para ninguém (pedido de 28/11/2026): só sai quando o jogador toca
+   ou arrasta para quem pediu. Fica só brilhando para mostrar que está completa. */
+function confere(v) {}
 
 /* ---------- desenho */
 function prato(x, y, f, comComida) {
@@ -1207,7 +1209,7 @@ function desenhaPilha(v) {
   const tp = topo(v), tx = v.treme > 0 ? Math.sin(T * 60) * 4 * v.treme : 0, sq = Math.sin(v.pulo * Math.PI) * .25;
   const n = v.pilha.length - v.escondidos;
   const nSel = tp && (sel === v || (arrasto && arrasto.ativo && arrasto.v === v)) ? tp.n : 0;
-  if (v.pronto > 0) { const k = .5 + .5 * Math.sin(T * 12); el(v.x, v.y - n * ALT / 2, 68 + k * 4, 30 + n * ALT / 2 + k * 3, 'rgba(255,226,120,' + (.35 + k * .25) + ')'); }
+  if (tp && tp.n >= PRONTO && !v.escondidos) { const k = .5 + .5 * Math.sin(T * 5); el(v.x, v.y - n * ALT / 2, 68 + k * 4, 30 + n * ALT / 2 + k * 3, 'rgba(255,226,120,' + (.35 + k * .25) + ')'); }
   for (let k = 0; k < n; k++) {
     const noSel = k >= v.pilha.length - nSel;
     if (noSel && arrasto && arrasto.ativo && arrasto.v === v) continue;
@@ -1485,7 +1487,7 @@ function premio(p, comFome) {
   if (Dif.comidas().length > antes) { st.nova = ORDEM[antes]; texto(W / 2, 478, 'Comida nova: ' + COMIDAS[st.nova].nome + '!', '#c8f5a0', 2.8); setTimeout(() => Som.nivel(), 1300); }
   if (xp >= xpPara()) { xp = 0; nivel++; gemas += 5; texto(W / 2, 300, 'Nível ' + nivel + '! +5 gemas', '#c8f5a0'); setTimeout(() => Som.nivel(), 900); solta({ x: 420, y: 100 }, 14, 'estrela'); }
 }
-function clienteEm(x, y) { return pers.find(p => p.fase === 'balcao' && Math.abs(x - p.x) < 75 && y > YB - 215 && y < YB + 78) || null; }
+function clienteEm(x, y) { return pers.find(p => p.fase === 'balcao' && Math.abs(x - p.x) < 75 && y > YB - 215 && y < YB + 60) || null; }   // área do personagem termina no balcão (não pega toques nas pilhas altas)
 function trancadaEm(x, y) { return vagas.find(v => v.bloq && Math.abs(x - v.x) < 50 && Math.abs(y - v.y) < 26) || null; }
 function desbloquear(v) {
   const custo = PRECOS[v.preco];
