@@ -918,7 +918,7 @@ const ROUPAS = [
 
 /* ------------------------------------------------------------ ESTADO DOS PERSONAGENS */
 const NOMES = ['Olivia', 'Marcelo', 'Pipico'];
-const st = { pedidos: 0, vistas: [0], dif: 0, nova: null };
+const st = { pedidos: 0, vistas: [0], dif: 0, nova: null, extras: [] };
 /* DIFICULDADE (pedido de 28/11/2026): sobe um ponto cada vez que alguém come, sai e volta.
    Mais comidas liberadas, mais tipos misturados na mesa, pedidos maiores, pilhas mais bagunçadas
    e menos paciência antes de bater a fome (com fome, o pedido paga só metade). */
@@ -934,9 +934,19 @@ function novoP(i, tipo, x) {
     espera: 0, tagT: 0, bolhaK: 0, flick: 0, flickT: 2 + Math.random() * 4, flickLado: 1, toque: 0, comeu: false, partT: 0, birraT: 0, barriga: 0, maos: 0, pum: 0, peidou: false, inflou: false };
 }
 const pers = [novoP(0, 'cocker', 95), novoP(1, 'humano', 270), novoP(2, 'preto', 445)];
+/* quantos pratos de cada comida estão na mesa (antes da mesa existir, devolve vazio) */
+function contaMesa() { const c = {}; try { for (const v of vagas) for (const f of v.pilha) c[f] = (c[f] || 0) + 1; } catch (e) {} return c; }
+/* PEDIDO NOVO VEM DA MESA (pedido de 30/11/2026): pede a comida que mais está sobrando na mesa e
+   ninguém está pedindo. Comida recém-liberada só entra quando a mesa tem pouca sobra (menos de 5). */
 function novoPedido(p) {
-  const ocup = pers.filter(q => q !== p).map(q => q.pedido);
+  const ocup = pers.filter(q => q !== p).map(q => q.pedido), c = contaMesa();
+  const sobras = Object.keys(c).filter(k => !ocup.includes(k) && k !== p.pedido).sort((a, b) => c[b] - c[a]);
+  const maior = sobras.length ? c[sobras[0]] : 0;
+  const daMesa = () => { const top = sobras.filter(k => c[k] === maior); return top[Math.floor(Math.random() * top.length)]; };
+  if (maior >= 5) return daMesa();
   if (st.nova && !ocup.includes(st.nova) && st.nova !== p.pedido) { const f = st.nova; st.nova = null; return f; }   // comida recém-liberada aparece logo
+  if (sobras.length) return daMesa();
+  if (c[p.pedido] && !ocup.includes(p.pedido)) return p.pedido;   // só sobrou a mesma comida: pede de novo
   const op = Dif.comidas().filter(k => !ocup.includes(k) && k !== p.pedido); return op[Math.floor(Math.random() * op.length)];
 }
 function novaRoupa(p) { const ocup = pers.filter(q => q !== p).map(q => q.roupa); const op = []; for (let k = 1; k < ROUPAS.length; k++) if (k !== p.roupa && !ocup.includes(k)) op.push(k); return op[Math.floor(Math.random() * op.length)]; }
@@ -1144,12 +1154,22 @@ function topo(v) { const p = v.pilha; if (!p.length) return null; const f = p[p.
 function livre(v) { return !v.bloq && v.escondidos === 0 && v.pronto === 0; }
 function podeIr(a, b) { if (!a || !b || a === b || b.bloq || b.pronto) return false; const ta = topo(a), tb = topo(b); return !!ta && (!tb || tb.f === ta.f) && b.pilha.length < MAXP; }
 
-/* comidas que aparecem: os 3 pedidos do balcão + reservas (5 tipos no começo, até 7 com a dificuldade) */
-function poolComidas() { const s = new Set(pers.map(p => p.pedido)), max = Dif.tipos(); for (const k of Dif.comidas().sort(() => Math.random() - .5)) { if (s.size >= max) break; s.add(k); } return [...s]; }
+/* comidas que aparecem: os 3 pedidos do balcão + enchimento (2 tipos no começo, até 4 com a dificuldade).
+   ENCHIMENTO FIXO (pedido de 30/11/2026): o enchimento não é mais sorteado a cada Servir; fica o mesmo
+   até virar pedido de alguém, e a vaga dele vai de preferência para uma comida que já está na mesa. */
+function poolComidas() {
+  const ped = [...new Set(pers.map(p => p.pedido))], lib = Dif.comidas(), max = Math.max(ped.length, Dif.tipos()), c = contaMesa();
+  st.extras = (Array.isArray(st.extras) ? st.extras : []).filter(k => COMIDAS[k] && lib.includes(k) && !ped.includes(k));
+  const cands = lib.filter(k => !ped.includes(k) && !st.extras.includes(k)).map(k => [k, (c[k] || 0) + Math.random() * .5]).sort((a, b) => b[1] - a[1]).map(a => a[0]);
+  while (ped.length + st.extras.length < max && cands.length) st.extras.push(cands.shift());
+  return { ped, extras: st.extras.slice(0, max - ped.length) };
+}
+/* 70% dos pratos que chegam são de comida pedida; o resto é enchimento */
+function sorteia(pool) { const l = pool.extras.length && Math.random() >= .7 ? pool.extras : pool.ped; return l[Math.floor(Math.random() * l.length)]; }
 function gerarPilha(pool) {
   const extra = Math.min(3, Math.floor(st.dif / 4)), corrida = st.dif >= 8 ? 2 : 3;   // pilhas mais altas e mais misturadas
   const total = 3 + extra + Math.floor(Math.random() * 4), pil = []; let ult = null;
-  while (pil.length < total) { let f; do f = pool[Math.floor(Math.random() * pool.length)]; while (f === ult && pool.length > 1); const n = Math.min(total - pil.length, 1 + Math.floor(Math.random() * corrida)); for (let k = 0; k < n; k++) pil.push(f); ult = f; }
+  while (pil.length < total) { let f; let tent = 0; do f = sorteia(pool); while (f === ult && ++tent < 8); const n = Math.min(total - pil.length, 1 + Math.floor(Math.random() * corrida)); for (let k = 0; k < n; k++) pil.push(f); ult = f; }
   return pil;
 }
 function servir() {
@@ -1209,13 +1229,20 @@ function desenhaPilha(v) {
   const tp = topo(v), tx = v.treme > 0 ? Math.sin(T * 60) * 4 * v.treme : 0, sq = Math.sin(v.pulo * Math.PI) * .25;
   const n = v.pilha.length - v.escondidos;
   const nSel = tp && (sel === v || (arrasto && arrasto.ativo && arrasto.v === v)) ? tp.n : 0;
-  if (tp && tp.n >= PRONTO && !v.escondidos) { const k = .5 + .5 * Math.sin(T * 5); el(v.x, v.y - n * ALT / 2, 68 + k * 4, 30 + n * ALT / 2 + k * 3, 'rgba(255,226,120,' + (.35 + k * .25) + ')'); }
+  const venda = !v.escondidos && vendavel(v);
+  if (tp && tp.n >= PRONTO && !v.escondidos) { const k = .5 + .5 * Math.sin(T * 5); el(v.x, v.y - n * ALT / 2, 68 + k * 4, 30 + n * ALT / 2 + k * 3, venda ? 'rgba(150,240,140,' + (.35 + k * .25) + ')' : 'rgba(255,226,120,' + (.35 + k * .25) + ')'); }
   for (let k = 0; k < n; k++) {
     const noSel = k >= v.pilha.length - nSel;
     if (noSel && arrasto && arrasto.ativo && arrasto.v === v) continue;
     const lift = noSel ? -16 - Math.abs(Math.sin(T * 6)) * 4 : 0;
     const topoVisivel = k === n - 1 || (nSel && k === v.pilha.length - nSel - 1);
     prato(v.x + tx, v.y - k * ALT * (1 - sq) + lift, v.pilha[k], topoVisivel);
+  }
+  if (venda) {   // moeda com "vender" em cima da pilha sem dono
+    const yy = v.y + 34 + Math.abs(Math.sin(T * 4)) * 3;   // embaixo da pilha, para não cobrir as plaquinhas
+    sil(() => ctx.roundRect(v.x - 46, yy - 15, 92, 30, 15), '#fff6d8', 1.4, '#b57f1c');
+    el(v.x - 30, yy, 10, 10, '#f6c343'); linha('#b57f1c', 1.8);
+    ctx.font = '800 16px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#6a4a10'; ctx.fillText('vender', v.x + 9, yy + 1); ctx.textAlign = 'left';
   }
 }
 function mesa() {
@@ -1537,6 +1564,15 @@ function ajuda(nome) {
 }
 function rotuloAjuda(nome) { return pw[nome] > 0 ? String(pw[nome]) : '+'; }
 
+/* VENDER PILHA SEM DONO (pedido de 30/11/2026): 10 ou mais iguais no topo de uma comida que ninguém
+   pediu brilham em verde com uma moeda; um toque vende esses pratos (250 moedas cada). Nada sai sozinho. */
+function vendavel(v) { const tp = topo(v); return !!tp && livre(v) && tp.n >= PRONTO && !pers.some(p => p.pedido === tp.f); }
+function vender(v) {
+  const tp = topo(v), yy = v.y - v.pilha.length * ALT, valor = 250 * tp.n;
+  v.pilha.slice(v.pilha.length - tp.n).forEach((f, k) => voandoFora.push({ f, x: v.x, y: yy + k * ALT, vx: (Math.random() - .5) * 200, vy: -220 - Math.random() * 160, rot: 0, t: 0 }));
+  v.pilha.splice(v.pilha.length - tp.n, tp.n); moedas += valor; jogadas++;
+  solta({ x: v.x, y: yy }, 10, 'estrela'); texto(v.x, yy - 10, '+' + fmt(valor) + ' vendido', '#ffe48a', 1.6); moedasPara(v.x, yy, 6); Som.moeda();
+}
 /* pilha pronta (10 iguais): a pilha inteira vai para quem pediu (o que passar do pedido ele come também
    e vira moedas); se ninguém quer, tudo vira moedas */
 function despachaPronta(v) {
@@ -1615,6 +1651,7 @@ function solta2() {
     else if (r === 'diferente' && a.ok) { sel = v; reagir(topo(v).f); }
     else { v.treme = 1; sel = null; Som.erro(); }
   } else if (sel === v) sel = null;
+  else if (a.ok && vendavel(v)) vender(v);
   else if (a.ok) { sel = v; reagir(topo(v).f); Som.pega(); }
 }
 cv.addEventListener('pointerup', solta2);
@@ -1739,7 +1776,7 @@ function carregarJogo() {
   const num = (x, pad) => (typeof x === 'number' && isFinite(x) && x >= 0 ? Math.floor(x) : pad);
   moedas = num(d.moedas, moedas); gemas = num(d.gemas, gemas); nivel = Math.max(1, num(d.nivel, 1)); xp = num(d.xp, 0);
   for (const k of Object.keys(pw)) pw[k] = num(d.pw && d.pw[k], pw[k]);
-  if (d.st) { st.pedidos = num(d.st.pedidos, 0); st.dif = num(d.st.dif, 0); st.nova = COMIDAS[d.st.nova] ? d.st.nova : null; if (Array.isArray(d.st.vistas)) st.vistas = d.st.vistas.filter(r => ROUPAS[r]); }
+  if (d.st) { st.pedidos = num(d.st.pedidos, 0); st.dif = num(d.st.dif, 0); st.nova = COMIDAS[d.st.nova] ? d.st.nova : null; st.extras = Array.isArray(d.st.extras) ? d.st.extras.filter(k => COMIDAS[k]) : []; if (Array.isArray(d.st.vistas)) st.vistas = d.st.vistas.filter(r => ROUPAS[r]); }
   Som.S.ligado = d.som !== false; Som.S.musica = d.mus !== false;
   if (Array.isArray(d.vagas) && d.vagas.length === vagas.length) d.vagas.forEach((s, i) => {
     const v = vagas[i]; if (!s.b && v.bloq) { v.bloq = false; v.preco = null; }
