@@ -473,7 +473,10 @@ const ANC = {
   humano: { hy: -128, top: -57, rx: 50, eyeY: -2, eyeDx: 19, neck: -76, bw: 60 },
   cocker: { hy: -110, top: -47, rx: 44, eyeY: -6, eyeDx: 19, neck: -66, bw: 48 },
   preto:  { hy: -110, top: -46, rx: 46, eyeY: -9, eyeDx: 19, neck: -66, bw: 48 },
+  mafalda: { hy: -130, top: -58, rx: 44, eyeY: -4, eyeDx: 20, neck: -76, bw: 60 },
 };
+/* gente (Marcelo e Mafalda) x cachorros */
+const gente = t => t === 'humano' || t === 'mafalda';
 const PELE = '#f4c0a3', PELE2 = '#e49d82';
 const CK = { branco: '#fbf5ea', laranja: '#d98a3a', laranja2: '#eba75a' };      // cocker ruivo e branco
 const PT = { preto: '#26282c', cinza: '#8d8f92', foc: '#cfcbc3' };              // preto grisalho
@@ -603,6 +606,112 @@ function bocaHumano(e, w0 = 15) {
 }
 function suor(A) { const y = A.top + 22 + (T * 18 % 10); ctx.beginPath(); ctx.moveTo(A.rx * .72, y - 9); ctx.quadraticCurveTo(A.rx * .72 + 7, y + 2, A.rx * .72, y + 4); ctx.quadraticCurveTo(A.rx * .72 - 7, y + 2, A.rx * .72, y - 9); ctx.fillStyle = '#a8e0ee'; ctx.fill(); linha(OUT, 1.5); }
 
+/* ---------- MAFALDA (mãe da Le; 4ª personagem, pedido de 30/11/2026): versão 1 aprovada por ele,
+   com a boca um pouco menor, óculos mais modernos e um pouco mais jovem (menos rugas).
+   Cabelo grisalho curtinho repartido do lado e jogado para a direita, óculos redondos-quadrados de
+   acetato (aro de cima mais grosso, cor vinho-tartaruga), risada aberta com dentes, brinco verde,
+   blusa vermelho-alaranjada com preguinhas no decote e correntinha prateada. Desenhada a 85% (MF_K). */
+const MF_K = .85, MF_PELE = '#f5ccb6', MF_PELE2 = '#dca48c', MF_BLUSA = '#e8432b';
+const MF_CAB = '#b1b0ab', MF_CAB_E = '#84827c', MF_CAB_C = '#e8e6e1', MF_RUGA = 'rgba(160,95,75,.42)';
+const mfRosto = () => { ctx.moveTo(0, -62); ctx.bezierCurveTo(30, -62, 52, -40, 51, -5); ctx.bezierCurveTo(50, 25, 42, 48, 24, 61); ctx.quadraticCurveTo(0, 73, -24, 61); ctx.bezierCurveTo(-42, 48, -50, 25, -51, -5); ctx.bezierCurveTo(-52, -40, -30, -62, 0, -62); };
+const mfCabelo = () => { ctx.moveTo(-52, 2); ctx.bezierCurveTo(-64, -46, -46, -90, -6, -92); ctx.bezierCurveTo(48, -94, 70, -58, 61, -18); ctx.bezierCurveTo(60, 2, 57, 14, 53, 20); ctx.lineTo(47, 14); ctx.bezierCurveTo(48, -4, 43, -22, 32, -33); ctx.bezierCurveTo(16, -46, -12, -44, -30, -46); ctx.bezierCurveTo(-41, -42, -46, -26, -46, -2); ctx.closePath(); };
+function mfCurva(a, b, c, d, e2, f, cor, w) { ctx.beginPath(); ctx.moveTo(a, b); ctx.quadraticCurveTo(c, d, e2, f); linha(cor, w); }
+function mfOlho(x, y, e) {
+  if (e.feliz) { ctx.beginPath(); ctx.moveTo(x - 9, y + 2); ctx.quadraticCurveTo(x, y - 8, x + 9, y + 2); linha(OUT, 3); return; }
+  if (e.pisca > .6) { mfCurva(x - 9, y, x, y + 3, x + 9, y, OUT, 2.6); return; }
+  const ab = e.triste ? 1.15 : 1.1, ix = x + e.ox * 2.2, iy = y - 1 + e.oy * .8;
+  ctx.save(); ctx.beginPath(); ctx.moveTo(x - 10, y + 1); ctx.quadraticCurveTo(x, y - 10 * ab, x + 10, y + 1); ctx.quadraticCurveTo(x, y + 5, x - 10, y + 1); ctx.fillStyle = '#fbf6f0'; ctx.fill(); ctx.clip();
+  el(ix, iy, 5.2, 5.8, '#7a6c62'); el(ix, iy, 2.7, 2.9, '#211611');
+  if (e.brilho) brilho4(ix - 1.5, iy - 2, 3.6, '#fff'); else el(ix - 1.6, iy - 3, 1.6, 1.6, '#fff');
+  ctx.restore();
+  ctx.beginPath(); ctx.moveTo(x - 11, y + 1); ctx.quadraticCurveTo(x, y - 10 * ab, x + 11, y + 1); linha('#2e1e18', 2.6);   // cílios marcados
+  ctx.beginPath(); ctx.moveTo(x + 9, y - 2); ctx.lineTo(x + 12.5, y - 4); linha('#2e1e18', 1.8);
+  mfCurva(x - 6, y + 6, x, y + 8, x + 6, y + 6, 'rgba(160,95,75,.3)', 1);
+}
+/* óculos modernos: redondo-quadrado de acetato, aro de cima mais grosso (vinho-tartaruga), ponte em "keyhole" */
+function mfOculos(e) {
+  for (const sd of [-1, 1]) {
+    const cx = sd * 23, cy = -5;
+    const lente = () => ctx.roundRect(cx - 17, cy - 14, 34, 27, [12, 12, 14, 14]);
+    ctx.beginPath(); lente(); ctx.fillStyle = 'rgba(225,215,230,.14)'; ctx.fill();
+    ctx.save(); ctx.beginPath(); lente(); ctx.clip(); ctx.beginPath(); ctx.moveTo(cx - 8, cy + 10); ctx.lineTo(cx + 6, cy - 14); linha('rgba(255,255,255,.4)', 3); ctx.restore();
+    ctx.beginPath(); lente(); linha('#2a1a1c', 4.6); ctx.beginPath(); lente(); linha('#7d3446', 2.6);
+    // aro de cima mais grosso, com manchinhas de tartaruga
+    ctx.beginPath(); ctx.moveTo(cx - 16, cy - 6); ctx.quadraticCurveTo(cx - 16, cy - 15, cx - 6, cy - 15); ctx.lineTo(cx + 6, cy - 15); ctx.quadraticCurveTo(cx + 16, cy - 15, cx + 16, cy - 6); linha('#2a1a1c', 7.5);
+    ctx.beginPath(); ctx.moveTo(cx - 16, cy - 6); ctx.quadraticCurveTo(cx - 16, cy - 15, cx - 6, cy - 15); ctx.lineTo(cx + 6, cy - 15); ctx.quadraticCurveTo(cx + 16, cy - 15, cx + 16, cy - 6); linha('#8a3a4c', 5);
+    for (const k of [-10, -2, 7]) el(cx + k, cy - 15, 2, 1.2, 'rgba(60,20,20,.55)');
+    ctx.beginPath(); ctx.moveTo(sd * 40, cy - 9); ctx.lineTo(sd * 52, cy - 8); linha('#2a1a1c', 3.4); ctx.beginPath(); ctx.moveTo(sd * 40, cy - 9); ctx.lineTo(sd * 52, cy - 8); linha('#8a3a4c', 1.8);
+    el(sd * 39, cy - 9, 1.4, 1.4, '#e8d8a8');   // pino dourado
+    if (e.brilho) brilho4(cx + 7, cy - 3, 6, '#fff');
+  }
+  ctx.beginPath(); ctx.moveTo(-6, -13); ctx.quadraticCurveTo(0, -19, 6, -13); linha('#2a1a1c', 4.4); ctx.beginPath(); ctx.moveTo(-6, -13); ctx.quadraticCurveTo(0, -19, 6, -13); linha('#8a3a4c', 2.4);
+}
+/* boca: a risada é a marca dela; 'base' = risada menor (ele pediu a boca um pouco menor) */
+function mfBoca(e) {
+  if (e.boca === 'triste') { mfCurva(-14, 42, 0, 33, 14, 42, '#7a3a3e', 3.4); mfCurva(-14, 42, 0, 33, 14, 42, '#d0707e', 1.6); return; }
+  if (e.boca === 'mastiga') { const k = (Math.sin(T * 16) + 1) / 2; el(0, 38, 10 + k * 3, 2.5 + k * 6, '#6e2a2e'); linha('#d0707e', 3); return; }
+  const s = e.boca === 'aberta' ? 1 : e.boca === 'lambe' ? .9 : .8, ri = (Math.sin(T * 5) + 1) / 2;
+  ctx.save(); ctx.translate(0, 30); ctx.scale(s, s); ctx.translate(0, -30);
+  const w = 26, fundo = 46 + (e.boca === 'aberta' ? 8 : ri * 4);
+  const p = () => { ctx.moveTo(-w, 31); ctx.quadraticCurveTo(0, 25, w, 31); ctx.quadraticCurveTo(w - 4, fundo, 0, fundo + 2); ctx.quadraticCurveTo(-w + 4, fundo, -w, 31); };
+  ctx.beginPath(); p(); ctx.fillStyle = '#6e2a2e'; ctx.fill();
+  ctx.save(); ctx.clip();
+  ctx.beginPath(); ctx.moveTo(-w, 29); ctx.quadraticCurveTo(0, 24, w, 29); ctx.lineTo(w, 37); ctx.quadraticCurveTo(0, 41, -w, 37); ctx.closePath(); ctx.fillStyle = '#fdf8ec'; ctx.fill();
+  ctx.beginPath(); for (let i = -3; i <= 3; i++) { ctx.moveTo(i * 6.5, 30); ctx.lineTo(i * 6.5, 38 - Math.abs(i) * .4); } linha('rgba(190,170,140,.6)', .9);
+  el(e.boca === 'lambe' ? Math.sin(T * 5) * 8 : 0, fundo + 1, 12, 6, '#d9707a');
+  ctx.restore();
+  ctx.beginPath(); ctx.moveTo(-w - 1, 31); ctx.quadraticCurveTo(-10, 24, 0, 26.5); ctx.quadraticCurveTo(10, 24, w + 1, 31); linha('#d0707e', 3.8);   // batom rosado
+  ctx.beginPath(); ctx.moveTo(-w + 2, 33); ctx.quadraticCurveTo(-w + 3, fundo + 1, 0, fundo + 4); ctx.quadraticCurveTo(w - 3, fundo + 1, w - 2, 33); linha('#d88490', 5);
+  ctx.beginPath(); p(); linha('#4a2226', 1.4);
+  ctx.restore();
+}
+function cabecaMafalda(e, p) {
+  const A = ANC.mafalda, R = ROUPAS[p.roupa];
+  ctx.save(); ctx.scale(MF_K, MF_K);
+  for (const sd of [-1, 1]) { sil(() => ctx.ellipse(sd * 50, 6, 8, 13, 0, 0, TAU), MF_PELE); el(sd * 51, 6, 3.5, 7, MF_PELE2); }
+  sil(mfRosto, MF_PELE);
+  ctx.save(); ctx.beginPath(); mfRosto(); ctx.clip();
+  el(-31, 16, 13, 9, 'rgba(236,110,115,.34)'); el(31, 16, 13, 9, 'rgba(236,110,115,.34)'); el(-12, -44, 6, 2, 'rgba(255,255,255,.5)');
+  if (e.birra > 0) el(0, 20, 52, 44, 'rgba(255,40,30,' + (.18 * e.birra) + ')');
+  ctx.restore();
+  // só as marquinhas de riso (mais jovem: sem rugas na testa e no queixo)
+  for (const sd of [-1, 1]) {
+    mfCurva(sd * 16, 19, sd * 25, 28, sd * 26, 38, MF_RUGA, 1.6);
+    mfCurva(sd * 45, -6, sd * 50, -5, sd * 53, -2, MF_RUGA, 1.1);
+    el(sd * 51, 18, 3.6, 3.6, '#2f6a4a'); el(sd * 50, 17, 1.2, 1.2, 'rgba(255,255,255,.7)');
+  }
+  // nariz
+  ctx.beginPath(); ctx.moveTo(-3, -10); ctx.quadraticCurveTo(-5, 4, -9, 12); linha('rgba(160,95,75,.4)', 1.4);
+  el(0, 13, 9, 7.5, '#f0bba3'); el(-2, 10, 3.5, 2, 'rgba(255,255,255,.6)');
+  for (const sd of [-1, 1]) { el(sd * 9, 16, 4.5, 4, '#eab09a'); el(sd * 5, 18.5, 2.6, 1.7, '#9a5848'); }
+  ctx.beginPath(); ctx.ellipse(0, 14, 13, 7, 0, .2, Math.PI - .2); linha('rgba(150,85,65,.5)', 1.3);
+  mfBoca(e);
+  for (const sd of [-1, 1]) { mfOlho(sd * 23, -5, e); sobrancelha(sd, sd * 23, -27, 28, 3.6, '#5e4a42', e); }
+  if (!R.semOculos) mfOculos(e);
+  // cabelo (com chapéu, o volume de cima fica escondido)
+  ctx.save();
+  if (R.chapeu) { ctx.beginPath(); ctx.rect(-80, (A.top + 6) / MF_K, 160, 140); ctx.clip(); }
+  sil(mfCabelo, MF_CAB);
+  ctx.save(); ctx.beginPath(); mfCabelo(); ctx.clip();
+  [[-34, -74, 10, -88, 52, -40], [-28, -60, 14, -76, 48, -26], [-36, -52, 6, -62, 42, -14], [-24, -78, 20, -90, 58, -30], [-40, -40, -14, -52, 26, -40], [-48, -20, -50, -50, -30, -74], [50, -30, 56, -10, 52, 12]]
+    .forEach((f, i) => mfCurva(...f, i % 2 ? MF_CAB_E : MF_CAB_C, 2.6));
+  ctx.restore();
+  ctx.beginPath(); ctx.moveTo(-30, -80); ctx.quadraticCurveTo(-34, -64, -30, -48); linha(MF_CAB_E, 1.6);
+  ctx.restore();
+  ctx.restore();
+  if (p.humor === 'fome') suor(A);
+  if (e.birra > 0) {
+    for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) {
+      const ph = (T * 1.6 + k / 3 + (sd > 0 ? .5 : 0)) % 1;
+      ctx.globalAlpha = (1 - ph) * .85 * e.birra; el(sd * (52 + ph * 22), -4 - ph * 40, 6 + ph * 9, 5 + ph * 7, '#ffffff'); linha('rgba(120,120,140,.5)', 1.2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(-30, -34); ctx.scale(.8 + .2 * Math.sin(T * 12), .8 + .2 * Math.sin(T * 12)); ctx.globalAlpha = e.birra;
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.beginPath(); ctx.moveTo(a * 3, b * 9); ctx.quadraticCurveTo(a * 3, b * 3, a * 9, b * 3); linha('#ff2a2a', 3.2); }
+    ctx.restore();
+  }
+}
+
 /* ---------- CACHORRO 1 (esquerda): cocker spaniel inglês ruivo e branco. Cabeça branca com manchas
    laranja em volta dos olhos e no alto, listra branca no meio da testa, orelhas compridas e cacheadas
    cor de cobre, focinho branco, nariz marrom-fígado grande, olhos castanhos grandes e caídos (ar pidão). */
@@ -720,15 +829,17 @@ function orelhaAng(p) {
 
 /* ---------- TRONCOS (sem fantasia: camiseta vinho / pelagem com coleira) */
 function caminhoTronco(tipo) {
-  if (tipo === 'humano') { ctx.moveTo(-60, 140); ctx.lineTo(-62, -36); ctx.quadraticCurveTo(-60, -70, -26, -76); ctx.lineTo(26, -76); ctx.quadraticCurveTo(60, -70, 62, -36); ctx.lineTo(60, 140); ctx.closePath(); }
+  if (gente(tipo)) { ctx.moveTo(-60, 140); ctx.lineTo(-62, -36); ctx.quadraticCurveTo(-60, -70, -26, -76); ctx.lineTo(26, -76); ctx.quadraticCurveTo(60, -70, 62, -36); ctx.lineTo(60, 140); ctx.closePath(); }
   else { ctx.moveTo(-46, 140); ctx.lineTo(-50, -24); ctx.quadraticCurveTo(-46, -64, 0, -66); ctx.quadraticCurveTo(46, -64, 50, -24); ctx.lineTo(46, 140); ctx.closePath(); }
 }
 const BASE = {
   humano: { corpo: '#f7f5ef', marcas() { ctx.beginPath(); ctx.moveTo(-30, -20); ctx.quadraticCurveTo(-26, 10, -32, 40); ctx.moveTo(30, -20); ctx.quadraticCurveTo(26, 10, 32, 40); linha('rgba(0,0,0,.08)', 2); } },
+  mafalda: { corpo: '#e8432b', marcas() { for (const sd of [-1, 1]) for (const k of [0, 1, 2]) { ctx.beginPath(); ctx.moveTo(sd * (24 + k * 9), -70 + k * 2); ctx.quadraticCurveTo(sd * (22 + k * 8), -54, sd * (20 + k * 7), -36); linha('#b9301f', 1.6); } } },
   cocker: { corpo: CK.branco, marcas() { el(-46, -24, 18, 34, CK.laranja2); el(46, -24, 18, 34, CK.laranja2); for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-10 + i * 7, -30 + i * 9, 6, .5, 2.6); linha('rgba(200,170,140,.5)', 1.4); } } },
   preto: { corpo: PT.preto, marcas() { el(0, -20, 20, 40, 'rgba(150,150,150,.4)'); for (const [x, y, k, r] of SAL_CORPO) if (k < .5) el(x, y, r * .7, r * .7, 'rgba(175,177,180,.6)'); } },
 };
 function colarBase(tipo, A) {
+  if (tipo === 'mafalda') { for (const [c, w] of [['rgba(110,110,120,.6)', 1.9], ['#e8e8ee', 1]]) { ctx.beginPath(); ctx.moveTo(-15, A.neck + 2); ctx.quadraticCurveTo(-9, A.neck + 52, 1, A.neck + 78); ctx.quadraticCurveTo(9, A.neck + 52, 15, A.neck + 2); linha(c, w); } return; }
   if (tipo === 'humano') { ctx.beginPath(); ctx.moveTo(-17, A.neck + 4); ctx.quadraticCurveTo(-4, A.neck + 34, 3, A.neck + 32); ctx.quadraticCurveTo(12, A.neck + 26, 17, A.neck + 4); linha('#d9b04a', 1.8); return; }
   const cor = tipo === 'cocker' ? '#d9453a' : '#5fae6a';
   ctx.beginPath(); ctx.moveTo(-34, A.neck + 8); ctx.quadraticCurveTo(0, A.neck + 18, 34, A.neck + 8); linha(OUT, 11); ctx.beginPath(); ctx.moveTo(-34, A.neck + 8); ctx.quadraticCurveTo(0, A.neck + 18, 34, A.neck + 8); linha(cor, 7);
@@ -739,12 +850,12 @@ function tronco(p, R, A) {
   sil(() => caminhoTronco(p.tipo), cor, 3);
   ctx.save(); ctx.beginPath(); caminhoTronco(p.tipo); ctx.clip();
   if (!R.camisa) BASE[p.tipo].marcas(); else if (R.estampa) R.estampa(A, p.tipo);
-  if (p.tipo === 'humano') { ctx.beginPath(); ctx.ellipse(0, -76, 18, 10, 0, 0, Math.PI); ctx.fillStyle = PELE; ctx.fill(); linha('rgba(0,0,0,.25)', 2); }
+  if (gente(p.tipo)) { ctx.beginPath(); ctx.ellipse(0, -76, 18, 10, 0, 0, Math.PI); ctx.fillStyle = p.tipo === 'mafalda' ? MF_PELE : PELE; ctx.fill(); linha('rgba(0,0,0,.25)', 2); }
   ctx.restore();
   if (R.corpo) R.corpo(A, p.tipo, p); else if (!R.camisa) colarBase(p.tipo, A);
 }
 function rabo(p) {
-  const sd = p.i === 0 ? -1 : 1;
+  const sd = p.s === 0 ? -1 : 1;
   const vel = { calmo: 3, animado: 13, festa: 17, fome: 1.2 }[p.fase === 'festa' ? 'festa' : p.humor] || 3;
   const caido = p.humor === 'fome' ? .55 : 0, amp = p.humor === 'fome' ? .08 : .42;
   ctx.save(); ctx.translate(sd * 38, 28); ctx.rotate(sd * (.5 + caido) + Math.sin(T * vel + p.ph) * amp);
@@ -766,28 +877,28 @@ function barriga(p, R, A) {
   if (R.estampa && R.camisa) { ctx.translate(0, cy + 40); ctx.scale(.8, .8); R.estampa(A, p.tipo); }
   ctx.restore();
   el(-rx * .38, cy - ry * .42, rx * .3, ry * .16, 'rgba(255,255,255,.5)', -.5);
-  if (p.tipo === 'humano') { for (const k of [-.45, .05]) { el(0, cy + ry * k, 3, 3, 'rgba(0,0,0,.22)'); } }
+  if (gente(p.tipo)) { for (const k of [-.45, .05]) { el(0, cy + ry * k, 3, 3, 'rgba(0,0,0,.22)'); } }
   else { ctx.beginPath(); ctx.arc(0, cy + ry * .25, 3.2, .3, Math.PI - .3); linha('rgba(0,0,0,.35)', 1.6); }
   // risquinhos de "esticado" dos lados
   for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * rx * 1.05, cy - 8); ctx.lineTo(sd * (rx + 10), cy - 12); ctx.moveTo(sd * rx * 1.06, cy + 2); ctx.lineTo(sd * (rx + 12), cy + 2); linha('rgba(74,50,38,' + (.6 * p.barriga) + ')', 2.2); }
 }
 /* braços e patas apoiados no balcão (desenhados por cima do balcão) */
 function bracos(p, R) {
-  const bk = birraK(p), fome = p.humor === 'fome' && p.fase === 'balcao' && !(bk && p.tipo === 'humano'), bate = p.i === 2 ? -1 : 1;
+  const bk = birraK(p), fome = p.humor === 'fome' && p.fase === 'balcao' && !(bk && gente(p.tipo)), bate = p.s === 2 ? -1 : 1;
   const tap = fome ? -Math.abs(Math.sin(T * 7)) * 13 : 0;
   const mb = p.maos, A = ANC[p.tipo], bx = (A.bw * .58 + 18) * .5;
   for (const sd of [-1, 1]) {
     let dy = sd === bate ? tap : 0;
-    if (bk && p.tipo === 'humano') dy = -Math.abs(Math.sin(T * 9 + (sd > 0 ? Math.PI / 2 : 0))) * 18 * bk;
+    if (bk && gente(p.tipo)) dy = -Math.abs(Math.sin(T * 9 + (sd > 0 ? Math.PI / 2 : 0))) * 18 * bk;
     // alisando a barriga: as duas mãos fazem círculos juntas
     const pat = Math.sin(T * 6.5) * 7, rub = Math.cos(T * 6.5) * 11 * mb;
-    if (p.tipo === 'humano') {
-      const pele = R.camisa ? R.camisa : PELE;
+    if (gente(p.tipo)) {
+      const pele = R.camisa || (p.tipo === 'mafalda' ? MF_BLUSA : PELE), PL = p.tipo === 'mafalda' ? MF_PELE : PELE;
       const hx = sd * (50 + (bx - 50) * mb) + rub, hy = 12 + dy + (-30 + pat - 24) * mb, cx = sd * (62 + 8 * mb), cyy = -10 - 6 * mb;
       ctx.beginPath(); ctx.moveTo(sd * 54, -38); ctx.quadraticCurveTo(cx, cyy, hx + sd * 2, hy - 4); linha(OUT, 22); ctx.beginPath(); ctx.moveTo(sd * 54, -38); ctx.quadraticCurveTo(cx, cyy, hx + sd * 2, hy - 4); linha(pele, 16);
-      sil(() => ctx.ellipse(sd * 55, -44, 13, 15, 0, 0, TAU), R.camisa || BASE.humano.corpo, 2.2);
+      sil(() => ctx.ellipse(sd * 55, -44, 13, 15, 0, 0, TAU), R.camisa || BASE[p.tipo].corpo, 2.2);
       if (bk) talher(sd, hx, hy, bk);
-      sil(() => ctx.ellipse(hx, hy, 14, 10, 0, 0, TAU), PELE, 2.2);
+      sil(() => ctx.ellipse(hx, hy, 14, 10, 0, 0, TAU), PL, 2.2);
       ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(hx + k * 5, hy + 4); ctx.lineTo(hx + k * 5, hy + 8); } linha('#c48c6c', 1.4);
       if (bk && hy > 6) { for (const a of [-2.4, -1.6, -.8]) { ctx.beginPath(); ctx.moveTo(hx + sd * 18 + Math.cos(a) * 6, hy - 22 + Math.sin(a) * 6); ctx.lineTo(hx + sd * 18 + Math.cos(a) * 14, hy - 22 + Math.sin(a) * 14); linha('#ffd23a', 2.4); } }
     } else {
@@ -917,7 +1028,8 @@ const ROUPAS = [
 ];
 
 /* ------------------------------------------------------------ ESTADO DOS PERSONAGENS */
-const NOMES = ['Olivia', 'Marcelo', 'Pipico'];
+const NOMES = ['Olivia', 'Marcelo', 'Pipico', 'Mafalda'];
+const LUGAR_X = [95, 270, 445];
 const st = { pedidos: 0, vistas: [0], dif: 0, nova: null, extras: [] };
 /* DIFICULDADE (pedido de 28/11/2026): sobe um ponto cada vez que alguém come, sai e volta.
    Mais comidas liberadas, mais tipos misturados na mesa, pedidos maiores, pilhas mais bagunçadas
@@ -929,11 +1041,15 @@ const Dif = {
   paciencia: () => Math.max(10, 24 - st.dif),
 };
 function novoP(i, tipo, x) {
-  return { i, tipo, x, roupa: 0, pedido: null, pratos: 0, meta: 10, metaAnt: 10, humor: 'calmo', humorT: 0, fase: 'balcao', faseT: 0,
+  return { i, s: i, tipo, x, roupa: 0, pedido: null, pratos: 0, meta: 10, metaAnt: 10, humor: 'calmo', humorT: 0, fase: 'balcao', faseT: 0,
     pisca: 0, piscaT: 1 + Math.random() * 3, piscaDur: 0, ox: 0, oy: 0, ax: 0, ay: 0, olharT: 0, ph: Math.random() * 6,
     espera: 0, tagT: 0, bolhaK: 0, flick: 0, flickT: 2 + Math.random() * 4, flickLado: 1, toque: 0, comeu: false, partT: 0, birraT: 0, barriga: 0, maos: 0, pum: 0, peidou: false, inflou: false };
 }
-const pers = [novoP(0, 'cocker', 95), novoP(1, 'humano', 270), novoP(2, 'preto', 445)];
+/* REVEZAMENTO (pedido de 30/11/2026): 4 personagens para 3 lugares. Quem enche o prato sai e quem
+   estava de fora (no começo, a Mafalda) entra no lugar, já com fantasia nova. p.i = quem é; p.s = lugar. */
+const TODOS = [novoP(0, 'cocker', 95), novoP(1, 'humano', 270), novoP(2, 'preto', 445), novoP(3, 'mafalda', 270)];
+const pers = TODOS.slice(0, 3);
+let reserva = TODOS[3];
 /* quantos pratos de cada comida estão na mesa (antes da mesa existir, devolve vazio) */
 function contaMesa() { const c = {}; try { for (const v of vagas) for (const f of v.pilha) c[f] = (c[f] || 0) + 1; } catch (e) {} return c; }
 /* PEDIDO NOVO VEM DA MESA (pedido de 30/11/2026): pede a comida que mais está sobrando na mesa e
@@ -976,7 +1092,7 @@ function pos(p) {
   if (p.fase === 'saindo') k = easeIn(Math.min(1, p.faseT / .65));
   else if (p.fase === 'camarim') k = 1;
   else if (p.fase === 'voltando') k = 1 - back(Math.min(1, p.faseT / .85));
-  const fora = [[-240, 0], [0, 290], [240, 0]][p.i];
+  const fora = [[-240, 0], [0, 290], [240, 0]][p.s];
   let j = 0;
   if (p.fase === 'festa') {
     if (p.faseT < .55) j = -Math.abs(Math.sin(T * 7)) * 26;
@@ -994,7 +1110,7 @@ function expressao(p) {
   if (p.humor === 'animado') { e.brilho = true; e.boca = 'lambe'; e.sobr = 1; }
   if (p.humor === 'fome') { e.triste = true; e.boca = 'triste'; e.sobr = -.3; }
   e.birra = birraK(p);
-  if (e.birra > 0) { e.bravo = p.tipo === 'humano'; if (p.tipo === 'cocker') { e.brilho = true; e.sobr = .6; } }
+  if (e.birra > 0) { e.bravo = gente(p.tipo); if (p.tipo === 'cocker') { e.brilho = true; e.sobr = .6; } }
   if (p.fase === 'festa') { e.brilho = false; e.feliz = true; e.sobr = 1;
     e.boca = p.faseT < .55 ? 'aberta' : p.faseT < 1.4 ? 'mastiga' : (p.pum > .6 || p.faseT > INI_FALA) ? 'aberta' : 'base'; }
   if (p.toque > .2) { e.feliz = true; e.boca = 'aberta'; }
@@ -1004,9 +1120,9 @@ function expressao(p) {
 function inclina(p) {
   let a = Math.sin(T * .9 + p.ph) * .035;
   if (p.humor === 'animado') a += Math.sin(T * 5) * .05;
-  if (p.humor === 'fome') a += (p.i === 2 ? -1 : 1) * .07;
+  if (p.humor === 'fome') a += (p.s === 2 ? -1 : 1) * .07;
   const bk = birraK(p);
-  if (bk) { if (p.tipo === 'cocker') a += -.2 * bk + Math.sin(T * 3) * .04 * bk; else if (p.tipo === 'humano') a += Math.sin(T * 10) * .04 * bk; else a += Math.sin(T * 14) * .08 * bk; }
+  if (bk) { if (p.tipo === 'cocker') a += -.2 * bk + Math.sin(T * 3) * .04 * bk; else if (gente(p.tipo)) a += Math.sin(T * 10) * .04 * bk; else a += Math.sin(T * 14) * .08 * bk; }
   if (p.fase === 'festa' && p.faseT > 1.4 && p.faseT < FIM_FALA) a += Math.sin(T * 3) * .05;
   if (p.fase === 'festa' && (p.faseT < 1.4 || p.faseT > FIM_FALA)) a += Math.sin(T * 8) * .06;
   return a;
@@ -1045,7 +1161,10 @@ function atualiza(dt) {
       if (p.faseT > FIM_FALA - .4 && p.faseT < FIM_FALA) { p.partT -= dt; if (p.partT <= 0) { p.partT = .12; solta(cabecaXY(p), 1, 'coracao'); } }
       if (p.faseT >= FIM_FESTA) setFase(p, 'saindo');
     } else if (p.fase === 'saindo' && p.faseT >= .65) {
-      setFase(p, 'camarim'); p.barriga = 0; p.roupa = novaRoupa(p); p.pedido = novoPedido(p); p.pratos = 0; p.metaAnt = p.meta; p.meta = Dif.meta(); p.teveFome = false; p.humor = 'calmo';
+      // sai quem comeu e entra quem estava de fora, no mesmo lugar
+      const q = reserva, s0 = p.s; reserva = p; p.barriga = 0; p.maos = 0; p.pum = 0; p.humor = 'calmo'; p.fase = 'fora';
+      q.s = s0; q.x = LUGAR_X[s0]; pers[s0] = q;
+      setFase(q, 'camarim'); q.barriga = 0; q.maos = 0; q.pum = 0; q.toque = 0; q.bolhaK = 0; q.birraT = 0; q.roupa = novaRoupa(q); q.pedido = novoPedido(q); q.pratos = 0; q.aCaminho = 0; q.metaAnt = q.meta; q.meta = Dif.meta(); q.teveFome = false; q.humor = 'calmo';
     } else if (p.fase === 'camarim' && p.faseT >= 1.3) setFase(p, 'voltando');
     else if (p.fase === 'voltando' && p.faseT >= .85) {
       setFase(p, 'balcao'); p.humor = 'animado'; p.humorT = 1.3; p.tagT = 2.4; p.espera = 0; brilhoCabeca(p, 10); Som.tada(); marcaFantasia(p.roupa);
@@ -1311,7 +1430,7 @@ function barraInferior() {
 }
 /* PLACA DO PEDIDO (pedido de 28/11/2026): plaquinha de madeira num pauzinho fincado atrás do balcão.
    Balão ficou só para fala. O pauzinho é desenhado antes dos personagens (fica atrás deles). */
-function placaXY(p) { const P = pos(p), A = ANC[p.tipo], meio = p.tipo === 'humano'; return { x: Math.min(W - 48, P.x + (meio ? 76 : 60)), y: P.y + (A.hy - (meio ? 58 : 50)) * ESC }; }
+function placaXY(p) { const P = pos(p), A = ANC[p.tipo], meio = gente(p.tipo); return { x: Math.min(W - 48, P.x + (meio ? 76 : 60)), y: P.y + (A.hy - (meio ? 58 : 50)) * ESC }; }
 function postePlaca(p) {
   if (p.bolhaK <= 0) return;
   const { x, y } = placaXY(p), topo = y + 30 * back(p.bolhaK);
@@ -1348,7 +1467,7 @@ function textoGibi(txt, x, y, tam, cor, rot) {
 }
 function birraTextos(p) {
   const k = birraK(p); if (!k) return;
-  const P = pos(p), c = (p.birraT - BIRRA0) % BIRRA_CICLO, sd = p.i === 2 ? -1 : 1;
+  const P = pos(p), c = (p.birraT - BIRRA0) % BIRRA_CICLO, sd = p.s === 2 ? -1 : 1;
   ctx.globalAlpha = k;
   // ronco da barriga (todos)
   if (c < 1.6) { const s = 1 + Math.sin(T * 26) * .08; textoGibi('RONC!', P.x + sd * 6 + Math.sin(T * 40) * 2, YB - 30, 22 * s, '#ffe14a', -.12 * sd);
@@ -1361,7 +1480,7 @@ function birraTextos(p) {
 /* pum de satisfeito: nuvenzinhas verdes saindo de trás do balcão + "PUM!" */
 function pumTexto(p) {
   if (p.pum <= 0) return;
-  const P = pos(p), u = 1 - p.pum, lados = p.i === 0 ? [-1] : p.i === 2 ? [1] : [-1, 1];
+  const P = pos(p), u = 1 - p.pum, lados = p.s === 0 ? [-1] : p.s === 2 ? [1] : [-1, 1];
   ctx.globalAlpha = Math.min(1, p.pum * 2.5);
   for (const sd of lados) {
     for (let i = 0; i < 5; i++) {
@@ -1394,20 +1513,21 @@ function fala(txt, cx, cy, ax, ay, k) {
   ctx.restore();
 }
 const FRASES_FOME = ['Le, to com fome', 'Le, demora mto?', 'Fomeeee vida', 'Vou pedir uma pizza, rapido'];
-const FRASES_FIM = ['uuuuu fome', 'Obg vida', 'Quero mais'];   // Olivia, Marcelo, Pipico
+const FRASES_FIM = ['uuuuu fome', 'Obg vida', 'Quero mais', 'Que delícia, filha!'];   // Olivia, Marcelo, Pipico, Mafalda
+const FRASES_FOME_MF = ['Le, minha filha, cadê?', 'Tô com fome, Le!', 'Ai, que demora!'];
 /* TODA fala (frases e latidos) sai num balão em cima da cabeça; o pedido fica na placa ao lado */
-const LATIDO = ['Auuuu~', null, 'Au! Au!'];
+const LATIDO = ['Auuuu~', null, 'Au! Au!', null];
 function falas(p) {
-  const h = cabecaXY(p), cx = h.x + [-6, -22, 0][p.i], cy = h.y - (p.tipo === 'humano' ? 130 : 112), ax = h.x, ay = h.y - 56;
+  const h = cabecaXY(p), cx = h.x + [-6, -22, 0][p.s], cy = h.y - (gente(p.tipo) ? 130 : 112), ax = h.x, ay = h.y - 56;
   // Marcelo demorando para receber comida: reclama, trocando a frase a cada ciclo da birra
-  if (p.tipo === 'humano' && p.humor === 'fome' && p.fase === 'balcao') {
-    const c = p.birraT % BIRRA_CICLO;
-    fala(FRASES_FOME[Math.floor(p.birraT / BIRRA_CICLO) % FRASES_FOME.length], cx, cy, ax, ay, c / .3);
+  if (gente(p.tipo) && p.humor === 'fome' && p.fase === 'balcao') {
+    const c = p.birraT % BIRRA_CICLO, L = p.tipo === 'mafalda' ? FRASES_FOME_MF : FRASES_FOME;
+    fala(L[Math.floor(p.birraT / BIRRA_CICLO) % L.length], cx, cy, ax, ay, c / .3);
   }
   // cachorros com fome: o latido vai dentro do balão
   if (LATIDO[p.i] && birraK(p) > 0) {
     const c = (p.birraT - BIRRA0) % BIRRA_CICLO;
-    if (c > .9) { ctx.globalAlpha = birraK(p); fala(LATIDO[p.i], cx, cy - (p.i === 2 ? Math.abs(Math.sin(T * 9)) * 5 : Math.sin(T * 3) * 3), ax, ay, (c - .9) / .3); ctx.globalAlpha = 1; }
+    if (c > .9) { ctx.globalAlpha = birraK(p); fala(LATIDO[p.i], cx, cy - (p.tipo === 'preto' ? Math.abs(Math.sin(T * 9)) * 5 : Math.sin(T * 3) * 3), ax, ay, (c - .9) / .3); ctx.globalAlpha = 1; }
   }
   // satisfeito: alisa a barriga e fala
   if (p.fase === 'festa' && p.faseT > INI_FALA && p.faseT < FIM_FALA + .3) {
@@ -1435,11 +1555,11 @@ function comidaVoando(p) {
 function desenhaPersonagem(p) {
   const P = pos(p), A = ANC[p.tipo], R = ROUPAS[p.roupa], e = expressao(p), br = Math.sin(T * 2.2 + p.ph);
   ctx.save(); ctx.translate(P.x, P.y); ctx.scale(ESC, ESC);
-  if (p.tipo !== 'humano') rabo(p);
+  if (!gente(p.tipo)) rabo(p);
   if (R.fundo) R.fundo(A, p.tipo);
   ctx.save(); ctx.translate(0, 140); ctx.scale(1 + br * .006, 1 + br * .012); ctx.translate(0, -140); tronco(p, R, A); barriga(p, R, A); ctx.restore();
   ctx.save(); ctx.translate(0, A.hy - br * 2.4 + (p.humor === 'fome' ? 2 : 0)); ctx.rotate(inclina(p));
-  if (p.tipo === 'humano') cabecaHumano(e, p); else if (p.tipo === 'cocker') cabecaCocker(e, p); else cabecaPreto(e, p);
+  if (p.tipo === 'humano') cabecaHumano(e, p); else if (p.tipo === 'mafalda') cabecaMafalda(e, p); else if (p.tipo === 'cocker') cabecaCocker(e, p); else cabecaPreto(e, p);
   if (R.cabeca) R.cabeca(A, p.tipo);
   ctx.restore();
   ctx.restore();
@@ -1696,8 +1816,9 @@ const Som = (() => {
       o.connect(b); b.connect(g); g.connect(mestre); o.start(t0); o.stop(t0 + .16); ruido(t0, .06, base * 3, 2, .05);
     }
   }
-  function oba(t) { tom(330, t, .13, 'triangle', .1, 470); tom(440, t + .13, .2, 'triangle', .1, 690); tom(880, t + .13, .16, 'sine', .025, 1300); }
-  function voz(tipo, t) { if (tipo === 'humano') oba(t); else latido(t, tipo === 'cocker' ? 640 : 430); }
+  function oba(t, k = 1) { tom(330 * k, t, .13, 'triangle', .1, 470 * k); tom(440 * k, t + .13, .2, 'triangle', .1, 690 * k); tom(880 * k, t + .13, .16, 'sine', .025, 1300 * k); }
+  const vk = tipo => (tipo === 'mafalda' ? 1.45 : 1);   // a voz da Mafalda é mais aguda
+  function voz(tipo, t) { if (gente(tipo)) oba(t, vk(tipo)); else latido(t, tipo === 'cocker' ? 640 : 430); }
   function ding(t, f = 1320, vol = .12) { tom(f, t, 1.3, 'sine', vol); tom(f * 2.01, t, .7, 'sine', vol * .35); tom(f * 3.02, t, .35, 'sine', vol * .15); }
   return {
     S, iniciar, clack, estado: () => (a ? a.state : 'sem'),
@@ -1706,9 +1827,9 @@ const Som = (() => {
     erro() { if (!ok()) return; const t = a.currentTime; tom(260, t, .16, 'triangle', .08, 200); },
     servir() { if (!ok()) return; const t = a.currentTime; ruido(t, .35, 900, 1.5, .08, 3200); for (let i = 0; i < 4; i++) tom(700 + i * 120, t + .1 + i * .06, .08, 'sine', .05); },
     festa(tipo) { if (!ok()) return; const t = a.currentTime; ding(t, 1320, .1); [0, 4, 7, 12].forEach((s, i) => tom(660 * Math.pow(2, s / 12), t + .08 + i * .07, .25, 'triangle', .06)); voz(tipo, t + .35); },
-    carinho(tipo) { if (!ok()) return; const t = a.currentTime; if (tipo === 'humano') oba(t); else latido(t, tipo === 'cocker' ? 700 : 470); },
+    carinho(tipo) { if (!ok()) return; const t = a.currentTime; if (gente(tipo)) oba(t, vk(tipo)); else latido(t, tipo === 'cocker' ? 700 : 470); },
     tada() { if (!ok()) return; const t = a.currentTime; [0, 7, 12].forEach((s, i) => tom(523 * Math.pow(2, s / 12), t + i * .08, .3, 'triangle', .07)); ruido(t, .3, 5000, 1, .03, 9000); },
-    fome(tipo) { if (!ok()) return; const t = a.currentTime; if (tipo === 'humano') tom(220, t, .5, 'triangle', .05, 160); else tom(tipo === 'cocker' ? 900 : 700, t, .55, 'sine', .05, tipo === 'cocker' ? 600 : 450); },
+    fome(tipo) { if (!ok()) return; const t = a.currentTime; if (gente(tipo)) tom(220 * vk(tipo), t, .5, 'triangle', .05, 160 * vk(tipo)); else tom(tipo === 'cocker' ? 900 : 700, t, .55, 'sine', .05, tipo === 'cocker' ? 600 : 450); },
     moeda() { if (!ok()) return; const t = a.currentTime; tom(1568, t, .12, 'square', .03); tom(2093, t + .07, .25, 'square', .03); },
     nivel() { if (!ok()) return; const t = a.currentTime; [0, 4, 7, 12, 16].forEach((s, i) => tom(523 * Math.pow(2, s / 12), t + i * .09, .4, 'triangle', .07)); },
     abrir() { if (!ok()) return; const t = a.currentTime; [0, 4, 7].forEach(s => tom(392 * Math.pow(2, s / 12), t, 1, 'sine', .06)); ding(t + .15, 1568, .06); },
@@ -1717,12 +1838,12 @@ const Som = (() => {
     ding() { if (!ok()) return; ding(a.currentTime, 1760, .14); },
     ronco(t) { for (let i = 0; i < 2; i++) { const t0 = t + i * .32; ruido(t0, .3, 160, 4, .22, 90); tom(85, t0, .3, 'sawtooth', .05, 60); } },
     birra(tipo) { if (!ok()) return; const t = a.currentTime; this.ronco(t);
-      if (tipo === 'humano') for (let i = 0; i < 8; i++) { const t0 = t + .9 + i * .17; tom(2600 + (i % 2) * 400, t0, .07, 'square', .025); ruido(t0, .03, 5000, 4, .06); }
+      if (gente(tipo)) for (let i = 0; i < 8; i++) { const t0 = t + .9 + i * .17; tom(2600 + (i % 2) * 400, t0, .07, 'square', .025); ruido(t0, .03, 5000, 4, .06); }
       else if (tipo === 'cocker') { tom(520, t + .9, .7, 'sine', .07, 880); tom(880, t + 1.6, .8, 'sine', .06, 560); tom(1040, t + .9, .7, 'sine', .015, 1760); }
       else { latido(t + .9, 430); for (let i = 0; i < 4; i++) tom(780 + (i % 2) * 90, t + 1.4 + i * .14, .2, 'triangle', .04); } },
     incha() { if (!ok()) return; const t = a.currentTime; tom(180, t, .5, 'sine', .1, 520); tom(360, t + .05, .45, 'triangle', .03, 900); },
     // pum: tom grave "trepidando" (o volume pulsa rápido) + um sopro de ruído; depois um tchan curtinho
-    pum(tipo) { if (!ok()) return; const t = a.currentTime, f = tipo === 'humano' ? 68 : tipo === 'cocker' ? 105 : 85, d = tipo === 'humano' ? .75 : .55;
+    pum(tipo) { if (!ok()) return; const t = a.currentTime, f = tipo === 'humano' ? 68 : tipo === 'mafalda' ? 92 : tipo === 'cocker' ? 105 : 85, d = gente(tipo) ? .75 : .55;
       const o = a.createOscillator(), b = a.createBiquadFilter(), amp = a.createGain(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
       o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.3, t + d * .35); o.frequency.exponentialRampToValueAtTime(f * .7, t + d);
       lfo.type = 'square'; lfo.frequency.setValueAtTime(24, t); lfo.frequency.linearRampToValueAtTime(13, t + d); lg.gain.value = .45; amp.gain.value = .55; lfo.connect(lg); lg.connect(amp.gain);
@@ -1767,7 +1888,7 @@ function salvar() {
   try {
     localStorage.setItem(CHAVE, JSON.stringify({ v: 1, moedas, gemas, nivel, xp, pw, st, som: Som.S.ligado, mus: Som.S.musica,
       vagas: vagas.map(v => ({ b: v.bloq ? 1 : 0, s: v.pilha })),
-      pers: pers.map(p => ({ r: p.roupa, o: p.pedido, m: p.meta, n: Math.min(p.meta - 1, p.pratos + (p.aCaminho || 0)) })) }));
+      pers: pers.map(p => ({ id: p.i, r: p.roupa, o: p.pedido, m: p.meta, n: Math.min(p.meta - 1, p.pratos + (p.aCaminho || 0)) })), fora: { id: reserva.i, r: reserva.roupa } }));
   } catch (e) {}
 }
 function carregarJogo() {
@@ -1782,6 +1903,15 @@ function carregarJogo() {
     const v = vagas[i]; if (!s.b && v.bloq) { v.bloq = false; v.preco = null; }
     v.pilha = Array.isArray(s.s) ? s.s.filter(f => COMIDAS[f]).slice(0, MAXP) : [];
   });
+  // quem está em cada lugar (saves antigos não têm id: ficam Olivia, Marcelo e Pipico)
+  if (Array.isArray(d.pers) && d.pers.length === 3) {
+    const ids = d.pers.map((s, i) => (s && Number.isInteger(s.id) ? s.id : i));
+    if (new Set(ids).size === 3 && ids.every(id => TODOS[id])) {
+      ids.forEach((id, s) => { const p = TODOS[id]; p.s = s; p.x = LUGAR_X[s]; pers[s] = p; });
+      reserva = TODOS.find(p => !ids.includes(p.i));
+      if (d.fora && ROUPAS[d.fora.r]) reserva.roupa = d.fora.r;
+    }
+  }
   if (Array.isArray(d.pers)) d.pers.forEach((s, i) => { const p = pers[i]; if (!p || !s) return; if (ROUPAS[s.r]) p.roupa = s.r; if (COMIDAS[s.o]) p.pedido = s.o; p.meta = p.metaAnt = Math.min(15, Math.max(10, num(s.m, 10))); p.pratos = Math.min(p.meta - 1, num(s.n, 0)); });
   // garante pedidos diferentes entre os três
   pers.forEach(p => { if (pers.some(q => q !== p && q.pedido === p.pedido)) p.pedido = novoPedido(p); });
@@ -1792,7 +1922,7 @@ carregarJogo();
 setInterval(salvar, 2000);
 addEventListener('pagehide', salvar);
 document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
-window.__le = { pers, vagas, Acao, servir, salvar, Som, st, Dif, get estado() { return { moedas, gemas, nivel, xp, pw, st }; } };
+window.__le = { pers, TODOS, get reserva() { return reserva; }, vagas, Acao, servir, salvar, Som, st, Dif, get estado() { return { moedas, gemas, nivel, xp, pw, st }; } };
 </script>
 </body>
 </html>
