@@ -1,0 +1,22 @@
+// Fotos dos cenários e chefes das eras.   node chefes.mjs pasta
+import { abrir, dorme } from '../nascente/nav.mjs';
+const [d] = process.argv.slice(2), p = await abrir({ w: 1280, h: 720, url: '/jogos/rift-brawlers/index.html#manifest' });
+const av = p.av, F = async n => { await av('(RB.render(),1)'); await dorme(60); await p.foto(`${d}/${n}.png`); };
+await dorme(1000);
+await av(`(()=>{const {G,prs,inp}=RB;window.S=n=>{for(let i=0;i<n;i++){RB.step();for(const k in prs)delete prs[k]}};
+ window.era=(f,heroi,x)=>{G.trans=null;G.scene='select';G.sel=heroi;prs.ok=1;S(100);G.trans=null;RB.startFase(f);G.banner=null;const h=RB.hero;h.hp=h.maxhp=999;window.semBanner=setInterval(()=>{G.banner=null},5);G.ai=9;G.lock=false;h.x=x;G.camX=x-400;S(1)};
+ window.boss=(t,dx)=>{const h=RB.hero,e=RB.mkEnemy(t,h.x+dx,h.z);e.onscreen=t!=='dragaociborgue';RB.EN.push(e);return e};
+ window.mv=(e,i)=>{e.cd=0;e.state='mv';e.mv=e.def.moves?e.def.moves[i]:i;e.st=0;e.hitDone=false;e.alvo={x:RB.hero.x,z:RB.hero.z}};return 1})()`);
+await av(`(era(1,0,1200),S(30),1)`); await F('3a-selva');
+await av(`(era(2,2,1300),S(30),1)`); await F('3b-fortaleza');
+await av(`(era(1,1,1900),(()=>{for(const t of['tribal','lagarto','tribal'])boss(t,150+Math.random()*200)})(),S(40),1)`); await F('3c-inimigos-selva');
+await av(`(era(2,3,1900),(()=>{for(const t of['soldado','cavneg','soldado'])boss(t,150+Math.random()*200)})(),S(40),1)`); await F('3d-inimigos-fortaleza');
+await av(`(era(0,0,3000),window.B=boss('brutamontes',260),S(30),mv(B,0),S(16),1)`); await F('3e-brutamontes');
+await av(`(mv(B,2),S(28),1)`); await F('3f-brutamontes-salto');
+await av(`(era(1,1,3000),window.B=boss('mutante',300),S(20),mv(B,2),S(16),1)`); await F('3g-mutante-lanca');
+await av(`(mv(B,1),S(22),1)`); await F('3h-mutante-salto');
+await av(`(era(2,2,3300),window.B=boss('dragaociborgue',500),S(120),1)`); await F('3i-dragao');
+await av(`(mv(B,DRG.fogo),S(40),1)`); await F('3j-dragao-fogo');
+await av(`(S(60),mv(B,DRG.laser),S(44),1)`); await av('(RB.G.banner=null,1)'); await F('3k-dragao-laser');
+await av(`(S(60),B.hp=1,mv(B,DRG.pisao),S(50),1)`); await F('3l-dragao-pisao');
+console.log('erros:', [...new Set(p.erros)].join('\n') || 'nenhum'); p.fim();
