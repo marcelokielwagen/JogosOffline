@@ -10,7 +10,7 @@ const ir = async u => { await p.cmd('Page.navigate', { url: base + u }); await c
 const voltas = () => p.av(`[...document.querySelectorAll('a')].filter(a=>a.id!=='voltar'&&a.href.split('?')[0]===new URL('../../index.html',location.href).href&&getComputedStyle(a).display!=='none').length`);
 await ir('index.html'); if (F) await p.foto(F + '/menu-celular.png');
 ok('cabe na largura', await p.av('document.documentElement.scrollWidth<=innerWidth'));
-const cart = await p.av(`[...document.querySelectorAll('a.cartao')].map(a=>a.getAttribute('href'))`); ok('18 cartões em 6 categorias', cart.length === 18 && await p.av(`document.querySelectorAll('.categoria').length`) === 6);
+const cart = await p.av(`[...document.querySelectorAll('a.cartao')].map(a=>a.getAttribute('href'))`); ok('17 cartões em 6 categorias', cart.length === 17 && await p.av(`document.querySelectorAll('.categoria').length`) === 6);
 await p.av(`document.querySelector('[data-vai=cartas]').click()`); let y = 0; for (let i = 0; i < 20; i++) { await dorme(300); y = await p.av(`document.querySelector('#cat-cartas').getBoundingClientRect().top`); if (y > 40 && y < 90) break; } /* espera a rolagem suave terminar */ ok('atalho Cartas', y > 40 && y < 90, y); if (F) await p.foto(F + '/menu-cartas.png');
 for (const h of cart) {
   await ir('manifest.webmanifest'); await ir(h); const d = await voltas(), arrumado = await p.av(`document.documentElement.scrollWidth<=innerWidth`);

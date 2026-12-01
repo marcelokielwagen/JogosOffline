@@ -1,6 +1,6 @@
 // Funcionamento offline: guarda todos os arquivos no aparelho na primeira visita.
 // IMPORTANTE: aumente o número abaixo sempre que qualquer arquivo mudar.
-const VERSAO = 'jogos-offline-v95'; // rift brawlers: beat 'em up 2.5D novo no menu; v94: cozinha da le: Mafalda, 4ª personagem em revezamento; v93: cozinha da le: pedido vem da mesa, enchimento fixo, vender pilha sem dono; v92: cozinha da le: pilha cheia não vai sozinha; v91: loop zen: salmão claro; v90: cozinha da le: pilha inteira, +7 pratos, placa de pedido, latidos no balão; v89: cozinha da le: nomes, balão de fome, dificuldade crescente, 7 comidas novas, pum e frases; v88: loop zen: cores mais vivas; v87: cozinha da le: pratos maiores, cores vivas, birra de fome e barriga cheia; v86: crown & chaos
+const VERSAO = 'jogos-offline-v97'; // rift brawlers guardado (fora do menu); v96: rift brawlers: bonecos palito, bastão no chão, sons de porrada, direcional flutuante; v95: rift brawlers: beat 'em up 2.5D novo no menu; v94: cozinha da le: Mafalda, 4ª personagem em revezamento; v93: cozinha da le: pedido vem da mesa, enchimento fixo, vender pilha sem dono; v92: cozinha da le: pilha cheia não vai sozinha; v91: loop zen: salmão claro; v90: cozinha da le: pilha inteira, +7 pratos, placa de pedido, latidos no balão; v89: cozinha da le: nomes, balão de fome, dificuldade crescente, 7 comidas novas, pum e frases; v88: loop zen: cores mais vivas; v87: cozinha da le: pratos maiores, cores vivas, birra de fome e barriga cheia; v86: crown & chaos
 const ARQUIVOS = [
   './', './index.html', './manifest.webmanifest',
   './css/base.css', './css/inicio.css', './js/comum.js', './js/suite.js', './js/cartas.js', './js/tabuleiro3d.js', './js/cenarios3d.js', './js/sons-palavras.js', './js/fases.js', './css/palavras.css',
@@ -24,7 +24,6 @@ const ARQUIVOS = [
   './jogos/hushbell/index.html',
   './jogos/aetherdrift/index.html',
   './jogos/cozinha-da-le/index.html',
-  './jogos/rift-brawlers/index.html', './jogos/rift-brawlers/sprites/manifest.js', './capas/rift-brawlers.webp',
   './jogos/keenlight/index.html',
   './jogos/ticos-crown/index.html',
   './jogos/zen/index.html', './jogos/zen/style.css', './jogos/zen/audio.js', './jogos/zen/loop_game.js', './jogos/zen/okay_game.js', './jogos/zen/app.js',
