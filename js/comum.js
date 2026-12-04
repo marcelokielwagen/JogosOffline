@@ -59,6 +59,7 @@ const JO = (() => {
     const ps = carregar('pinballShow', null), pz = carregar('ponteZero', null);
     let na = null, naFeitas = 0; try { na = JSON.parse(localStorage.getItem('nascente.v2')) || JSON.parse(localStorage.getItem('nascente.v1')); naFeitas = new Set(na ? (na.feitas || [na.concluidas || []]).flat() : []).size; } catch (e) {}
     let cd = null; try { cd = JSON.parse(localStorage.getItem('candeia.v1')); } catch (e) {}
+    let lz = null; try { lz = JSON.parse(localStorage.getItem('luzzen.v1')); } catch (e) {}
     let hb = null; try { hb = JSON.parse(localStorage.getItem('hushbell.v1')); } catch (e) {}
     let zn = {}; try { const x = JSON.parse(localStorage.getItem('zen.v1')); zn = (x && x.feitas) || {}; } catch (e) {}
     const znJ = j => `${['facil', 'medio', 'dificil'].reduce((a, d) => a + String(zn[j + '/' + d] || '').split('1').length - 1, 0)} de 150`;
@@ -79,6 +80,7 @@ const JO = (() => {
       ['Nascente', [['Fases concluídas', `${naFeitas} de 200`]]],
       ['Hushbell', [['Monumentos', `${hb && hb.feitos ? Math.min(5, hb.feitos) : 0} de 5`]]],
       ['Candeia', [['Fases acesas', `${cd && Array.isArray(cd.done) ? cd.done.length : 0} de 100`]]],
+      ['Luz Zen', [['Fases acesas', `${lz && Array.isArray(lz.done) ? lz.done.length : 0} de 70`]]],
       ['Cozinha da Le', [['Pedidos servidos', la && la.st ? la.st.pedidos || 0 : 0], ['Nível', la ? la.nivel || 1 : 1], ['Fantasias vistas', `${la && la.st && Array.isArray(la.st.vistas) ? Math.max(0, la.st.vistas.length - 1) : 0} de 11`]]],
       ['Ache-me', [['Casos resolvidos', `${Object.keys((kl && kl.niveis) || {}).length} de 6`], ['Estrelas', `${Object.values((kl && kl.niveis) || {}).reduce((a, n) => a + (n.estrelas || 0), 0)} de 18`], ['Conquistas', `${Object.keys((kl && kl.conquistas) || {}).length} de 14`]]],
       ['Loop Zen', [['Fases concluídas', znJ('loop')]]],
