@@ -1,12 +1,12 @@
 // Funcionamento offline: guarda todos os arquivos no aparelho na primeira visita.
 // IMPORTANTE: aumente o número abaixo sempre que qualquer arquivo mudar.
-const VERSAO = 'jogos-offline-v100'; // v100: luz zen (candeia + loop zen unificados) no menu; v99: velha e resta um guardados (fora do menu); nascente: +100 fases em 4 capítulos (200 no total); v97: rift brawlers guardado (fora do menu); v96: rift brawlers: bonecos palito, bastão no chão, sons de porrada, direcional flutuante; v95: rift brawlers: beat 'em up 2.5D novo no menu; v94: cozinha da le: Mafalda, 4ª personagem em revezamento; v93: cozinha da le: pedido vem da mesa, enchimento fixo, vender pilha sem dono; v92: cozinha da le: pilha cheia não vai sozinha; v91: loop zen: salmão claro; v90: cozinha da le: pilha inteira, +7 pratos, placa de pedido, latidos no balão; v89: cozinha da le: nomes, balão de fome, dificuldade crescente, 7 comidas novas, pum e frases; v88: loop zen: cores mais vivas; v87: cozinha da le: pratos maiores, cores vivas, birra de fome e barriga cheia; v86: crown & chaos
+const VERSAO = 'jogos-offline-v102'; // v102: ache-me 2d (praia ilustrada) no lugar do 3d; v101: candeia e loop zen guardados (fora do menu; o luz zen os substitui); v100: luz zen (candeia + loop zen unificados) no menu; v99: velha e resta um guardados (fora do menu); nascente: +100 fases em 4 capítulos (200 no total); v97: rift brawlers guardado (fora do menu); v96: rift brawlers: bonecos palito, bastão no chão, sons de porrada, direcional flutuante; v95: rift brawlers: beat 'em up 2.5D novo no menu; v94: cozinha da le: Mafalda, 4ª personagem em revezamento; v93: cozinha da le: pedido vem da mesa, enchimento fixo, vender pilha sem dono; v92: cozinha da le: pilha cheia não vai sozinha; v91: loop zen: salmão claro; v90: cozinha da le: pilha inteira, +7 pratos, placa de pedido, latidos no balão; v89: cozinha da le: nomes, balão de fome, dificuldade crescente, 7 comidas novas, pum e frases; v88: loop zen: cores mais vivas; v87: cozinha da le: pratos maiores, cores vivas, birra de fome e barriga cheia; v86: crown & chaos
 const ARQUIVOS = [
   './', './index.html', './manifest.webmanifest',
   './css/base.css', './css/inicio.css', './js/comum.js', './js/suite.js', './js/cartas.js', './js/tabuleiro3d.js', './js/cenarios3d.js', './js/sons-palavras.js', './js/fases.js', './css/palavras.css',
   './icones/icone-192.png', './icones/icone-512.png',
   './capas/paciencia.webp', './capas/freecell.webp', './capas/cruzadas.webp', './capas/caca-palavras.webp',
-  './capas/pinball-show.webp', './capas/ponte-zero.webp', './capas/nascente.webp', './capas/candeia.webp', './capas/hushbell.webp', './capas/aetherdrift.webp', './capas/cozinha-da-le.webp', './capas/ticos-crown.webp', './capas/keenlight.webp', './capas/zen-loop.webp', './capas/zen-ricochet.webp', './capas/luz-zen.webp',
+  './capas/pinball-show.webp', './capas/ponte-zero.webp', './capas/nascente.webp', './capas/hushbell.webp', './capas/aetherdrift.webp', './capas/cozinha-da-le.webp', './capas/ticos-crown.webp', './capas/ache-me-2d.webp', './capas/zen-ricochet.webp', './capas/luz-zen.webp',
   './jogos/paciencia/index.html', './jogos/paciencia/jogo.css', './jogos/paciencia/jogo.js', './jogos/paciencia/sorteio.js',
   './jogos/freecell/index.html', './jogos/freecell/jogo.css', './jogos/freecell/jogo.js', './jogos/freecell/jogos.js',
   './jogos/cruzadas/index.html', './jogos/cruzadas/jogo.css', './jogos/cruzadas/jogo.js', './jogos/cruzadas/grades.js', './jogos/cruzadas/grades-temas.js', './jogos/cruzadas/banco.js', './jogos/cruzadas/banco-geral.js', './jogos/cruzadas/gerador.js',
@@ -18,11 +18,10 @@ const ARQUIVOS = [
   './jogos/ponte-zero/cena/cena.js', './jogos/ponte-zero/cena/animacoes.js', './jogos/ponte-zero/cena/armas.js', './jogos/ponte-zero/cena/personagens.js', './jogos/ponte-zero/cena/ponte.js', './jogos/ponte-zero/cena/lugares.js', './jogos/ponte-zero/cena/efeitos.js', './jogos/ponte-zero/cena/portoes.js', './jogos/ponte-zero/cena/desenho.js', './jogos/ponte-zero/cena/chefes.js', './jogos/ponte-zero/cena/helicoptero.js',
   './jogos/ponte-zero/recursos/personagens.bin',
   './jogos/nascente/index.html',
-  './jogos/candeia/index.html',
   './jogos/hushbell/index.html',
   './jogos/aetherdrift/index.html',
   './jogos/cozinha-da-le/index.html',
-  './jogos/keenlight/index.html',
+  './jogos/ache-me-2d/index.html',
   './jogos/ticos-crown/index.html',
   './jogos/luz-zen/index.html',
   './jogos/zen/index.html', './jogos/zen/style.css', './jogos/zen/audio.js', './jogos/zen/loop_game.js', './jogos/zen/okay_game.js', './jogos/zen/app.js',
