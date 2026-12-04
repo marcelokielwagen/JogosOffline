@@ -54,7 +54,7 @@ const JO = (() => {
   // ---------- Estatísticas (lê o que cada jogo salvou) ----------
   const relogio = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   function estatisticas() {
-    const v = carregar('velha', null), r = carregar('resta-um', null), p = carregar('paciencia', null), c = carregar('cruzadas', null);
+    const p = carregar('paciencia', null), c = carregar('cruzadas', null);
     const k = carregar('caca', null), fc = carregar('freecell', null);
     const ps = carregar('pinballShow', null), pz = carregar('ponteZero', null);
     let na = null, naFeitas = 0; try { na = JSON.parse(localStorage.getItem('nascente.v2')) || JSON.parse(localStorage.getItem('nascente.v1')); naFeitas = new Set(na ? (na.feitas || [na.concluidas || []]).flat() : []).size; } catch (e) {}
@@ -68,12 +68,8 @@ const JO = (() => {
     const pn = (n, nome) => { const s = p && p.stats && p.stats.n && p.stats.n[n]; return [nome, s && s.v ? `${s.v} · melhor ${relogio(s.melhor)}` : '–']; };
     // Caça-Palavras: fases vencidas, estrelas e temas completos.
     const fases = x => { const ts = Object.values((x && x.fases) || {}).map(t => Object.values(t)); return [['Fases vencidas', ts.flat().length], ['Estrelas', ts.flat().reduce((a, f) => a + f.e, 0)], ['Temas completos', ts.filter(t => t.length >= 10).length]]; };
-    const pl = m => (v && v.placar && v.placar[m]) || { X: 0, O: 0, E: 0 };
-    const pc = m => `${pl(m).X} vitórias · ${pl(m).E} empates · ${pl(m).O} derrotas`;
     const feitas = c && c.g ? Object.values(c.g).filter(g => g && g.fim).length : 0;
     return [
-      ['Jogo da Velha', [['Fácil', pc('facil')], ['Difícil', pc('dificil')], ['2 jogadores', `X ${pl(2).X} · O ${pl(2).O} · empates ${pl(2).E}`]]],
-      ['Resta Um', [['Vitórias', r && r.stats ? r.stats.vitorias : 0], ['Melhor resultado', r && r.stats && r.stats.melhor != null ? (r.stats.melhor === 1 ? '1 peça' : r.stats.melhor + ' peças') : '–']]],
       ['Paciência', [['Vitórias', p && p.stats ? p.stats.v : 0], ['Melhor tempo', p && p.stats && p.stats.melhor != null ? relogio(p.stats.melhor) : '–'], pn('mfacil', 'Muito fácil'), pn('facil', 'Fácil'), pn('medio', 'Médio'), pn('dificil', 'Difícil')]],
       ['FreeCell (vitórias)', [fcn('mfacil', 'Muito fácil'), fcn('facil', 'Fácil'), fcn('medio', 'Médio'), fcn('dificil', 'Difícil')]],
       ['Palavras Cruzadas', [['Partidas rápidas', c && c.qn ? Object.values(c.qn).reduce((a, b) => a + b, 0) : 0], ['Grades grandes completas', feitas + ' de ' + ((c && c.total) || 26)]]],
