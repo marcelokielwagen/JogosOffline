@@ -6,7 +6,7 @@ const p = movel ? await abrir({ w: 390, h: 844, movel: true, dpr: 2, url: '/jogo
 await dorme(1500); const A = '__acheme';
 const clicar = (x, y) => movel ? p.toque(x, y) : p.clique(x, y);
 await p.foto(`${d}/0-inicio.png`);
-await p.av(`document.getElementById('jogar').click()`); await dorme(600); await p.foto(`${d}/1-jogo.png`);
+await p.av(`__acheme.novoJogo('${process.env.CEN || 'praia'}')`); await dorme(600); await p.foto(`${d}/1-jogo.png`);
 console.log('fps', await p.av(`new Promise(r=>{let k=0,t=performance.now();const f=()=>{if(++k<60)requestAnimationFrame(f);else r(Math.round(60000/(performance.now()-t)))};f()})`));
 const ordem = await p.av(`${A}.ITENS.slice().sort((a,b)=>a.x-b.x).map(i=>i.id)`);
 let n = 0;
