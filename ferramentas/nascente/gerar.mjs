@@ -1,6 +1,6 @@
 // Gerador das 100 fases do Nascente. Uso: node gerar.mjs [mundo 1..10] [tentativas por fase]
 // Grava cada mundo em fases/mundoN.json; "node gravar.mjs" põe tudo dentro do jogo.
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { regras, contarMedio, contarDificil } from './resolvedor.mjs';
 const DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0];
 const caixaFases = []; const N = regras(caixaFases);
@@ -20,10 +20,22 @@ const MUNDOS = [
   { relevo: ['plano', 'encosta'], cruza: .6, comp: [1, 3], irm: [0, 2], anda: 'ilhas', andaDe: 6, vert: [1, 2], fixas: 0 },
   { relevo: ['arrozal', 'encosta'], cruza: .5, t: true, mix: [1, 2], comp: [0, 2], emp: [0, 3], fixas: 0 },
   { relevo: ['plano', 'canion'], cruza: .6, t: true, mix: [0, 2], anda: 'ilhas', vert: [1, 3], irm: [0, 2], comp: [0, 1], fixas: 0 },
+  // ---- capítulos novos (25 fases cada). n: fases; area/dest/nasc: [início, fim] do capítulo; nivel: meta de dificuldade [início, fim]
+  // A, Vale da Primavera: mais nascentes e destinos, tabuleiros crescendo; pontes (sifões) entram aos poucos; sem mecânica nova pesada
+  { n: 25, relevo: ['encosta', 'plano', 'degraus', 'arrozal'], cruza: .55, fixas: 1, area: [42, 72], dest: [4, 9], nasc: [1, 3], nivel: [20, 44] },
+  // B, Jardim de Bambu e Névoa: eixos emperrados e peças irmãs entram aos poucos (fases 26 a 50 do pacote novo)
+  { n: 25, relevo: ['plano', 'encosta', 'arrozal', 'degraus'], cruza: .5, emp: [1, 4], irm: [0, 2], fixas: 1, area: [48, 76], dest: [5, 9], nasc: [1, 3], nivel: [32, 54] },
+  // C, Oásis Dourado: só as 5 primeiras saem agora (emit); entram as comportas
+  { n: 25, de: 5, relevo: ['duna', 'plano', 'encosta'], cruza: .5, emp: [1, 3], irm: [1, 3], comp: [1, 2], fixas: 0, anda: 'ilhas', andaDe: 9, vert: [1, 2], area: [56, 80], dest: [6, 10], nasc: [2, 3], nivel: [44, 64] },
+  // D, Terraços Celestes e Lago de Cristal: só as 10 primeiras agora; tudo junto, tabuleiros grandes
+  { n: 25, de: 10, relevo: ['degraus', 'plano', 'encosta'], cruza: .55, emp: [2, 4], irm: [1, 3], comp: [1, 2], fixas: 0, anda: 'ilhas', andaDe: 0, vert: [1, 2], area: [62, 88], dest: [7, 10], nasc: [2, 4], nivel: [50, 70] },
 ];
 // tamanho e quantidade de destinos por fase: cresce dentro do mundo e entre mundos (o começo do mundo seguinte é mais leve)
 function medidas(m, f) {
-  const M = MUNDOS[m], k = m * 3.1 + f * 2.5, area = Math.min(72, 30 + k * .98) * (M.anda ? .82 : 1);
+  const M = MUNDOS[m];
+  if (M.n) { const t = f / (M.n - 1), de = ([a, b]) => a + (b - a) * t, area = de(M.area); let L = 5; while (L < 9 && Math.round(area / L) > L * 1.34) L++;
+    return { L, P: Math.max(L - 1, Math.min(10, Math.round(area / L))), dest: Math.max(3, Math.min(10, Math.round(de(M.dest) + (S() - .5)))), nasc: Math.max(1, Math.min(4, Math.round(de(M.nasc) + (S() - .5) * .6))) }; }
+  const k = m * 3.1 + f * 2.5, area = Math.min(72, 30 + k * .98) * (M.anda ? .82 : 1);
   let L = 5; while (L < 8 && L * Math.round(area / L) / L > L * 1.34) L++;
   const P = Math.max(L, Math.min(9, Math.round(area / L)));
   return { L, P, dest: Math.max(3, Math.min(10, Math.round(3 + k * .125 + (S() - .5)))), nasc: Math.max(1, Math.min(4, Math.round(1.1 + k * .05 + (S() - .5) * .5))) };
@@ -46,7 +58,7 @@ function relevo(tipo, L, P) {
 function robusta(F) { const cam = new Set(F.caminho.map(c => c.unidade)); for (let k = 0; k < 40; k++) { for (const u of F.unidades) { const ps = N.passosDe(u.membros[0]), q = cam.has(u) || u.membros[0].fixa ? 0 : ps[k * 7 % ps.length === 0 && k > 3 ? ate(ps.length) : ate(ps.length)]; for (const m of u.membros) m.giro = N.giroMais(m, q); } N.correr(F); if (!N.venceu(F)) return false; } return true; }
 
 function montarCandidata(m, f) {
-  const M = MUNDOS[m], { L, P, dest, nasc } = medidas(m, f), placa = L * P, t = f / 9;
+  const M = MUNDOS[m], { L, P, dest, nasc } = medidas(m, f), placa = L * P, t = f / ((M.n || 10) - 1);
   const tipoR = sorteia(M.relevo), h = relevo(tipoR, L, P), eff = i => i >= placa ? h[i - placa] + 2 : h[i];
   // ---- andar alto: quais casas podem ter peça em cima
   const alto = new Set(); const anda = M.anda && f >= (M.andaDe || 0) ? M.anda : null;
@@ -212,12 +224,13 @@ const qual = process.argv[2] ? [+process.argv[2] - 1] : [...Array(10).keys()], t
 mkdirSync(new URL('fases/', import.meta.url), { recursive: true });
 for (const m of qual) {
   const fases = [];
-  for (let f = 0; f < 10; f++) {
+  const velhas = MUNDOS[m].de ? JSON.parse(readFileSync(new URL(`fases/mundo${m + 1}.json`, import.meta.url), 'utf8')) : [];
+  for (let f = MUNDOS[m].de || 0; f < (MUNDOS[m].emit || MUNDOS[m].n || 10); f++) {
     let boas = []; for (let k = 0; boas.length < (+process.argv[4] || 5) && k < tentativas * 12; k++) { semente = (m * 10 + f) * 100003 + k * 7; const c = montarCandidata(m, f); if (c) boas.push(c); }
     // entre as boas, a mais difícil com menos soluções
-    const meta = 13 + m * 2.6 + f * 1.4; boas.sort((a, b) => Math.abs(a._.nivel - meta) + a._.sol * 2 - Math.abs(b._.nivel - meta) - b._.sol * 2); if (!boas.length) { console.log(`mundo ${m + 1} fase ${f + 1}: NENHUMA`); continue; } fases.push(boas[0]);
+    const MM = MUNDOS[m], meta = MM.nivel ? MM.nivel[0] + (MM.nivel[1] - MM.nivel[0]) * f / (MM.n - 1) : 13 + m * 2.6 + f * 1.4; boas.sort((a, b) => Math.abs(a._.nivel - meta) + a._.sol * 2 - Math.abs(b._.nivel - meta) - b._.sol * 2); if (!boas.length) { console.log(`mundo ${m + 1} fase ${f + 1}: NENHUMA`); continue; } fases.push(boas[0]);
   }
-  fases.sort((a, b) => a._.nivel - b._.nivel);
+  if (!velhas.length) fases.sort((a, b) => a._.nivel - b._.nivel); else { fases.sort((a, b) => a._.nivel - b._.nivel); fases.unshift(...velhas); }
   writeFileSync(new URL(`fases/mundo${m + 1}.json`, import.meta.url), JSON.stringify(fases, null, 1));
   console.log(`MUNDO ${m + 1}: ${fases.length}`); for (const x of fases) console.log('  ', JSON.stringify(x._));
 }

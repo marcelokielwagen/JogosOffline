@@ -28,6 +28,11 @@ const giroDe = (lado, giro) => lado > 3 ? lado : ((lado + giro) % 4 + 4) % 4;
 const assinatura = (tipo, giro) => tipo === 'comporta' ? giro + '' : TIPOS[tipo].map(g => g.map(l => giroDe(l, giro)).sort().join('')).sort().join('|');
 const certa = c => assinatura(c.tipo, c.giro) === assinatura(c.tipo, c.certo);
 
+// Mundos: os 10 primeiros têm 10 fases; os capítulos novos (A Vale da Primavera, B Bambu e Névoa, C Oásis Dourado, D Terraços Celestes) têm 25.
+const TAM_MUNDO = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 25, 25, 25, 25];
+const INICIO_MUNDO = TAM_MUNDO.map((_, k) => TAM_MUNDO.slice(0, k).reduce((a, b) => a + b, 0));
+const capituloDe = i => { let m = 0; while (m + 1 < TAM_MUNDO.length && i >= INICIO_MUNDO[m + 1]) m++; return m; };
+
 // ============================================================ 3. REGRAS DA ÁGUA (sem 3D)
 // dif: 0 fácil, 1 médio, 2 difícil. Cada dificuldade é o mesmo mapa com mais ou menos distrações e apoios.
 function lerFase(indice, dif = 1) {
@@ -36,7 +41,7 @@ function lerFase(indice, dif = 1) {
   const mapas = [abrirMapa(def.m)]; if (def.a) mapas.push(abrirMapa(def.a));
   const alt = def.h ? def.h.trim().split(/[\n/]/).map(l => [...l.trim()].map(Number)) : null;
   const larg = mapas[0][0].length, prof = mapas[0].length;
-  const F = { indice, dif, def, larg, prof, mundo: indice / 10 | 0, andares: mapas.length, alt: (x, z) => alt ? alt[z][x] : 0, celulas: [], grade: [], unidades: [] };
+  const F = { indice, dif, def, larg, prof, mundo: capituloDe(indice), andares: mapas.length, alt: (x, z) => alt ? alt[z][x] : 0, celulas: [], grade: [], unidades: [] };
   const grupos = {};
   mapas.forEach((linhas, andar) => linhas.forEach((linha, z) => {
     if (linha.length !== larg) throw new Error(`Fase ${indice + 1}: a linha ${z + 1} tem tamanho diferente`);

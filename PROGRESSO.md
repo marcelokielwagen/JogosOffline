@@ -393,3 +393,4 @@ O roteiro completo das etapas está em `PROMPT.md`.
     bombardeio, a cada 60 eliminações cadência +6%) e Evacuação (ponte cai, laterais, meteoros e helicóptero). Chefes novos Turbina, Colosso e Titã de Pedra (corpo de outro chefe com cores
     próprias, campo `visual`). Helicóptero em `cena/helicoptero.js`, som de hélice em `audio/realista.js`. Robô da Muralha: `node ferramentas/ponte-zero/muralha.mjs [partidas] [dificuldade]`
     (Fácil: vence quem alterna os lados; ficar só de um lado perde). Testado no navegador do PC; não testado num celular de verdade.
+- **Nascente, +100 fases (04/12/2026)**: 4 capítulos novos de 25 fases (A Vale da Primavera, B Jardim de Bambu e Névoa, C Oásis Dourado, D Terraços Celestes), 200 fases no total; cenário, clima, marco e enfeites próprios; entram peças emperradas, irmãs, comportas e andares aos poucos. Gerado por `ferramentas/nascente` (gerar/gravar); sw.js v98. Testes t1 e t6 sem erro.

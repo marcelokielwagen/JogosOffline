@@ -7,7 +7,7 @@ export function regras(fases, { doJogo = false } = {}) {
   let txt = readFileSync(new URL('regras.js', AQUI), 'utf8'), dados = 'const FASES = __f;';
   if (doJogo) { const h = readFileSync(HTML, 'utf8'); txt = h.slice(h.indexOf('// <regras>'), h.indexOf('// </regras>')); if (!fases) dados = h.slice(h.indexOf('// <fases>'), h.indexOf('// </fases>')); }
   const sorteador = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  return new Function('__f', 'sorteador', dados + '\n' + txt + '\nreturn { FASES, DX, DZ, TIPOS, SIMBOLOS, lerFase, correr, completa, venceu, vazamentos, ligado, vizinho, ladosDe, temLado, assinatura, passosDe, giroMais, giroDe, certa };')(fases, sorteador);
+  return new Function('__f', 'sorteador', dados + '\n' + txt + '\nreturn { FASES, DX, DZ, TIPOS, SIMBOLOS, lerFase, correr, completa, venceu, vazamentos, ligado, vizinho, ladosDe, temLado, assinatura, passosDe, giroMais, giroDe, certa, TAM_MUNDO, INICIO_MUNDO, capituloDe };')(fases, sorteador);
 }
 
 // quem está num lado de uma casa
