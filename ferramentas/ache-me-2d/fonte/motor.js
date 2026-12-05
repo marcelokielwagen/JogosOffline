@@ -19,9 +19,9 @@ const cv = $('c'), g = cv.getContext('2d');
 let DPR = 1, VW = 0, VH = 0, W = 4000, H = 2400, ITENS = [], TODOS = [], cenAtual = null, quadro = 0;
 /* ---------- dificuldades: quanto maior a dificuldade, maior o pedaço do cenário em jogo ---------- */
 const DIFS = {
-  facil:   { nome: 'Fácil',   emoji: '🌱', fw: .56, n: 8,  dica: 'Cena pequena, 8 objetos, todos com figura', par: .45 },
-  medio:   { nome: 'Médio',   emoji: '🔎', fw: .8,  n: 14, dica: 'Cena média, 14 objetos', par: .72 },
-  dificil: { nome: 'Difícil', emoji: '🕵️', fw: 1,   n: 20, dica: 'Cena inteira, 20 objetos, alguns só pelo nome', par: 1 }
+  facil:   { nome: 'Fácil',   emoji: '🌱', fw: .4, n: 8,  dica: 'Cena bem pequena, poucos objetos, todos com figura', par: .45 },
+  medio:   { nome: 'Médio',   emoji: '🔎', fw: .85, n: 14, dica: 'Cena média, 14 objetos', par: .72 },
+  dificil: { nome: 'Difícil', emoji: '🕵️', fw: 1,   n: 20, ampl: 1.6, dica: 'Cena enorme, 20 objetos, alguns só pelo nome', par: 1.25 }
 };
 let DIF = 'medio', WX0 = 0, WY0 = 0, WX1 = 4000, WY1 = 2400;
 function escolherJanela(c, dif) {
@@ -99,7 +99,7 @@ function finalizarCenario() {
 
 /* ---------- câmera ---------- */
 function redimensionar() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); VW = innerWidth; VH = innerHeight; cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); gVinheta = null; }
-const zMin = () => Math.max(VW / (WX1 - WX0), VH / (WY1 - WY0), .01);
+const zMin = () => Math.max(VW / (WX1 - WX0), VH / (WY1 - WY0), .01, (DIFS[DIF].ampl || 0) * Math.max(VW / W, VH / H));   // difícil: cena ampliada, mais chão para andar
 const zMax = () => Math.max(5, zMin() * 3);
 function prender() {
   cam.z = clamp(cam.z, zMin(), zMax()); const hw = VW / 2 / cam.z, hh = VH / 2 / cam.z;
@@ -201,7 +201,7 @@ function novoJogo(id) {
     TODOS.forEach(i => { i.achado = false; i.popT = -1; }); aplicarDif(Save.d.dif); limparTiles(); prepararBase();
     Object.assign(J, { estado: 'jogo', t: 0, achados: 0, tempoPen: 0, erros: 0, foco: 100, moedasGanhas: 0 });
     particulas.length = ondas.length = voos.length = 0; dica = null; lupaPronta = 15;
-    montarBarra(); cam.z = zMin() * (DIF === 'facil' ? 1.05 : 1.35); cam.x = (WX0 + WX1) / 2; cam.y = (WY0 + WY1) / 2; cam.tw = null; prender(); hud(); $('carregando').hidden = true;
+    montarBarra(); cam.z = zMin() * (DIF === 'medio' ? 1.35 : 1.05); cam.x = (WX0 + WX1) / 2; cam.y = (WY0 + WY1) / 2; cam.tw = null; prender(); hud(); $('carregando').hidden = true;
   }, 30);
 }
 $('denovo').onclick = () => { Som.iniciar(); novoJogo(cenAtual.id); };
