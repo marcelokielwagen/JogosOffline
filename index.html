@@ -155,7 +155,7 @@
   el.dataset.selos = '1';
   const cartoes = [...document.querySelectorAll('a.cartao')].map(a => {
     const u = new URL(a.href, location.href), m = u.pathname.match(/\/(jogos\/[^/]+)\//);
-    const selo = document.createElement('span'); selo.className = 'selo-offline baixando'; selo.textContent = '⏳ Baixando';
+    const selo = document.createElement('span'); selo.className = 'selo-offline baixando'; selo.textContent = '⏳';
     a.querySelector('.arte').appendChild(selo);
     return { selo, pasta: m && m[1] + '/' };
   });
@@ -175,7 +175,7 @@
         const meus = lista.filter(u => k.pasta && u.includes('/' + k.pasta));
         const ok = meus.length > 0 && meus.every(u => tem.has(u));
         if (ok) prontos++;
-        k.selo.textContent = ok ? '✓ Offline' : '⏳ Baixando';
+        k.selo.textContent = ok ? '✓' : '⏳';
         k.selo.className = 'selo-offline ' + (ok ? 'ok' : 'baixando');
       }
       if (feito >= lista.length) {
