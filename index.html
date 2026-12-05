@@ -148,6 +148,50 @@
   <button class="btn principal" data-fecha>Fechar</button>
 </dialog>
 <script>
+// Selos de offline: confere no cache do aparelho quais jogos já estão guardados por inteiro.
+(() => {
+  if (!window.caches || !('serviceWorker' in navigator)) return;
+  const el = document.getElementById('status-offline');
+  el.dataset.selos = '1';
+  const cartoes = [...document.querySelectorAll('a.cartao')].map(a => {
+    const u = new URL(a.href, location.href), m = u.pathname.match(/\/(jogos\/[^/]+)\//);
+    const selo = document.createElement('span'); selo.className = 'selo-offline baixando'; selo.textContent = '⏳ Baixando';
+    a.querySelector('.arte').appendChild(selo);
+    return { selo, pasta: m && m[1] + '/' };
+  });
+  let lista = null, falhas = 0;
+  async function conferir() {
+    try {
+      if (!lista) {
+        const t = await fetch(new URL('sw.js', location.href)).then(r => r.text());
+        lista = (t.match(/'\.\/[^']*'/g) || []).map(s => new URL(s.slice(1, -1), location.href).href);
+      }
+      const nomes = (await caches.keys()).filter(n => n.startsWith('jogos-offline-')).sort();
+      const c = nomes.length ? await caches.open(nomes[nomes.length - 1]) : null;
+      const tem = new Set(c ? (await c.keys()).map(r => r.url) : []);
+      const feito = lista.filter(u => tem.has(u)).length;
+      let prontos = 0;
+      for (const k of cartoes) {
+        const meus = lista.filter(u => k.pasta && u.includes('/' + k.pasta));
+        const ok = meus.length > 0 && meus.every(u => tem.has(u));
+        if (ok) prontos++;
+        k.selo.textContent = ok ? '✓ Offline' : '⏳ Baixando';
+        k.selo.className = 'selo-offline ' + (ok ? 'ok' : 'baixando');
+      }
+      if (feito >= lista.length) {
+        el.textContent = '✓ Todos os ' + cartoes.length + ' jogos prontos para jogar sem internet'; el.className = 'ok'; return;
+      }
+      el.className = '';
+      el.innerHTML = 'Baixando jogos para o aparelho… ' + prontos + ' de ' + cartoes.length + ' prontos<span class="barra"><i style="width:' + Math.round(100 * feito / lista.length) + '%"></i></span>';
+    } catch (e) {
+      if (++falhas > 3) { cartoes.forEach(k => k.selo.remove()); return; }
+    }
+    setTimeout(conferir, 700);
+  }
+  window.addEventListener('load', () => setTimeout(conferir, 300));
+})();
+</script>
+<script>
 document.querySelectorAll('[data-vai]').forEach(b => b.addEventListener('click', () =>
   document.getElementById('cat-' + b.dataset.vai).scrollIntoView({ block: 'start', behavior: 'smooth' })));
 </script>

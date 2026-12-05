@@ -181,7 +181,7 @@ const JO = (() => {
         .then(() => navigator.serviceWorker.ready)
         .then(() => {
           const el = document.getElementById('status-offline');
-          if (el) { el.textContent = '✓ Pronto para jogar sem internet'; el.classList.add('ok'); }
+          if (el && !el.dataset.selos) { el.textContent = '✓ Pronto para jogar sem internet'; el.classList.add('ok'); }
         }).catch(() => {});
     });
   }
