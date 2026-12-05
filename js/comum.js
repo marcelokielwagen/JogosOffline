@@ -63,7 +63,7 @@ const JO = (() => {
     let zn = {}; try { const x = JSON.parse(localStorage.getItem('zen.v1')); zn = (x && x.feitas) || {}; } catch (e) {}
     const znJ = j => `${['facil', 'medio', 'dificil'].reduce((a, d) => a + String(zn[j + '/' + d] || '').split('1').length - 1, 0)} de 150`;
     let la = null; try { la = JSON.parse(localStorage.getItem('cozinha-da-le.v1')); } catch (e) {}
-    let kl = null; try { kl = JSON.parse(localStorage.getItem('acheme2d.v1')); } catch (e) {}
+    let kl = null; try { kl = JSON.parse(localStorage.getItem('acheme2d.v2')); } catch (e) {}
     const fcn = (n, nome) => { const s = fc && fc.stats && fc.stats[n]; return [nome, s && s.j ? `${s.v} de ${s.j} (${Math.round(100 * s.v / s.j)}%)` : '–']; };
     const pn = (n, nome) => { const s = p && p.stats && p.stats.n && p.stats.n[n]; return [nome, s && s.v ? `${s.v} · melhor ${relogio(s.melhor)}` : '–']; };
     // Caça-Palavras: fases vencidas, estrelas e temas completos.
@@ -80,7 +80,7 @@ const JO = (() => {
       ['Hushbell', [['Monumentos', `${hb && hb.feitos ? Math.min(5, hb.feitos) : 0} de 5`]]],
       ['Luz Zen', [['Fases acesas', `${lz && Array.isArray(lz.done) ? lz.done.length : 0} de 70`]]],
       ['Cozinha da Le', [['Pedidos servidos', la && la.st ? la.st.pedidos || 0 : 0], ['Nível', la ? la.nivel || 1 : 1], ['Fantasias vistas', `${la && la.st && Array.isArray(la.st.vistas) ? Math.max(0, la.st.vistas.length - 1) : 0} de 11`]]],
-      ['Ache-me', [['Praia', `${(kl && kl.fases && kl.fases.praia) ? 'completa' : '–'}`], ['Estrelas', `${Object.values((kl && kl.fases) || {}).reduce((a, n) => a + (n.estrelas || 0), 0)}`], ['Moedas', `${(kl && kl.moedas) || 0}`]]],
+      ['Ache-me', [['Casos resolvidos', `${Object.keys((kl && kl.fases) || {}).length} de 4`], ['Estrelas', `${Object.values((kl && kl.fases) || {}).reduce((a, n) => a + (n.estrelas || 0), 0)} de 12`], ['Moedas', `${(kl && kl.moedas) || 0}`]]],
       ['Ricochet Zen', [['Fases concluídas', znJ('okay')]]],
     ];
   }

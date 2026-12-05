@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#16120f">
+<meta name="mobile-web-app-capable" content="yes">
+<script src="../../js/suite.js"></script>
+<title>Ache-me</title>
+<style>
+/*{{ESTILO}}*/
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <a id="sair" class="ib" href="../../index.html" aria-label="Voltar para os jogos">←</a>
+  <div class="pilula" id="titulo">Ache-me<small id="cont">0/0</small></div>
+  <div class="pilula" id="tempo">0:00</div>
+  <div class="pilula" id="moedas">🪙 0</div>
+  <button class="ib" id="bfases" aria-label="Fases">☰</button>
+  <button class="ib" id="bsom" aria-label="Som">🔊</button>
+</div>
+<div id="foco" title="Foco"><i></i></div>
+<div id="zoom"><button class="ib" id="zmais" aria-label="Aproximar">+</button><button class="ib" id="zmenos" aria-label="Afastar">−</button></div>
+<div id="barra"></div>
+<button id="lupa" aria-label="Lupa Sonar"><b>🔍</b><small id="lupaTxt"></small></button>
+<div id="msg"></div>
+<div id="flash"></div>
+<div id="carregando" hidden>Preparando a cena…</div>
+
+<div class="tela" id="inicio">
+  <div class="cartao">
+    <h1>Ache-me</h1>
+    <h2>Escolha o caso</h2>
+    <div id="lista"></div>
+    <p>Todos os objetos estão à vista, escondidos na bagunça. Arraste para andar, aproxime com dois dedos (ou a rodinha do mouse). Toques a esmo gastam seu <b>Foco</b>.</p>
+  </div>
+</div>
+<div class="tela" id="fim" hidden>
+  <div class="cartao">
+    <h1 style="font-size:30px" id="fTitulo">Caso encerrado</h1>
+    <div class="estrelas" id="fimEstrelas"></div>
+    <table><tr><td>Tempo</td><td id="fT"></td></tr><tr><td>Toques errados</td><td id="fE"></td></tr><tr><td>Moedas ganhas</td><td id="fM"></td></tr></table>
+    <button class="botao" id="proxima">Próximo caso ▶</button>
+    <div><button class="botao claro" id="denovo">Jogar de novo</button><button class="botao claro" id="vfases">Casos</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+//{{HELPERS}}
+//{{AUDIO}}
+//{{CENARIOS}}
+//{{MOTOR}}
+</script>
+</body>
+</html>
