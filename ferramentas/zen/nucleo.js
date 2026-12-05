@@ -3,7 +3,7 @@ window.Zen = {
   CHAVE: 'zen.v1',                 // onde o progresso fica salvo (localStorage)
   FASES: 50,
   DIFS: ['facil', 'medio', 'dificil'],
-  NOMES: { loop: 'Loop Zen', okay: 'Ricochet Zen', facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' },
+  NOMES: { loop: 'Loop Zen', okay: 'Estilingue Zen', facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' },
   menosMovimento: false,           // opção do jogador em "Som e aparência"
   jogos: {},                       // loop_game.js e okay_game.js se registram aqui
 

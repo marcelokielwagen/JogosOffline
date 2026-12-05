@@ -1,4 +1,4 @@
-/* Ricochet Zen: um lançamento de estilingue para apagar todas as formas.
+/* Estilingue Zen: um lançamento de estilingue para apagar todas as formas.
 
    MUNDO: 1000 x 1400 unidades, em qualquer tela. As bordas são abertas: saiu, acabou o lançamento.
    Formas (alvos) somem ao serem tocadas; barreiras ficam. Tudo rebate a bola.
@@ -204,7 +204,7 @@ function criar(canvas, op) {
   const mundo = (c, desvio = 0) => deitado ? c.setTransform(0, esc * dpr, -esc * dpr, 0, (ox + ALT * esc) * dpr, (oy + desvio) * dpr) : c.setTransform(esc * dpr, 0, 0, esc * dpr, ox * dpr, (oy + desvio) * dpr);
 
   /* ---------- estilingue ---------- */
-  const MINIMO = 26, CHEIO = 170;                                // pixels: abaixo do mínimo, soltar cancela
+  const MINIMO = 40, CHEIO = 280;                                // pixels: abaixo do mínimo, soltar cancela
   function miraDe(sx, sy) {
     const d = Math.sqrt(sx * sx + sy * sy); if (d < MINIMO) return null;
     const [a, b] = direcaoMundo(-sx, -sy), m = Math.sqrt(a * a + b * b);

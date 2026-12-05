@@ -81,7 +81,7 @@ const JO = (() => {
       ['Luz Zen', [['Fases acesas', `${lz && Array.isArray(lz.done) ? lz.done.length : 0} de 70`]]],
       ['Cozinha da Le', [['Pedidos servidos', la && la.st ? la.st.pedidos || 0 : 0], ['Nível', la ? la.nivel || 1 : 1], ['Fantasias vistas', `${la && la.st && Array.isArray(la.st.vistas) ? Math.max(0, la.st.vistas.length - 1) : 0} de 11`]]],
       ['Ache-me', [['Casos resolvidos', `${Object.keys((kl && kl.fases) || {}).length} de 4`], ['Estrelas', `${Object.values((kl && kl.fases) || {}).reduce((a, n) => a + (n.estrelas || 0), 0)} de 12`], ['Moedas', `${(kl && kl.moedas) || 0}`]]],
-      ['Ricochet Zen', [['Fases concluídas', znJ('okay')]]],
+      ['Estilingue Zen', [['Fases concluídas', znJ('okay')]]],
     ];
   }
   function preencherEstatisticas(cx) {

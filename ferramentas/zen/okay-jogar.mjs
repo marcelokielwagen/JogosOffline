@@ -1,4 +1,4 @@
-// Joga o Ricochet Zen no navegador com o dedo simulado, mede a fluidez e tira fotos.   node okay-jogar.mjs <pasta>
+// Joga o Estilingue Zen no navegador com o dedo simulado, mede a fluidez e tira fotos.   node okay-jogar.mjs <pasta>
 import { abrir, dorme } from '../nascente/nav.mjs';
 const S = process.argv[2], p = await abrir({ w: 390, h: 844, movel: true, dpr: 2, url: '/ferramentas/zen/jogar-okay.html#manifest' });
 setTimeout(() => { console.log('TEMPO ESGOTADO'); p.fim(); }, 230000).unref();

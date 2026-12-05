@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR" data-tema="noite" data-paleta="0">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ricochet Zen: jogar (teste)</title>
+<title>Estilingue Zen: jogar (teste)</title>
 <!-- página só de teste, até o app.js da Etapa 4: não salva nada -->
 <link rel="stylesheet" href="../../jogos/zen/style.css">
 <style>select{min-height:44px;border-radius:22px;border:0;padding:0 12px;background:var(--pedra);color:#fff;font:inherit;pointer-events:auto}</style>
@@ -23,7 +23,7 @@ let corAte=0;const pinta=()=>corAte=performance.now()+1800;
 function medir(){const baixo=innerHeight<520&&innerWidth>innerHeight;J&&J.redimensionar(innerWidth,innerHeight,Math.min(devicePixelRatio||1,2.5),baixo?{topo:64,base:14,esq:70,dir:70}:{topo:74,base:84,esq:12,dir:12})}
 const conta=m=>$('i').textContent=m.restam==1?'Falta 1 forma':'Faltam '+m.restam+' formas';
 function abrir(){const dif=$('dif').value,fase=+$('fase').value;R.dataset.tema=$('tema').value;R.dataset.paleta=Math.floor((fase-1)/10);$('fim').hidden=true;pinta();Zen.Audio.cena('okay',fase);
- J=window.J=Zen.jogos.okay.criar(c,{dif,fase,cores:cores(),aoMudar:conta,aoVencer:v=>{$('d').textContent=v.lancamentos==1?'No primeiro lançamento':v.lancamentos+' lançamentos';$('fim').hidden=false}});$('t').textContent='Ricochet Zen';conta(J.info);medir()}
+ J=window.J=Zen.jogos.okay.criar(c,{dif,fase,cores:cores(),aoMudar:conta,aoVencer:v=>{$('d').textContent=v.lancamentos==1?'No primeiro lançamento':v.lancamentos+' lançamentos';$('fim').hidden=false}});$('t').textContent='Estilingue Zen';conta(J.info);medir()}
 const vai=n=>{$('fase').value=Math.max(1,Math.min(50,+$('fase').value+n));abrir()},ref=()=>{J.refazer();$('fim').hidden=true};
 for(const s of['dif','fase','tema'])$(s).onchange=abrir;$('ant').onclick=()=>vai(-1);$('pro').onclick=$('pro2').onclick=()=>vai(1);$('ref').onclick=$('ref2').onclick=ref;
 c.addEventListener('pointerdown',e=>{e.preventDefault();try{c.setPointerCapture(e.pointerId)}catch(x){}J.toqueInicio(e.clientX,e.clientY,e.pointerId)});c.addEventListener('pointermove',e=>J.toqueMove(e.clientX,e.clientY,e.pointerId));c.addEventListener('pointerup',e=>J.toqueFim(e.clientX,e.clientY,e.pointerId));c.addEventListener('pointercancel',e=>J.toqueFim(e.clientX,e.clientY,e.pointerId,true));c.addEventListener('contextmenu',e=>e.preventDefault());

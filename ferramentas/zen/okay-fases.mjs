@@ -1,4 +1,4 @@
-// Escolhe a tentativa de cada fase do Ricochet Zen (grava a tabela) e confere as 150 fases e a física.
+// Escolhe a tentativa de cada fase do Estilingue Zen (grava a tabela) e confere as 150 fases e a física.
 //   node okay-fases.mjs escolher   |   node okay-fases.mjs
 import fs from 'node:fs';
 import path from 'node:path';
