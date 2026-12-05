@@ -3,7 +3,7 @@
 const SAVE = 'tico:v1', VIDA_MAX = 5, VIDA_MIN = 10;
 // progresso salvo no aparelho (localStorage); versão 2 completa campos que faltarem e corrige valores fora do lugar
 const S = (() => {
-  const novo = { v: 3, nivel: 1, estrelas: {}, moedas: 500, vidas: VIDA_MAX, vidaT: 0, baus: {}, reforcos: { martelo: 0, flecha: 0, canhao: 0 } };
+  const novo = { v: 4, nivel: 1, estrelas: {}, moedas: 500, vidas: VIDA_MAX, vidaT: 0, baus: {}, reforcos: { martelo: 0, flecha: 0, canhao: 0 } };
   let s = null; try { s = JSON.parse(localStorage.getItem(SAVE)); } catch (e) {}
   if (!s || typeof s !== 'object' || !s.nivel) return novo;
   if ((s.v || 1) < 3) { // a pintura saiu: renumera níveis e estrelas da lista antiga de 22
@@ -11,7 +11,13 @@ const S = (() => {
     for (const k in s.estrelas || {}) if (!tirados.includes(+k)) est[novoN(+k)] = s.estrelas[k];
     s.estrelas = est; s.nivel = novoN(+s.nivel || 1);
   }
-  s = Object.assign({}, novo, s); s.v = 3; s.reforcos = Object.assign({ martelo: 0, flecha: 0, canhao: 0 }, s.reforcos || {});
+  if ((s.v || 1) < 4) { // v4: modos virais intercalados; RENUMERAR_V4 (niveis.js) diz o número novo de cada nível antigo
+    const est = {}, bau = {}; for (const k in s.estrelas || {}) est[RENUMERAR_V4(+k)] = s.estrelas[k];
+    for (const k in s.baus || {}) bau[RENUMERAR_V4_BAU(+k)] = s.baus[k];
+    s.estrelas = est; s.baus = bau; s.nivel = RENUMERAR_V4(+s.nivel || 1);
+    if (est[RENUMERAR_V4(18)]) s.nivel = RENUMERAR_V4(18) + 1; // quem já tinha vencido o último nível antigo segue para os novos do fim
+  }
+  s = Object.assign({}, novo, s); s.v = 4; s.reforcos = Object.assign({ martelo: 0, flecha: 0, canhao: 0 }, s.reforcos || {});
   s.nivel = clamp(Math.floor(+s.nivel) || 1, 1, NIVEIS.length); s.moedas = Math.max(0, Math.floor(+s.moedas) || 0); s.vidas = clamp(Math.floor(+s.vidas), 0, VIDA_MAX);
   for (const k in s.estrelas) if (+k > NIVEIS.length) delete s.estrelas[k];
   return s;
@@ -75,7 +81,7 @@ const Jogo = {
   },
   async vencer() {
     T.ativo = false; HUD.jogadas(); Rei.base('normal'); Rei.reagir('combo');
-    const sobra = T.jogadas; await espera(.4); if (Resgate.ativo) await Resgate.libertar(); if (T.modo === 'arr') await Arremesso.festa(); else if (T.modo === 'pin') await Pintura.festa(); else await festaReal();
+    const sobra = T.jogadas; await espera(.4); if (Resgate.ativo) await Resgate.libertar(); if (MA()) await MA().mod.festa(); else await festaReal();
     const ini = T.jogadasIni, est = sobra >= ini * .3 ? 3 : sobra >= ini * .15 ? 2 : 1;
     const ant = S.estrelas[T.nivel] || 0, ganhoM = 20 + est * 10 + (ant ? 0 : 30);
     S.estrelas[T.nivel] = Math.max(ant, est); S.moedas += ganhoM; if (T.nivel >= S.nivel) S.nivel = Math.min(NIVEIS.length, T.nivel + 1); S.ultimoVenceu = T.nivel; salvar(); HUD.topo();
@@ -100,8 +106,31 @@ function posicionarBalao() {
 // ---------- telas ----------
 const telas = ['#telaInicio', '#telaNivel', '#telaFim', '#telaPausa', '#telaBau'];
 function mostrar(id) { telas.forEach(t => $(t).hidden = t !== id); }
-const BAUS = [5, 10, 15, 18];
-const modoDe = nv => nv.modo === 'arremesso' ? 'arremesso' : nv.modo === 'pintura' ? 'pintura' : nv.resgate ? 'resgate' : 'joias';
+const BAUS = [6, 13, 23, 33]; // depois dos antigos 5, 10, 15 e 18 (ver RENUMERAR_V4)
+// Modos "à parte" (sem tabuleiro de joias). Para entrar um modo novo: criar fonte/modo-xxx.js com a mesma forma de Arremesso
+// e acrescentar uma linha aqui (e o nome do arquivo em montar.mjs). Cada módulo oferece: carregar(nv), entrada(), festa(),
+// sair(), update(dt), enquadrar(), cena, cam, fx[], ativo; e, se quiser, toque(tipo, e) e recarregar(n).
+// chave = T.modo; nivel = valor de `modo` em niveis.js; cheia = cena ocupa a tela toda (rei num canto); extra = jogadas/bolas
+// vendidas por 300 moedas; barra = id da barra de baixo (só Pintura).
+const MODOS = {
+  arr: { mod: Arremesso, nivel: 'arremesso', rotulo: 'Arremesso', faixa: 'Arremesso! Nível ', unidade: 'bolas', painel: 'Bolas', musica: 'arremesso', cheia: true, extra: 3, fala: 'Toque onde quer acertar!', falaT: 3.4,
+    intro: 'Toque onde quer acertar: o canhão atira na hora. Derrube todas as latas e cristais!' },
+  pin: { mod: Pintura, nivel: 'pintura', rotulo: 'Pintura', faixa: 'Pintura! Nível ', unidade: 'jogadas', painel: 'Jogadas', musica: 'pintura', cheia: false, extra: 3, barra: 'potes', fala: 'Os números nos potes mostram quantos blocos cada cor pinta!', falaT: 3.6,
+    intro: 'Escolha os potes de tinta: a parte pintada engole os blocos vizinhos da mesma cor. Pinte a escultura inteira!' },
+  bur: { mod: Buraco, nivel: 'buraco', rotulo: 'Buraco do Mago', faixa: 'Buraco do Mago! Nível ', unidade: 'segundos', painel: 'Segundos', musica: 'buraco', cheia: true, extra: 8, fala: 'Arraste o portal pelo chão e engula tudo!', falaT: 3.4,
+    intro: 'Arraste o portal mágico para engolir tesouros: quanto mais engole, maior ele fica. Antes do tempo acabar, tudo vira bola de fogo contra o dragão!' },
+  sai: { mod: Saida, nivel: 'saida', rotulo: 'Saída Real', faixa: 'Saída Real! Nível ', unidade: 'toques', painel: 'Toques', musica: 'saida', cheia: true, extra: 3, perda: 'Engarrafamento real!', fala: 'Toque num veículo para ele sair. Libere a carruagem do Rei!', falaT: 3.6,
+    intro: 'Toque nos veículos na ordem certa para abrir caminho e tirar a carruagem real do pátio. Quem está na frente fica vermelho!' },
+  tor: { mod: Torre, nivel: 'torre', rotulo: 'Torre Esmagadora', faixa: 'Torre Esmagadora! Nível ', unidade: 'corações', painel: 'Corações', musica: 'torre', cheia: true, extra: 2, perda: 'Ai, os espinhos!', fala: 'Segure para esmagar e arraste para girar a torre!', falaT: 3.6,
+    intro: 'Arraste para girar a torre e segure o dedo para a bola esmagar. Passe pelos buracos, quebre as cores e fuja das peças pretas! 3 anéis seguidos viram bola de fogo.' },
+  pno: { mod: Pino, nivel: 'pino', rotulo: 'Puxe o Pino', faixa: 'Puxe o Pino! Nível ', unidade: 'pinos', painel: 'Pinos', musica: 'pino', cheia: true, extra: 0, perda: 'O Rei se deu mal!', fala: 'Toque num pino dourado para puxá-lo!', falaT: 3.4,
+    intro: 'Puxe os pinos para o ouro cair até o Rei. Lava e monstros machucam: pense antes de puxar! Lava + água vira pedra.' },
+  por: { mod: Portoes, nivel: 'portoes', rotulo: 'Portões Reais', faixa: 'Portões Reais! Nível ', unidade: 'súditos', painel: 'Súditos', musica: 'portoes', cheia: true, extra: 8, fala: 'Toque rápido e arraste: a tropa vai atrás do dedo!', falaT: 3.6,
+    intro: 'Toque bem rápido para soltar súditos e arraste o dedo para guiá-los. Passe pelos portões que multiplicam, fuja dos vermelhos e derrube o chefe!' },
+};
+const chaveModo = nv => Object.keys(MODOS).find(k => MODOS[k].nivel === nv.modo) || 'joias';
+const MA = () => MODOS[T.modo] || null; // modo à parte em andamento (ou null: joias/resgate)
+const modoDe = nv => { const k = chaveModo(nv); return k !== 'joias' ? MODOS[k].nivel : nv.resgate ? 'resgate' : 'joias'; };
 const SVG_BAU = '<svg viewBox="0 0 60 52"><path d="M6 22h48v26H6z" fill="#b8642a" stroke="#5a2a08" stroke-width="2.5"/><path d="M6 22c0-14 48-14 48 0z" fill="#d07a34" stroke="#5a2a08" stroke-width="2.5"/><path d="M4 21h52v5H4z" fill="#ffc83a" stroke="#8a5a00" stroke-width="2"/><path d="M26 24h8v10h-8z" fill="#ffc83a" stroke="#8a5a00" stroke-width="2"/><path d="M14 22v26M46 22v26" stroke="#ffc83a" stroke-width="3"/></svg>';
 const SVG_COROA = '<svg viewBox="0 0 46 40"><path d="M4 32L2 10l11 9 10-15 10 15 11-9-2 22z" fill="#ffd34d" stroke="#8a5a00" stroke-width="2.5" stroke-linejoin="round"/><rect x="4" y="31" width="38" height="6" rx="2" fill="#f0a20b" stroke="#8a5a00" stroke-width="2"/><circle cx="23" cy="21" r="3.5" fill="#ff2f55"/></svg>';
 function montarMapa() {
@@ -111,7 +140,7 @@ function montarMapa() {
   NIVEIS.forEach((nv, i) => {
     const n = i + 1, p = pos(i), e = S.estrelas[n] || 0, tranc = n > S.nivel, modo = modoDe(nv); pts.push(p);
     const b = document.createElement('button'); b.className = `no ${modo}` + (tranc ? ' trancado' : n === S.nivel ? ' atual' : ' feito');
-    b.style.left = p.x + '%'; b.style.top = p.y + 'px'; b.title = { joias: 'Joias', resgate: 'Resgate', arremesso: 'Arremesso', pintura: 'Pintura' }[modo];
+    b.style.left = p.x + '%'; b.style.top = p.y + 'px'; b.title = { joias: 'Joias', resgate: 'Resgate' }[modo] || MODOS[chaveModo(nv)].rotulo;
     b.innerHTML = tranc ? '&#128274;' : `<span>${n}</span><small>${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></small>`;
     b.onclick = () => { Som.init(); Som.clique(); if (!tranc) abrirNivel(n); else Jogo.balao('Vença os níveis anteriores primeiro!'); };
     nos.appendChild(b);
@@ -166,7 +195,7 @@ function montarListaNiveis() {
   const l = $('#listaNiveis'); l.innerHTML = '';
   NIVEIS.forEach((_, i) => {
     const n = i + 1, b = document.createElement('button'), e = S.estrelas[n] || 0, tranc = n > S.nivel;
-    b.className = (tranc ? 'trancado' : n === S.nivel && !S.estrelas[n] ? 'atual' : '') + (NIVEIS[i].resgate && !tranc ? ' resgate' : '') + (NIVEIS[i].modo === 'arremesso' && !tranc ? ' arremesso' : '');
+    b.className = (tranc ? 'trancado' : n === S.nivel && !S.estrelas[n] ? 'atual' : '') + (!tranc && modoDe(NIVEIS[i]) !== 'joias' ? ' ' + modoDe(NIVEIS[i]) : '');
     b.innerHTML = tranc ? '&#128274;' : `${n}<small>${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></small>`;
     b.onclick = () => { Som.init(); Som.clique(); if (!tranc) abrirNivel(n); else Jogo.balao('Vença os níveis anteriores primeiro!'); };
     l.appendChild(b);
@@ -174,40 +203,36 @@ function montarListaNiveis() {
   const prox = Math.min(S.nivel, NIVEIS.length); $('#bJogar').textContent = `Jogar nível ${prox}`; $('#bJogar').onclick = () => { Som.init(); Som.clique(); abrirNivel(prox); };
 }
 function irInicio() {
-  T.ativo = false; T.emNivel = false; Resgate.sair(); Arremesso.sair(); Pintura.sair(); T.modo = 'joias'; T.reforco = null; $('#painel').hidden = true; $('#bPausa').hidden = true; Rei.base('normal'); Rei.parar();
+  T.ativo = false; T.emNivel = false; Resgate.sair(); sairModos(); T.modo = 'joias'; T.reforco = null; $('#painel').hidden = true; $('#bPausa').hidden = true; Rei.base('normal'); Rei.parar();
   mostrar('#telaInicio'); dispor(); montarMapa(); Som.musica('mapa'); HUD.topo(); setTimeout(() => { Rei.reagir('aceno'); Jogo.balao(pega(FALAS.inicio)); }, 300);
 }
 function abrirNivel(n) {
   regenerarVidas();
   if (S.vidas <= 0) { HUD.topo(); Jogo.balao('Sem vidas! Espere um pouquinho que elas voltam.', 3); Rei.reagir('susto'); return; }
-  const nv = NIVEIS[n - 1]; T.nivel = n; T.modo = nv.modo === 'arremesso' ? 'arr' : nv.modo === 'pintura' ? 'pin' : 'joias'; T.reforco = null; T.dicas = 3; T.ofereceu = false;
-  $('#nNum').textContent = n; $('#nJog').textContent = nv.jogadas || (nv.bolas ? nv.bolas.length : 0); $('#nJog').nextSibling.textContent = nv.bolas ? ' bolas' : ' jogadas';
-  if (T.modo === 'arr') { Resgate.sair(); Pintura.sair(); Arremesso.carregar(nv); }
-  else if (T.modo === 'pin') { Resgate.sair(); Arremesso.sair(); Pintura.carregar(nv); }
-  else { Arremesso.sair(); Pintura.sair(); carregarNivel(nv); for (const o of pecasG.children) o.visible = false; }
+  const nv = NIVEIS[n - 1]; T.nivel = n; const ck = chaveModo(nv), M = MODOS[ck] || null; T.modo = ck; T.reforco = null; T.dicas = 3; T.ofereceu = false;
+  $('#nNum').textContent = n; $('#nJog').nextSibling.textContent = ' ' + (M ? M.unidade : 'jogadas');
+  sairModos(M); if (M) { Resgate.sair(); M.mod.carregar(nv); } else { carregarNivel(nv); for (const o of pecasG.children) o.visible = false; }
   $('#nJog').textContent = T.jogadas;
-  $('#nFaixa').classList.toggle('resgate', !!nv.resgate); $('#nFaixa').firstChild.textContent = nv.resgate ? 'Resgate! Nível ' : T.modo === 'arr' ? 'Arremesso! Nível ' : T.modo === 'pin' ? 'Pintura! Nível ' : 'Nível ';
-  $('#nFaixa').classList.toggle('pintura', T.modo === 'pin');
-  $('#nFaixa').classList.toggle('arremesso', T.modo === 'arr'); document.querySelector('#painel .jogadas span').textContent = T.modo === 'arr' ? 'Bolas' : 'Jogadas';
-  if (T.modo === 'arr') { $('#nResgate').hidden = false; $('#nResgate').textContent = 'Toque onde quer acertar: o canhão atira na hora. Derrube todas as latas e cristais!'; }
-  if (T.modo === 'pin') { $('#nResgate').hidden = false; $('#nResgate').textContent = 'Escolha os potes de tinta: a parte pintada engole os blocos vizinhos da mesma cor. Pinte a escultura inteira!'; }
-  $('#nResgate').hidden = !nv.resgate; if (nv.resgate) $('#nResgate').textContent = { agua: 'A sala do rei está enchendo de água!', teto: 'O teto de espinhos está descendo!', espinhos: 'Uma parede de espinhos vem chegando!' }[nv.resgate.perigo] + ' Quebre o entulho do canal para a pilha descer e soltar o Rei Minhoca.';
+  $('#nFaixa').classList.toggle('resgate', !!nv.resgate); $('#nFaixa').firstChild.textContent = nv.resgate ? 'Resgate! Nível ' : M ? M.faixa : 'Nível ';
+  for (const k in MODOS) $('#nFaixa').classList.toggle(MODOS[k].nivel, k === ck);
+  document.querySelector('#painel .jogadas span').textContent = M ? M.painel : 'Jogadas';
+  $('#nResgate').hidden = !M && !nv.resgate; if (M) $('#nResgate').textContent = M.intro;
+  if (nv.resgate) $('#nResgate').textContent = { agua: 'A sala do rei está enchendo de água!', teto: 'O teto de espinhos está descendo!', espinhos: 'Uma parede de espinhos vem chegando!' }[nv.resgate.perigo] + ' Quebre o entulho do canal para a pilha descer e soltar o Rei Minhoca.';
   $('#nMetas').innerHTML = T.metas.map(m => `<div class="meta">${svgMeta(m)}<b>${m.n}</b></div>`).join('');
   T.emNivel = true; atualizarReforcos(); $('#painel').hidden = false; HUD.montarMetas(); HUD.jogadas(); HUD.pontos(); $('#hNivel').textContent = n;
   dispor(); mostrar('#telaNivel');
 }
 async function comecarNivel() {
   mostrar(null); $('#bPausa').hidden = false; T.perigo = false; Rei.base('normal');
-  Som.musica(T.modo === 'arr' ? 'arremesso' : T.modo === 'pin' ? 'pintura' : Resgate.ativo ? 'resgate' : 'joias'); Som.intensidade(0);
-  if (T.modo === 'arr') await Arremesso.entrada(); else if (T.modo === 'pin') await Pintura.entrada(); else await entradaPecas(); T.ativo = true; T.ocupado = false;
+  Som.musica(musicaDe()); Som.intensidade(0);
+  if (MA()) await MA().mod.entrada(); else await entradaPecas(); T.ativo = true; T.ocupado = false;
   const nv = NIVEIS[T.nivel - 1];
-  if (T.modo === 'arr') { Rei.reagir('aceno'); Jogo.balao(nv.dica || 'Toque onde quer acertar!', 3.4); }
-  else if (T.modo === 'pin') { Rei.reagir('aceno'); Jogo.balao(nv.dica || 'Os números nos potes mostram quantos blocos cada cor pinta!', 3.6); }
+  if (MA()) { Rei.reagir('aceno'); Jogo.balao(nv.dica || MA().fala, MA().falaT); }
   else if (Resgate.ativo) { Rei.reagir('susto'); Som.susto(); Jogo.balao(Resgate.fala(0), 3.2); } else { Rei.reagir('aceno'); Jogo.balao(nv.dica || pega(FALAS.inicio), 3.4); }
 }
 function mostrarFim(venceu, est, moedas) {
   const tf = $('#telaFim'); tf.classList.toggle('perdeu', !venceu);
-  $('#fTitulo').textContent = venceu ? 'Nível concluído!' : 'Acabaram as jogadas!';
+  $('#fTitulo').textContent = venceu ? 'Nível concluído!' : MA() && MA().perda || 'Acabaram as jogadas!';
   const estr = [...tf.querySelectorAll('.estrelasFim i')]; estr.forEach(e => e.className = ''); tf.querySelector('.estrelasFim').hidden = !venceu;
   $('#fGanho').innerHTML = venceu ? `<span><i class="ico moeda"></i>+${moedas}</span><span>${T.pontos.toLocaleString('pt-BR')} pts</span>` : '';
   const b1 = $('#bFim1'), b2 = $('#bFim2');
@@ -219,15 +244,18 @@ function mostrarFim(venceu, est, moedas) {
     estr.forEach((e, i) => { if (i < est) setTimeout(() => { e.className = 'on'; Som.estrela(i); }, 450 + i * 420); });
     setTimeout(() => Som.moeda(), 450 + est * 420);
   } else {
-    const falta = T.metas.reduce((a, m) => a + Math.max(0, m.falta), 0);
-    $('#fTexto').textContent = `Faltou pouco: ${falta} para completar. ` + (T.modo === 'arr' ? 'Comprar +3 bolas?' : T.modo === 'pin' ? 'Comprar +3 jogadas?' : 'Comprar +5 jogadas?');
-    const extra = T.modo === 'joias' ? 5 : 3; b1.textContent = T.modo === 'arr' ? 'Mais 3 bolas (300 moedas)' : `Mais ${extra} jogadas (300 moedas)`; b1.className = 'botao dourado'; b1.disabled = S.moedas < 300;
-    b1.onclick = () => { if (S.moedas < 300) return; Som.moeda(); S.moedas -= 300; salvar(); HUD.topo(); T.jogadas += extra; if (T.modo === 'arr') Arremesso.recarregar(extra); Resgate.recuar(); Som.musica(T.modo === 'arr' ? 'arremesso' : T.modo === 'pin' ? 'pintura' : Resgate.ativo ? 'resgate' : 'joias'); mostrar(null); T.ativo = true; T.ocupado = false; T.perigo = false; Rei.parar(); Rei.base('normal'); Rei.reagir('feliz'); Jogo.balao('Ufa! Mais uma chance!'); HUD.jogadas(); };
+    const falta = T.metas.reduce((a, m) => a + Math.max(0, m.falta), 0), semExtra = MA() && !MA().extra;
+    $('#fTexto').textContent = `Faltou pouco: ${falta} para completar. ` + `Comprar +${MA() ? MA().extra : 5} ${MA() ? MA().unidade : 'jogadas'}?`;
+    const extra = MA() ? MA().extra : 5; b1.textContent = `Mais ${extra} ${MA() ? MA().unidade : 'jogadas'} (300 moedas)`; b1.className = 'botao dourado'; b1.disabled = S.moedas < 300;
+    b1.onclick = () => { if (S.moedas < 300) return; Som.moeda(); S.moedas -= 300; salvar(); HUD.topo(); T.jogadas += extra; if (MA() && MA().mod.recarregar) MA().mod.recarregar(extra); Resgate.recuar(); Som.musica(musicaDe()); mostrar(null); T.ativo = true; T.ocupado = false; T.perigo = false; Rei.parar(); Rei.base('normal'); Rei.reagir('feliz'); Jogo.balao('Ufa! Mais uma chance!'); HUD.jogadas(); };
     b2.textContent = 'Tentar de novo (−1 vida)'; b2.onclick = () => { Som.clique(); perderVida(); Rei.parar(); if (S.vidas > 0) abrirNivel(T.nivel); else irInicio(); };
+    if (semExtra) { $('#fTexto').textContent = 'Tente outra ordem de pinos!'; b1.textContent = 'Tentar de novo (−1 vida)'; b1.className = 'botao verde grande'; b1.disabled = false; b1.onclick = b2.onclick; b2.textContent = 'Níveis'; b2.onclick = () => { Som.clique(); Rei.parar(); irInicio(); }; }
     b2.insertAdjacentHTML('afterend', '');
   }
   mostrar('#telaFim');
 }
+const musicaDe = () => MA() ? MA().musica : Resgate.ativo ? 'resgate' : 'joias';
+function sairModos(exceto) { for (const k in MODOS) if (MODOS[k] !== exceto) MODOS[k].mod.sair(); }
 function perderVida() { regenerarVidas(); if (S.vidas >= VIDA_MAX) S.vidaT = Date.now(); S.vidas = Math.max(0, S.vidas - 1); salvar(); HUD.topo(); }
 
 $('#bComecar').onclick = () => { Som.init(); Som.clique(); comecarNivel(); };
@@ -245,15 +273,15 @@ const tela = $('#tela'); let toque = null;
 const pausado = () => telas.some(t => !$(t).hidden);
 tela.addEventListener('pointerdown', e => {
   Som.init();
-  if (T.modo === 'arr') { if (!pausado()) { Arremesso.toque('down', e); tela.setPointerCapture?.(e.pointerId); } return; }
+  if (MA() && MA().mod.toque) { if (!pausado()) { MA().mod.toque('down', e); tela.setPointerCapture?.(e.pointerId); } return; }
   if (L.rei.w > 2) { const rx = (e.clientX - (L.rei.x + L.rei.w / 2)) / (L.rei.w / 2), ry = (e.clientY - (L.rei.y + L.rei.h * .3)) / (L.rei.h / 2); Rei.olhar(rx, ry); }
   if (e.clientX >= L.rei.x && e.clientX <= L.rei.x + L.rei.w && e.clientY >= L.rei.y && e.clientY <= L.rei.y + L.rei.h) { if (!T.ativo || !T.ocupado) { Rei.reagir(pega(['feliz', 'aceno', 'susto'])); Jogo.balao(pega(['Ei! Isso faz cócegas!', 'Minha coroa!', 'Hehe!', 'Sou o Rei Minhoca!'])); } return; }
-  if (T.modo === 'pin' || !T.ativo || T.ocupado || pausado()) return;
+  if (MA() || !T.ativo || T.ocupado || pausado()) return;
   const k = celulaNaTela(e.clientX, e.clientY); if (!k) { desselecionar(); return; }
   toque = { k, x: e.clientX, y: e.clientY, moveu: false }; tela.setPointerCapture?.(e.pointerId);
 });
 tela.addEventListener('pointermove', e => {
-  if (T.modo === 'arr') { if (!pausado()) Arremesso.toque('move', e); return; }
+  if (MA() && MA().mod.toque) { if (!pausado()) MA().mod.toque('move', e); return; }
   if (!toque || toque.moveu || T.reforco) return;
   const dx = e.clientX - toque.x, dy = e.clientY - toque.y, lim = Math.max(14, L.tab.h / T.Nr * .3);
   if (Math.hypot(dx, dy) < lim) return;
@@ -262,7 +290,7 @@ tela.addEventListener('pointermove', e => {
   if (alvo) tentarTroca(k, alvo); else { if (k.gema) balancar(k.gema.mesh); }
 });
 tela.addEventListener('pointerup', e => {
-  if (T.modo === 'arr') { if (!pausado()) Arremesso.toque('up', e); return; }
+  if (MA() && MA().mod.toque) { if (!pausado()) MA().mod.toque('up', e); return; }
   if (!toque) return; const t = toque; toque = null; if (t.moveu || !T.ativo || T.ocupado) return;
   const k = t.k;
   if (T.reforco) { usarReforco(k); return; }
@@ -289,20 +317,20 @@ function dispor() {
   } else {
     let y = topoB;
     if (naTela) { Object.assign(pn.style, { left: m + 'px', top: y + 'px', width: (W - m * 2) + 'px', flexWrap: 'nowrap' }); y += pn.offsetHeight + 8; }
-    const rh = Math.round(naTela ? (T.modo === 'pin' ? clamp(H * .19, 110, 190) : clamp(H - y - 14 - W * (T.Nr + 1.5) / (T.Nc + 1.2), 120, 330)) : clamp(H * .3, 120, 300));
+    const rh = Math.round(naTela ? (MA() && MA().barra ? clamp(H * .19, 110, 190) : clamp(H - y - 14 - W * (T.Nr + 1.5) / (T.Nc + 1.2), 120, 330)) : clamp(H * .3, 120, 300));
     L.rei = { x: m, y, w: W - m * 2, h: rh };
     L.tab = { x: 0, y: y + rh + 6, w: W, h: H - (y + rh + 6) - m };
   }
   if (Resgate.ativo) { L.rei = { x: 0, y: 0, w: 0, h: 0 }; if (L.paisagem) { const cw = Math.min(W * .3, 360); Object.assign(pn.style, { left: m + 'px', top: topoB + 'px', width: (cw - m * 2) + 'px', flexWrap: 'wrap' }); L.tab = { x: cw, y: topoB, w: W - cw - m, h: H - topoB - m }; } else { const y = topoB + pn.offsetHeight + 8, hNec = W * (T.Nr + 1.1 + Resgate.alturaTopo) / (T.Nc + 1.1) * 1.05; L.tab = { x: 0, y, w: W, h: Math.min(H - y - m, hNec) }; } }
-  if (Arremesso.ativo) { L.rei = { x: 0, y: 0, w: 0, h: 0 }; if (L.paisagem) { Object.assign(pn.style, { left: m + 'px', top: topoB + 'px', width: Math.min(W * .3, 360) - m * 2 + 'px', flexWrap: 'wrap' }); L.tab = { x: 0, y: 0, w: W, h: H }; L.rei = { x: m, y: H - Math.min(H * .42, 320) - m, w: Math.min(W * .22, 260), h: Math.min(H * .42, 320) }; } else { const y = topoB + pn.offsetHeight + 4; L.tab = { x: 0, y, w: W, h: H - y }; L.rei = { x: 0, y: H - Math.min(H * .24, 230), w: Math.min(W * .4, 220), h: Math.min(H * .24, 230) }; } }
-  $('#palco').style.display = Resgate.ativo || Arremesso.ativo ? 'none' : '';
+  if (MA() && MA().cheia && MA().mod.ativo) { L.rei = { x: 0, y: 0, w: 0, h: 0 }; if (L.paisagem) { Object.assign(pn.style, { left: m + 'px', top: topoB + 'px', width: Math.min(W * .3, 360) - m * 2 + 'px', flexWrap: 'wrap' }); L.tab = { x: 0, y: 0, w: W, h: H }; L.rei = { x: m, y: H - Math.min(H * .42, 320) - m, w: Math.min(W * .22, 260), h: Math.min(H * .42, 320) }; } else { const y = topoB + pn.offsetHeight + 4; L.tab = { x: 0, y, w: W, h: H - y }; L.rei = { x: 0, y: H - Math.min(H * .24, 230), w: Math.min(W * .4, 220), h: Math.min(H * .24, 230) }; } }
+  $('#palco').style.display = Resgate.ativo || (MA() && MA().cheia && MA().mod.ativo) ? 'none' : '';
   Object.assign($('#palco').style, { left: L.rei.x + 'px', top: L.rei.y + 'px', width: L.rei.w + 'px', height: L.rei.h + 'px' });
   for (const id of ['#telaInicio']) Object.assign($(id).style, { left: L.tab.x + 'px', top: L.tab.y + 'px', width: L.tab.w + 'px', height: L.tab.h + 'px' });
-  const barra = T.emNivel ? (T.modo === 'pin' ? $('#potes') : T.modo === 'joias' ? $('#reforcos') : null) : null;
+  const barra = T.emNivel ? (MA() ? (MA().barra ? $('#' + MA().barra) : null) : T.modo === 'joias' ? $('#reforcos') : null) : null;
   $('#reforcos').hidden = !(barra && barra.id === 'reforcos');
   if (barra) { const hb = barra.id === 'potes' ? 88 : 62; L.tab.h -= hb; Object.assign(barra.style, { left: L.tab.x + 'px', top: (L.tab.y + L.tab.h + 2) + 'px', width: L.tab.w + 'px', height: (hb - 6) + 'px' }); }
-  if (Pintura.ativo) Pintura.enquadrar();
-  if (Arremesso.ativo) { Arremesso.enquadrar(); Rei.enquadrar(L.rei, false); } else if (!Resgate.ativo) Rei.enquadrar(L.rei, !L.paisagem && L.rei.w / L.rei.h > 1.7); enquadrarTab(); posicionarBalao();
+  if (MA() && MA().mod.ativo) MA().mod.enquadrar();
+  if (MA() && MA().cheia && MA().mod.ativo) Rei.enquadrar(L.rei, false); else if (!Resgate.ativo) Rei.enquadrar(L.rei, !L.paisagem && L.rei.w / L.rei.h > 1.7); enquadrarTab(); posicionarBalao();
 }
 addEventListener('resize', dispor);
 
@@ -318,17 +346,17 @@ let ultimo = performance.now(), relogio = 0;
 function quadro(agora) {
   requestAnimationFrame(quadro);
   let dt = clamp((agora - ultimo) / 1000, 0, .05); ultimo = agora; dt *= VEL.v; if (dt <= 0) return;
-  Anim.tick(dt); Rei.update(dt); Resgate.update(dt); Arremesso.update(dt); Pintura.update(dt); Bau.update(dt); tickTabuleiro(dt); Confete.tick(dt);
+  Anim.tick(dt); Rei.update(dt); Resgate.update(dt); for (const k in MODOS) MODOS[k].mod.update(dt); Bau.update(dt); tickTabuleiro(dt); Confete.tick(dt);
   if (balaoT > 0) { balaoT -= dt; posicionarBalao(); if (balaoT <= 0) $('#balao').classList.remove('ver'); }
   relogio += dt; if (relogio > 1) { relogio = 0; HUD.topo(); }
   R.setScissorTest(false); R.setViewport(0, 0, L.W, L.H); R.clear(); R.setScissorTest(true);
-  if (T.emNivel && T.modo === 'arr') desenharArea(L.tab, Arremesso.cena, Arremesso.cam, Arremesso.fx);
+  if (T.emNivel && MA() && MA().cheia) desenharArea(L.tab, MA().mod.cena, MA().mod.cam, MA().mod.fx);
   if (L.rei.w > 2) desenharArea(L.rei, Rei.cena, Rei.cam, [Rei.fx]);
-  if (T.emNivel && T.modo === 'pin') desenharArea(L.tab, Pintura.cena, Pintura.cam, Pintura.fx);
+  if (T.emNivel && MA() && !MA().cheia) desenharArea(L.tab, MA().mod.cena, MA().mod.cam, MA().mod.fx);
   if (T.emNivel && (T.modo || 'joias') === 'joias') desenharArea(L.tab, cenaTab, camTab, [fxTab, fxBr, fxCaco]);
   R.setScissorTest(false); Bau.desenhar();
   R.setScissorTest(false); R.setViewport(0, 0, L.W, L.H); R.clearDepth(); R.render(cenaOver, camOver);
 }
-window.__tico = { melhorJogada, VEL, L, dispor, enquadrarTab, processarFila, Som, T, S, Rei, Resgate, Arremesso, Pintura, Bau, abrirBau, usarReforco, montarMapa, atingir, todas, Anim, VEL, R, celula, tentarTroca, tocarEspecial, abrirNivel, comecarNivel, irInicio, existeJogada, telaDe, posCel, NIVEIS, Jogo, novaGema };
+window.__tico = { melhorJogada, VEL, L, dispor, enquadrarTab, processarFila, Som, T, S, Rei, Resgate, Arremesso, Pintura, Portoes, Buraco, Pino, Torre, Saida, MODOS, Bau, abrirBau, usarReforco, montarMapa, atingir, todas, Anim, VEL, R, celula, tentarTroca, tocarEspecial, abrirNivel, comecarNivel, irInicio, existeJogada, telaDe, posCel, NIVEIS, Jogo, novaGema };
 try { R.compile(Rei.cena, Rei.cam); R.compile(cenaTab, camTab); } catch (e) {}
 irInicio(); requestAnimationFrame(quadro);

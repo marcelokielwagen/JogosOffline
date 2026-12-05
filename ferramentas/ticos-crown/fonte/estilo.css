@@ -200,3 +200,28 @@ canvas#tela { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #reforcos button[data-r="dica"] { background: linear-gradient(180deg, #ffe680, #f0a20b); }
 #reforcos button.oferta { animation: oferta .7s ease-in-out infinite; box-shadow: 0 0 0 3px #fff, 0 0 18px 6px rgba(255, 230, 100, .9); }
 @keyframes oferta { 50% { transform: scale(1.15) rotate(-6deg); } }
+/* Portões Reais (modo 5): verde-folha com selo de portão */
+.faixa.portoes { background: linear-gradient(180deg, #a6f08a, #3fbf4a 55%, #1d7a2c); box-shadow: 0 5px 0 #0f4a18, 0 8px 16px rgba(0, 0, 0, .35); text-shadow: 0 2px 0 #0f4a18; }
+.niveis button.portoes { background: radial-gradient(circle at 35% 28%, #d8ffc8, #3fc84a 55%, #1a7a2a); }
+.no.portoes { background: radial-gradient(circle at 35% 28%, #d8ffc8, #3fc84a 55%, #1a7a2a); }
+.no.portoes::after { content: '\2694'; }
+/* Buraco do Mago (modo 6): roxo mágico */
+.faixa.buraco { background: linear-gradient(180deg, #d8a6ff, #8a4bd8 55%, #4a1f90); box-shadow: 0 5px 0 #2a0f60, 0 8px 16px rgba(0, 0, 0, .35); text-shadow: 0 2px 0 #2a0f60; }
+.niveis button.buraco { background: radial-gradient(circle at 35% 28%, #ecd0ff, #a86bf0 55%, #5a2aa8); }
+.no.buraco { background: radial-gradient(circle at 35% 28%, #ecd0ff, #a86bf0 55%, #5a2aa8); }
+.no.buraco::after { content: 'CE'; }
+/* Puxe o Pino (modo 7): dourado de tesouro */
+.faixa.pino { background: linear-gradient(180deg, #ffe58a, #f0a820 55%, #a86a00); box-shadow: 0 5px 0 #5a3a00, 0 8px 16px rgba(0, 0, 0, .35); text-shadow: 0 2px 0 #5a3a00; }
+.niveis button.pino { background: radial-gradient(circle at 35% 28%, #fff0b0, #f0b030 55%, #a86a00); }
+.no.pino { background: radial-gradient(circle at 35% 28%, #fff0b0, #f0b030 55%, #a86a00); }
+.no.pino::after { content: 'F4CC'; }
+/* Torre Esmagadora (modo 8): rosa-doce */
+.faixa.torre { background: linear-gradient(180deg, #ffb0d0, #f0508a 55%, #a01a58); box-shadow: 0 5px 0 #5a0a30, 0 8px 16px rgba(0, 0, 0, .35); text-shadow: 0 2px 0 #5a0a30; }
+.niveis button.torre { background: radial-gradient(circle at 35% 28%, #ffd8e8, #f06aa0 55%, #a01a58); }
+.no.torre { background: radial-gradient(circle at 35% 28%, #ffd8e8, #f06aa0 55%, #a01a58); }
+.no.torre::after { content: 'F3F0'; }
+/* Saída Real (modo 9): turquesa */
+.faixa.saida { background: linear-gradient(180deg, #9ff0ee, #26b8c0 55%, #107078); box-shadow: 0 5px 0 #083e44, 0 8px 16px rgba(0, 0, 0, .35); text-shadow: 0 2px 0 #083e44; }
+.niveis button.saida { background: radial-gradient(circle at 35% 28%, #d0fffc, #30c8d0 55%, #107078); }
+.no.saida { background: radial-gradient(circle at 35% 28%, #d0fffc, #30c8d0 55%, #107078); }
+.no.saida::after { content: '\1F451'; }

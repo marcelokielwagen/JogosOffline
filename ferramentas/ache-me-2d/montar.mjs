@@ -9,5 +9,5 @@ const lista = (arg('cen') ? arg('cen').split(',') : readdirSync(dir).filter(f =>
 const ler = f => readFileSync(path.join(dir, f), 'utf8');
 const cen = lista.map(n => `/* ===== cenário: ${n} ===== */\n(() => {\n${ler(`cenario-${n}.js`)}\n})();`).join('\n\n');
 let h = ler('base.html');
-for (const [k, v] of [['/*{{ESTILO}}*/', ler('estilo.css')], ['//{{HELPERS}}', ler('helpers.js')], ['//{{AUDIO}}', ler('audio.js')], ['//{{CENARIOS}}', cen], ['//{{MOTOR}}', ler('motor.js')]]) h = h.split(k).join(v);
+for (const [k, v] of [['/*{{ESTILO}}*/', ler('estilo.css')], ['//{{HELPERS}}', ['helpers.js', 'kit.js', 'kit-objetos.js', 'kit-pecas.js'].map(ler).join(String.fromCharCode(10))], ['//{{AUDIO}}', ler('audio.js')], ['//{{CENARIOS}}', cen], ['//{{MOTOR}}', ler('motor.js')]]) h = h.split(k).join(v);
 writeFileSync(out, h); console.log('montado', path.relative(raiz, out), (h.length / 1024).toFixed(0) + ' KB', 'cenários:', lista.join(', '));

@@ -1,0 +1,12 @@
+/* Naufrágio — o fundo do mar com tesouros, corais e peixes. */
+CRIAR({
+  id: 'naufragio', ordem: 13, nome: 'Naufrágio', icone: '⚓', desc: 'Fundo do mar: corais, ânforas e tesouros de um navio perdido', seed: 139, corFundo: '#04161f', vinheta: .55,
+  zona: { y0: 700 }, n: 520, sMin: 1.1, sMax: 2.1,
+  fundo: FUNDO({ stops: [[0, '#2a7a9a'], [.25, '#1a5a7a'], [.5, '#124a62'], [.75, '#1a5a62'], [1, '#2a4a42']], grao: ['rgba(255,255,255,.12)', 60, 2],
+    extra(g, x0, y0, x1, y1) { g.fillStyle = 'rgba(255,255,255,.05)'; for (let x = -300; x < 4300; x += 330) { if (x > x1 + 400 || x < x0 - 400) continue; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 120, 0); g.lineTo(x + 520, 1500); g.lineTo(x + 230, 1500); g.closePath(); g.fill(); } if (y1 > 1000) { g.fillStyle = 'rgba(210,190,130,.35)'; g.fillRect(x0, 1000, x1 - x0, 1400); const R = rnd((x0 * 3 + 5) | 0); for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 2; g.beginPath(); const y = 1050 + R() * 1300, x = x0 + R() * (x1 - x0); g.moveTo(x, y); g.quadraticCurveTo(x + 40, y - 10, x + 90, y); g.stroke(); } } } }),
+  estrutura() { add(4, 300, 500, 1900, 1500, g => { g.save(); g.translate(1100, 1150); g.rotate(-.18); box(g, -760, -110, 1500, 240, '#3a2a1c', 30); for (let i = 0; i < 12; i++) { box(g, -740 + i * 125, -90, 100, 200, i % 2 ? '#4a3626' : '#3e2c1e', 6); ell(g, -690 + i * 125, 10, 22, 22, 'rgba(10,20,25,.8)'); arco(g, -690 + i * 125, 10, 24, 0, TAU, '#6a5a3a', 4); } box(g, -20, -520, 22, 420, '#3a2a1c', 3); poly(g, [[2, -500], [260, -400], [2, -250]], 'rgba(120,130,110,.55)'); g.restore(); }); },
+  props: [['coral', 4], ['alga', 4], ['anfora', 2], ['pedra', 3], ['barril', 1], ['caixote', 2], ['bolhas', 3], ['tronco', 1], ['saco', 1], ['cesta', 1]],
+  cobre: ['coral', 'alga', 'pedra', 'anfora', 'caixote'],
+  itens: MODOS([['ancora', 'Âncora'], ['concha', 'Concha'], ['estrela_mar', 'Estrela-do-mar'], ['peixe', 'Peixinho'], ['perola', 'Ostra com pérola'], ['bau', 'Baú do tesouro'], ['moeda', 'Moeda de ouro'], ['coroa', 'Coroa'], ['bussola', 'Bússola'], ['garrafa', 'Garrafa'], ['chave', 'Chave'], ['anel', 'Anel'], ['mapa', 'Mapa do tesouro'], ['cranio', 'Crânio'], ['osso', 'Osso'], ['lanterna', 'Lanterna'], ['sino', 'Sino do navio'], ['binoculos', 'Luneta'], ['trofeu', 'Taça'], ['relogio', 'Relógio']]),
+  luzes: [[1500, 700, 1500, 'rgba(160,240,255,', .12], [3100, 1500, 900, 'rgba(160,240,255,', .08]]
+});

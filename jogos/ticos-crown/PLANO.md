@@ -67,3 +67,42 @@ Fora do menu e do sw.js até o sim dele (cartão sugerido: categoria "Combinar e
   sem dicas, as peças da jogada balançam. Teste: `dica.mjs pasta [celular]`.
 - Canhão: toque direto onde quer acertar, sem mira nem trajetória.
 - 27/11/2026: nome do jogo trocado para **Crown & Chaos** (o rei continua Rei Minhoca).
+
+## Expansão "modos virais de anúncio" (proposta aprovada em 04/12/2026) — NADA publicado, sem commit
+Proposta: 5 modos novos intercalados com Joias/Resgate/Arremesso: Portões Reais, Buraco do Mago, Puxe o Pino, Torre Esmagadora,
+Saída Real (reserva: Screw Jam). Nomes e arte próprios. Etapas: 0 arrumação · 1 Portões · 2 Buraco · 3 Pino · 4 Torre · 5 Saída ·
+6 intercalar no mapa/balancear/capa · 7 publicar (só com OK dele).
+- **Etapa 0 feita:** `jogo.js` ganhou a lista `MODOS` (um módulo por modo, mesma forma do Arremesso: carregar/entrada/festa/sair/
+  update/enquadrar/cena/cam/fx/ativo, e opcional toque/recarregar). Modo novo = arquivo `fonte/modo-xxx.js` + 1 linha em `MODOS` +
+  nome em `montar.mjs` + tema em `som.js` + CSS `.faixa.xxx/.no.xxx/.niveis button.xxx`. Salvamento v4 com `RENUMERAR_V4` e
+  `RENUMERAR_V4_BAU` (niveis.js, hoje iguais; preencher na etapa 6 quando os níveis novos forem intercalados e mudar BAUS em jogo.js).
+- **Etapa 1 feita:** Portões Reais (`fonte/modo-portoes.js`, níveis 19–22 no fim da lista por enquanto). Toque = solta 1 súdito
+  (segurar = 9/s), a tropa vai deslizando atrás do dedo; portões x2/x3 (clonam), +N (reforço único), −N (comem N e quebram), muralhas
+  e chefe Ogro com vida (níveis 21–22 com clavada). Tropa em 3 InstancedMesh (teto 240; acima disso o soldado fica "mais pesado").
+  Sobras da tropa rendem estrelas. Testes: `portoes.mjs pasta nivel [celular] [semfoto]` (robô segura e arrasta o dedo; vence ~7 de 8).
+  Regressão: `todos.mjs 1 18` roda sem erros (robô guloso varia de rodada para rodada).
+- **Etapa 2 feita (04/12/2026):** Buraco do Mago (`fonte/modo-buraco.js`, níveis 23–26 no fim da lista). Pátio visto de cima; arrasta-se
+  o portal (desliza a 6,6 u/s) e ele engole o que cabe (raio² = 0,52 + 0,032 × valor engolido; cabe se item ≤ 85% do raio):
+  moeda 1, espada 2, barril 3, baú 5, estátua 7, torre 10, ampulheta +4 s. Tempo acabou (ou poder ≥ vida do chefe, "Já chega!")
+  → tudo vira bola mágica e bombardeia o Dragão Guloso. Derrota → "+8 segundos (300 moedas)" continua de onde parou (vida do
+  dragão já reduzida). Estrelas pelo tempo que sobra. Vida dos chefes ≈ 55–70% do valor total do nível. Teste: `buraco.mjs pasta nivel
+  [celular] [semfoto]` (robô arrasta o portal; VEL=3 acelera; TRACE=1 imprime estado). Robô vence os 4 níveis com 5–14 s de folga.
+- **Etapa 3 feita (04/12/2026):** Puxe o Pino (níveis 27–30 no fim da lista). Motor sem gráficos em `fonte/nucleo-pino.js` (grade: ouro rola
+  até o Rei, lava/água escorrem, monstro só cai; lava+água=obsidiana, lava queima ouro e mata monstro; lava/monstro ao lado do Rei = derrota;
+  ouro ao lado = coletado). Visual em `fonte/modo-pino.js` (castelo em corte, pinos 3D tocáveis, Rei mini preso, dica: parado 10 s um pino
+  brilha, calculada por `PinoNucleo.proximo`). Mapas em texto no niveis.js. Estrelas pelos pinos puxados vs `otimo`. Derrota: só "Tentar de novo".
+  Verificador `node verifica-pino.mjs` prova solução e conta ordens; teste visual `pino.mjs pasta nivel [celular] [semfoto]` (ERRADO=1 mostra a derrota).
+- **Etapa 4 feita (04/12/2026):** Torre Esmagadora (`fonte/modo-torre.js`, níveis 31–34 no fim da lista; 10/14/18/24 anéis). Torre de 12 setores por anel
+  (InstancedMesh), bola real dourada; arrastar gira a torre, segurar esmaga (quebra o anel inteiro), buraco deixa passar, peça preta com espinhos tira 1 coração
+  (3 por nível; "+2 corações por 300 moedas"). 3 anéis seguidos sem quicar = bola de fogo, que quebra também o preto, mas vale só para 1 anel. Pausa de 0,11 s depois
+  de cada anel quebrado (tempo para girar). Marcador no anel logo abaixo (verde = buraco, vermelho = espinho). Estrelas pelos corações perdidos. Teste: `torre.mjs pasta nivel [celular] [semfoto]`
+  (robô gira e segura só quando é seguro; toque real testado à parte). Jogador desatento (segura sempre) perde nos níveis 32–34.
+- **Etapa 5 feita (04/12/2026):** Saída Real (`fonte/modo-saida.js` + motor `fonte/nucleo-saida.js`, níveis 35–38 no fim da lista; pátios 5x5, 6x6, 6x6, 7x7).
+  Toque num veículo (carroça, dragão, cavaleiro) = ele anda para a frente e sai do pátio se o caminho estiver livre; se não, buzina, treme e quem bloqueia fica vermelho (não gasta toque).
+  Objetivo: tirar a carruagem real (Rei dentro). Limite de toques = mínimo + 3/3/2/2; estrelas pelos toques usados vs mínimo (`otimo`). Dica: parado 8 s, um veículo pulsa (`NucleoSaida.proximo`).
+  Pátios gerados por `node gera-saida.mjs N veiculos fechoMin fechoMax semente` (todos os veículos conseguem sair; sem becos). Teste: `saida.mjs pasta nivel [celular] [semfoto]` (ALEATORIO=1 toca ao acaso).
+  Todos os 5 modos novos prontos (níveis 19–38). Falta a Etapa 6 (intercalar no mapa, renumerar salvamento v4/baús, balancear, capa, cache) e a 7 (publicar, só com OK).
+- **Etapa 6 feita (05/12/2026):** 38 níveis intercalados (`ferramentas/ticos-crown/ordena.mjs` rodou uma vez). Ordem: J J J R P1 J A B1 J J N1 J J S1 A T1 J P2 J B2 J N2 A S2 T2 J P3 B3 N3 J S3 T3 A P4 B4 N4 S4 T4
+  (P Portões, B Buraco, N Pino, S Saída, T Torre, A Arremesso, R Resgate). Salvamento v3→v4: `NOVO_N` em niveis.js leva cada nível antigo ao número novo (estrelas, baús, progresso);
+  quem tinha vencido o 18 vai para o 34. Baús agora depois dos níveis 6, 13, 23 e 33 (`BAUS`). Teste `node migra.mjs`. Robôs: todos os 20 níveis novos vencidos, sem erros.
+  Falta: capa/texto do cartão ("18 níveis"), cache do sw.js e Etapa 7 (publicar, só com OK).

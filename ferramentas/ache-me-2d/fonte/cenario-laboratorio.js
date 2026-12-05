@@ -1,0 +1,12 @@
+/* Laboratório do Cientista Maluco — frascos borbulhando e experimentos esquecidos. */
+CRIAR({
+  id: 'laboratorio', ordem: 10, nome: 'Laboratório Secreto', icone: '🧪', desc: 'Frascos borbulhando, caldeirões e experimentos esquecidos', seed: 106, corFundo: '#0a1210', vinheta: .55,
+  zona: { y0: 220 }, solo: [760], n: 520, escItem: 1.15,
+  fundo: FUNDO({ stops: [[0, '#1a2c2a'], [.38, '#223836'], [.4, '#2a3234'], [1, '#161c1e']], grao: ['rgba(0,0,0,.22)', 60, 2.2],
+    extra(g, x0, y0, x1, y1) { g.strokeStyle = 'rgba(120,200,190,.1)'; g.lineWidth = 3; for (let y = 0; y < 960; y += 70) { if (y > y1 + 80 || y < y0 - 80) continue; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); } for (let x = 0; x < 4000; x += 70) { if (x > x1 + 80 || x < x0 - 80) continue; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 960); g.stroke(); } g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; for (let y = 980; y < 2400; y += 120) { if (y > y1 + 80 || y < y0 - 80) continue; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); } for (let x = 0; x < 4000; x += 120) { if (x > x1 + 130 || x < x0 - 130) continue; g.beginPath(); g.moveTo(x, 980); g.lineTo(x, 2400); g.stroke(); } } }),
+  estantes: [0, 1, 2].map(i => ({ x: 110 + i * 1260, y: 150, w: 1180, h: 720, rows: 4, cor: ['#3a4a4a', '#34444a', '#3e4c4c'][i], props: ['frasco', 'frasco', 'becker', 'becker', 'caldeirao', 'livros_pe', 'jarra', 'caneca', 'frasco'], vazio: .06 })),
+  props: [['frasco', 4], ['becker', 3], ['caldeirao', 2], ['livros_pe', 2], ['pilha_livros', 2], ['caixote', 2], ['mesa', 2], ['papeis', 3], ['balde', 1], ['jarra', 1], ['panela', 1], ['papelao', 1], ['tecido', 1], ['lampada', 1]],
+  cobre: ['frasco', 'becker', 'caldeirao', 'livros_pe', 'pilha_livros'],
+  itens: MODOS([['tubo', 'Tubo de ensaio'], ['erlenmeyer', 'Erlenmeyer'], ['microscopio', 'Microscópio'], ['cranio', 'Crânio'], ['osso', 'Osso'], ['termometro', 'Termômetro'], ['pocao', 'Poção'], ['funil', 'Funil'], ['balanca', 'Balança'], ['lupa', 'Lupa'], ['oculos', 'Óculos de proteção'], ['chave_inglesa', 'Chave inglesa'], ['tesoura', 'Tesoura'], ['pena', 'Pena'], ['relogio', 'Relógio'], ['dente', 'Dente'], ['engrenagem', 'Engrenagem'], ['bussola', 'Bússola'], ['ampulheta', 'Ampulheta'], ['livro', 'Caderno de notas']]),
+  luzes: [[700, 1200, 800, 'rgba(120,255,190,', .1], [2200, 1900, 900, 'rgba(160,120,255,', .09], [3400, 1500, 800, 'rgba(120,255,190,', .1]]
+});

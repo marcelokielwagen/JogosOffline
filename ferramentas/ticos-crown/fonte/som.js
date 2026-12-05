@@ -49,6 +49,11 @@ const Som = (() => {
     resgate: { base: 220, maior: false, bpm: 128, acordes: [0, 5, 2, 6], bat: 'tensa', sem: 11 },
     arremesso: { base: 294, maior: true, bpm: 120, acordes: [0, 3, 4, 0], bat: 'marcha', sem: 5 },
     pintura: { base: 349, maior: true, bpm: 104, acordes: [0, 5, 1, 4], bat: 'pula', sem: 9 },
+    saida: { base: 233, maior: true, bpm: 116, acordes: [0, 5, 3, 4], bat: 'pop', sem: 33 },
+    torre: { base: 392, maior: true, bpm: 136, acordes: [0, 3, 5, 4], bat: 'marcha', sem: 29 },
+    pino: { base: 277, maior: false, bpm: 110, acordes: [0, 3, 4, 0], bat: 'pula', sem: 25 },
+    buraco: { base: 330, maior: true, bpm: 124, acordes: [0, 5, 3, 4], bat: 'pula', sem: 21 },
+    portoes: { base: 247, maior: true, bpm: 132, acordes: [0, 4, 5, 3], bat: 'marcha', sem: 17 },
   };
   const MAIOR = [0, 2, 4, 5, 7, 9, 11], MENOR = [0, 2, 3, 5, 7, 8, 10];
   let mus = null, musGain = null, musTimer = null, intens = 0, temaPendente = null;
@@ -118,6 +123,10 @@ const Som = (() => {
     init, ligado: () => ligado,
     alternar() { ligado = !ligado; try { localStorage.setItem('tico:som', ligado ? '1' : '0'); } catch (e) {} if (mestre) mestre.gain.value = ligado ? .8 : 0; return ligado; },
     clique() { tom(990, .07, { tipo: 'triangle', vol: .1 }); },
+    buzina(i) { tom(200 + i * 45, .18, { tipo: 'square', vol: .05, lp: 1300, f2: 260 + i * 45 }); tom(300 + i * 45, .12, { tipo: 'square', vol: .03, lp: 1300, q: .05 }); },
+    pino() { tom(380, .22, { tipo: 'square', vol: .04, lp: 2200, f2: 1100 }); ruido(.18, { tipo: 'highpass', f: 3500, vol: .08 }); },
+    pop() { tom(520 + Math.random() * 380, .06, { tipo: 'triangle', vol: .06, f2: 900 }); },
+    portao(bom) { if (bom) { tom(660, .1, { tipo: 'triangle', vol: .07 }); tom(990, .14, { tipo: 'triangle', vol: .07, q: .06 }); } else { tom(260, .12, { tipo: 'square', vol: .05, lp: 1200, f2: 150 }); } },
     selecao() { tom(1320, .06, { tipo: 'sine', vol: .07 }); },
     troca() { ruido(.15, { f: 700, f2: 2400, Q: 2, vol: .1 }); tom(520, .1, { vol: .05, f2: 820 }); },
     nao() { tom(240, .1, { tipo: 'square', vol: .05, lp: 900 }); tom(190, .14, { tipo: 'square', vol: .05, lp: 900, q: .1 }); },

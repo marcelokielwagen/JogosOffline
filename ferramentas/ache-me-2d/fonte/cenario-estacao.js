@@ -1,0 +1,12 @@
+/* Estação de Trem — plataforma movimentada, malas esquecidas e relógios. */
+CRIAR({
+  id: 'estacao', ordem: 8, nome: 'Estação de Trem', icone: '🚂', desc: 'Plataforma lotada, malas esquecidas e um relógio que atrasou', seed: 84, corFundo: '#14161a', vinheta: .5,
+  zona: { y0: 700 }, n: 520,
+  fundo: FUNDO({ stops: [[0, '#2a3238'], [.3, '#3e464a'], [.36, '#4a4a46'], [.4, '#5a5850'], [1, '#34322e']], grao: ['rgba(0,0,0,.2)', 60, 2.2],
+    extra(g, x0, y0, x1, y1) { g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 2; for (let y = 980; y < 2400; y += 90 + (y - 980) * .06) { if (y > y1 + 80 || y < y0 - 80) continue; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); } for (let x = 0; x < 4000; x += 160) { if (x > x1 + 200 || x < x0 - 200) continue; g.beginPath(); g.moveTo(x, 980); g.lineTo(x - 200 + (x - 2000) * .3, 2400); g.stroke(); } if (y0 < 960) { g.fillStyle = '#1a1c1e'; g.fillRect(x0, 640, x1 - x0, 90); for (let x = 0; x < 4000; x += 200) { box(g, x + 40, 130, 120, 280, '#7a8a9a'); box(g, x + 48, 138, 104, 264, 'rgba(180,215,235,.5)'); line(g, x + 100, 138, x + 100, 402, '#2a2a2e', 5); line(g, x + 48, 270, x + 152, 270, '#2a2a2e', 5); } } } }),
+  estrutura() { add(3, 0, 0, 4000, 700, g => { for (let x = 0; x < 4000; x += 400) { g.strokeStyle = '#1a1c1e'; g.lineWidth = 14; g.beginPath(); g.moveTo(x, 640); g.quadraticCurveTo(x + 200, 380, x + 400, 640); g.stroke(); } }); },
+  props: [['mala', 5], ['carrinho', 1], ['banco', 2], ['papelao', 2], ['caixote', 2], ['saco', 1], ['balde', 1], ['poste', 1], ['papeis', 4], ['tecido', 1], ['barril', 1], ['lampada', 1], ['livros_pe', 1], ['vaso', 1]],
+  cobre: ['mala', 'papelao', 'saco', 'caixote', 'tecido'],
+  itens: MODOS([['ingresso', 'Bilhete de trem'], ['relogio', 'Relógio de bolso'], ['guarda_chuva', 'Guarda-chuva'], ['chapeu', 'Chapéu-coco'], ['luva', 'Luva'], ['sapato', 'Sapato'], ['telefone', 'Telefone'], ['apito', 'Apito de maquinista'], ['lanterna', 'Lanterna'], ['camera', 'Câmera'], ['binoculos', 'Binóculos'], ['carta', 'Carta'], ['mapa', 'Mapa'], ['chave', 'Chave'], ['oculos', 'Óculos'], ['trem', 'Trenzinho de brinquedo'], ['moeda', 'Moeda'], ['livro', 'Livro'], ['xicara', 'Xícara'], ['cartola', 'Cartola']]),
+  luzes: [[700, 1100, 700, 'rgba(255,230,170,', .13], [2000, 1100, 800, 'rgba(255,230,170,', .13], [3300, 1100, 700, 'rgba(255,230,170,', .13], [2000, 1900, 1200, 'rgba(255,230,170,', .06]]
+});

@@ -2,7 +2,7 @@
    [MODULO_PROGRESSAO]  moedas, estrelas e salvamento local
    ==================================================================== */
 const Save = {
-  k: 'acheme2d.v2', d: { moedas: 0, mudo: false, fases: {} },
+  k: 'acheme2d.v2', d: { moedas: 0, mudo: false, fases: {}, dif: 'medio' },
   ler() { try { Object.assign(this.d, JSON.parse(localStorage.getItem(this.k) || '{}')); } catch (e) {} },
   gravar() { try { localStorage.setItem(this.k, JSON.stringify(this.d)); } catch (e) {} }
 };
@@ -16,7 +16,31 @@ Save.ler();
    - Objetos ficam sempre visíveis na cena (nada de clicar para revelar).
    ==================================================================== */
 const cv = $('c'), g = cv.getContext('2d');
-let DPR = 1, VW = 0, VH = 0, W = 4000, H = 2400, ITENS = [], cenAtual = null, quadro = 0;
+let DPR = 1, VW = 0, VH = 0, W = 4000, H = 2400, ITENS = [], TODOS = [], cenAtual = null, quadro = 0;
+/* ---------- dificuldades: quanto maior a dificuldade, maior o pedaço do cenário em jogo ---------- */
+const DIFS = {
+  facil:   { nome: 'Fácil',   emoji: '🌱', fw: .56, n: 8,  dica: 'Cena pequena, 8 objetos, todos com figura', par: .45 },
+  medio:   { nome: 'Médio',   emoji: '🔎', fw: .8,  n: 14, dica: 'Cena média, 14 objetos', par: .72 },
+  dificil: { nome: 'Difícil', emoji: '🕵️', fw: 1,   n: 20, dica: 'Cena inteira, 20 objetos, alguns só pelo nome', par: 1 }
+};
+let DIF = 'medio', WX0 = 0, WY0 = 0, WX1 = 4000, WY1 = 2400;
+function escolherJanela(c, dif) {
+  const d = DIFS[dif], fw = d.fw, ww = c.W * fw, wh = c.H * fw, its = c.itens;
+  if (fw >= 1) return { x0: 0, y0: 0, x1: c.W, y1: c.H, itens: its.slice() };
+  let melhor = null;
+  for (let y = 0; y <= c.H - wh + .1; y += 100) for (let x = 0; x <= c.W - ww + .1; x += 100) {
+    const dentro = its.filter(i => i.x > x + 90 && i.x < x + ww - 90 && i.y > y + 90 && i.y < y + wh - 90), cx = x + ww / 2, cy = y + wh / 2;
+    const folga = Math.hypot(cx - c.W / 2, cy - c.H / 2), pont = Math.min(dentro.length, d.n) * 10000 - folga;
+    if (!melhor || pont > melhor.pont) melhor = { pont, x, y, dentro, cx, cy };
+  }
+  const dentro = melhor.dentro.sort((a, b) => Math.hypot(a.x - melhor.cx, a.y - melhor.cy) - Math.hypot(b.x - melhor.cx, b.y - melhor.cy)).slice(0, d.n);
+  return { x0: melhor.x, y0: melhor.y, x1: melhor.x + ww, y1: melhor.y + wh, itens: dentro };
+}
+function aplicarDif(dif) {
+  DIF = DIFS[dif] ? dif : 'medio'; const j = escolherJanela(cenAtual, DIF), ids = new Set(j.itens.map(i => i.id));
+  WX0 = j.x0; WY0 = j.y0; WX1 = j.x1; WY1 = j.y1;
+  ITENS = TODOS.filter(i => ids.has(i.id)); for (const it of ITENS) it.modo = DIF === 'facil' ? 'icone' : it.modo0;
+}
 const cam = { x: 0, y: 0, z: 1, vx: 0, vy: 0, tw: null };
 const J = { estado: 'menu', t: 0, achados: 0, tempoPen: 0, erros: 0, foco: 100, focoQuieto: 0, moedasGanhas: 0 };
 const particulas = [], ondas = [], voos = [];
@@ -60,26 +84,26 @@ function podarTiles() {
   if (tiles.size <= MAX_TILES) return; const v = [...tiles.entries()].filter(([, t]) => t.l > .5 && t.last < quadro - 20).sort((a, b) => a[1].last - b[1].last);
   for (const [k] of v) { tiles.delete(k); if (tiles.size <= MAX_TILES * .8) break; }
 }
-function prepararBase() { for (const l of [.25, .5]) { const tw = TS / l; for (let ty = 0; ty < Math.ceil(H / tw); ty++) for (let tx = 0; tx < Math.ceil(W / tw); tx++) pegarTile(l, tx, ty, true); } }
+function prepararBase() { for (const l of [.25, .5]) { const tw = TS / l; for (let ty = Math.floor(WY0 / tw); ty < Math.ceil(WY1 / tw); ty++) for (let tx = Math.floor(WX0 / tw); tx < Math.ceil(WX1 / tw); tx++) pegarTile(l, tx, ty, true); } }
 
 /* ---------- carregar uma fase ---------- */
 function carregar(id) {
   const c = CENARIOS[id]; cenAtual = c; W = c.W; H = c.H; props = []; limparTiles();
-  ITENS = c.itens.map((x, i) => Object.assign({ s: 1, rot: 0, z: 5000, r: 34 }, x, { i, achado: false, popT: -1 }));
+  TODOS = c.itens.map((x, i) => Object.assign({ s: 1, rot: 0, z: 5000, r: 34 }, x, { i, achado: false, popT: -1, modo0: x.modo })); ITENS = TODOS.slice();
   c.montar(); finalizarCenario(); $('titulo').firstChild.textContent = c.nome;
 }
 function finalizarCenario() {
-  for (const it of ITENS) add(it.z, it.x - 140, it.y - 140, it.x + 140, it.y + 140, k => { k.translate(it.x, it.y); k.rotate(it.rot); k.scale(it.s, it.s); cenAtual.DES[it.id](k); });
+  for (const it of TODOS) add(it.z, it.x - 140, it.y - 140, it.x + 140, it.y + 140, k => { k.translate(it.x, it.y); k.rotate(it.rot); k.scale(it.s, it.s); cenAtual.DES[it.id](k); });
   props.sort((a, b) => a.z - b.z);
 }
 
 /* ---------- câmera ---------- */
 function redimensionar() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); VW = innerWidth; VH = innerHeight; cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); gVinheta = null; }
-const zMin = () => Math.max(VW / W, VH / H, .01);
+const zMin = () => Math.max(VW / (WX1 - WX0), VH / (WY1 - WY0), .01);
 const zMax = () => Math.max(5, zMin() * 3);
 function prender() {
   cam.z = clamp(cam.z, zMin(), zMax()); const hw = VW / 2 / cam.z, hh = VH / 2 / cam.z;
-  cam.x = W - hw < hw ? W / 2 : clamp(cam.x, hw, W - hw); const bi = 110 / cam.z; cam.y = H - hh + bi < hh ? H / 2 : clamp(cam.y, hh, H - hh + bi);
+  const ww = WX1 - WX0, wh = WY1 - WY0; cam.x = ww < 2 * hw ? (WX0 + WX1) / 2 : clamp(cam.x, WX0 + hw, WX1 - hw); const bi = 110 / cam.z; cam.y = wh - 2 * hh + bi < 0 ? (WY0 + WY1) / 2 : clamp(cam.y, WY0 + hh, WY1 - hh + bi);
 }
 const paraMundo = (sx, sy) => ({ x: cam.x + (sx - VW / 2) / cam.z, y: cam.y + (sy - VH / 2) / cam.z });
 const paraTela = (wx, wy) => ({ x: (wx - cam.x) * cam.z + VW / 2, y: (wy - cam.y) * cam.z + VH / 2 });
@@ -155,13 +179,18 @@ function montarBarra() {
     b.appendChild(d); if (it.modo !== 'nome') pintarChip(it, false);
   }
 }
-function chipOk(it) { const d = chips[it.id]; d.classList.add('ok', 'brilha'); const sp = d.querySelector('span'); if (sp) sp.textContent = it.nome; if (it.modo !== 'nome') pintarChip(it, true); setTimeout(() => d.classList.remove('brilha'), 800); }
+function chipOk(it) { const d = chips[it.id]; d.classList.add('ok', 'brilha'); const sp = d.querySelector('span'); if (sp) sp.textContent = it.nome; if (it.modo !== 'nome') pintarChip(it, true); setTimeout(() => d.classList.remove('brilha'), 800); const b = $('barra'); b.appendChild(d); b.scrollTo({ left: 0, behavior: 'smooth' }); }   // achado vai para o fim da fila
 $('bsom').onclick = () => { Som.iniciar(); Som.setMudo(!Som.mudo); Save.d.mudo = Som.mudo; Save.gravar(); $('bsom').textContent = Som.mudo ? '🔇' : '🔊'; };
 
 const ordemFases = () => Object.values(CENARIOS).sort((a, b) => (a.ordem || 0) - (b.ordem || 0)).map(c => c.id);
+const chaveF = (id, d) => d === 'dificil' ? id : id + ':' + d;     // o "difícil" guarda no nome antigo (preserva estrelas já ganhas)
 function listaFases() {
   const L = $('lista'); L.innerHTML = '';
-  ordemFases().forEach(id => { const c = CENARIOS[id], f = Save.d.fases[id], est = f ? f.estrelas : 0, b = document.createElement('button');
+  const bd = document.createElement('div'); bd.className = 'difs';
+  Object.keys(DIFS).forEach(k => { const d = DIFS[k], b = document.createElement('button'); b.className = 'dif' + (Save.d.dif === k ? ' on' : ''); b.innerHTML = `<i>${d.emoji}</i><b>${d.nome}</b>`;
+    b.onclick = () => { Som.tique(); Save.d.dif = k; Save.gravar(); listaFases(); }; bd.appendChild(b); });
+  L.appendChild(bd); const ds = document.createElement('p'); ds.className = 'difdesc'; ds.textContent = DIFS[Save.d.dif].dica; L.appendChild(ds);
+  ordemFases().forEach(id => { const c = CENARIOS[id], f = Save.d.fases[chaveF(id, Save.d.dif)], est = f ? f.estrelas : 0, b = document.createElement('button');
     b.className = 'fase'; b.innerHTML = `<i>${c.icone}</i><span><b>${c.nome}</b><small>${c.desc}</small></span><em>${'★'.repeat(est)}${'☆'.repeat(3 - est)}</em>`;
     b.onclick = () => { Som.iniciar(); novoJogo(id); }; L.appendChild(b); });
 }
@@ -169,10 +198,10 @@ function novoJogo(id) {
   $('carregando').hidden = false; $('inicio').hidden = true; $('fim').hidden = true;
   setTimeout(() => {
     if (id && (!cenAtual || cenAtual.id !== id || !props.length)) carregar(id); else if (!cenAtual) carregar(ordemFases()[0]);
-    ITENS.forEach(i => { i.achado = false; i.popT = -1; }); limparTiles(); prepararBase();
+    TODOS.forEach(i => { i.achado = false; i.popT = -1; }); aplicarDif(Save.d.dif); limparTiles(); prepararBase();
     Object.assign(J, { estado: 'jogo', t: 0, achados: 0, tempoPen: 0, erros: 0, foco: 100, moedasGanhas: 0 });
     particulas.length = ondas.length = voos.length = 0; dica = null; lupaPronta = 15;
-    montarBarra(); cam.z = zMin() * 1.35; cam.x = W / 2; cam.y = H / 2; cam.tw = null; prender(); hud(); $('carregando').hidden = true;
+    montarBarra(); cam.z = zMin() * (DIF === 'facil' ? 1.05 : 1.35); cam.x = (WX0 + WX1) / 2; cam.y = (WY0 + WY1) / 2; cam.tw = null; prender(); hud(); $('carregando').hidden = true;
   }, 30);
 }
 $('denovo').onclick = () => { Som.iniciar(); novoJogo(cenAtual.id); };
@@ -181,12 +210,12 @@ $('bfases').onclick = () => { Som.tique(); $('fim').hidden = true; listaFases();
 $('vfases').onclick = () => { $('fim').hidden = true; listaFases(); $('inicio').hidden = false; };
 
 function terminar() {
-  J.estado = 'fim'; Som.fanfarra(); const seg = J.t + J.tempoPen, par = cenAtual.par || [480, 840], est = seg <= par[0] ? 3 : seg <= par[1] ? 2 : 1, bonus = est * 20;
-  Save.d.moedas += bonus; J.moedasGanhas += bonus; const f = Save.d.fases[cenAtual.id] || (Save.d.fases[cenAtual.id] = { estrelas: 0, melhor: null });
+  J.estado = 'fim'; Som.fanfarra(); const seg = J.t + J.tempoPen, pf = DIFS[DIF].par, par = (cenAtual.par || [480, 840]).map(v => v * pf), est = seg <= par[0] ? 3 : seg <= par[1] ? 2 : 1, bonus = est * 20;
+  Save.d.moedas += bonus; J.moedasGanhas += bonus; const ck = chaveF(cenAtual.id, DIF), f = Save.d.fases[ck] || (Save.d.fases[ck] = { estrelas: 0, melhor: null });
   f.estrelas = Math.max(f.estrelas, est); f.melhor = f.melhor == null ? seg : Math.min(f.melhor, seg); Save.gravar();
   for (let i = 0; i < 4; i++) setTimeout(() => { const w = paraMundo(VW * (.2 + Math.random() * .6), VH * (.2 + Math.random() * .4)); burst(w.x, w.y, 26); }, i * 250);
   $('fimEstrelas').innerHTML = [0, 1, 2].map(i => `<span class="${i < est ? '' : 'vz'}">★</span>`).join('');
-  $('fT').textContent = fmt(J.t) + (J.tempoPen ? ' + ' + J.tempoPen + ' s' : ''); $('fE').textContent = J.erros; $('fM').textContent = '🪙 ' + J.moedasGanhas; $('fTitulo').textContent = cenAtual.nome + ' — resolvido'; hud();
+  $('fT').textContent = fmt(J.t) + (J.tempoPen ? ' + ' + J.tempoPen + ' s' : ''); $('fE').textContent = J.erros; $('fM').textContent = '🪙 ' + J.moedasGanhas; $('fTitulo').textContent = cenAtual.nome + ' — ' + DIFS[DIF].nome; hud();
   setTimeout(() => { $('fim').hidden = false; }, 1800);
 }
 
@@ -200,7 +229,7 @@ function atualizar(dt) {
     const fo = $('foco'); fo.firstElementChild.style.width = Math.max(0, J.foco) + '%'; fo.className = J.foco < 25 ? 'critico' : J.foco < 50 ? 'baixo' : '';
     const l = $('lupa'); l.style.setProperty('--p', 1 - lupaPronta / LUPA_RECARGA); l.classList.toggle('pronta', lupaPronta <= 0); $('lupaTxt').textContent = lupaPronta > 0 ? Math.ceil(lupaPronta) + 's' : 'GRÁTIS';
   }
-  for (const it of ITENS) if (it.popT >= 0) { it.popT += dt; if (it.popT >= .5) { const p = paraTela(it.x, it.y), chip = chips[it.id]; chip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); voos.push({ it, sx: p.x, sy: p.y, t: 0 }); it.popT = -1; it.achado = true; } }
+  for (const it of ITENS) if (it.popT >= 0) { it.popT += dt; if (it.popT >= .5) { const p = paraTela(it.x, it.y), chip = chips[it.id]; $('barra').scrollTo({ left: 0, behavior: 'smooth' }); voos.push({ it, sx: p.x, sy: p.y, t: 0 }); it.popT = -1; it.achado = true; } }
   for (let i = voos.length - 1; i >= 0; i--) { const v = voos[i]; v.t += dt; if (v.t >= .9) { voos.splice(i, 1); chipOk(v.it); Som.tique(); if (ITENS.every(x => x.achado) && J.estado === 'jogo') terminar(); } }
   for (let i = particulas.length - 1; i >= 0; i--) { const p = particulas[i]; p.l += dt; p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 8; if (p.l > p.d) particulas.splice(i, 1); }
   for (let i = ondas.length - 1; i >= 0; i--) { ondas[i].t += dt; if (ondas[i].t > .6) ondas.splice(i, 1); }
@@ -248,11 +277,11 @@ function laco(now) { requestAnimationFrame(laco); const dt = Math.min(.05, (now 
 /* ---------- partida ---------- */
 redimensionar(); addEventListener('resize', () => { redimensionar(); prender(); });
 Som.setMudo(!!Save.d.mudo); $('bsom').textContent = Som.mudo ? '🔇' : '🔊';
-{ const o = ordemFases(); if (o.length) { carregar(o[0]); prepararBase(); montarBarra(); hud(); cam.z = zMin() * 1.35; cam.x = W / 2; cam.y = H / 2; prender(); } }
+{ const o = ordemFases(); if (o.length) { carregar(o[0]); aplicarDif(Save.d.dif); prepararBase(); montarBarra(); hud(); cam.z = zMin() * 1.35; cam.x = (WX0 + WX1) / 2; cam.y = (WY0 + WY1) / 2; prender(); } }
 listaFases();
 document.addEventListener('visibilitychange', () => { ult = performance.now(); });
 requestAnimationFrame(laco);
-window.__acheme = { J, get ITENS() { return ITENS; }, cam, CENARIOS, paraTela, paraMundo, focar, toque, achar, usarLupa, novoJogo, carregar, listaFases,
+window.__acheme = { J, DIFS, get DIF() { return DIF; }, get TODOS() { return TODOS; }, aplicarDif, get ITENS() { return ITENS; }, cam, CENARIOS, paraTela, paraMundo, focar, toque, achar, usarLupa, novoJogo, carregar, listaFases,
   get pendentes() { return faltando; }, get cenAtual() { return cenAtual; }, prender, zMin,
   passo(s) { for (let i = 0; i < s * 20; i++) atualizar(.05); desenhar(); },
   esconderHud(v) { for (const id of ['hud', 'foco', 'zoom', 'barra', 'lupa', 'msg']) $(id).style.display = v ? 'none' : ''; } };

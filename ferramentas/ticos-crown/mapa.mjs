@@ -4,7 +4,7 @@ const [d, cel] = process.argv.slice(2), movel = !!cel;
 const p = await abrir({ w: movel ? 390 : 1280, h: movel ? 844 : 760, movel, dpr: movel ? 2 : 1, url: '/jogos/ticos-crown/index.html#manifest' });
 const av = p.av, F = x => `${d}/${movel ? 'c' : ''}m-${x}.png`;
 await dorme(1500);
-await av(`localStorage.clear();Object.assign(__tico.S,{nivel:12,estrelas:{1:3,2:2,3:3,4:1,5:2,6:3,7:2,8:3,9:1,10:2,11:3}});__tico.irInicio()`); await dorme(1500); await p.foto(F('1-mapa'));
+await av(`localStorage.clear();Object.assign(__tico.S,{nivel:22,estrelas:{1:3,2:2,3:3,4:1,5:2,6:3,7:2,8:3,9:1,10:2,11:3,18:3,19:3,20:2}});__tico.irInicio()`); await dorme(1500); await p.foto(F('1-mapa'));
 // abre o baú do nível 5 clicando nele
 const [bx, by] = await av(`(()=>{const b=[...document.querySelectorAll('.bauNo.pronto')][0];b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
 await dorme(300); if (movel) await p.toque(bx, by); else await p.clique(bx, by);

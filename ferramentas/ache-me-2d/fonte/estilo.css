@@ -58,3 +58,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 #carregando{position:fixed;inset:0;display:grid;place-items:center;background:#0e0b09;color:var(--latao);font-size:20px;letter-spacing:2px;z-index:20}
 #carregando[hidden]{display:none}
 @media(max-width:480px){#titulo{font-size:13px;padding:0 10px}#titulo small{margin-left:4px;font-size:13px}.pilula{padding:0 10px}}
+.difs{display:flex;gap:8px;margin-bottom:6px}
+.dif{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--borda);background:#2a2018;border-radius:10px;padding:8px 4px;color:var(--suave)}
+.dif i{font-style:normal;font-size:22px}.dif b{font-size:13px;font-weight:700}
+.dif.on{background:#4a3520;border-color:var(--latao);color:var(--texto)}
+.difdesc{margin:0 0 6px;font-size:12px;color:var(--suave);text-align:center}
+.tela{display:flex}.tela[hidden]{display:none}.tela .cartao{margin:auto}
+#lista{margin-bottom:12px}
