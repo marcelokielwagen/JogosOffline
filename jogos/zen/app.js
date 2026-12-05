@@ -153,7 +153,7 @@ function abrir(f) {
   medir();
   // ensina só quem ainda não concluiu nenhuma fase neste jogo
   const novato = Zen.DIFS.every(d => !S.feitas[S.jogo + '/' + d].includes('1'));
-  aviso(novato ? (S.jogo === 'loop' ? 'Toque nas peças para girar, até não sobrar ponta solta' : 'Puxe para trás e solte. Apague todas as formas em um lançamento') : '');
+  aviso(novato ? (S.jogo === 'loop' ? 'Toque nas peças para girar, até não sobrar ponta solta' : 'Puxe para trás e solte. O que você apagar continua apagado, sem pressa') : '');
 }
 function venceu(v) {
   const k = chave(), kf = k + '/' + fase, n = S.jogo === 'loop' ? v.giros : v.lancamentos, anterior = S.melhor[kf] || 0;

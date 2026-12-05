@@ -101,15 +101,15 @@ function simular(F, dx, dy) { const S = lancar(F.formas, F.x, F.y, dx, dy); whil
    Escolhidas por ferramentas/zen/okay-fases.mjs: solução conferida, folga de mira suficiente
    para o dedo e nada que se resolva atirando para qualquer lado. */
 const TENTATIVAS = {
-  facil: '00000000100100000000000000100000000500200200400100000000100000100000200000800t00200s00k00700000200300400100a01002a00x00500i00601800201600i00008a0hn02h',
-  medio: '00000200200000000200800900700400200300000500l00400400000400000n00r00000300600000x01002o01401900f00z00q00400k00k01s01q00102d01b06804202b01n08c03v06r006',
-  dificil: '00z00200i00700801g02g00s00a01600r00f00f03402400e00801s03y02d00x04t06u00c02800j0880dz0010050nt0ak0lz07t09702j07805n24r47p0re4vo0ey1df1ku1tv32g28f0az1qa'
+  facil: '00000000300100100100000000300000400500100000000100000201t00200400200300000300000200s00600900100b00200400c00101c00w01201c02s01l01n00201f00i00000t00m00o',
+  medio: '00500000100500000200500200400000200000000400100400202b00c00000l00600900e01200d00000400f00800200c00600s01e09k04c06g07605b00t03u03601q0af08x07003102i03t',
+  dificil: '00c00200i00200j00l00400000c00v00100c00603102403o03h07o02e02d00r01204q00401205i06e08w07h00506t02c06a02v05h03f0lm05n2e50z89fm2wi0qn3145f611g4865fy1q21mg'
 };
 function receita(dif, fase) {
   const p = (fase - 1) / 49, g = Math.floor((fase - 1) / 10);
-  if (dif === 'facil') return { alvos: fase === 1 ? 1 : 2 + Math.floor(p * 4.2), noCaminho: g < 1 ? 0 : g < 3 ? .12 : .2, soltas: fase < 4 ? 0 : 1 + (g >> 1), tipos: ['quadrado', 'hexagono', 'bola', 'barra'].slice(0, 2 + Math.min(2, g)), tam: 62 - g * 3 };
-  if (dif === 'medio') return { alvos: 4 + Math.floor(p * 3.9), noCaminho: .22, soltas: 2 + (g >> 1), tipos: ['quadrado', 'triangulo', 'hexagono', 'barra', 'pentagono', 'bola'], tam: 52 - g * 2 };
-  return { alvos: 6 + Math.floor(p * 3.9), noCaminho: .22, soltas: 3 + (g >> 1), tipos: ['quadrado', 'triangulo', 'pentagono', 'hexagono', 'barra', 'quadrado', 'bola'], tam: 45 - g, perto: 165 };
+  if (dif === 'facil') return { alvos: fase === 1 ? 1 : 2 + Math.floor(p * 2.9), noCaminho: g < 1 ? 0 : .1, soltas: fase < 10 ? 0 : 1 + (g >> 2), tipos: ['quadrado', 'hexagono', 'bola', 'barra'].slice(0, 2 + Math.min(2, g)), tam: 70 - g * 3 };
+  if (dif === 'medio') return { alvos: 3 + Math.floor(p * 2.9), noCaminho: .15, soltas: 1 + (g >> 2), tipos: ['quadrado', 'triangulo', 'hexagono', 'barra', 'pentagono', 'bola'], tam: 58 - g * 2 };
+  return { alvos: 4 + Math.floor(p * 3.9), noCaminho: .2, soltas: 2 + (g >> 2), tipos: ['quadrado', 'triangulo', 'pentagono', 'hexagono', 'barra', 'quadrado', 'bola'], tam: 50 - g, perto: 165 };
 }
 /* Monta a fase. Devolve null se o sorteio encurralou (outra tentativa resolve). */
 function gerar(dif, fase, tentativa = parseInt(TENTATIVAS[dif].substr((fase - 1) * 3, 3) || '0', 36)) {
@@ -180,7 +180,7 @@ const mistura = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
 const cor = (c, o = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${o})`;
 const suave = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 // quanto do caminho a mira mostra: [unidades antes, unidades depois do 1º ricochete]
-const MIRA = { facil: [3000, 300], medio: [3000, 0], dificil: [420, 0] };
+const MIRA = { facil: [3000, 3], medio: [3000, 2], dificil: [3000, 1] };   // [comprimento máximo, quantos ricochetes o pontilhado mostra]
 
 /* criar(canvas, op):
      op.dif, op.fase, op.cores                     como no Loop Zen
@@ -191,11 +191,12 @@ function criar(canvas, op) {
   const cx = canvas.getContext('2d'), som = Zen.Audio || new Proxy({}, { get: () => () => {} }), QUIETO = !!Zen.menosMovimento;
   const F = gerar(op.dif, op.fase);
   let C = op.cores, W = 0, H = 0, dpr = 1, margem = { topo: 70, base: 80, esq: 12, dir: 12 }, esc = .4, ox = 0, oy = 0, deitado = false, fundo = null, sujo = true;
+  const vivo = F.formas.map(() => true), restantes = () => F.formas.reduce((n, f, k) => n + (f.alvo && vivo[k] ? 1 : 0), 0);   // o que já foi apagado continua apagado entre os lançamentos
   let estado = 'mira', tempo = 0, desde = 0, S = null, vel = 1200, sobra = 0, lancamentos = Math.max(0, (op.andamento && op.andamento.n) | 0);
   let puxa = null, mira = null, degrau = 0, teclado = null;      // gesto em curso e mira { dx, dy, forca }
   let marca = null, venceu = null, fora = 0;                     // caminho do lançamento anterior
   const rastro = [], ondas = [], graos = [], A = F.formas.map(() => ({ some: 0, entra: QUIETO ? 1 : 0, treme: 0 }));
-  const avisa = () => op.aoMudar && op.aoMudar({ restam: S ? S.restam : F.alvos, total: F.alvos, lancamentos, estado });
+  const avisa = () => op.aoMudar && op.aoMudar({ restam: restantes(), total: F.alvos, lancamentos, estado });
 
   /* ---------- tela <-> mundo ---------- */
   const tela = (x, y) => deitado ? [ox + (ALT - y) * esc, oy + x * esc] : [ox + x * esc, oy + y * esc];
@@ -210,7 +211,7 @@ function criar(canvas, op) {
     return { dx: a / m, dy: b / m, forca: Math.min(1, (d - MINIMO) / (CHEIO - MINIMO)) };
   }
   function disparar(m) {
-    S = lancar(F.formas, F.x, F.y, m.dx, m.dy); S.aoBater = bateu; lancamentos++;
+    S = lancar(F.formas, F.x, F.y, m.dx, m.dy); S.vivo = vivo.slice(); S.restam = restantes(); S.aoBater = bateu; lancamentos++;
     estado = 'voo'; desde = tempo; vel = 950 + 600 * m.forca; sobra = -60 * m.forca; fora = 0;    // a bola primeiro volta do recuo do estilingue
     S.recuo = 60 * m.forca; marca = null; rastro.length = 0; mira = null;
     som.soltar(m.forca); avisa();
@@ -234,12 +235,13 @@ function criar(canvas, op) {
       const [x, y] = [S.x, S.y];
       if (!QUIETO) for (let k = 0; k < 6; k++) ondas.push({ x, y, t: -.12 - k * .26, dur: 3, r0: 10, r1: 1500, o: .7 - k * .08, luz: .6, w: 4.5 });
     } else {
+      S.vivo.forEach((v, k) => { vivo[k] = v; });
       estado = 'volta'; desde = tempo; som.quase();
       marca = [[F.x, F.y], ...S.eventos.map(e => [e.x, e.y]), [S.x, S.y]];
     }
     avisa();
   }
-  function prontoDeNovo() { estado = 'mira'; S = null; rastro.length = 0; for (const a of A) { if (a.some > .01 && !QUIETO) a.entra = 0; a.some = 0; } sujo = true; avisa(); }
+  function prontoDeNovo() { estado = 'mira'; S = null; rastro.length = 0; sujo = true; avisa(); }
 
   /* ---------- desenho ---------- */
   function contorno(c, f) { c.beginPath(); if (f.v.length === 1) { c.moveTo(f.x, f.y); c.lineTo(f.x + .01, f.y); return; } f.v.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }
@@ -275,8 +277,9 @@ function criar(canvas, op) {
     cx.globalAlpha = 1;
   }
   function caminhoDaMira(m) {
-    const [antes, depois] = MIRA[op.dif], Q = lancar(F.formas, F.x, F.y, m.dx, m.dy), pts = [[F.x, F.y]]; let teto = antes;
-    while (!Q.fim && Q.dist < teto) { const n = Q.ric; passo(Q); if (Q.ric > n) { const e = Q.eventos[n]; pts.push([e.x, e.y]); if (n > 0 || !depois) return pts; teto = Q.dist + depois; } }
+    const [antes, quantos] = MIRA[op.dif], Q = lancar(F.formas, F.x, F.y, m.dx, m.dy), pts = [[F.x, F.y]];
+    Q.vivo = vivo.slice(); Q.restam = restantes();
+    while (!Q.fim && Q.dist < antes) { const n = Q.ric; passo(Q); if (Q.ric > n) { const e = Q.eventos[n]; pts.push([e.x, e.y]); if (n + 1 >= quantos) return pts; } }
     pts.push([Q.x, Q.y]); return pts;
   }
   function desenhar() {
@@ -384,9 +387,9 @@ function criar(canvas, op) {
       if (k === 'Escape' && mira) { mira = puxa = teclado = null; sujo = true; return true; }
       return false;
     },
-    refazer() { lancamentos = 0; marca = venceu = S = puxa = mira = null; estado = 'mira'; desde = tempo; rastro.length = ondas.length = graos.length = 0; for (const a of A) { a.some = a.treme = 0; a.entra = QUIETO ? 1 : 0; } sujo = true; avisa(); },
+    refazer() { vivo.fill(true); lancamentos = 0; marca = venceu = S = puxa = mira = null; estado = 'mira'; desde = tempo; rastro.length = ondas.length = graos.length = 0; for (const a of A) { a.some = a.treme = 0; a.entra = QUIETO ? 1 : 0; } sujo = true; avisa(); },
     guardar: () => venceu || !lancamentos ? null : { n: lancamentos },
-    get info() { return { restam: S ? S.restam : F.alvos, total: F.alvos, lancamentos, estado, venceu: !!venceu }; },
+    get info() { return { restam: restantes(), total: F.alvos, lancamentos, estado, venceu: !!venceu }; },
     destruir() { fundo = null; },
     teste: { F, tela, get S() { return S; }, get esc() { return esc; }, get deitado() { return deitado; }, get mira() { return mira; }, desenhar }
   };

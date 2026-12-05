@@ -13,7 +13,7 @@ let K = Zen.jogos.okay; const G = Math.PI / 180, limpa = (F, ang) => K.simular(F
 function folga(F) { const a0 = Math.atan2(F.mira[1], F.mira[0]); let d = 0, e = 0; while (d < 12 && limpa(F, a0 + (d + .05) * G)) d += .05; while (e < 12 && limpa(F, a0 - (e + .05) * G)) e += .05; return d + e; }
 function sorte(F, passo = .5) { let n = 0, t = 0; for (let a = 0; a < 360; a += passo) { t++; if (limpa(F, a * G)) n++; } return n / t; }
 // folga mínima em graus e sorte máxima
-const META = { facil: f => [f < 11 ? 2.4 : f < 31 ? 1.8 : 1.4, f < 4 ? .25 : .1], medio: f => [f < 26 ? 1 : .8, .03], dificil: f => [f < 26 ? .8 : .7, .012] };
+const META = { facil: f => [f < 11 ? 5 : f < 31 ? 4 : 3, 1], medio: f => [f < 26 ? 3 : 2.5, 1], dificil: f => [f < 26 ? 2.2 : 1.8, 1] };
 function avalia(F, dif, f) {
   if (!F) return 'não montou';
   const S = K.simular(F, ...F.mira); if (S.fim !== 'limpou') return 'mira não limpa';
