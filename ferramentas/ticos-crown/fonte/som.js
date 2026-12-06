@@ -47,7 +47,6 @@ const Som = (() => {
     mapa: { base: 196, maior: true, bpm: 96, acordes: [0, 3, 0, 4], bat: 'leve', sem: 3 },
     joias: { base: 262, maior: true, bpm: 112, acordes: [0, 4, 5, 3], bat: 'pop', sem: 7 },
     resgate: { base: 220, maior: false, bpm: 128, acordes: [0, 5, 2, 6], bat: 'tensa', sem: 11 },
-    arremesso: { base: 294, maior: true, bpm: 120, acordes: [0, 3, 4, 0], bat: 'marcha', sem: 5 },
     pintura: { base: 349, maior: true, bpm: 104, acordes: [0, 5, 1, 4], bat: 'pula', sem: 9 },
     saida: { base: 233, maior: true, bpm: 116, acordes: [0, 5, 3, 4], bat: 'pop', sem: 33 },
     torre: { base: 392, maior: true, bpm: 136, acordes: [0, 3, 5, 4], bat: 'marcha', sem: 29 },

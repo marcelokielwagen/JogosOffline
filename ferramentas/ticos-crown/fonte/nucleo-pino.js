@@ -17,14 +17,14 @@ const PinoNucleo = (() => {
     for (const id in pinos) { const p = pinos[id], xs = p.cel.map(i => i % W), ys = p.cel.map(i => (i / W) | 0); p.horiz = Math.min(...ys) === Math.max(...ys); p.x0 = Math.min(...xs); p.x1 = Math.max(...xs); p.y0 = Math.min(...ys); p.y1 = Math.max(...ys); }
     return { W, H, g, pid, pinos, rei, ouro0, meta: meta || ouro0, ouro: 0, queimado: 0, perdeu: false, passos: 0, feito: new Uint8Array(W * H), puxados: 0, ordem: [] };
   }
-  const copia = e => ({ ...e, g: e.g.slice(), pid: e.pid.slice(), feito: new Uint8Array(e.W * e.H), pinos: Object.fromEntries(Object.entries(e.pinos).map(([k, p]) => [k, { ...p }])), ordem: [...e.ordem] });
-  function puxar(e, id) { const p = e.pinos[id]; if (!p) return false; for (const i of p.cel) { e.g[i] = VAZIO; e.pid[i] = -1; } delete e.pinos[id]; e.puxados++; e.ordem.push(+id); return true; }
+  const copia = e => ({ ...e, ev: null, g: e.g.slice(), pid: e.pid.slice(), feito: new Uint8Array(e.W * e.H), pinos: Object.fromEntries(Object.entries(e.pinos).map(([k, p]) => [k, { ...p }])), ordem: [...e.ordem] });
+  function puxar(e, id) { const p = e.pinos[id]; if (!p) return false; for (const i of p.cel) { e.g[i] = VAZIO; e.pid[i] = -1; } delete e.pinos[id]; e.puxados++; e.passos = 0; /* o desempate da queda usa o contador de passos: zerar a cada puxão deixa o resultado igual no jogo e no verificador */ e.ordem.push(+id); return true; }
   function reagir(e) {
     const { W, H, g } = e; let mexeu = false; const viz = i => { const x = i % W, r = []; if (i >= W) r.push(i - W); if (i < W * (H - 1)) r.push(i + W); if (x > 0) r.push(i - 1); if (x < W - 1) r.push(i + 1); return r; };
     for (let i = 0; i < W * H; i++) if (g[i] === LAVA) for (const n of viz(i)) {
-      if (g[n] === AGUA) { g[i] = OBS; g[n] = VAZIO; mexeu = true; break; }
-      if (g[n] === OURO) { g[n] = VAZIO; e.queimado++; mexeu = true; }
-      else if (g[n] === MONSTRO) { g[n] = VAZIO; mexeu = true; }
+      if (g[n] === AGUA) { g[i] = OBS; g[n] = VAZIO; mexeu = true; if (e.ev) e.ev.push(['obs', i]); break; }
+      if (g[n] === OURO) { g[n] = VAZIO; e.queimado++; mexeu = true; if (e.ev) e.ev.push(['queima', n]); }
+      else if (g[n] === MONSTRO) { g[n] = VAZIO; mexeu = true; if (e.ev) e.ev.push(['mata', n]); }
     }
     for (const r of e.rei) for (const n of viz(r)) {
       if (g[n] === OURO) { g[n] = VAZIO; e.ouro++; mexeu = true; e.coletou = (e.coletou || 0) + 1; }

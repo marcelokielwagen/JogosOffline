@@ -1,0 +1,2 @@
+:  arr: { mod: Arremesso, nivel: 'arremesso', rotulo: 'Arremesso', faixa: 'Arremesso! Nível ', unidade: 'bolas', painel: 'Bolas', musica: 'arremesso', cheia: true, extra: 3, fala: 'Toque onde quer acertar!', falaT: 3.4,
+-    intro: 'Toque onde quer acertar: o canhão atira na hora. Derrube todas as latas e cristais!' },

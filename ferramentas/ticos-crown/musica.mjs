@@ -6,6 +6,6 @@ await p.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x: 5, y: 300, bu
 await av('__tico.irInicio()'); await dorme(1500);
 const mede = async n => { let m = 0; for (let i = 0; i < 6; i++) { await dorme(250); m = Math.max(m, await av('__tico.Som.medir()')); } console.log(n.padEnd(10), 'tema', await av('__tico.Som.tema'), 'passos', await av('__tico.Som.passos'), 'volume', m.toFixed(3)); };
 await mede('mapa');
-for (const [n, nome] of [[1, 'joias'], [4, 'resgate'], [6, 'arremesso'], [8, 'pintura']]) { await av(`localStorage.clear();__tico.S.nivel=22;__tico.abrirNivel(${n})`); await dorme(300); await av('__tico.comecarNivel()'); await dorme(1500); await mede(nome); }
+for (const [n, nome] of [[1, 'joias'], [4, 'resgate'], [5, 'portoes'], [7, 'buraco']]) { await av(`localStorage.clear();__tico.S.nivel=99;__tico.abrirNivel(${n})`); await dorme(300); await av('__tico.comecarNivel()'); await dorme(1500); await mede(nome); }
 console.log('estado do áudio:', await av('(window.__tico&&1)?"ok":"?"'));
 console.log('erros:', [...new Set(p.erros)].join('\n') || 'nenhum'); p.fim();

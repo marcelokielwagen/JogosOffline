@@ -14,23 +14,41 @@ const Pino = (() => {
   const G = new THREE.Group(); cena.add(G);
 
   // fundo: parede de pedra escura do castelo
-  const texFundo = texCanvas(128, 128, (x, w, h) => { x.fillStyle = '#2f2058'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3d2c70'; x.lineWidth = 3; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) x.strokeRect(c * 32 + (r % 2) * 16 - 16, r * 32, 32, 32); });
-  texFundo.wrapS = texFundo.wrapT = THREE.RepeatWrapping;
-  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: texFundo, roughness: 1 })); fundo.position.z = -1.2; texFundo.repeat.set(15, 15); cena.add(fundo);
-  const texPedra = texCanvas(64, 64, (x, w, h) => { x.fillStyle = '#9b93b4'; x.fillRect(0, 0, w, h); for (let i = 0; i < 120; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '40,30,70'},.14)`; x.fillRect(Math.random() * w, Math.random() * h, 3, 3); } x.strokeStyle = '#6b6388'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, h - 3); });
-  const MAT_PAREDE = new THREE.MeshStandardMaterial({ map: texPedra, roughness: .9 });
+  // temas: cada fase tem o seu cenário (castelo, masmorra, gelo, deserto, vulcao, ceu)
+  const TEMAS = {
+    castelo: { fundo: '#2f2058', linha: '#3d2c70', hemi: [0xfff0e0, 0x4a3a7a], pedra: '#9b93b4', borda: '#6b6388', tocha: 0xffa030 },
+    masmorra: { fundo: '#16301f', linha: '#224a30', hemi: [0xe8ffe8, 0x1a3a2a], pedra: '#7f9a86', borda: '#4a6a56', tocha: 0x70ff90 },
+    gelo: { fundo: '#1d3a66', linha: '#2d5a96', hemi: [0xe8f4ff, 0x3a5a9a], pedra: '#bfdcf0', borda: '#7fa8c8', tocha: 0x90d8ff },
+    deserto: { fundo: '#6a4a22', linha: '#8a6a34', hemi: [0xfff0c8, 0x8a6a3a], pedra: '#d8b878', borda: '#a88848', tocha: 0xffb030 },
+    vulcao: { fundo: '#3a1410', linha: '#5a2018', hemi: [0xffe0c8, 0x6a2a1a], pedra: '#8a6a64', borda: '#5a3a34', tocha: 0xff4a20 },
+    ceu: { fundo: '#3a5a9a', linha: '#5a7ab8', hemi: [0xffffff, 0x8aa8d8], pedra: '#ece4f4', borda: '#b8a8d0', tocha: 0xffd070 },
+  };
+  const cacheTex = {};
+  function texTema(nome) {
+    return cacheTex[nome] || (cacheTex[nome] = (() => {
+      const tm = TEMAS[nome];
+      const f = texCanvas(128, 128, (x, w, h) => { x.fillStyle = tm.fundo; x.fillRect(0, 0, w, h); x.strokeStyle = tm.linha; x.lineWidth = 3; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) x.strokeRect(c * 32 + (r % 2) * 16 - 16, r * 32, 32, 32); });
+      f.wrapS = f.wrapT = THREE.RepeatWrapping; f.repeat.set(15, 15);
+      const p = texCanvas(64, 64, (x, w, h) => { x.fillStyle = tm.pedra; x.fillRect(0, 0, w, h); for (let i = 0; i < 120; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '40,30,70'},.14)`; x.fillRect(Math.random() * w, Math.random() * h, 3, 3); } x.strokeStyle = tm.borda; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, h - 3); });
+      return { f, p };
+    })());
+  }
+  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: texTema('castelo').f, roughness: 1 })); fundo.position.z = -1.2; cena.add(fundo);
+  const MAT_PAREDE = new THREE.MeshStandardMaterial({ map: texTema('castelo').p, roughness: .9 });
+  const hemi = cena.children.find(o => o.isHemisphereLight);
+  function aplicarTema(nome) { const tm = TEMAS[nome] || TEMAS.castelo, t = texTema(TEMAS[nome] ? nome : 'castelo'); fundo.material.map = t.f; fundo.material.needsUpdate = true; MAT_PAREDE.map = t.p; MAT_PAREDE.needsUpdate = true; hemi.color.setHex(tm.hemi[0]); hemi.groundColor.setHex(tm.hemi[1]); return tm; }
   const MAT_OBS = new THREE.MeshStandardMaterial({ color: 0x1a1426, metalness: .6, roughness: .25, envMapIntensity: 1.4 });
   const MAT_OURO = new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 1, roughness: .2, envMapIntensity: 1.6, emissive: 0x8a5a00, emissiveIntensity: .5 });
   const MAT_LAVA = new THREE.MeshStandardMaterial({ color: 0xff5a10, emissive: 0xff3a00, emissiveIntensity: 1.4, roughness: .5 });
   const MAT_AGUA = new THREE.MeshPhysicalMaterial({ color: 0x3aa8ff, emissive: 0x1060c0, emissiveIntensity: .35, roughness: .1, transparent: true, opacity: .82, clearcoat: 1 });
   const MAT_MON = MV(0x6bd04a), MAT_OLHO = MV(0xffffff), MAT_PUPILA = MV(0x111111);
 
-  const st = { ativo: false, e: null, W: 0, H: 0, im: {}, pinos: [], rei: null, cx: 0, tAcc: 0, t: 0, ocioso: 0, dicaId: null, dicaVista: false, fim: false, fala: 0, quieto: 0, alerta: 0, perdeuT: 0, pulo: 0, nv: null };
+  const st = { ativo: false, e: null, W: 0, H: 0, im: {}, pinos: [], rei: null, cx: 0, tAcc: 0, t: 0, ocioso: 0, dicaId: null, dicaVista: false, fim: false, fala: 0, quieto: 0, alerta: 0, perdeuT: 0, pulo: 0, nv: null, tochas: [], pilha: null, nPilha: 0, tremor: 0, camD: 10, tm: null, comboT: 0, comboN: 0 };
   const dummy = new THREE.Object3D(), rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const celXY = (i) => { const x = i % st.W, y = (i / st.W) | 0; return [x + .5 - st.W / 2, st.H - y - .5]; };
 
   function malha(geo, mat, n) { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; G.add(m); return m; }
-  function limpar() { for (const o of [...G.children]) G.remove(o); st.pinos = []; st.im = {}; st.rei = null; st.e = null; }
+  function limpar() { for (const o of [...G.children]) G.remove(o); st.pinos = []; st.im = {}; st.rei = null; st.e = null; st.tochas = []; st.pilha = null; }
 
   function criarRei() {
     const g = new THREE.Group(), azul = MV(0x2a5bd8), pele = MV(0xffd2b0), vermelho = MV(0xd8203c, { side: THREE.DoubleSide });
@@ -66,13 +84,19 @@ const Pino = (() => {
 
   function carregar(nv) {
     limpar(); st.ativo = true; st.fim = false; st.t = 0; st.tAcc = 0; st.ocioso = 0; st.dicaId = null; st.dicaVista = false; st.quieto = 0; st.alerta = 0; st.perdeuT = 0; st.pulo = 0; st.nv = nv;
-    const e = P.criar(nv.mapa, nv.meta); st.e = e; st.W = e.W; st.H = e.H;
+    const e = P.criar(nv.mapa, nv.meta); e.ev = []; st.e = e; st.W = e.W; st.H = e.H; st.tm = aplicarTema(nv.tema); st.tremor = 0; st.nPilha = 0; st.comboT = 0; st.comboN = 0;
     const n = e.W * e.H, cel = new THREE.BoxGeometry(1, 1, .9);
     st.im.parede = malha(cel, MAT_PAREDE, n); st.im.obs = malha(cel, MAT_OBS, n);
     st.im.ouro = malha(new THREE.OctahedronGeometry(.46, 0), MAT_OURO, n); st.im.lava = malha(new THREE.SphereGeometry(.62, 10, 8), MAT_LAVA, n); st.im.agua = malha(new THREE.SphereGeometry(.62, 10, 8), MAT_AGUA, n);
     st.im.mon = malha(new THREE.SphereGeometry(.52, 12, 10), MAT_MON, n); st.im.olho = malha(new THREE.SphereGeometry(.14, 8, 6), MAT_OLHO, n * 2); st.im.pup = malha(new THREE.SphereGeometry(.07, 6, 5), MAT_PUPILA, n * 2);
     for (const id in e.pinos) st.pinos.push(criarPino(e.pinos[id]));
     st.rei = criarRei(); const [rx] = celXY(e.rei[0]), ry = celXY(Math.max(...e.rei))[1]; st.rei.position.set(rx, ry - .5, .1); st.rei.scale.setScalar(1.15); G.add(st.rei); st.reiY = ry - .5;
+    // tochas nas paredes e pilha de ouro do Rei (cresce a cada moeda juntada)
+    for (const [fx0, fy0] of [[2.5, st.H - .5], [st.W - 2.5, st.H - .5], [.5, st.H * .55], [st.W - .5, st.H * .55]]) {
+      const tx = fx0 - st.W / 2, h = new THREE.Mesh(new THREE.CylinderGeometry(.07, .12, .5, 8), MV(0x4a3020)); h.position.set(tx, fy0 - .2, .55);
+      const ch = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), new THREE.MeshBasicMaterial({ color: st.tm.tocha })); ch.position.set(tx, fy0 + .15, .55); G.add(h, ch); st.tochas.push({ x: tx, y: fy0 + .15, m: ch });
+    }
+    st.pilha = malha(new THREE.OctahedronGeometry(.3, 0), MAT_OURO, 60);
     T.jogadas = T.jogadasIni = st.pinos.length; T.pontos = 0; T.modo = 'pno'; T.ocupado = false; T.metas = [{ t: 'ouro', n: e.meta, falta: e.meta }];
     pintar();
   }
@@ -100,7 +124,7 @@ const Pino = (() => {
 
   function puxar(id) {
     const e = st.e, pn = st.pinos.find(q => q.id === id && q.vivo); if (!pn || !T.ativo || st.fim) return;
-    P.puxar(e, id); pn.vivo = false; T.jogadas = Object.keys(e.pinos).length; HUD.jogadas(); st.ocioso = 0; st.dicaId = null; st.quieto = 0; Som.pino(); fxB.emitir(pn.x, pn.y, 1, { tam: 1.5, vida: .25, cor: [1, .9, .5] });
+    P.puxar(e, id); pn.vivo = false; T.jogadas = Object.keys(e.pinos).length; HUD.jogadas(); st.ocioso = 0; st.dicaId = null; st.quieto = 0; Som.pino(); fxB.emitir(pn.x, pn.y, 1, { tam: 1.5, vida: .25, cor: [1, .9, .5] }); st.tremor = Math.max(st.tremor, .12); fx.explosao(pn.x, pn.y, 1, 14, { cor: [1, .85, .3], tam: .3, tamF: .04, v0: 1.5, v1: 4, grav: 4, vida0: .3, vida1: .6 });
     const a = pn.dir * (pn.n + 3), x0 = pn.g.position.x, y0 = pn.g.position.y; pn.mat.emissive.setHex(0x8a5a00);
     Anim.add(.4, k => { if (pn.horiz) pn.g.position.x = x0 + a * k; else pn.g.position.y = y0 + a * k; }, Ease.inn).then(() => G.remove(pn.g));
   }
@@ -123,7 +147,7 @@ const Pino = (() => {
     enquadrar() {
       if (!st.W) return; const a = L.tab.w / L.tab.h, tg = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); cam.aspect = a;
       const dV = (st.H * 1.1 / .74) / (2 * tg), dH = (st.W * 1.12) / (2 * tg * a), d = Math.max(dV, dH);
-      cam.position.set(0, st.H / 2, d); cam.lookAt(0, st.H / 2, 0); cam.clearViewOffset(); cam.setViewOffset(L.tab.w, L.tab.h, 0, L.tab.h * .1, L.tab.w, L.tab.h); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      st.camD = d; cam.position.set(0, st.H / 2, d); cam.lookAt(0, st.H / 2, 0); cam.clearViewOffset(); cam.setViewOffset(L.tab.w, L.tab.h, 0, L.tab.h * .1, L.tab.w, L.tab.h); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     },
     async entrada() { const f = cam.fov; await Anim.add(.9, k => { cam.fov = lerp(f * 1.5, f, k); cam.updateProjectionMatrix(); }, Ease.out); cam.fov = f; this.enquadrar(); },
     toque(tipo, e) {
@@ -151,13 +175,23 @@ const Pino = (() => {
         while (st.tAcc >= STEP && n++ < 4) {
           st.tAcc -= STEP; const antes = e.ouro, mexeu = P.passo(e); st.quieto = mexeu ? 0 : st.quieto + 1;
           if (e.ouro > antes) { const f = e.ouro - antes; T.pontos += 50 * f; HUD.pontos(); const m = T.metas[0]; m.falta = Math.max(0, e.meta - e.ouro); HUD.meta(m); Som.moeda(); st.pulo = .5; const [rx, ry] = [st.rei.position.x, st.rei.position.y + 1]; fxB.emitir(rx, ry, 1, { tam: 1.4, vida: .3, cor: [1, .9, .4] }); fx.explosao(rx, ry, 1, 8, { cor: [1, .85, .3], tam: .3, tamF: .05, v0: 1, v1: 3, grav: 3, vida0: .3, vida1: .5 }); if (f >= 3) falar(['Chuva de ouro!', 'Que riqueza!'], 1.6, 'feliz'); st.ocioso = 0; }
-          if (e.perdeu) { acabar(false); break; } if (P.ganhou(e)) { acabar(true); break; } if (P.impossivel(e)) { acabar(false); break; }
+          if (e.ev.length) for (const [k, i] of e.ev.splice(0)) {
+            const [ex, ey] = celXY(i);
+            if (k === 'obs') { Som.pino(); st.tremor = Math.max(st.tremor, .2); fxC.explosao(ex, ey, 1, 14, { cor: [.5, .45, .6], tam: .5, tamF: .1, v0: 1, v1: 3, grav: -.5, vida0: .5, vida1: 1, sobe: 1.5 }); fx.explosao(ex, ey, 1, 10, { cor: [1, .6, .2], tam: .4, tamF: .05, v0: 1, v1: 4, grav: 3, vida0: .3, vida1: .6 }); falar(['Pedra nova!', 'Lava esfriou!'], 1.4); }
+            else if (k === 'mata') { Som.susto(); st.tremor = Math.max(st.tremor, .25); fx.explosao(ex, ey, 1, 22, { cor: [.5, 1, .3], tam: .5, tamF: .05, v0: 1.5, v1: 5, grav: 3, vida0: .4, vida1: .8 }); falar(['Tchau, monstro!', 'Foi-se o monstro!'], 1.4, 'feliz'); }
+            else if (k === 'queima') { fxC.explosao(ex, ey, 1, 8, { cor: [.3, .25, .25], tam: .4, tamF: .1, v0: .5, v1: 2, grav: -1, vida0: .5, vida1: 1, sobe: 1 }); }
+          }
+          if (P.ganhou(e)) { acabar(true); break; } if (e.perdeu) { acabar(false); break; } if (P.impossivel(e)) { acabar(false); break; }
         }
         if (!st.fim && st.quieto > 8 && !Object.keys(e.pinos).length) acabar(false);
         if (!st.fim) { st.ocioso += dt; if (st.ocioso > 10 && st.quieto > 4 && !st.dicaId) { st.dicaId = P.proximo(e); if (st.dicaId) falar('Que tal este pino brilhante?', 2.4, 'aceno'); } }
       }
       if (st.dicaId) { const q = st.pinos.find(z => z.id === st.dicaId && z.vivo); if (q) { const k = .5 + .5 * Math.sin(st.t * 8); q.mat.emissive.setRGB(.9 * k + .3, .6 * k + .2, .05); q.g.scale.setScalar(1 + k * .12); } }
       pintar();
+      for (const tc of st.tochas) { const k = 1 + Math.sin(st.t * 14 + tc.x * 3) * .18 + Math.sin(st.t * 23 + tc.y) * .1; tc.m.scale.set(k * .9, k * 1.25, k); if (Math.random() < .5) fx.emitir(tc.x + rnd(-.06, .06), tc.y + .1, .6, { cor: [1, .6, .2], tam: .3, tamF: .02, vy: rnd(.6, 1.6), vida: rnd(.3, .6), arr: .5 }); }
+      if (st.pilha && st.nPilha !== e.ouro) { st.nPilha = Math.min(e.ouro, 60); let q = 0; const bx = st.rei.position.x + 1.4; for (let k = 0; k < st.nPilha; k++) { const row = Math.floor((Math.sqrt(8 * k + 1) - 1) / 2), col = k - row * (row + 1) / 2; dummy.position.set(bx + (col - row / 2) * .5, st.reiY + .15 + row * .38, .2); dummy.rotation.set(0, k * .9, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); st.pilha.setMatrixAt(q++, dummy.matrix); } st.pilha.count = q; st.pilha.instanceMatrix.needsUpdate = true; }
+      { const L0 = e.lava || 0; if (Math.random() < .35) { const i = (Math.random() * e.W * e.H) | 0; const t = e.g[i]; if (t === OURO) { const [gx, gy] = celXY(i); fxB.emitir(gx + rnd(-.3, .3), gy + rnd(-.3, .3), .5, { tam: .7, vida: .35, cor: [1, .9, .5] }); } else if (t === LAVA) { const [lx, ly] = celXY(i); fx.emitir(lx + rnd(-.3, .3), ly + .3, .3, { cor: [1, .4, .1], tam: .25, tamF: .02, vy: rnd(.8, 1.8), vida: rnd(.4, .8), arr: .4 }); } } }
+      st.tremor = Math.max(0, st.tremor - dt * .6); if (st.W) { const a = st.tremor * .9; cam.position.x = Math.sin(st.t * 60) * a * .3; cam.position.y = st.H / 2 + Math.cos(st.t * 53) * a * .3; cam.lookAt(0, st.H / 2, 0); cam.updateMatrixWorld(); }
       const R = st.rei; if (R) {
         const aler = !st.fim && perto(); R.position.y = st.reiY + (st.pulo > 0 ? Math.abs(Math.sin(st.t * 14)) * .5 : 0); st.pulo = Math.max(0, st.pulo - dt);
         if (aler) { R.position.x += Math.sin(st.t * 40) * .01; R.rotation.z = Math.sin(st.t * 30) * .06; if (!st.alertou) { st.alertou = true; Rei.reagir('susto'); } } else { R.rotation.z = 0; st.alertou = false; }

@@ -3,7 +3,7 @@
 const SAVE = 'tico:v1', VIDA_MAX = 5, VIDA_MIN = 10;
 // progresso salvo no aparelho (localStorage); versão 2 completa campos que faltarem e corrige valores fora do lugar
 const S = (() => {
-  const novo = { v: 4, nivel: 1, estrelas: {}, moedas: 500, vidas: VIDA_MAX, vidaT: 0, baus: {}, reforcos: { martelo: 0, flecha: 0, canhao: 0 } };
+  const novo = { v: 5, nivel: 1, estrelas: {}, moedas: 500, vidas: VIDA_MAX, vidaT: 0, baus: {}, reforcos: { martelo: 0, flecha: 0, canhao: 0 } };
   let s = null; try { s = JSON.parse(localStorage.getItem(SAVE)); } catch (e) {}
   if (!s || typeof s !== 'object' || !s.nivel) return novo;
   if ((s.v || 1) < 3) { // a pintura saiu: renumera níveis e estrelas da lista antiga de 22
@@ -17,7 +17,12 @@ const S = (() => {
     s.estrelas = est; s.baus = bau; s.nivel = RENUMERAR_V4(+s.nivel || 1);
     if (est[RENUMERAR_V4(18)]) s.nivel = RENUMERAR_V4(18) + 1; // quem já tinha vencido o último nível antigo segue para os novos do fim
   }
-  s = Object.assign({}, novo, s); s.v = 4; s.reforcos = Object.assign({ martelo: 0, flecha: 0, canhao: 0 }, s.reforcos || {});
+  if ((s.v || 1) < 5) { // v5: Arremesso saiu e 30 níveis novos entraram; V4_V5 (niveis.js) diz o número novo de cada nível v4
+    const est = {}, bau = {}; for (const k in s.estrelas || {}) { const m = V4_V5[+k - 1]; if (m) est[m] = Math.max(est[m] || 0, s.estrelas[k]); }
+    for (const k in s.baus || {}) { const i = BAUS_V4.indexOf(+k); if (i >= 0 && s.baus[k]) bau[BAUS[i]] = true; }
+    s.estrelas = est; s.baus = bau; s.nivel = Math.max(RENUMERAR_V5(+s.nivel || 1), ...Object.keys(est).map(k => +k + 1)); // quem venceu um nível tem o seguinte aberto
+  }
+  s = Object.assign({}, novo, s); s.v = 5; s.reforcos = Object.assign({ martelo: 0, flecha: 0, canhao: 0 }, s.reforcos || {});
   s.nivel = clamp(Math.floor(+s.nivel) || 1, 1, NIVEIS.length); s.moedas = Math.max(0, Math.floor(+s.moedas) || 0); s.vidas = clamp(Math.floor(+s.vidas), 0, VIDA_MAX);
   for (const k in s.estrelas) if (+k > NIVEIS.length) delete s.estrelas[k];
   return s;
@@ -106,15 +111,12 @@ function posicionarBalao() {
 // ---------- telas ----------
 const telas = ['#telaInicio', '#telaNivel', '#telaFim', '#telaPausa', '#telaBau'];
 function mostrar(id) { telas.forEach(t => $(t).hidden = t !== id); }
-const BAUS = [6, 13, 23, 33]; // depois dos antigos 5, 10, 15 e 18 (ver RENUMERAR_V4)
-// Modos "à parte" (sem tabuleiro de joias). Para entrar um modo novo: criar fonte/modo-xxx.js com a mesma forma de Arremesso
+// Modos "à parte" (sem tabuleiro de joias). Para entrar um modo novo: criar fonte/modo-xxx.js com a mesma forma de Torre
 // e acrescentar uma linha aqui (e o nome do arquivo em montar.mjs). Cada módulo oferece: carregar(nv), entrada(), festa(),
 // sair(), update(dt), enquadrar(), cena, cam, fx[], ativo; e, se quiser, toque(tipo, e) e recarregar(n).
 // chave = T.modo; nivel = valor de `modo` em niveis.js; cheia = cena ocupa a tela toda (rei num canto); extra = jogadas/bolas
 // vendidas por 300 moedas; barra = id da barra de baixo (só Pintura).
 const MODOS = {
-  arr: { mod: Arremesso, nivel: 'arremesso', rotulo: 'Arremesso', faixa: 'Arremesso! Nível ', unidade: 'bolas', painel: 'Bolas', musica: 'arremesso', cheia: true, extra: 3, fala: 'Toque onde quer acertar!', falaT: 3.4,
-    intro: 'Toque onde quer acertar: o canhão atira na hora. Derrube todas as latas e cristais!' },
   pin: { mod: Pintura, nivel: 'pintura', rotulo: 'Pintura', faixa: 'Pintura! Nível ', unidade: 'jogadas', painel: 'Jogadas', musica: 'pintura', cheia: false, extra: 3, barra: 'potes', fala: 'Os números nos potes mostram quantos blocos cada cor pinta!', falaT: 3.6,
     intro: 'Escolha os potes de tinta: a parte pintada engole os blocos vizinhos da mesma cor. Pinte a escultura inteira!' },
   bur: { mod: Buraco, nivel: 'buraco', rotulo: 'Buraco do Mago', faixa: 'Buraco do Mago! Nível ', unidade: 'segundos', painel: 'Segundos', musica: 'buraco', cheia: true, extra: 8, fala: 'Arraste o portal pelo chão e engula tudo!', falaT: 3.4,
@@ -357,6 +359,6 @@ function quadro(agora) {
   R.setScissorTest(false); Bau.desenhar();
   R.setScissorTest(false); R.setViewport(0, 0, L.W, L.H); R.clearDepth(); R.render(cenaOver, camOver);
 }
-window.__tico = { melhorJogada, VEL, L, dispor, enquadrarTab, processarFila, Som, T, S, Rei, Resgate, Arremesso, Pintura, Portoes, Buraco, Pino, Torre, Saida, MODOS, Bau, abrirBau, usarReforco, montarMapa, atingir, todas, Anim, VEL, R, celula, tentarTroca, tocarEspecial, abrirNivel, comecarNivel, irInicio, existeJogada, telaDe, posCel, NIVEIS, Jogo, novaGema };
+window.__tico = { melhorJogada, VEL, L, dispor, enquadrarTab, processarFila, Som, T, S, Rei, Resgate, Pintura, Portoes, Buraco, Pino, Torre, Saida, MODOS, Bau, abrirBau, usarReforco, montarMapa, atingir, todas, Anim, VEL, R, celula, tentarTroca, tocarEspecial, abrirNivel, comecarNivel, irInicio, existeJogada, telaDe, posCel, NIVEIS, Jogo, novaGema };
 try { R.compile(Rei.cena, Rei.cam); R.compile(cenaTab, camTab); } catch (e) {}
 irInicio(); requestAnimationFrame(quadro);

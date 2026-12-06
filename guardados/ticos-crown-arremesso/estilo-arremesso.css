@@ -1,0 +1,4 @@
+.faixa.arremesso { background: linear-gradient(180deg, #7dd8ff, #2a8cf0 55%, #1550b0); box-shadow: 0 5px 0 #0c2f70, 0 8px 16px rgba(0, 0, 0, .35); text-shadow: 0 2px 0 #0c2f70; }
+.niveis button.arremesso { background: radial-gradient(circle at 35% 28%, #c8f0ff, #2ab0f0 55%, #0d5fa8); }
+.niveis button.arremesso::after { content: '\2604'; position: absolute; top: -6px; right: -4px; width: 22px; height: 22px; border-radius: 50%; font-size: 14px; line-height: 22px; background: var(--ouro); color: #7a1a00; text-shadow: none; box-shadow: 0 2px 0 #7a3d00; }
+.no.arremesso { background: radial-gradient(circle at 35% 28%, #c8f0ff, #2ab0f0 55%, #0d5fa8); }

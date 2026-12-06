@@ -9,18 +9,33 @@ const Portoes = (() => {
   cena.add(new THREE.HemisphereLight(0xfff4e0, 0x4a7a3a, 1.2));
   { const s = new THREE.DirectionalLight(0xfff0d8, 2.2); s.position.set(4, 12, 8); cena.add(s); const c = new THREE.DirectionalLight(0xb0c8ff, .6); c.position.set(-6, 5, -8); cena.add(c); }
   const fx = new Particulas(cena, 1400, TEX_PONTO), fxC = new Particulas(cena, 900, TEX_CACO, false), fxB = new Particulas(cena, 300, TEX_BRILHO);
-  const LARG = 3, CAP = 240, VZ = 6.2, LAT = 3.4, TAXA = 9, Z0 = 1.2; // meia-largura da ponte, teto de soldados desenhados, velocidades, taxa de disparo, ponto de saída
+  const LARG = 3.6, CAP = 260, VZ = 7, LAT = 4, TAXA = 10, Z0 = 1.2, ETAPA = 20; // meia-largura da ponte, teto de soldados desenhados, velocidades, taxa de disparo, ponto de saída
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
-  // ---------- cenário fixo: céu, gramado ----------
-  {
-    const g = new THREE.SphereGeometry(200, 32, 16), cor = [], a = g.attributes.position, c = new THREE.Color(), cTop = new THREE.Color(0x58b0ff), cHor = new THREE.Color(0xffe2b8);
-    for (let i = 0; i < a.count; i++) { const k = clamp(a.getY(i) / 200, 0, 1); c.copy(cHor).lerp(cTop, Math.pow(k, .6)); cor.push(c.r, c.g, c.b); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
-    cena.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
-    const tg = texCanvas(128, 128, (x, w, h) => { x.fillStyle = '#6cc24a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '40,110,30' : '160,220,110'},.25)`; x.fillRect(Math.random() * w, Math.random() * h, 2, 4); } });
-    tg.wrapS = tg.wrapT = THREE.RepeatWrapping; tg.repeat.set(50, 50);
-    const chao = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tg, roughness: .95 })); chao.position.y = -.35; cena.add(chao);
+  // ---------- temas e cenário: céu, chão, água ----------
+  const TEMAS = {
+    ponte:    { chao: 0x6cc24a, agua: 0x3a9ae8, ceuT: 0x58b0ff, ceuH: 0xffe2b8, copa: 0x3f9e3a, pedra: 0xb4a9c8, telha: 0xe03050, ponte: 0xd9c8a2 },
+    floresta: { chao: 0x2f8a52, agua: 0x2a7a9a, ceuT: 0x6a5ad8, ceuH: 0xffc8e8, copa: 0x8a5ae0, pedra: 0x8a7aa8, telha: 0x6a3ab8, ponte: 0xb89a6a },
+    deserto:  { chao: 0xebc77c, agua: 0x4ab8c8, ceuT: 0xff9a4a, ceuH: 0xffecb8, copa: 0x7aa83a, pedra: 0xd8b070, telha: 0xd8803a, ponte: 0xf0d49a },
+    neve:     { chao: 0xeaf4ff, agua: 0x7ab0d8, ceuT: 0x7ab8f0, ceuH: 0xf4faff, copa: 0x2f7a5a, pedra: 0xa8b8d0, telha: 0x4a7ac8, ponte: 0xdfe8f2 },
+    vulcao:   { chao: 0x3a2f35, agua: 0xff6a1a, ceuT: 0x5a2038, ceuH: 0xff9050, copa: 0x6a3a2a, pedra: 0x5a4a52, telha: 0x9a2a1a, ponte: 0x8a6a5a, lava: true },
+    pantano:  { chao: 0x4a6a3a, agua: 0x6a8a3a, ceuT: 0x3a5a4a, ceuH: 0xc8e0a0, copa: 0x5a7a2a, pedra: 0x6a7a5a, telha: 0x6a4a2a, ponte: 0xa89a6a },
+    cristal:  { chao: 0x4a3a8a, agua: 0x40e0d0, ceuT: 0x2a1a6a, ceuH: 0xe08aff, copa: 0x40e0d0, pedra: 0x9a8ad8, telha: 0xff5ab0, ponte: 0xc8b8ff },
+    dragao:   { chao: 0x6a5a7a, agua: 0xff4a1a, ceuT: 0x2a0a3a, ceuH: 0xff7a5a, copa: 0x4a2a5a, pedra: 0x5a4a6a, telha: 0xb8202a, ponte: 0x7a6a8a, lava: true },
+  };
+  const css = h => '#' + new THREE.Color(h).getHexString();
+  const ceuGeo = new THREE.SphereGeometry(250, 32, 16), ceuCor = new Float32Array(ceuGeo.attributes.position.count * 3); ceuGeo.setAttribute('color', new THREE.BufferAttribute(ceuCor, 3));
+  cena.add(new THREE.Mesh(ceuGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false, fog: false })));
+  const mundoTex = texCanvas(128, 128, () => { }); mundoTex.wrapS = mundoTex.wrapT = THREE.RepeatWrapping; mundoTex.repeat.set(60, 60);
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: mundoTex, roughness: .95 })); chao.position.y = -.35; cena.add(chao);
+  const aguaMat = new THREE.MeshStandardMaterial({ color: 0x3a9ae8, roughness: .25, metalness: .2 }), agua = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), aguaMat); agua.position.y = -.3; cena.add(agua);
+  function pintarTema(T) {
+    const a = ceuGeo.attributes.position, c = new THREE.Color(), t = new THREE.Color(T.ceuT), h = new THREE.Color(T.ceuH);
+    for (let i = 0; i < a.count; i++) { const k = clamp(a.getY(i) / 250, 0, 1); c.copy(h).lerp(t, Math.pow(k, .55)); ceuCor[i * 3] = c.r; ceuCor[i * 3 + 1] = c.g; ceuCor[i * 3 + 2] = c.b; }
+    ceuGeo.attributes.color.needsUpdate = true; cena.fog = new THREE.Fog(T.ceuH, 60, 200);
+    const g = mundoTex.image.getContext('2d'), base = new THREE.Color(T.chao), esc = css(base.clone().multiplyScalar(.7)), cla = css(base.clone().lerp(new THREE.Color(0xffffff), .35));
+    g.fillStyle = css(base); g.fillRect(0, 0, 128, 128); for (let i = 0; i < 500; i++) { g.fillStyle = Math.random() < .5 ? esc : cla; g.globalAlpha = .28; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 4); } g.globalAlpha = 1; mundoTex.needsUpdate = true;
+    aguaMat.color.setHex(T.agua); if (T.lava) { aguaMat.emissive.setHex(T.agua); aguaMat.emissiveIntensity = .8; } else aguaMat.emissive.setHex(0);
   }
   const G = new THREE.Group(); cena.add(G); // tudo que muda de fase
   const texPonte = texCanvas(128, 128, (x, w, h) => {
@@ -31,6 +46,7 @@ const Portoes = (() => {
   texPonte.wrapS = texPonte.wrapT = THREE.RepeatWrapping;
   const MAT_PONTE = new THREE.MeshStandardMaterial({ map: texPonte, roughness: .85 });
   const MAT_PEDRA = new THREE.MeshStandardMaterial({ color: 0xb4a9c8, roughness: .85 });
+  let TEMA = TEMAS.ponte;
 
   // ---------- etiquetas (números em cima de portões, muralhas, chefe e tropa) ----------
   function etiqueta(w, h, escala) {
@@ -53,14 +69,21 @@ const Portoes = (() => {
   const dummy = new THREE.Object3D();
 
   // ---------- estado ----------
-  const st = { ativo: false, sold: [], novos: [], portoes: [], muros: [], chefe: null, alvoX: 0, atira: false, fogoT: 0, t: 0, fala: 0, somT: 0, vazioT: 0, fim: false, tremor: 0, labT: 0, vivos: 0, pula: false, fimZ: -30 };
+  const st = { ativo: false, sold: [], novos: [], portoes: [], muros: [], chefe: null, alvoX: 0, atira: false, fogoT: 0, t: 0, fala: 0, somT: 0, vazioT: 0, fim: false, tremor: 0, labT: 0, vivos: 0, pula: false, fimZ: -30, off: 0, offs: [0], etapa: 0, intro: false, inim: [], lam: [] };
+  const zBase = () => Z0 - st.off;
   const contador = etiqueta(220, 90, 1.0); contador.visible = false; cena.add(contador);
   const guia = new THREE.Mesh(new THREE.PlaneGeometry(.55, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: .2, depthWrite: false, toneMapped: false })); guia.position.y = .03; cena.add(guia);
   const quartel = new THREE.Group(); cena.add(quartel);
   { const a = new THREE.Mesh(new THREE.TorusGeometry(.5, .07, 8, 28).rotateX(Math.PI / 2), MAT.ouro); a.position.y = .08; quartel.add(a); const b = new THREE.Mesh(new THREE.TorusGeometry(.3, .04, 8, 28).rotateX(Math.PI / 2), MAT.ouro); b.position.y = .08; quartel.add(b); }
   const rc = new THREE.Raycaster(), ndc = new THREE.Vector2(), plano = new THREE.Plane(V(0, 1, 0), 0), tmp = V();
 
-  function limpar() { for (const o of [...G.children]) G.remove(o); st.sold = []; st.novos = []; st.portoes = []; st.muros = []; st.chefe = null; contador.visible = false; iCorpo.count = iCap.count = iLanca.count = 0; }
+  // inimigos: soldados vermelhos parados em bloco (1 de vida por soldado seu que bate neles); lâminas giratórias
+  const CAPE = 90, iEC = new THREE.InstancedMesh(geoCorpo, new THREE.MeshStandardMaterial({ color: 0xe8203c, roughness: .5 }), CAPE), iEK = new THREE.InstancedMesh(geoCap, new THREE.MeshStandardMaterial({ color: 0x3a1018, roughness: .4, metalness: .5 }), CAPE), iEL = new THREE.InstancedMesh(geoLanca, MAT.prata, CAPE);
+  for (const m of [iEC, iEK, iEL]) { m.frustumCulled = false; m.count = 0; cena.add(m); }
+  const geoSerra = (() => { const g = new THREE.CylinderGeometry(1.05, 1.05, .12, 20).rotateX(Math.PI / 2); return g; })(), matSerra = new THREE.MeshStandardMaterial({ color: 0xc8d0dc, metalness: 1, roughness: .25 }), matDente = new THREE.MeshStandardMaterial({ color: 0xff3b4a, roughness: .4, emissive: 0x801020, emissiveIntensity: .5 });
+  function criarLamina(z, x, mov) { const m = new THREE.Group(), d = new THREE.Mesh(geoSerra, matSerra); m.add(d); for (let i = 0; i < 10; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(.16, .4, 4), matDente); const a = i / 10 * 6.283; t.position.set(Math.cos(a) * 1.15, Math.sin(a) * 1.15, 0); t.rotation.z = a - Math.PI / 2; m.add(t); } const b = { z, x, mov: mov || 0, mesh: m, ang: Math.random() * 6 }; m.position.set(x, 1.15, z); G.add(m); st.lam.push(b); return b; }
+  function criarInimigos(z, n) { const q = { z, n, n0: n, ativo: true, rot: etiqueta(170, 90, 1.05), ox: 0 }; q.rot.position.set(0, 2.6, z); q.rotular = () => q.rot.userData.mudar('⚔ ' + Math.max(0, Math.ceil(q.n)), '#fff', 'rgba(150,10,30,.9)'); q.rotular(); G.add(q.rot); st.inim.push(q); return q; }
+  function limpar() { for (const o of [...G.children]) G.remove(o); st.sold = []; st.novos = []; st.portoes = []; st.muros = []; st.chefe = null; st.inim = []; st.lam = []; iEC.count = iEK.count = iEL.count = 0; contador.visible = false; iCorpo.count = iCap.count = iLanca.count = 0; }
 
   // ---------- peças da fase ----------
   function criarPortao(z, x0, x1, op) {
@@ -70,7 +93,7 @@ const Portoes = (() => {
     const painel = new THREE.Mesh(new THREE.BoxGeometry(w - .12, 1.7, .08), new THREE.MeshPhysicalMaterial({ color: cor, transparent: true, opacity: .42, roughness: .15, emissive: cor, emissiveIntensity: .45, side: THREE.DoubleSide, depthWrite: false })); painel.position.set(cx, .95, z); P.painel = painel;
     const topo = new THREE.Mesh(new THREE.BoxGeometry(w, .14, .18), MAT.ouro); topo.position.set(cx, 1.85, z);
     P.mesh.add(painel, topo);
-    for (const x of x0 === -LARG && x1 === LARG ? [x0, x1] : x0 === -LARG ? [x0, x1] : [x1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.1, .12, 1.9, 10), MAT.ouro); c.position.set(x, .95, z); P.mesh.add(c); }
+    for (const x of [x0, x1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.1, .12, 1.9, 10), MAT.ouro); c.position.set(x, .95, z); P.mesh.add(c); }
     P.rot = etiqueta(180, 100, .9); P.rot.position.set(cx, 2.5, z); P.mesh.add(P.rot); P.x = cx;
     P.rotular = () => P.rot.userData.mudar(P.tipo === 'x' ? '×' + P.v : P.tipo === '+' ? '+' + P.v : '−' + Math.max(0, Math.ceil(P.hp)), bom ? '#fff' : '#ffd0d0', bom ? 'rgba(20,70,160,.85)' : 'rgba(150,10,30,.88)');
     P.rotular(); G.add(P.mesh); st.portoes.push(P); return P;
@@ -109,28 +132,37 @@ const Portoes = (() => {
     B.rotular(); G.add(B.mesh, B.rot); st.chefe = B; return B;
   }
   function castelo(zf) {
-    const mT = MAT_PEDRA, mTe = MV(0xe03050);
+    const mT = MAT_PEDRA, mTe = MV(TEMA.telha);
     for (const [x, dz, h, r] of [[-12, 0, 11, 2.4], [-5, -5, 15, 2.8], [5, -4, 13, 2.6], [12, 1, 10, 2.2], [0, -8, 18, 3.2]]) {
       const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.08, h, 16), mT); t.position.set(x, h / 2 - .35, zf + dz - 6); G.add(t);
       const c = new THREE.Mesh(new THREE.ConeGeometry(r * 1.25, r * 2, 16), mTe); c.position.set(x, h + r - .35, zf + dz - 6); G.add(c);
     }
     const muro = new THREE.Mesh(new THREE.BoxGeometry(40, 6, 2), mT); muro.position.set(0, 2.65, zf - 4); G.add(muro);
-    const mM = MV(0x5aa83c, { roughness: 1 });
+    const mM = MV(TEMA.copa, { roughness: 1 });
     for (const [x, z, s] of [[-30, -20, 14], [28, -22, 12], [-8, -34, 16], [42, -36, 18]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(s, 24, 12), mM); m.scale.y = .45; m.position.set(x, -.35, zf + z); G.add(m); }
   }
   function carregar(nv) {
-    limpar(); st.ativo = true; st.fim = false; st.t = 0; st.atira = false; st.alvoX = 0; st.vazioT = 0; st.pula = false; st.tremor = 0; st.vivos = 0;
+    limpar(); TEMA = TEMAS[nv.tema] || TEMAS.ponte; pintarTema(TEMA); MAT_PEDRA.color.setHex(TEMA.pedra); texPonte.needsUpdate = true; st.ativo = true; st.fim = false; st.off = 0; st.etapa = 0; st.intro = false; st.t = 0; st.atira = false; st.alvoX = 0; st.vazioT = 0; st.pula = false; st.tremor = 0; st.vivos = 0;
     const fimZ = nv.chefe.z - 3; st.fimZ = fimZ; const comp = Z0 - fimZ + 3;
     const ponte = new THREE.Mesh(new THREE.BoxGeometry(LARG * 2 + .2, .3, comp), MAT_PONTE); ponte.position.set(0, -.2, (Z0 + 3 + fimZ) / 2); texPonte.repeat.set(2, comp / 3); G.add(ponte);
     const merl = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, .5, .5), MAT_PEDRA, Math.ceil(comp / 1.1) * 2); let k = 0;
     for (let z = Z0 + 3; z > fimZ; z -= 1.1) for (const s of [-1, 1]) { dummy.position.set(s * (LARG + .2), .3, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); merl.setMatrixAt(k++, dummy.matrix); }
     merl.count = k; G.add(merl);
-    for (const it of nv.trilha) { if (it.g) it.g.forEach((op, i) => it.g.length === 1 ? criarPortao(it.z, -LARG, LARG, op) : criarPortao(it.z, i === 0 ? -LARG : 0, i === 0 ? 0 : LARG, op)); else if (it.muro) criarMuro(it.z, it.muro); }
+    for (const it of nv.trilha) { if (it.g) it.g.forEach((op, i) => { const n = it.g.length, w = LARG * 2 / n; criarPortao(it.z, -LARG + i * w, -LARG + (i + 1) * w, op); }); else if (it.muro) criarMuro(it.z, it.muro); else if (it.inim) criarInimigos(it.z, it.inim); else if (it.lam !== undefined) criarLamina(it.z, it.lam, it.mov); }
     criarChefe(nv.chefe.z, nv.chefe.hp, !!nv.chefe.golpe); castelo(fimZ);
+    const shift = Math.max(0, -nv.chefe.z - 36); st.offs = [0]; if (shift >= 8) { for (let o = ETAPA; o < shift; o += ETAPA) st.offs.push(o); st.offs.push(shift); }
+    agua.scale.set((LARG + 5) * 2, comp + 80, 1); agua.position.set(0, -.3, (Z0 + 3 + fimZ) / 2);
+    { const mA = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 2.2, 7).translate(0, 1.1, 0), MV(TEMA.copa), 170), sr = (() => { let q = 7 + Math.floor(nv.reserva); return () => { q = (q * 16807) % 2147483647; return (q - 1) / 2147483646; }; })(); let n = 0;
+      for (let i = 0; i < 170; i++) { const lado = i % 2 ? 1 : -1, x = lado * (LARG + 6 + sr() * 18), z = Z0 + 4 - sr() * (comp + 6); dummy.position.set(x, -.35, z); dummy.rotation.set(0, sr() * 6, 0); const sc = 1.2 + sr() * 2.2; dummy.scale.set(sc, sc * (1 + sr()), sc); dummy.updateMatrix(); mA.setMatrixAt(n++, dummy.matrix); }
+      mA.frustumCulled = false; G.add(mA); }
     st.portoes.sort((a, b) => b.z - a.z);
     T.jogadas = T.jogadasIni = nv.reserva; T.pontos = 0; T.modo = 'por'; T.ocupado = false;
     T.metas = [{ t: 'chefe', n: nv.chefe.hp, falta: nv.chefe.hp }];
-    guia.scale.z = comp; guia.position.z = (Z0 + fimZ) / 2; guia.position.x = 0; quartel.position.set(0, 0, Z0 + .3);
+    guia.scale.z = comp; guia.position.z = (Z0 + fimZ) / 2; guia.position.x = 0; quartel.position.set(0, 0, Z0 + .3); poseCam(0);
+  }
+  function poseCam(dt) {
+    if (st.intro) return; const o = st.off, tr = st.tremor > 0 ? st.tremor * .25 : 0;
+    cam.position.set(rnd(-1, 1) * tr, 8.2 + rnd(-1, 1) * tr, 7.5 - o); cam.lookAt(0, 0, (st.look || -11) - o); cam.updateMatrixWorld();
   }
   function sair() { st.ativo = false; st.atira = false; limpar(); }
 
@@ -144,8 +176,8 @@ const Portoes = (() => {
   function disparar(x) {
     if (!st.ativo || !T.ativo || T.jogadas <= 0) return false;
     st.alvoX = clamp(x, -LARG + .25, LARG - .25); T.jogadas--; HUD.jogadas();
-    adicionar(novo(st.alvoX + rnd(-.12, .12), Z0)); if (st.somT <= 0) { Som.pop(); st.somT = .05; }
-    fxB.emitir(st.alvoX, .4, Z0, { tam: .8, vida: .18, cor: [1, .9, .5] });
+    adicionar(novo(st.alvoX + rnd(-.12, .12), zBase())); if (st.somT <= 0) { Som.pop(); st.somT = .05; }
+    fxB.emitir(st.alvoX, .4, zBase(), { tam: .8, vida: .18, cor: [1, .9, .5] });
     if (T.jogadas === 0) Rei.base('panico'); return true;
   }
   function laneDe(cx, cy) {
@@ -169,6 +201,10 @@ const Portoes = (() => {
         else if (P.tipo === '+') { if (!P.usado) { P.usado = true; P.pulso = .5; for (let i = 0; i < P.v; i++) adicionar(novo(clamp(P.x + rnd(-1.2, 1.2), -LARG + .15, LARG - .15), P.z - .3 - Math.random() * .8)); P.painel.material.opacity = .12; P.rot.userData.mudar('✓', '#bfffd2', 'rgba(20,110,60,.85)'); Som.portao(true); Som.estrela(1); fx.explosao(P.x, 1, P.z, 30, { cor: [.5, 1, .6], tam: .3, tamF: .05, v0: 2, v1: 5, grav: 3, vida0: .5, vida1: .9 }); falar(0, ['Reforços!', 'Mais súditos!', 'Isso! Chegou gente!'], 1.6, 'feliz'); } }
         else { P.hp -= s.peso; P.pulso = .15; morrer(s); P.rotular(); if (st.somT <= 0) { Som.portao(false); st.somT = .1; } if (P.hp <= 0) quebrarPortao(P); falar(0, ['Ai! Portão comedor!', 'Desvia desse!', 'Cuidado, cuidado!'], 1.8, 'susto'); }
       }
+      if (s.morto) continue;
+      for (const Q of st.inim) if (Q.ativo && s.z <= Q.z + 1 && s.z0 > Q.z - 1.3) { Q.n -= s.peso; T.pontos += 3 * s.peso; morrer(s); Q.rotular(); fxC.emitir(s.x, .5, s.z, { cor: corRGB(0xe8203c), tam: .2, tamF: .03, vy: 2, vx: rnd(-2, 2), vz: rnd(-1, 1), grav: 8, vida: .5 }); if (st.somT <= 0) { Som.pancada(2); st.somT = .06; } if (Q.n <= 0) { Q.ativo = false; Q.rot.visible = false; estilhaco(0, 1, Q.z, 60, 0xe8203c); Som.pancada(7); st.tremor = .25; falar(0, ['Inimigos derrotados!', 'Varremos eles!'], 1.6, 'feliz'); } break; }
+      if (s.morto) continue;
+      for (const Lm of st.lam) if (Math.abs(s.z - Lm.z) < .5 && Math.abs(s.x - Lm.cx) < 1.25) { morrer(s); estilhaco(s.x, .6, s.z, 6, 0xe8203c); if (st.somT <= 0) { Som.portao(false); st.somT = .08; } break; }
       if (s.morto) continue;
       for (const M of st.muros) if (!M.aberto && s.z <= M.z + .55 && s.z0 > M.z - .6) {
         M.hp -= s.peso; T.pontos += 5 * s.peso; morrer(s); M.rotular(); M.mesh.position.z = Math.sin(st.t * 60) * .03;
@@ -219,9 +255,9 @@ const Portoes = (() => {
     cena, cam, fx: [fx, fxC, fxB], get ativo() { return st.ativo; }, carregar, sair,
     enquadrar() {
       const a = L.tab.w / L.tab.h; cam.aspect = a; cam.fov = clamp(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(24)) / Math.min(a, 1.2)) * 180 / Math.PI, 48, 78);
-      st.look = clamp((st.fimZ + 3) * .42, -17, -9); cam.position.set(0, 8.2, 7.5); cam.lookAt(0, 0, st.look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); st.base = cam.position.clone();
+      st.look = clamp((st.fimZ + 3 + st.offs[st.offs.length - 1]) * .42, -17, -9); cam.updateProjectionMatrix(); poseCam(0);
     },
-    async entrada() { const f = st.fimZ; await Anim.add(1.6, kk => { cam.position.set(0, lerp(10, 8.2, kk), lerp(f + 14, 7.5, kk)); cam.lookAt(0, 0, lerp(f, st.look || -11, kk)); }, Ease.inOut); this.enquadrar(); },
+    async entrada() { const f = st.fimZ; st.intro = true; await Anim.add(1.6 + st.offs.length * .3, kk => { cam.position.set(0, lerp(10, 8.2, kk), lerp(f + 14, 7.5, kk)); cam.lookAt(0, 0, lerp(f, st.look || -11, kk)); }, Ease.inOut); st.intro = false; this.enquadrar(); },
     toque(tipo, e) {
       if (!st.ativo || !T.ativo) { st.atira = st.dedo = false; return; }
       if (tipo === 'down') { Som.init(); st.atira = st.dedo = true; st.fogoT = 0; disparar(laneDe(e.clientX, e.clientY)); }
@@ -231,7 +267,7 @@ const Portoes = (() => {
     recarregar() { st.vazioT = 0; Rei.parar(); },
     disparar, laneDe,
     // para os robôs de teste: onde há gente, portões, chefe
-    estado() { return { sold: st.sold.length + st.novos.length, vivos: st.vivos, zs: st.sold.map(s => s.z), alvoX: st.alvoX, chefe: st.chefe && { hp: st.chefe.hp, z: st.chefe.z }, portoes: st.portoes.map(p => ({ z: p.z, x0: p.x0, x1: p.x1, tipo: p.tipo, v: p.v, hp: p.hp, aberto: p.aberto, usado: p.usado })), muros: st.muros.map(m => ({ z: m.z, hp: m.hp, aberto: m.aberto })) }; },
+    estado() { return { sold: st.sold.length + st.novos.length, vivos: st.vivos, zs: st.sold.map(s => s.z), alvoX: st.alvoX, chefe: st.chefe && { hp: st.chefe.hp, z: st.chefe.z }, portoes: st.portoes.map(p => ({ z: p.z, x0: p.x0, x1: p.x1, tipo: p.tipo, v: p.v, hp: p.hp, aberto: p.aberto, usado: p.usado })), muros: st.muros.map(m => ({ z: m.z, hp: m.hp, aberto: m.aberto })), inim: st.inim.map(q => ({ z: q.z, n: q.n, ativo: q.ativo })), lam: st.lam.map(l => ({ z: l.z, x: l.cx ?? l.x })), off: st.off, etapa: st.etapa, base: zBase() }; },
     async festa() {
       await espera(1.1); st.pula = true;
       let n = 0;
@@ -254,10 +290,16 @@ const Portoes = (() => {
         if (B && B.hp > 0 && B.hp < B.hp0 * .3 && !st.quase) { st.quase = true; falar(0, 'Quase lá! Mais um pouco!', 2, 'feliz'); }
         if (B && B.hp >= B.hp0 * .3) st.quase = false;
       }
+      { const bz = zBase() + 2.5; for (const P of st.portoes) if (P.z > bz) P.rot.visible = false; for (const M of st.muros) if (M.z > bz) M.rot.visible = false; for (const Q of st.inim) if (Q.z > bz) Q.rot.visible = false; }
       for (const P of st.portoes) if (P.pulso > 0) { P.pulso -= dt; P.mesh.scale.y = 1 + Math.max(0, P.pulso) * .5; }
       if (B) { B.mesh.position.x = Math.sin(st.t * .8) * .05; if (!st.fim) B.mesh.scale.y = 1.5 + Math.sin(st.t * 2) * .03; if (B.flash > 0) { B.flash -= dt; for (const m of B.mats) m.emissive.setHex(B.flash > 0 ? 0x992200 : 0); } }
       const tx = st.alvoX; quartel.position.x = lerp(quartel.position.x, tx, Math.min(1, dt * 14)); guia.position.x = quartel.position.x; quartel.rotation.y += dt * 2; quartel.scale.setScalar(1 + Math.sin(st.t * 6) * .06);
-      if (st.tremor > 0 && st.base) { st.tremor -= dt; cam.position.set(st.base.x + rnd(-1, 1) * st.tremor * .25, st.base.y + rnd(-1, 1) * st.tremor * .25, st.base.z); }
+      if (st.tremor > 0) st.tremor -= dt;
+      // próxima etapa: quando a cabeça da tropa passa do fim da etapa, a câmera avança e o quartel anda junto
+      if (ligado && st.etapa < st.offs.length - 1 && !st.pan && st.sold.length) { let fr = 1e9; for (const s of st.sold) if (s.z < fr) fr = s.z; if (fr < zBase() - ETAPA + 1.5) { st.pan = true; const o0 = st.off, o1 = st.offs[++st.etapa]; Som.especial(); Anim.add(1.1, k => { st.off = lerp(o0, o1, k); }, Ease.inOut).then(() => { st.pan = false; }); } }
+      quartel.position.z = zBase() + .3; poseCam(dt);
+      { const lst = st.inim; let n = 0; for (const Q of lst) if (Q.ativo) { const m = Math.min(40, Math.ceil(Q.n)), cols = 8; for (let i = 0; i < m; i++) { const c = i % cols, r = Math.floor(i / cols), x = (c - (cols - 1) / 2) * (LARG * 2 / cols) * .9 + Math.sin(st.t * 3 + i) * .04, z = Q.z - r * .55, y = Math.abs(Math.sin(st.t * 5 + i * 1.7)) * .08; dummy.position.set(x, y, z); dummy.rotation.set(0, Math.PI, 0); dummy.scale.setScalar(2); dummy.updateMatrix(); iEC.setMatrixAt(n, dummy.matrix); iEK.setMatrixAt(n, dummy.matrix); iEL.setMatrixAt(n, dummy.matrix); n++; } } iEC.count = iEK.count = iEL.count = n; iEC.instanceMatrix.needsUpdate = iEK.instanceMatrix.needsUpdate = iEL.instanceMatrix.needsUpdate = true; }
+      for (const Lm of st.lam) { Lm.cx = Lm.x + Math.sin(st.t * 1.6 + Lm.ang) * Lm.mov; Lm.mesh.position.x = Lm.cx; Lm.mesh.rotation.z -= dt * 9; }
       pintar(); ajustarContador(); fx.tick(dt); fxC.tick(dt); fxB.tick(dt);
     },
   };

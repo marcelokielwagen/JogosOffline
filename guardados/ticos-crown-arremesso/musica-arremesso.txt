@@ -1,0 +1,1 @@
+    arremesso: { base: 294, maior: true, bpm: 120, acordes: [0, 3, 4, 0], bat: 'marcha', sem: 5 },

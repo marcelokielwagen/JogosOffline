@@ -8,6 +8,7 @@ await dorme(1500); await av(`localStorage.clear();__tico.S.nivel=30;__tico.VEL.v
 await av('__tico.comecarNivel()'); await dorme(1800); await foto('2-inicio');
 let k = 0;
 while (await av('__tico.T.ativo && !__tico.Pino.estado().fim') && k < 12) {
+  for (let w = 0; w < 80 && (await av('__tico.Pino.estado().quieto')) < 45; w++) await dorme(100); // espera tudo assentar antes de decidir
   const id = process.env.ERRADO ? (await av('__tico.Pino.estado().pinos')).pop() : await av('__tico.Pino.melhor()'); if (!id) break;
   const [x, y] = await av(`__tico.Pino.tela(${id})`); await toca(x, y); k++; console.log('puxou', id); if (k === 1) { await dorme(500); await foto('3-puxou'); }
   await dorme(2500); if (k === 1) await foto('4-caindo');

@@ -153,9 +153,6 @@ canvas#tela { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .niveis button.resgate::after { content: '!'; position: absolute; top: -6px; right: -4px; width: 22px; height: 22px; border-radius: 50%; font-size: 15px; line-height: 22px; background: var(--ouro); color: #7a1a00; text-shadow: none; box-shadow: 0 2px 0 #7a3d00; }
 .niveis button.resgate.atual { background: radial-gradient(circle at 35% 28%, #ffd0a8, #ff6a1a 55%, #b33a00); }
 .faixa.resgate { background: linear-gradient(180deg, #ffb36b, #ff6a1a 55%, #c43c00); box-shadow: 0 5px 0 #7a2400, 0 8px 16px rgba(0, 0, 0, .35); text-shadow: 0 2px 0 #7a2400; }
-.faixa.arremesso { background: linear-gradient(180deg, #7dd8ff, #2a8cf0 55%, #1550b0); box-shadow: 0 5px 0 #0c2f70, 0 8px 16px rgba(0, 0, 0, .35); text-shadow: 0 2px 0 #0c2f70; }
-.niveis button.arremesso { background: radial-gradient(circle at 35% 28%, #c8f0ff, #2ab0f0 55%, #0d5fa8); }
-.niveis button.arremesso::after { content: '\2604'; position: absolute; top: -6px; right: -4px; width: 22px; height: 22px; border-radius: 50%; font-size: 14px; line-height: 22px; background: var(--ouro); color: #7a1a00; text-shadow: none; box-shadow: 0 2px 0 #7a3d00; }
 .resgateTxt { font-size: 18px; color: #ffe0b0; }
 
 /* mapa de níveis */
@@ -165,7 +162,6 @@ canvas#tela { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 #mapa .logo { position: absolute; left: 0; right: 0; top: 8px; transform: scale(.85); }
 .no { position: absolute; transform: translate(-50%, -50%); width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; font-size: 25px; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .45); border: 3px solid var(--ouro); box-shadow: 0 5px 0 #6b3500, 0 8px 14px rgba(0, 0, 0, .35); background: radial-gradient(circle at 35% 28%, #9fd0ff, #2f7bff 55%, #1a3fb0); }
 .no.resgate { background: radial-gradient(circle at 35% 28%, #ffb0be, #ff2f55 55%, #a80a2c); }
-.no.arremesso { background: radial-gradient(circle at 35% 28%, #c8f0ff, #2ab0f0 55%, #0d5fa8); }
 .no.pintura { background: radial-gradient(circle at 35% 28%, #ffd8f8, #e04cd8 55%, #8a1a90); }
 .no::after { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; background: var(--ouro); color: #6a2a00; text-shadow: none; box-shadow: 0 2px 0 #7a3d00; }
 .no.joias::after { content: '\25C6'; } .no.resgate::after { content: '!'; } .no.arremesso::after { content: '\25CF'; } .no.pintura::after { content: '\270E'; }
@@ -369,7 +365,6 @@ const Som = (() => {
     mapa: { base: 196, maior: true, bpm: 96, acordes: [0, 3, 0, 4], bat: 'leve', sem: 3 },
     joias: { base: 262, maior: true, bpm: 112, acordes: [0, 4, 5, 3], bat: 'pop', sem: 7 },
     resgate: { base: 220, maior: false, bpm: 128, acordes: [0, 5, 2, 6], bat: 'tensa', sem: 11 },
-    arremesso: { base: 294, maior: true, bpm: 120, acordes: [0, 3, 4, 0], bat: 'marcha', sem: 5 },
     pintura: { base: 349, maior: true, bpm: 104, acordes: [0, 5, 1, 4], bat: 'pula', sem: 9 },
     saida: { base: 233, maior: true, bpm: 116, acordes: [0, 5, 3, 4], bat: 'pop', sem: 33 },
     torre: { base: 392, maior: true, bpm: 136, acordes: [0, 3, 5, 4], bat: 'marcha', sem: 29 },
@@ -1121,18 +1116,17 @@ const Rei = (() => {
 // v cofre (3 batidas)  k joia acorrentada  K acorrentada sobre gelo  L cadeado  P cadeado reforçado (2 batidas).
 // resgate: { perigo: 'espinhos' | 'teto' | 'agua', material: 'pedras' | 'bolas' | 'cubos', reserva: linhas de entulho no depósito }
 // = nível de Resgate: a sala do rei fica em cima; E = canal de entulho (colunas da direita, contínuo a partir do topo). Objetivo sem "n" = conta tudo do mapa.
-// modo: 'arremesso' = Modo 3 (canhão e física): plataformas {x,y(topo),z,w,d,mov:[amplitude,velocidade]}, pilhas de
-// linhas (de baixo para cima) com [peça, deslocamento x]; peças: lata, pedra, cristal, barril; bolas: bola, fogo, bomba.
 // (Pintura saiu do jogo em 27/11/2026: difícil de entender. O código continua em pintura.js.)
 // modo: 'pintura' = Modo 4: forma = relevo (dígito = altura, . vazio, N pedra, T solvente, R arco-íris), inicio [linha, coluna],
 // cores, semente (cores sorteadas fixas), folga (jogadas além do resolvedor guloso).
 // Cores: 0 rubi, 1 safira, 2 esmeralda, 3 topázio, 4 ametista, 5 coral.
-// Ordem do mapa (Etapa 6): modos virais intercalados com Joias/Resgate/Arremesso; o 4º nível de cada modo novo é o desafio.
-// modo: 'portoes' (Portões Reais): reserva = súditos que o jogador pode soltar; trilha = portões {z, g:[esquerda, direita]} (x2 x3 multiplicam, +N reforço, -N come N soldados) e muralhas {z, muro: vida}; chefe {z, hp, golpe}.
-// modo: 'buraco' (Buraco do Mago): tempo em segundos; itens = [tipo, quantidade] (moeda, espada, barril, bau, estatua, torre, relogio = +4 s); semente fixa para o espalhamento; chefe {hp}.
-// modo: 'pino' (Puxe o Pino): mapa em texto (ver nucleo-pino.js); meta = ouro que o Rei precisa juntar (padrão: todo); otimo = menor número de pinos (3 estrelas; +1 = 2 estrelas).
-// modo: 'torre' (Torre Esmagadora): aneis = andares; vidas = corações; buracos [min,max] casas vazias por anel (de 12); armadilhas = chance de peça preta; armTam = tamanho máximo da faixa preta.
-// modo: 'saida' (Saída Real): n = lado do pátio; veic = [tipo, x, y, casas, eixo 'h'|'v', direção +1|-1] (a carruagem 'real' tem de sair); otimo = toques mínimos; toques = limite. Pátios feitos por gera-saida.mjs.
+// Ordem do mapa (05/12/2026): 64 níveis; Joias e Resgate espaçados e os 5 modos virais (10 níveis cada) intercalados, em dificuldade crescente.
+// O Arremesso (canhão) saiu em 05/12/2026: código e níveis estão em guardados/ticos-crown-arremesso.
+// modo: 'portoes' (Portões Reais v2): tema (ponte, floresta, deserto, neve, pantano, vulcao, cristal, dragao); reserva = súditos que o jogador pode soltar; trilha = portões {z, g:[2 ou 3 raias]} (x2 x3 multiplicam, +N reforço, -N come N soldados), muralhas {z, muro: vida}, inimigos {z, inim: quantidade} (1 soldado seu derruba 1 inimigo), lâminas {z, lam: x, mov: balanço}; chefe {z, hp, golpe}. Trilhas longas (chefe abaixo de -36) viram várias etapas: a câmera avança sozinha.
+// modo: 'buraco' (Buraco do Mago v2, mapa grande): tema (vila, feira, fazenda, floresta, deserto, neve, vulcao, pantano, cristal, dragao); tempo em segundos; itens = [tipo, quantidade] (moeda, gema, espada, barril, caixote, bau, arvore, estatua, torre, casa, moinho, castelo, relogio = +4 s); semente fixa; chefe {frac} (vida = fração do valor total) ou {hp}.
+// modo: 'pino' (Puxe o Pino v2): tema (castelo, masmorra, gelo, deserto, vulcao, ceu); mapa em texto (ver nucleo-pino.js); meta = ouro que o Rei precisa juntar (padrão: todo); otimo = menor número de pinos (3 estrelas; +1 = 2 estrelas).
+// modo: 'torre' (Torre Esmagadora v2): tema (ceu, poente, noite, gelo, doce, vulcao, espaco); gira = [chance de um anel girar sozinho, velocidade]; aneis = andares; vidas = corações; buracos [min,max] casas vazias por anel (de 12); armadilhas = chance de peça preta; armTam = tamanho máximo da faixa preta.
+// modo: 'saida' (Saída Real v2): tema (reino, outono, deserto, neve, vulcao, noite); liberados ficam verdes; n = lado do pátio; veic = [tipo, x, y, casas, eixo 'h'|'v', direção +1|-1] (a carruagem 'real' tem de sair); otimo = toques mínimos; toques = limite. Pátios feitos por gera-saida.mjs.
 const NIVEIS = [
   { jogadas: 22, cores: 5, metas: [{ t: 'cor', cor: 0, n: 15 }, { t: 'cor', cor: 1, n: 15 }], dica: 'Arraste uma joia para o lado e junte 3 iguais!',
     mapa: ['........', '........', '........', '........', '........', '........', '........', '........'] },
@@ -1142,84 +1136,127 @@ const NIVEIS = [
     mapa: ['........', '........', '........', 'cc....cc', 'cc....cc', '..cccc..', '........', '........'] },
   { resgate: { perigo: 'espinhos', material: 'pedras', reserva: 1 }, jogadas: 23, cores: 5, metas: [{ t: 'entulho' }],
     mapa: ['....EEEE', '.....EE.', '........', '........', '........', '........', '........', '........'] },
-  { modo: 'portoes', reserva: 10, dica: 'Toque rápido e arraste: a tropa vai atrás do dedo. Passe pelos portões azuis!',
+  { modo: 'portoes', tema: 'ponte', reserva: 10, dica: 'Toque rápido e arraste: a tropa vai atrás do dedo. Passe pelos portões azuis!',
     trilha: [{ z: -7, g: ['x2', '-4'] }, { z: -17, g: ['-4', 'x3'] }], chefe: { z: -26, hp: 20 } },
   { jogadas: 23, cores: 5, metas: [{ t: 'corrente' }, { t: 'cor', cor: 2, n: 18 }], dica: 'Joias acorrentadas não se mexem: use-as numa combinação para soltar.',
     mapa: ['........', '.k....k.', '..k..k..', '...kk...', '...kk...', '..k..k..', '.k....k.', '........'] },
-  { modo: 'arremesso', bolas: ['bola', 'bola', 'bola', 'bola', 'bola'], dica: 'Mire na base da pirâmide para derrubar tudo!',
-    plataformas: [{ x: 0, y: 1.9, z: -7.5, w: 2.2, d: .9 }],
-    pilhas: [{ p: 0, linhas: [[['lata', -.56], ['lata', 0], ['lata', .56]], [['lata', -.28], ['lata', .28]], [['lata', 0]]] }] },
-  { modo: 'buraco', tempo: 22, semente: 11, dica: 'Arraste o portal e engula as moedas e espadas. Ele cresce a cada coisa engolida!',
-    itens: [['moeda', 26], ['espada', 8]], chefe: { hp: 22 } },
+  { modo: 'buraco', tema: 'vila', tempo: 40, semente: 11, dica: 'Arraste o dedo: o portal corre atrás. Engula moedas e gemas para crescer!',
+    itens: [['moeda', 50], ['gema', 16], ['espada', 12], ['barril', 8], ['caixote', 6], ['arvore', 8], ['bau', 2], ['casa', 3]], chefe: { frac: 0.7 } },
+  { modo: 'portoes', tema: 'floresta', reserva: 12, dica: 'O portão verde dá reforços. Muralhas seguram a ponte: derrube!',
+    trilha: [{ z: -7, g: ['+8', 'x2'] }, { z: -16, g: ['-6', 'x2'] }, { z: -23, muro: 8 }], chefe: { z: -31, hp: 26 } },
+  { modo: 'pino', tema: 'castelo', otimo: 1, dica: 'Toque no pino dourado para puxar: o ouro cai até o Rei. Cuidado com o pino da lava!',
+    mapa: ['############', '#GGGGG#LLLL#', '#GGGGG#LLLL#', '#11111#2222#', '#.....#....#', '#.....#....#', '#..........#', '#....K.....#', '#....K.....#', '############'] },
   { jogadas: 26, cores: 5, metas: [{ t: 'gelo' }], dica: 'Gelo duplo precisa de duas batidas.',
     mapa: ['#......#', '........', '..IIII..', '..I##I..', '..I##I..', '..IIII..', '........', '#......#'] },
+  { modo: 'saida', tema: 'reino', n: 7, otimo: 5, toques: 8, dica: 'Toque num veículo livre para ele sair. Libere a carruagem do Rei!',
+    veic: [['real',1,2,2,'h',1],['carroca',1,4,2,'h',-1],['carroca',5,4,2,'v',1],['cavalo',4,3,2,'v',-1],['cavalo',0,3,2,'h',-1],['carroca',0,0,2,'h',-1],['carroca',5,1,2,'v',1],['cavalo',6,1,2,'v',-1],['carroca',6,3,3,'v',1],['dragao',3,2,3,'v',1]] },
+  { modo: 'buraco', tema: 'feira', tempo: 42, semente: 23, dica: 'Pegue a ampulheta azul: ela dá mais tempo. Coisas maiores só cabem quando o portal cresce!',
+    itens: [['moeda', 60], ['gema', 20], ['espada', 14], ['barril', 12], ['caixote', 10], ['bau', 4], ['estatua', 3], ['arvore', 8], ['casa', 5], ['relogio', 1]], chefe: { frac: 0.75 } },
+  { modo: 'portoes', tema: 'deserto', reserva: 14, dica: 'Cuidado: o chefe bate com a clava e derruba quem estiver perto!',
+    trilha: [{ z: -7, g: ['x2', '+10'] }, { z: -12, inim: 8 }, { z: -16, g: ['x3', '-8'] }, { z: -25, g: ['-8', 'x2'] }], chefe: { z: -34, hp: 45, golpe: true } },
+  { modo: 'torre', tema: 'ceu', aneis: 10, vidas: 3, semente: 5, buracos: [3, 4], armadilhas: 0, dica: 'Arraste para girar a torre. Segure o dedo para a bola esmagar as cores!' },
+  { modo: 'pino', tema: 'masmorra', otimo: 2, dica: 'Nem todo pino é amigo: a lava e o monstro machucam o Rei. Puxe só o que traz ouro!',
+    mapa: ['#############', '#WWW#LLL#WWW#', '#WWW#LLL#WWW#', '#111#333#555#', '#GGG#MMM#GGG#', '#GGG#MMM#GGG#', '#222#444#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
   { jogadas: 27, cores: 5, metas: [{ t: 'cofre' }], dica: 'Cofres aguentam 3 batidas. Foguetes e dinamites ajudam muito!',
     mapa: ['........', '........', '.v....v.', '........', '...vv...', '........', '.v....v.', '........'] },
-  { modo: 'pino', otimo: 1, dica: 'Toque no pino dourado para puxar: o ouro cai até o Rei. Cuidado com o pino da lava!',
-    mapa: ['############', '#GGGGG#LLLL#', '#GGGGG#LLLL#', '#11111#2222#', '#.....#....#', '#.....#....#', '#..........#', '#....K.....#', '#....K.....#', '############'] },
+  { modo: 'saida', tema: 'reino', n: 7, otimo: 7, toques: 10, dica: 'Quem está na frente fica vermelho: tire ele primeiro!',
+    veic: [['real',0,2,2,'h',1],['carroca',6,1,3,'v',-1],['dragao',3,5,3,'h',1],['carroca',3,2,2,'v',-1],['carroca',5,4,2,'h',1],['carroca',2,4,3,'v',1],['cavalo',3,4,2,'h',1],['carroca',1,3,3,'v',1],['dragao',3,0,3,'h',-1],['carroca',2,1,2,'v',1],['dragao',4,1,3,'v',-1],['carroca',0,5,2,'v',-1],['carroca',5,6,2,'h',-1]] },
+  { modo: 'buraco', tema: 'fazenda', tempo: 45, semente: 37, dica: 'Casas e o moinho dão muitos pontos. Cresça primeiro e engula tudo!',
+    itens: [['moeda', 60], ['gema', 22], ['espada', 14], ['barril', 14], ['caixote', 12], ['bau', 5], ['estatua', 3], ['arvore', 12], ['torre', 2], ['casa', 8], ['moinho', 2], ['relogio', 2]], chefe: { frac: 0.8 } },
+  { modo: 'portoes', tema: 'neve', reserva: 16, dica: 'Desafio do castelo! Escolha bem o caminho.',
+    trilha: [{ z: -7, g: ['x2', 'x2'] }, { z: -11, lam: -1.8, mov: 1.2 }, { z: -16, g: ['-6', 'x3'] }, { z: -23, muro: 12 }, { z: -27, inim: 12 }, { z: -31, g: ['x2', '-8'] }], chefe: { z: -39, hp: 28, golpe: true } },
+  { modo: 'torre', tema: 'ceu', aneis: 14, vidas: 3, semente: 9, buracos: [2, 3], armadilhas: .3, armTam: 2, dica: 'Peça preta com espinhos machuca! Solte o dedo antes de cair nela.' },
+  { modo: 'pino', tema: 'gelo', otimo: 3, dica: 'A ordem importa! Pense no que cai primeiro e onde vai parar.',
+    mapa: ['#############', '#GGG#WWW#WWW#', '#GGG#WWW#WWW#', '#111#333#555#', '#MMM#WWW#GGG#', '#MMM#WWW#GGG#', '#222#444#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
+  { modo: 'saida', tema: 'outono', n: 8, otimo: 9, toques: 12, dica: 'Outono no Reino: o pátio ficou grande. Siga a cadeia de bloqueios!',
+    veic: [['real',0,4,2,'h',1],['carroca',1,0,2,'h',1],['carroca',4,3,3,'h',1],['carroca',0,2,2,'v',1],['carroca',5,4,2,'h',1],['dragao',3,7,3,'h',-1],['cavalo',0,0,2,'v',1],['dragao',3,1,3,'v',1],['carroca',4,4,3,'v',1],['dragao',5,2,3,'h',1],['carroca',5,0,2,'v',-1],['carroca',7,4,2,'v',1],['carroca',2,3,3,'v',-1],['carroca',3,0,2,'h',1],['carroca',6,5,3,'v',1]] },
   { resgate: { perigo: 'teto', material: 'bolas', reserva: 2 }, jogadas: 25, cores: 5, metas: [{ t: 'entulho' }],
     mapa: ['....EEEE', '....EEEE', '....EEEE', '.....EE.', '........', '........', '........', '........'] },
+  { modo: 'buraco', tema: 'floresta', tempo: 50, semente: 41, dica: 'Desafio! A floresta mágica esconde castelos. Cresça o mais rápido que puder!',
+    itens: [['moeda', 70], ['gema', 26], ['espada', 16], ['barril', 14], ['caixote', 12], ['bau', 6], ['estatua', 4], ['arvore', 16], ['torre', 3], ['casa', 8], ['moinho', 3], ['castelo', 1], ['relogio', 2]], chefe: { frac: 0.82 } },
+  { modo: 'portoes', tema: 'pantano', reserva: 22, dica: 'Pântano Sombrio: lâminas giratórias cortam a tropa. Passe pelo lado livre!',
+    trilha: [{ z: -6, g: ['x2', '-5'] }, { z: -11, lam: -1.8, mov: 1.2 }, { z: -16, g: ['+10', 'x2', '-6'] }, { z: -26, g: ['x3', '-8'] }, { z: -31, inim: 14 }, { z: -36, g: ['x2', 'x2', '+12'] }], chefe: { z: -52, hp: 30, golpe: true } },
+  { modo: 'torre', tema: 'poente', aneis: 18, vidas: 3, semente: 13, buracos: [2, 3], armadilhas: .5, armTam: 3, dica: 'Passe 3 anéis seguidos sem quicar e a bola vira fogo: ela quebra até o preto!' },
+  { modo: 'pino', tema: 'vulcao', otimo: 2, dica: 'Desafio do castelo! A lava está de olho no Rei: nada de puxar o pino errado.',
+    mapa: ['#############', '#GGG#WWW#LLL#', '#GGG#WWW#LLL#', '#111#333#555#', '#MMM#WWW#LLL#', '#MMM#WWW#LLL#', '#222#444#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
+  { modo: 'saida', tema: 'deserto', n: 8, otimo: 10, toques: 13, dica: 'Oásis do Faraó: veículo verde = acabou de ser liberado.',
+    veic: [['real',0,4,2,'h',1],['cavalo',5,6,2,'v',1],['dragao',2,1,3,'h',-1],['dragao',6,5,3,'v',-1],['cavalo',7,5,2,'v',1],['dragao',2,3,3,'v',-1],['carroca',1,2,2,'v',-1],['dragao',4,3,3,'v',-1],['carroca',7,1,2,'v',1],['carroca',0,6,2,'h',-1],['cavalo',5,0,2,'h',1],['cavalo',5,1,2,'h',-1],['cavalo',4,2,2,'h',-1],['dragao',1,0,3,'h',-1],['dragao',5,3,3,'v',-1],['cavalo',4,6,2,'v',-1],['cavalo',3,6,2,'v',-1],['dragao',0,7,3,'h',1]] },
+  { modo: 'buraco', tema: 'deserto', tempo: 52, semente: 51, dica: 'Oásis do Deserto: muita coisa espalhada. Siga as fileiras de moedas!',
+    itens: [['moeda', 80], ['gema', 30], ['espada', 18], ['barril', 16], ['caixote', 14], ['bau', 8], ['estatua', 5], ['arvore', 14], ['torre', 3], ['casa', 10], ['moinho', 3], ['castelo', 1], ['relogio', 2]], chefe: { frac: 0.85 } },
   { jogadas: 30, cores: 5, metas: [{ t: 'caixa' }, { t: 'gelo' }], dica: 'Abra caminho pela muralha para chegar ao gelo.',
     mapa: ['........', '........', '........', 'CCC..CCC', 'iiiiiiii', 'iiiiiiii', 'iiiiiiii', 'iiiiiiii'] },
-  { modo: 'saida', n: 5, otimo: 5, toques: 8, dica: 'Toque num veículo para ele sair. Libere a carruagem do Rei!',
-    veic: [['real', 0, 1, 2, 'h', 1], ['carroca', 2, 1, 3, 'v', 1], ['dragao', 2, 0, 3, 'h', 1], ['carroca', 0, 2, 2, 'v', -1], ['cavalo', 3, 3, 2, 'v', 1], ['cavalo', 4, 1, 2, 'v', -1], ['dragao', 0, 4, 3, 'h', -1]] },
-  { modo: 'arremesso', bolas: ['bola', 'bola', 'bola', 'fogo', 'bola', 'bola'], dica: 'A bola de fogo quebra cristais em qualquer toque!',
-    plataformas: [{ x: -1.8, y: 1.7, z: -7.2, w: 1.7, d: .9 }, { x: 1.9, y: 2.3, z: -8.6, w: 2.1, d: .9 }],
-    pilhas: [{ p: 0, linhas: [[['pedra', -.38], ['pedra', .38]], [['lata', -.3], ['lata', .3]], [['lata', 0]]] },
-      { p: 1, linhas: [[['lata', -.56], ['lata', 0], ['lata', .56]], [['cristal', -.28], ['cristal', .28]]] }] },
-  { modo: 'torre', aneis: 10, vidas: 3, semente: 5, buracos: [3, 4], armadilhas: 0, dica: 'Arraste para girar a torre. Segure o dedo para a bola esmagar as cores!' },
+  { modo: 'portoes', tema: 'vulcao', reserva: 24, dica: 'Vulcão: a tropa é grande, mas o caminho é longo. A câmera avança sozinha!',
+    trilha: [{ z: -6, g: ['x2', 'x2'] }, { z: -11, inim: 12 }, { z: -16, g: ['-6', 'x3'] }, { z: -26, lam: 1.8, mov: 1.2 }, { z: -31, g: ['+12', '-8', 'x2'] }, { z: -36, muro: 12 }, { z: -46, g: ['x2', 'x3'] }, { z: -51, lam: -1.8, mov: 1.2 }, { z: -56, g: ['x2', '-10', '+10'] }], chefe: { z: -72, hp: 80, golpe: true } },
+  { modo: 'torre', tema: 'noite', aneis: 24, vidas: 3, semente: 17, buracos: [1, 2], armadilhas: .6, armTam: 3, dica: 'Desafio da torre! Mire nos buracos e esmague com cuidado.' },
+  { modo: 'pino', tema: 'deserto', otimo: 2, dica: 'Oásis do Faraó: o ouro está por todo lado. Dois pinos bastam!',
+    mapa: ['#############', '#...#...#WWW#', '#WWW#LLL#MMM#', '#111#222#333#', '#LLL#GGG#GGG#', '#...#GGG#MMM#', '#444#555#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
+  { modo: 'saida', tema: 'neve', n: 9, otimo: 11, toques: 14, dica: 'Vale Nevado: poucos toques sobram. Não mexa no que não precisa!',
+    veic: [['real',0,4,2,'h',1],['carroca',2,3,2,'h',1],['dragao',2,6,3,'h',1],['cavalo',1,0,2,'h',-1],['cavalo',5,4,2,'h',1],['dragao',4,5,3,'h',1],['carroca',8,1,3,'v',-1],['carroca',5,1,3,'h',1],['cavalo',0,2,2,'h',1],['carroca',2,7,3,'h',1],['carroca',0,6,3,'v',-1],['cavalo',4,8,2,'h',1],['dragao',7,5,3,'v',1],['cavalo',1,8,2,'h',-1],['cavalo',6,2,2,'v',1],['carroca',5,0,2,'h',-1],['carroca',3,1,2,'v',1],['carroca',4,2,3,'v',1],['dragao',8,4,3,'v',-1],['cavalo',5,7,2,'h',1]] },
+  { modo: 'buraco', tema: 'neve', tempo: 54, semente: 61, dica: 'Vale Nevado: o frio não segura o portal. Engula tudo!',
+    itens: [['moeda', 80], ['gema', 32], ['espada', 18], ['barril', 18], ['caixote', 16], ['bau', 8], ['estatua', 6], ['arvore', 20], ['torre', 4], ['casa', 12], ['moinho', 3], ['castelo', 2], ['relogio', 2]], chefe: { frac: 0.85 } },
   { jogadas: 28, cores: 6, metas: [{ t: 'corrente' }, { t: 'caixa' }], dica: 'Seis cores agora: combos ficam mais raros. Pense antes!',
     mapa: ['........', '.k....k.', '..k..k..', '...cc...', '...cc...', '..k..k..', '.k....k.', '........'] },
-  { modo: 'portoes', reserva: 12, dica: 'O portão verde dá reforços. Muralhas seguram a ponte: derrube!',
-    trilha: [{ z: -7, g: ['+8', 'x2'] }, { z: -16, g: ['-6', 'x2'] }, { z: -23, muro: 8 }], chefe: { z: -31, hp: 26 } },
+  { modo: 'portoes', tema: 'cristal', reserva: 26, dica: 'Cidade de Cristal: três etapas! Use cada portão para crescer.',
+    trilha: [{ z: -6, g: ['x2', 'x3', '-6'] }, { z: -11, inim: 16 }, { z: -16, g: ['+10', '-6'] }, { z: -26, g: ['x2', '-8', '-8'] }, { z: -31, lam: 1.8, mov: 1.2 }, { z: -36, g: ['+16', '-8'] }, { z: -46, g: ['-10', 'x2', '-10'] }, { z: -51, muro: 18 }, { z: -56, g: ['x2', '-8'] }], chefe: { z: -80, hp: 70, golpe: true } },
+  { modo: 'torre', tema: 'gelo', aneis: 16, vidas: 3, semente: 21, buracos: [2, 3], armadilhas: 0.35, armTam: 3, gira: [.25, .5], dica: 'Palácio de Gelo: alguns anéis giram sozinhos! Espere o buraco chegar.' },
+  { modo: 'pino', tema: 'ceu', otimo: 3, dica: 'Castelo nas Nuvens: o monstro e a lava querem o Rei. Escolha o pino certo!',
+    mapa: ['#############', '#MMM#MMM#GGG#', '#LLL#...#GGG#', '#111#222#333#', '#LLL#GGG#MMM#', '#LLL#WWW#MMM#', '#444#555#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
+  { modo: 'saida', tema: 'noite', n: 9, otimo: 12, toques: 15, dica: 'Pátio da Noite: olhe a cadeia inteira antes de tocar.',
+    veic: [['real',4,5,2,'h',1],['cavalo',5,1,2,'h',-1],['carroca',5,3,3,'h',1],['carroca',7,1,2,'h',-1],['carroca',7,6,2,'v',1],['dragao',1,6,3,'h',-1],['cavalo',6,2,2,'h',1],['carroca',3,0,2,'v',-1],['cavalo',0,1,2,'h',-1],['carroca',0,8,2,'h',-1],['cavalo',1,4,2,'v',1],['dragao',6,5,3,'v',-1],['cavalo',4,3,2,'v',1],['carroca',2,4,2,'h',-1],['cavalo',1,3,2,'h',1],['cavalo',2,1,2,'v',-1],['carroca',6,0,2,'h',-1],['cavalo',4,2,2,'h',-1],['carroca',2,7,2,'v',1],['dragao',4,6,3,'v',1],['carroca',0,2,2,'v',-1],['carroca',6,4,2,'h',1],['carroca',8,5,3,'v',-1]] },
+  { modo: 'buraco', tema: 'vulcao', tempo: 56, semente: 71, dica: 'Vulcão em Chamas: o chefe está mais forte. Não perca tempo!',
+    itens: [['moeda', 90], ['gema', 34], ['espada', 20], ['barril', 18], ['caixote', 16], ['bau', 10], ['estatua', 6], ['arvore', 14], ['torre', 5], ['casa', 12], ['moinho', 4], ['castelo', 2], ['relogio', 3]], chefe: { frac: 0.88 } },
   { resgate: { perigo: 'agua', material: 'cubos', reserva: 2 }, jogadas: 24, cores: 5, metas: [{ t: 'entulho' }],
     mapa: ['....EEEE', '....EEEE', '....EEE.', '....EE..', '....E...', '........', '........', '........'] },
-  { modo: 'buraco', tempo: 24, semente: 23, dica: 'Pegue a ampulheta azul: ela dá mais tempo. Barris cabem desde o começo!',
-    itens: [['moeda', 22], ['espada', 8], ['barril', 6], ['relogio', 1]], chefe: { hp: 44 } },
+  { modo: 'portoes', tema: 'neve', reserva: 30, dica: 'Vale Nevado: muitos inimigos! Engorde a tropa antes de lutar.',
+    trilha: [{ z: -6, g: ['x2', '-6', '+8'] }, { z: -11, inim: 18 }, { z: -16, g: ['x3', '-8', '-8'] }, { z: -26, g: ['+14', 'x2'] }, { z: -31, lam: -1.8, mov: 1.2 }, { z: -36, g: ['x2', '-8', '-8'] }, { z: -46, inim: 30 }, { z: -51, g: ['x2', '+12', '-8'] }, { z: -56, muro: 24 }, { z: -66, g: ['x3', '-8'] }], chefe: { z: -90, hp: 70, golpe: true } },
+  { modo: 'torre', tema: 'noite', aneis: 20, vidas: 3, semente: 25, buracos: [2, 3], armadilhas: 0.45, armTam: 3, gira: [.3, .6], dica: 'Torre da Noite: os anéis que giram mudam o buraco de lugar. Olhe antes de soltar!' },
+  { modo: 'pino', tema: 'castelo', otimo: 3, dica: 'Sala do Tesouro: puxe só o que ajuda. A ordem muda tudo!',
+    mapa: ['#############', '#GGG#MMM#WWW#', '#MMM#LLL#...#', '#111#222#333#', '#GGG#MMM#LLL#', '#...#GGG#...#', '#444#555#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
+  { modo: 'saida', tema: 'vulcao', n: 10, otimo: 13, toques: 16, dica: 'Pátio do Vulcão: enorme! Pense antes de cada toque.',
+    veic: [['real',1,5,2,'h',1],['dragao',0,4,3,'v',-1],['carroca',5,4,2,'h',1],['dragao',7,8,3,'h',1],['carroca',6,7,2,'v',-1],['carroca',1,7,2,'h',1],['dragao',2,0,3,'h',1],['dragao',7,2,3,'v',-1],['cavalo',2,6,2,'h',1],['cavalo',9,4,2,'v',-1],['dragao',4,5,3,'v',-1],['carroca',4,9,2,'h',-1],['dragao',4,3,3,'h',-1],['carroca',5,1,2,'h',1],['carroca',6,9,3,'h',1],['cavalo',3,2,2,'h',1],['dragao',0,1,3,'v',-1],['cavalo',2,8,2,'v',-1],['carroca',3,1,2,'h',1],['carroca',7,5,2,'v',-1],['dragao',7,1,3,'h',1],['cavalo',0,8,2,'v',-1],['cavalo',2,3,2,'h',-1],['cavalo',5,7,2,'v',-1],['carroca',1,4,3,'h',1]] },
+  { modo: 'buraco', tema: 'pantano', tempo: 58, semente: 81, dica: 'Pântano Sombrio: guarde fôlego para os castelos do final.',
+    itens: [['moeda', 90], ['gema', 36], ['espada', 20], ['barril', 20], ['caixote', 18], ['bau', 10], ['estatua', 7], ['arvore', 24], ['torre', 5], ['casa', 14], ['moinho', 4], ['castelo', 2], ['relogio', 3]], chefe: { frac: 0.88 } },
+  { modo: 'portoes', tema: 'deserto', reserva: 34, dica: 'Deserto: duas lâminas ao mesmo tempo. Olhe antes de soltar!',
+    trilha: [{ z: -6, g: ['x3', '-6', '-6'] }, { z: -9.5, lam: -2, mov: .8 }, { z: -13, lam: 2, mov: .8 }, { z: -16, g: ['+12', 'x2', '-8'] }, { z: -26, g: ['x2', '-10', '-8'] }, { z: -31, inim: 16 }, { z: -36, g: ['x2', '-8', '+14'] }, { z: -46, g: ['-10', 'x3', '-8'] }, { z: -51, lam: 1.8, mov: 1.2 }, { z: -56, g: ['x2', '+14'] }, { z: -66, muro: 14 }, { z: -71, g: ['x2', '-8'] }], chefe: { z: -100, hp: 45, golpe: true } },
+  { modo: 'torre', tema: 'doce', aneis: 22, vidas: 3, semente: 29, buracos: [1, 2], armadilhas: 0.5, armTam: 3, gira: [.35, .7], dica: 'Torre de Doces: muita peça preta. Cuidado com o açúcar que espeta!' },
+  { modo: 'pino', tema: 'gelo', otimo: 4, dica: 'Palácio de Gelo: lava e água se encontram e viram pedra. Use isso!',
+    mapa: ['#############', '#GGG#MMM#LLL#', '#GGG#GGG#LLL#', '#111#222#333#', '#GGG#GGG#WWW#', '#MMM#GGG#LLL#', '#444#555#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
   { jogadas: 30, cores: 5, metas: [{ t: 'cofre' }, { t: 'caixa' }, { t: 'gelo' }],
     mapa: ['........', '..v..v..', '........', 'CC.ii.CC', 'CC.ii.CC', '........', '..v..v..', 'iiiiiiii'] },
-  { modo: 'pino', otimo: 2, dica: 'Nem todo pino é amigo: a lava e o monstro machucam o Rei. Puxe só o que traz ouro!',
-    mapa: ['#############', '#WWW#LLL#WWW#', '#WWW#LLL#WWW#', '#111#333#555#', '#GGG#MMM#GGG#', '#GGG#MMM#GGG#', '#222#444#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
-  { modo: 'arremesso', bolas: ['bola', 'bomba', 'bola', 'bola', 'fogo'], dica: 'Acerte o barril vermelho: ele explode e leva tudo junto!',
-    plataformas: [{ x: 0, y: 2.1, z: -8.4, w: 2.6, d: .95, mov: [1.2, .7] }, { x: -2.4, y: 1.5, z: -6.8, w: 1.3, d: .9 }],
-    pilhas: [{ p: 0, linhas: [[['lata', -.9], ['barril', 0], ['lata', .9]], [['lata', -.45], ['lata', .45]], [['cristal', 0]]] },
-      { p: 1, linhas: [[['lata', -.28], ['lata', .28]], [['lata', 0]]] }] },
-  { modo: 'saida', n: 6, otimo: 7, toques: 10, dica: 'Quem está na frente fica vermelho: tire ele primeiro!',
-    veic: [['real', 1, 4, 2, 'h', 1], ['carroca', 2, 0, 2, 'h', 1], ['dragao', 5, 2, 3, 'v', 1], ['carroca', 0, 1, 3, 'v', 1], ['cavalo', 4, 1, 2, 'h', 1], ['carroca', 3, 3, 2, 'v', -1], ['cavalo', 3, 5, 2, 'h', 1], ['carroca', 0, 5, 2, 'h', -1], ['cavalo', 3, 2, 2, 'h', -1]] },
-  { modo: 'torre', aneis: 14, vidas: 3, semente: 9, buracos: [2, 3], armadilhas: .3, armTam: 2, dica: 'Peça preta com espinhos machuca! Solte o dedo antes de cair nela.' },
+  { modo: 'saida', tema: 'outono', n: 10, otimo: 14, toques: 17, dica: 'Grande Outono: muitos veículos, mas só alguns atrapalham o Rei.',
+    veic: [['real',2,5,2,'h',1],['cavalo',5,4,2,'h',1],['carroca',0,4,2,'h',1],['carroca',0,1,2,'h',-1],['dragao',4,3,3,'v',-1],['carroca',2,9,2,'h',1],['cavalo',6,5,2,'v',1],['cavalo',2,4,2,'h',1],['cavalo',5,2,2,'v',-1],['cavalo',9,6,2,'v',1],['dragao',3,1,3,'h',-1],['dragao',4,7,3,'h',1],['dragao',6,0,3,'h',-1],['carroca',8,6,3,'v',-1],['carroca',0,5,3,'v',1],['cavalo',8,3,2,'v',-1],['dragao',1,6,3,'h',-1],['dragao',6,1,3,'v',1],['carroca',5,9,3,'h',1],['cavalo',0,8,2,'h',1],['carroca',2,2,2,'h',1],['dragao',9,1,3,'v',1],['cavalo',1,3,2,'h',-1],['cavalo',1,7,2,'h',1],['cavalo',0,0,2,'h',-1],['carroca',7,5,3,'h',1],['cavalo',9,8,2,'v',1],['carroca',0,2,2,'h',1]] },
+  { modo: 'buraco', tema: 'cristal', tempo: 60, semente: 91, dica: 'Cidade de Cristal: gemas por todo lado!',
+    itens: [['moeda', 100], ['gema', 60], ['espada', 20], ['barril', 20], ['caixote', 18], ['bau', 12], ['estatua', 8], ['arvore', 18], ['torre', 6], ['casa', 14], ['moinho', 4], ['castelo', 3], ['relogio', 3]], chefe: { frac: 0.9 } },
+  { modo: 'portoes', tema: 'dragao', reserva: 40, dica: 'Covil do Dragão! O desafio final: tropa enorme contra o chefe gigante.',
+    trilha: [{ z: -6, g: ['x2', 'x3', '-8'] }, { z: -11, inim: 20 }, { z: -16, g: ['+14', 'x2', '-8'] }, { z: -26, g: ['x3', '-8'] }, { z: -31, lam: -1.8, mov: 1.2 }, { z: -36, g: ['x2', '-10', '-8'] }, { z: -46, g: ['x2', '-8', '+16'] }, { z: -51, inim: 36 }, { z: -56, g: ['x3', '-10', '-8'] }, { z: -66, muro: 36 }, { z: -71, g: ['x2', '-8'] }, { z: -76, lam: 1.8, mov: 1.2 }, { z: -86, g: ['x3', '+16', '-8'] }], chefe: { z: -110, hp: 120, golpe: true } },
+  { modo: 'torre', tema: 'vulcao', aneis: 26, vidas: 3, semente: 33, buracos: [1, 2], armadilhas: 0.6, armTam: 3, gira: [.4, .8], dica: 'Torre do Vulcão: anéis giram rápido. Três seguidos viram fogo!' },
+  { modo: 'pino', tema: 'vulcao', otimo: 4, dica: 'Forja do Dragão: monstros demais. Deixe a lava trabalhar por você!',
+    mapa: ['#############', '#GGG#LLL#LLL#', '#MMM#...#WWW#', '#111#222#333#', '#GGG#GGG#MMM#', '#MMM#GGG#GGG#', '#444#555#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
   { jogadas: 32, cores: 5, metas: [{ t: 'gelo' }, { t: 'cofre' }, { t: 'corrente' }], dica: 'Desafio do castelo! Guarde os especiais para o centro.',
     mapa: ['#......#', '.IIIIII.', '.I.kk.I.', '.IkvvkI.', '.IkvvkI.', '.I.kk.I.', '.IIIIII.', '#......#'] },
-  { modo: 'portoes', reserva: 14, dica: 'Cuidado: o chefe bate com a clava e derruba quem estiver perto!',
-    trilha: [{ z: -7, g: ['x2', '+10'] }, { z: -16, g: ['x3', '-8'] }, { z: -25, g: ['-8', 'x2'] }], chefe: { z: -34, hp: 42, golpe: true } },
-  { modo: 'buraco', tempo: 26, semente: 37, dica: 'Baús e estátuas só cabem quando o portal estiver maior. Cresça primeiro!',
-    itens: [['moeda', 18], ['espada', 8], ['barril', 6], ['bau', 4], ['estatua', 2], ['relogio', 1]], chefe: { hp: 66 } },
-  { modo: 'pino', otimo: 3, dica: 'A ordem importa! Pense no que cai primeiro e onde vai parar.',
-    mapa: ['#############', '#GGG#WWW#WWW#', '#GGG#WWW#WWW#', '#111#333#555#', '#MMM#WWW#GGG#', '#MMM#WWW#GGG#', '#222#444#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
+  { modo: 'saida', tema: 'neve', n: 10, otimo: 15, toques: 18, dica: 'Neve Profunda: quase lá! Respire e siga a cadeia.',
+    veic: [['real',1,4,2,'h',1],['dragao',6,6,3,'h',1],['carroca',9,4,2,'v',-1],['dragao',0,5,3,'h',1],['dragao',7,1,3,'v',-1],['carroca',4,4,2,'h',1],['carroca',6,4,2,'h',1],['cavalo',2,2,2,'h',-1],['carroca',3,3,2,'v',-1],['dragao',4,7,3,'v',-1],['carroca',3,7,3,'v',1],['carroca',5,1,2,'v',-1],['carroca',3,0,2,'h',1],['cavalo',6,2,2,'v',-1],['dragao',9,1,3,'v',-1],['cavalo',0,3,2,'h',-1],['cavalo',2,6,2,'v',-1],['cavalo',1,1,2,'v',-1],['dragao',0,8,3,'h',-1],['dragao',9,6,3,'v',1],['dragao',5,0,3,'h',1],['carroca',5,7,2,'h',1],['cavalo',7,8,2,'v',1],['dragao',3,6,3,'h',1],['dragao',6,5,3,'h',1],['cavalo',0,0,2,'h',1],['carroca',6,8,2,'v',-1],['cavalo',3,1,2,'h',1],['carroca',0,7,2,'h',1],['dragao',8,2,3,'v',-1]] },
+  { modo: 'buraco', tema: 'dragao', tempo: 62, semente: 101, dica: 'Covil do Dragão! O desafio final: engula o reino inteiro!',
+    itens: [['moeda', 110], ['gema', 50], ['espada', 24], ['barril', 22], ['caixote', 20], ['bau', 14], ['estatua', 9], ['arvore', 20], ['torre', 7], ['casa', 16], ['moinho', 5], ['castelo', 4], ['relogio', 4]], chefe: { frac: 0.92 } },
+  { modo: 'torre', tema: 'espaco', aneis: 30, vidas: 3, semente: 37, buracos: [1, 2], armadilhas: 0.65, armTam: 4, gira: [.45, .9], dica: 'Torre das Estrelas: quase tudo gira. Use o fogo para passar pelo preto!' },
+  { modo: 'pino', tema: 'masmorra', otimo: 5, dica: 'Masmorra Profunda: o desafio final dos pinos. Pense antes de puxar!',
+    mapa: ['#############', '#LLL#GGG#GGG#', '#WWW#GGG#WWW#', '#111#222#333#', '#...#GGG#MMM#', '#GGG#...#LLL#', '#444#555#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
   { resgate: { perigo: 'espinhos', material: 'pedras', reserva: 2 }, jogadas: 29, cores: 5, metas: [{ t: 'entulho' }],
     mapa: ['....EEEE', '....EEEE', '.....EE.', '.....EE.', '.....EE.', '.....EE.', 'cc......', 'cc......'] },
-  { modo: 'saida', n: 6, otimo: 9, toques: 11, dica: 'Nem todo veículo precisa sair. Pense na cadeia de bloqueios!',
-    veic: [['real', 0, 4, 2, 'h', 1], ['cavalo', 0, 1, 2, 'h', 1], ['cavalo', 2, 2, 2, 'h', 1], ['cavalo', 2, 4, 2, 'v', -1], ['cavalo', 3, 0, 2, 'v', -1], ['dragao', 0, 0, 3, 'h', 1], ['cavalo', 4, 4, 2, 'v', -1], ['carroca', 5, 3, 3, 'v', -1], ['cavalo', 0, 2, 2, 'h', -1], ['carroca', 4, 0, 3, 'v', -1], ['dragao', 0, 3, 3, 'h', 1]] },
-  { modo: 'torre', aneis: 18, vidas: 3, semente: 13, buracos: [2, 3], armadilhas: .5, armTam: 3, dica: 'Passe 3 anéis seguidos sem quicar e a bola vira fogo: ela quebra até o preto!' },
-  { modo: 'arremesso', bolas: ['bola', 'bola', 'fogo', 'bola', 'bomba', 'bola', 'fogo'], dica: 'Desafio! A plataforma do meio não para quieta.',
-    plataformas: [{ x: -2.3, y: 1.6, z: -7, w: 1.7, d: 1.5 }, { x: 0, y: 2.5, z: -9.2, w: 2.1, d: .95, mov: [1.1, .85] }, { x: 2.3, y: 1.9, z: -7.6, w: 2.1, d: .9 }],
-    pilhas: [{ p: 0, z: .35, linhas: [[['pedra', -.38], ['pedra', .38]]] }, { p: 0, z: -.35, linhas: [[['cristal', -.3], ['cristal', .3]], [['cristal', 0]]] },
-      { p: 1, linhas: [[['barril', -.5], ['barril', .5]], [['lata', -.55], ['lata', 0], ['lata', .55]]] },
-      { p: 2, linhas: [[['lata', -.56], ['lata', 0], ['lata', .56]], [['lata', -.28], ['lata', .28]], [['lata', 0]]] }] },
-  { modo: 'portoes', reserva: 16, dica: 'Desafio do castelo! Escolha bem o caminho.',
-    trilha: [{ z: -7, g: ['x2', 'x2'] }, { z: -16, g: ['-6', 'x3'] }, { z: -23, muro: 12 }, { z: -31, g: ['x2', '-8'] }], chefe: { z: -39, hp: 58, golpe: true } },
-  { modo: 'buraco', tempo: 28, semente: 41, dica: 'Engula uma torre inteira! Mas só depois de crescer bastante.',
-    itens: [['moeda', 18], ['espada', 8], ['barril', 8], ['bau', 5], ['estatua', 3], ['torre', 3], ['relogio', 2]], chefe: { hp: 105 } },
-  { modo: 'pino', otimo: 2, dica: 'Desafio do castelo! A lava está de olho no Rei: nada de puxar o pino errado.',
-    mapa: ['#############', '#GGG#WWW#LLL#', '#GGG#WWW#LLL#', '#111#333#555#', '#MMM#WWW#LLL#', '#MMM#WWW#LLL#', '#222#444#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
-  { modo: 'saida', n: 7, otimo: 11, toques: 13, dica: 'Desafio do castelo! Gaste poucos toques para ganhar as 3 estrelas.',
-    veic: [['real', 0, 4, 2, 'h', 1], ['carroca', 2, 3, 3, 'v', -1], ['carroca', 0, 0, 2, 'v', -1], ['dragao', 3, 1, 3, 'v', 1], ['carroca', 1, 0, 2, 'h', 1], ['dragao', 5, 0, 3, 'v', 1], ['carroca', 4, 5, 2, 'h', 1], ['dragao', 6, 2, 3, 'v', -1], ['carroca', 5, 3, 2, 'v', 1], ['dragao', 0, 2, 3, 'h', 1], ['cavalo', 6, 5, 2, 'v', 1], ['carroca', 3, 6, 2, 'h', 1], ['carroca', 0, 3, 2, 'h', -1], ['carroca', 0, 6, 2, 'h', 1]] },
-  { modo: 'torre', aneis: 24, vidas: 3, semente: 17, buracos: [1, 2], armadilhas: .6, armTam: 3, dica: 'Desafio da torre! Mire nos buracos e esmague com cuidado.' },
+  { modo: 'saida', tema: 'noite', n: 10, otimo: 15, toques: 18, dica: 'Grande Pátio Real: o último! Leve o Rei para fora com calma.',
+    veic: [['real',1,7,2,'h',1],['carroca',2,0,2,'h',1],['dragao',6,2,3,'v',-1],['carroca',1,2,2,'h',-1],['dragao',0,4,3,'h',1],['cavalo',0,6,2,'h',1],['carroca',7,5,2,'v',1],['dragao',6,7,3,'v',-1],['dragao',9,3,3,'v',-1],['cavalo',1,8,2,'h',-1],['cavalo',2,5,2,'v',1],['carroca',4,3,2,'v',1],['cavalo',3,6,2,'v',-1],['dragao',5,4,3,'v',-1],['carroca',7,7,2,'h',1],['dragao',9,0,3,'v',-1],['dragao',9,7,3,'v',-1],['carroca',3,9,3,'h',-1],['dragao',7,2,3,'v',-1],['carroca',5,2,2,'v',-1],['dragao',0,1,3,'h',1],['carroca',5,1,2,'h',1],['cavalo',0,0,2,'h',-1],['dragao',8,0,3,'v',-1],['cavalo',3,2,2,'h',-1],['dragao',8,3,3,'v',1],['carroca',7,0,2,'v',-1],['carroca',7,9,2,'h',1],['dragao',0,9,3,'h',-1],['cavalo',1,3,2,'h',1],['carroca',0,5,2,'h',-1],['carroca',3,3,3,'v',-1]] },
+  { modo: 'torre', tema: 'poente', aneis: 34, vidas: 3, semente: 41, buracos: [1, 2], armadilhas: 0.7, armTam: 4, gira: [.5, 1], dica: 'Torre do Poente: a última e mais alta. Respire e desça com calma!' },
 ];
 
-// Salvamento v3 -> v4: os níveis dos modos virais foram intercalados; estas funções dizem para onde foi cada nível antigo
-// (1-18) e cada baú (que fica depois de um nível). Assim estrelas, baús e progresso de quem já jogava não se perdem.
+// Salvamento: a ordem do mapa mudou duas vezes. v3 -> v4 (modos virais intercalados) e v4 -> v5 (Arremesso saiu, 30 níveis novos
+// entraram). NOVO_N diz para onde foi cada nível v3 (1-18) na ordem v4; V4_V5 diz para onde foi cada nível v4 (1-68) na ordem
+// atual (0 = nível do Arremesso, que saiu). Assim estrelas, baús e progresso de quem já jogava não se perdem.
 const NOVO_N = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 15, 17, 19, 21, 23, 26, 30, 33];
 const RENUMERAR_V4 = n => NOVO_N[Math.min(Math.max(Math.floor(n) || 1, 1), 18) - 1], RENUMERAR_V4_BAU = RENUMERAR_V4;
+const V4_V5 = [1, 2, 3, 4, 5, 6, 0, 7, 10, 16, 9, 23, 30, 11, 0, 14, 36, 8, 42, 12, 51, 15, 0, 17, 20, 57, 13, 18, 21, 62, 22, 26, 0, 19, 24, 27, 28, 32, 29, 35, 41, 47, 53, 59, 25, 31, 37, 43, 48, 54, 33, 39, 45, 50, 56, 61, 38, 44, 49, 55, 60, 64, 34, 40, 46, 52, 58, 63];
+// nível v4 -> v5; quem era do Arremesso (0) vai para o próximo nível que continua existindo
+const RENUMERAR_V5 = n => { n = Math.min(Math.max(Math.floor(n) || 1, 1), V4_V5.length); while (n <= V4_V5.length && !V4_V5[n - 1]) n++; return n > V4_V5.length ? NIVEIS.length : V4_V5[n - 1]; };
+const BAUS_V4 = [6, 13, 23, 33], BAUS = [8, 20, 34, 48, 62]; // baús ficam depois destes níveis (ordem atual)
 
 /* ===== tabuleiro.js ===== */
 'use strict';
@@ -1860,343 +1897,6 @@ const Resgate = (() => {
   };
 })();
 
-/* ===== arremesso.js ===== */
-'use strict';
-// Modo 3: Arremesso. Sem tabuleiro: o Rei Minhoca fica ao lado de um canhão de ouro; toque onde quer acertar e o
-// canhão atira na hora contra pilhas de latas, pedras, cristais e barris explosivos em plataformas (algumas se
-// mexem). Física própria e leve: cada peça é uma esfera de colisão com giro; as pilhas ficam "dormindo" paradas até
-// serem atingidas, e quem perde o apoio acorda e cai (desmoronamento em cadeia).
-const Arremesso = (() => {
-  const cena = new THREE.Scene(); cena.environment = ENV;
-  const cam = new THREE.PerspectiveCamera(50, 1, .1, 300);
-  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-  cena.add(new THREE.HemisphereLight(0xfff4e0, 0x5a8a4a, 1.15));
-  { const s = new THREE.DirectionalLight(0xfff0d8, 2.3); s.position.set(5, 10, 6); cena.add(s); const c = new THREE.DirectionalLight(0xb0c8ff, .7); c.position.set(-6, 4, -8); cena.add(c); }
-  // céu, chão e castelo ao fundo
-  {
-    const g = new THREE.SphereGeometry(150, 32, 16), cor = [], a = g.attributes.position, c = new THREE.Color(), cTop = new THREE.Color(0x4aa8ff), cHor = new THREE.Color(0xffe6c0);
-    for (let i = 0; i < a.count; i++) { const k = clamp(a.getY(i) / 150, 0, 1); c.copy(cHor).lerp(cTop, Math.pow(k, .6)); cor.push(c.r, c.g, c.b); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
-    cena.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
-    const tg = texCanvas(128, 128, (x, w, h) => { x.fillStyle = '#6cc24a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '40,110,30' : '160,220,110'},.25)`; x.fillRect(Math.random() * w, Math.random() * h, 2, 4); } });
-    tg.wrapS = tg.wrapT = THREE.RepeatWrapping; tg.repeat.set(40, 40);
-    const chao = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tg, roughness: .95 })); cena.add(chao);
-    const caminho = new THREE.Mesh(new THREE.PlaneGeometry(3, 14).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe8d2a0, roughness: .9 })); caminho.position.set(0, .01, -5); cena.add(caminho);
-    const mT = new THREE.MeshStandardMaterial({ color: 0xc8b8e8, roughness: .8 }), mTe = new THREE.MeshStandardMaterial({ color: 0xe03050, roughness: .6 });
-    for (const [x, z, h, r] of [[-14, -42, 9, 2.2], [-6, -46, 13, 2.6], [5, -45, 11, 2.4], [14, -40, 8, 2], [0, -50, 16, 3]]) {
-      const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.08, h, 16), mT); t.position.set(x, h / 2, z); cena.add(t);
-      const c = new THREE.Mesh(new THREE.ConeGeometry(r * 1.25, r * 2, 16), mTe); c.position.set(x, h + r, z); cena.add(c);
-    }
-    const muro = new THREE.Mesh(new THREE.BoxGeometry(40, 5, 2), mT); muro.position.set(0, 2.5, -44); cena.add(muro);
-    const mM = new THREE.MeshStandardMaterial({ color: 0x5aa83c, roughness: 1 });
-    for (const [x, z, s] of [[-30, -60, 14], [26, -58, 12], [-8, -70, 16], [40, -70, 18], [-45, -50, 12]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(s, 24, 12), mM); m.scale.y = .45; m.position.set(x, 0, z); cena.add(m); }
-  }
-  const G = new THREE.Group(); cena.add(G);
-  const fx = new Particulas(cena, 1600, TEX_PONTO), fxC = new Particulas(cena, 800, TEX_CACO, false), fxB = new Particulas(cena, 300, TEX_BRILHO);
-
-  // ---------- canhão, rei e prateleira de bolas ----------
-  const canhao = new THREE.Group(); canhao.position.set(0, .0, -2.3); cena.add(canhao);
-  const mMad = new THREE.MeshStandardMaterial({ map: TEX_CAIXA[0], roughness: .8 });
-  const base = new THREE.Mesh(new THREE.BoxGeometry(.9, .45, 1.1), mMad); base.position.y = .45; canhao.add(base);
-  for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .12, 20).rotateZ(Math.PI / 2), mMad); r.position.set(s * .5, .34, 0); canhao.add(r); const e = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, .14, 10).rotateZ(Math.PI / 2), MAT.ouro); e.position.copy(r.position); canhao.add(e); }
-  const giro = new THREE.Group(); giro.position.y = .8; canhao.add(giro);
-  const tubo = new THREE.Group(); giro.add(tubo);
-  const cano = new THREE.Mesh(new THREE.CylinderGeometry(.19, .27, 1.2, 24).rotateX(-Math.PI / 2), MAT.ouro); cano.position.z = -.35; tubo.add(cano);
-  for (const z of [-.05, -.55, -.92]) { const a = new THREE.Mesh(new THREE.TorusGeometry(z < -.9 ? .22 : .27, .045, 10, 28), MAT.ouroEsc); a.position.z = z; tubo.add(a); }
-  const fundoC = new THREE.Mesh(new THREE.SphereGeometry(.27, 16, 12), MAT.ouro); fundoC.position.z = .25; tubo.add(fundoC);
-  const prateleira = new THREE.Group(); prateleira.position.set(.9, 0, -2.2); cena.add(prateleira);
-  { const p = new THREE.Mesh(new THREE.BoxGeometry(.5, .5, 1.6), mMad); p.position.set(0, .25, -.4); prateleira.add(p); }
-
-  // ---------- peças ----------
-  const texLata = cores => texCanvas(128, 64, (x, w, h) => {
-    x.fillStyle = cores[0]; x.fillRect(0, 0, w, h); x.fillStyle = cores[1]; x.fillRect(0, h * .3, w, h * .4);
-    x.fillStyle = cores[2]; for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(16 + i * 32, h / 2, 7, 0, 7); x.fill(); }
-    x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(0, 4, w, 3); x.fillRect(0, h - 7, w, 3);
-  });
-  const MAT_LATA = [['#e8203c', '#ffd34d', '#fff'], ['#2a6bff', '#fff', '#ffd34d'], ['#18b860', '#ffd34d', '#fff'], ['#a64dff', '#ffd0f0', '#ffd34d']].map(c => [new THREE.MeshStandardMaterial({ map: texLata(c), metalness: .55, roughness: .3, envMapIntensity: 1.3 }), MAT.prata, MAT.prata]);
-  const texPedra = texCanvas(64, 64, (x, w, h) => { x.fillStyle = '#9c96a8'; x.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '40,30,60'},.12)`; x.fillRect(Math.random() * w, Math.random() * h, 3, 3); } x.strokeStyle = '#6a6478'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, h - 3); });
-  const MAT_PEDRA = new THREE.MeshStandardMaterial({ map: texPedra, roughness: .9 });
-  const MAT_CRISTAL = [0xb06bff, 0x4fd8ff, 0xff6fb8].map(c => new THREE.MeshPhysicalMaterial({ color: c, roughness: .05, clearcoat: 1, flatShading: true, emissive: c, emissiveIntensity: .35, transparent: true, opacity: .9, envMapIntensity: 2 }));
-  const texBarril = texCanvas(128, 64, (x, w, h) => { x.fillStyle = '#d42020'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd34d'; for (let i = -1; i < 9; i++) { x.beginPath(); x.moveTo(i * 16, h * .35); x.lineTo(i * 16 + 8, h * .35); x.lineTo(i * 16 + 16, h * .65); x.lineTo(i * 16 + 8, h * .65); x.fill(); } x.fillStyle = '#222'; x.fillRect(0, h * .32, w, 2); x.fillRect(0, h * .66, w, 2); });
-  const MAT_BARRIL = [new THREE.MeshStandardMaterial({ map: texBarril, roughness: .5, emissive: 0x400000, emissiveIntensity: .5 }), MAT.ouroEsc, MAT.ouroEsc];
-  const TIPOS = {
-    lata: { r: .27, h: .62, w: .52, m: .5, alvo: true, geo: new THREE.CylinderGeometry(.26, .26, .62, 22) },
-    pedra: { r: .3, h: .5, w: .7, m: 4, geo: new THREE.BoxGeometry(.7, .5, .5) },
-    cristal: { r: .28, h: .72, w: .5, m: .7, alvo: true, geo: (() => { const g = new THREE.OctahedronGeometry(.33, 0); g.scale(.85, 1.1, .85); return g; })() },
-    barril: { r: .33, h: .74, w: .62, m: 1.6, geo: new THREE.CylinderGeometry(.31, .31, .74, 20) },
-  };
-  function meshPeca(t) {
-    if (t === 'lata') return new THREE.Mesh(TIPOS.lata.geo, pega(MAT_LATA));
-    if (t === 'pedra') return new THREE.Mesh(TIPOS.pedra.geo, MAT_PEDRA);
-    if (t === 'cristal') return new THREE.Mesh(TIPOS.cristal.geo, pega(MAT_CRISTAL));
-    return new THREE.Mesh(TIPOS.barril.geo, MAT_BARRIL);
-  }
-  const BOLAS = {
-    bola: { r: .3, m: 8, mat: new THREE.MeshStandardMaterial({ color: 0x3a3f4a, metalness: 1, roughness: .3, envMapIntensity: 1.4 }), nome: 'Bola de ferro' },
-    fogo: { r: .3, m: 4, mat: new THREE.MeshStandardMaterial({ color: 0xff6a00, emissive: 0xff5a00, emissiveIntensity: 1.6, roughness: .5 }), nome: 'Bola de fogo' },
-    bomba: { r: .32, m: 4, mat: new THREE.MeshStandardMaterial({ color: 0x1a1a24, metalness: .4, roughness: .35 }), nome: 'Bomba' },
-  };
-  const geoBola = new THREE.SphereGeometry(1, 24, 16);
-  function meshBola(t) {
-    const g = new THREE.Group(), b = BOLAS[t], m = new THREE.Mesh(geoBola, b.mat); m.scale.setScalar(b.r); g.add(m);
-    if (t === 'bomba') { const p = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .18, 8), MAT.escuro); p.position.y = b.r + .06; g.add(p); const f = new THREE.Mesh(GEO.faisca, MAT.faisca); f.position.y = b.r + .17; g.add(f); g.userData.faisca = f; }
-    if (t === 'bola') { const a = new THREE.Mesh(new THREE.TorusGeometry(b.r * 1.0, .025, 8, 32), MAT.ouro); g.add(a); }
-    return g;
-  }
-
-  // ---------- estado ----------
-  const st = { ativo: false, plats: [], corpos: [], bolas: [], fila: [], carregada: null, mira: null, mirando: false, voando: false, vooT: 0, derrubados: 0, t: 0, alvoTotal: 0, explosoes: [], prontoT: 0 };
-  const pontos = new THREE.InstancedMesh(new THREE.SphereGeometry(.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .85 }), 26);
-  pontos.count = 0; pontos.frustumCulled = false; cena.add(pontos);
-  const anelMira = new THREE.Mesh(new THREE.RingGeometry(.22, .3, 32), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: .9, side: THREE.DoubleSide, depthTest: false, toneMapped: false }));
-  anelMira.visible = false; anelMira.renderOrder = 30; cena.add(anelMira);
-  const dummy = new THREE.Object3D(), GRAV = 14;
-  const boca = () => tubo.localToWorld(V(0, 0, -1.0));
-
-  function limpar() { for (const o of [...G.children]) G.remove(o); for (const b of st.bolas) cena.remove(b.mesh); for (const o of [...prateleira.children].slice(1)) prateleira.remove(o); st.plats = []; st.corpos = []; st.bolas = []; st.explosoes = []; }
-  function carregar(nv) {
-    limpar(); st.ativo = true; st.voando = false; st.mirando = false; st.derrubados = 0; st.fila = [...nv.bolas]; st.t = 0;
-    for (const p of nv.plataformas) {
-      const P = { x0: p.x, x: p.x, y: p.y, z: p.z, w: p.w, d: p.d, h: .4, amp: p.mov ? p.mov[0] : 0, vel: p.mov ? p.mov[1] : 0, fase: Math.random() * 6, vx: 0 };
-      const g = new THREE.Group(); P.mesh = g; G.add(g);
-      const topo = new THREE.Mesh(new THREE.BoxGeometry(p.w, .4, p.d), new THREE.MeshStandardMaterial({ color: 0x2f4fd8, roughness: .5, metalness: .2 })); topo.position.y = -.2; g.add(topo);
-      for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(p.w + .08, .1, .1), MAT.ouro); b.position.set(0, -.04, s * p.d / 2); g.add(b); const c = new THREE.Mesh(new THREE.BoxGeometry(.1, .1, p.d + .08), MAT.ouro); c.position.set(s * p.w / 2, -.04, 0); g.add(c); }
-      if (!p.mov) { const col = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, p.y - .4, 12), MAT_PEDRA); col.position.y = -.4 - (p.y - .4) / 2; g.add(col); }
-      else { const a = new THREE.Mesh(new THREE.TorusGeometry(Math.min(p.w, p.d) * .4, .06, 8, 32), new THREE.MeshBasicMaterial({ color: 0x7fe0ff, toneMapped: false })); a.rotation.x = Math.PI / 2; a.position.y = -.5; g.add(a); P.aro = a; }
-      g.position.set(p.x, p.y, p.z); st.plats.push(P);
-    }
-    for (const pl of nv.pilhas) {
-      const P = st.plats[pl.p]; let y = P.y, ant = [];
-      for (const linha of pl.linhas) {
-        const hRow = Math.max(...linha.map(([t]) => TIPOS[t].h)), atual = [];
-        for (const [t, dx] of linha) {
-          const T0 = TIPOS[t], m = meshPeca(t), x = P.x + (pl.x || 0) + dx, z = P.z + (pl.z || 0), cy = y + T0.h / 2;
-          const c = { tipo: t, r: T0.r, m: T0.m, alvo: !!T0.alvo, mesh: m, p: V(x, cy, z), v: V(), w: V(), dorme: true, plat: P, local: V(x - P.x, cy - P.y, z - P.z), suportes: [], repouso: V(x, cy, z), platY: P.y, caiu: false, morto: false, calmo: 0, sumir: 0, dx };
-          c.suportes = ant.filter(o => Math.abs((o.dx) - dx) < (TIPOS[o.tipo].w + T0.w) / 2 * .92);
-          m.position.copy(c.p); m.rotation.y = rnd(-.3, .3); G.add(m); st.corpos.push(c); atual.push(c);
-        }
-        y += hRow; ant = atual;
-      }
-    }
-    st.alvoTotal = st.corpos.filter(c => c.alvo).length;
-    const conta = { lata: st.corpos.filter(c => c.tipo === 'lata').length, cristal: st.corpos.filter(c => c.tipo === 'cristal').length };
-    T.metas = ['lata', 'cristal'].filter(t => conta[t]).map(t => ({ t, n: conta[t], falta: conta[t] }));
-    T.jogadas = T.jogadasIni = st.fila.length; T.pontos = 0; T.modo = 'arr';
-    carregarBola(); montarPrateleira(); apontar(V(0, 2, -8));
-  }
-  function sair() { if (!st.ativo) return; st.ativo = false; limpar(); if (st.carregada) { tubo.remove(st.carregada.mesh); st.carregada = null; } pontos.count = 0; anelMira.visible = false; }
-  function carregarBola() {
-    if (st.carregada) tubo.remove(st.carregada.mesh); st.carregada = null;
-    if (!st.fila.length) return;
-    const t = st.fila[0], m = meshBola(t); m.position.z = -.75; m.scale.setScalar(.85); tubo.add(m); st.carregada = { tipo: t, mesh: m };
-  }
-  function montarPrateleira() { for (const o of [...prateleira.children].slice(1)) prateleira.remove(o); st.fila.slice(1).forEach((t, i) => { const m = meshBola(t); m.scale.setScalar(.7); m.position.set(0, .72, -1.0 + i * .5); prateleira.add(m); }); }
-  function trajetoria(alvo) {
-    // tiro mais reto e rápido: a bola segue quase a linha do olhar, então acerta onde o dedo tocou
-    const O = boca(), d = alvo.clone().sub(O), dist = d.length(), Tt = clamp(dist / 23, .24, .6);
-    const v = d.divideScalar(Tt); v.y += .5 * GRAV * Tt; return { O, v, Tt };
-  }
-  function apontar(alvo) {
-    const anel = anelMira.visible;
-    st.mira = alvo; const { O, v, Tt } = trajetoria(alvo);
-    const dir = alvo.clone().sub(canhao.position); giro.rotation.y = Math.atan2(-dir.x, -dir.z); tubo.rotation.x = clamp(Math.atan2(v.y, Math.hypot(v.x, v.z)), -.2, 1.1);
-    if (st.mirando) {
-      let n = 0; for (let i = 1; i <= 26; i++) { const t = i / 26 * Tt * 1.05; dummy.position.set(O.x + v.x * t, O.y + v.y * t - .5 * GRAV * t * t, O.z + v.z * t); dummy.scale.setScalar(1 - i / 40); dummy.updateMatrix(); pontos.setMatrixAt(n++, dummy.matrix); }
-      pontos.count = n; pontos.instanceMatrix.needsUpdate = true; anelMira.visible = true; anelMira.position.copy(alvo); anelMira.lookAt(cam.position);
-    } else { pontos.count = 0; anelMira.visible = anel; }
-  }
-  const ray = new THREE.Raycaster(), plano = new THREE.Plane(V(0, 0, 1), 8.5), tmp = V();
-  function pontoNaTela(cx, cy) {
-    const r = L.tab; ray.setFromCamera({ x: (cx - r.x) / r.w * 2 - 1, y: -((cy - r.y) / r.h) * 2 + 1 }, cam);
-    const hit = ray.intersectObjects(G.children, true)[0];
-    if (hit && st.corpos.some(c => !c.morto && c.mesh === hit.object)) return hit.point.clone(); // tocou direto numa peça
-    // ímã: o dedo caiu perto de uma peça (ao lado, acima ou na plataforma) → mira no centro da peça mais próxima na tela
-    const raio = Math.max(48, Math.min(r.w, r.h) * .15); let melhor = null, md = raio;
-    for (const c of st.corpos) {
-      if (c.morto || c.caiu) continue; tmp.copy(c.p).project(cam);
-      const sx = r.x + (tmp.x + 1) / 2 * r.w, sy = r.y + (1 - tmp.y) / 2 * r.h, d = Math.hypot(sx - cx, sy - cy) * (c.alvo || c.tipo === 'barril' ? 1 : 1.35);
-      if (d < md) { md = d; melhor = c; }
-    }
-    if (melhor) return melhor.p.clone();
-    if (hit) return hit.point.clone();
-    // longe de tudo: usa a profundidade da plataforma mais próxima do dedo (antes era sempre uma parede fixa lá no fundo)
-    let pz = -8.5, mx = Infinity;
-    for (const P of st.plats) { tmp.set(P.x, P.y, P.z).project(cam); const sx = r.x + (tmp.x + 1) / 2 * r.w; if (Math.abs(sx - cx) < mx) { mx = Math.abs(sx - cx); pz = P.z; } }
-    plano.constant = -pz;
-    return ray.ray.intersectPlane(plano, tmp) ? tmp.clone() : null;
-  }
-  function atirar() {
-    if (!st.carregada || !st.mira) return;
-    const t = st.carregada.tipo, { O, v } = trajetoria(st.mira), B = BOLAS[t];
-    tubo.remove(st.carregada.mesh); st.carregada = null; st.fila.shift();
-    const m = meshBola(t); m.position.copy(O); cena.add(m);
-    st.bolas.push({ bola: true, tipo: t, r: B.r, m: B.m, mesh: m, p: O.clone(), v: v.clone(), w: V(rnd(-5, 5), 0, rnd(-5, 5)), morto: false, t: 0, calmo: 0 });
-    T.jogadas--; HUD.jogadas(); Som.canhao(); st.voando = true; st.vooT = 0; st.derrubados = 0; T.ocupado = true; st.mirando = false; apontar(st.mira);
-    Anim.add(.35, k => { tubo.position.z = Math.sin(k * Math.PI) * .25; }, Ease.out);
-    for (let i = 0; i < 18; i++) fx.emitir(O.x, O.y, O.z, { vx: v.x * .08 + rnd(-1, 1), vy: v.y * .08 + rnd(-.5, 1), vz: v.z * .08 + rnd(-1, 1), tam: rnd(.3, .6), tamF: .1, vida: rnd(.3, .6), cor: pega([[1, .8, .4], [1, .95, .8], [.8, .8, .8]]) });
-    Rei.reagir('aceno'); if (T.jogadas === 0) Rei.base('panico');
-    setTimeout(() => { carregarBola(); montarPrateleira(); }, 450 / VEL.v);
-  }
-
-  // ---------- física ----------
-  function acordar(c) { if (!c.dorme || c.morto) return; c.dorme = false; c.calmo = 0; c.v.set(c.plat ? c.plat.vx : 0, 0, 0); }
-  function contarCaida(c) {
-    if (c.caiu || !c.alvo) return; c.caiu = true; st.derrubados++; contar(c.tipo); T.pontos += 300; HUD.pontos();
-    fxB.emitir(c.p.x, c.p.y, c.p.z, { tam: 1.1, vida: .35, cor: [1, .9, .5] });
-  }
-  function quebrarCristal(c) {
-    if (c.morto) return; c.morto = true; G.remove(c.mesh); contarCaida(c); Som.cristal();
-    const cor = corRGB(c.mesh.material.color.getHex());
-    fxC.explosao(c.p.x, c.p.y, c.p.z, 18, { cor, tam: .22, tamF: .05, v0: 2, v1: 6, grav: 10, vida0: .5, vida1: 1 });
-    fxB.emitir(c.p.x, c.p.y, c.p.z, { tam: 1.6, vida: .3, cor });
-  }
-  function explodir(pos, raio = 2.6) {
-    Som.explosao(true); st.explosoes.push(.5);
-    fx.explosao(pos.x, pos.y, pos.z, 60, { cor: [1, .6, .2], tam: .9, tamF: .2, v0: 2, v1: 9, vida0: .3, vida1: .8 });
-    fx.explosao(pos.x, pos.y, pos.z, 25, { cor: [.5, .45, .45], tam: 1.2, tamF: .4, v0: .5, v1: 2.5, vida0: .8, vida1: 1.4, sobe: 1 });
-    fxB.emitir(pos.x, pos.y, pos.z, { tam: 5, tamF: .5, vida: .4, cor: [1, .9, .7] });
-    for (const c of st.corpos) {
-      if (c.morto) continue; const d = c.p.distanceTo(pos); if (d > raio) continue;
-      if (c.tipo === 'cristal' && d < raio * .7) { quebrarCristal(c); continue; }
-      if (c.tipo === 'barril' && !c.explodindo) { c.explodindo = true; setTimeout(() => { if (!c.morto) { c.morto = true; G.remove(c.mesh); explodir(c.p.clone()); } }, 160 / VEL.v); continue; }
-      acordar(c); const dir = c.p.clone().sub(pos); dir.y += .4; dir.normalize(); const f = 13 * (1 - d / raio) / Math.sqrt(c.m);
-      c.v.addScaledVector(dir, f); c.w.set(rnd(-12, 12), rnd(-12, 12), rnd(-12, 12));
-    }
-  }
-  function impacto(c, vel, outro) {
-    if (c.bola) {
-      if (c.tipo === 'bomba' && !c.morto) { c.morto = true; cena.remove(c.mesh); explodir(c.p.clone(), 2.4); return; }
-      if (outro && !outro.bola && outro.tipo === 'barril' && (c.tipo === 'fogo' || vel > 6)) { detonar(outro); }
-      if (outro && outro.tipo === 'cristal' && (c.tipo === 'fogo' || vel > 2.5)) quebrarCristal(outro);
-      return;
-    }
-    if (vel > 1.5) { if (c.tipo === 'lata') Som.lata(vel); else if (c.tipo === 'pedra') Som.pancada(vel); }
-    if (c.tipo === 'cristal' && vel > 4.5) quebrarCristal(c);
-    if (c.tipo === 'barril' && vel > 7.5) detonar(c);
-  }
-  function detonar(c) { if (c.morto || c.explodindo) return; c.explodindo = true; c.morto = true; G.remove(c.mesh); explodir(c.p.clone()); }
-  const dV = V(), nV = V(), cp = V();
-  function colidirPlat(c, P) {
-    cp.set(clamp(c.p.x, P.x - P.w / 2, P.x + P.w / 2), clamp(c.p.y, P.y - P.h, P.y), clamp(c.p.z, P.z - P.d / 2, P.z + P.d / 2));
-    dV.copy(c.p).sub(cp); const dist = dV.length(); if (dist >= c.r) return;
-    if (dist > 1e-5) nV.copy(dV).divideScalar(dist); else nV.set(0, 1, 0);
-    c.p.addScaledVector(nV, c.r - dist);
-    const vx = c.v.x - P.vx, vn = vx * nV.x + c.v.y * nV.y + c.v.z * nV.z;
-    if (vn < 0) { impacto(c, -vn, null); c.v.addScaledVector(nV, -vn * 1.25); c.v.x = P.vx + (c.v.x - P.vx) * .985; c.v.z *= .985; if (nV.y > .7) { c.w.set(c.v.z / c.r * .5, c.w.y * .9, -(c.v.x - P.vx) / c.r * .5); } }
-  }
-  function par(a, b, bEstatico) {
-    dV.copy(b.p).sub(a.p); const dist = dV.length(), rr = a.r + b.r + (a.bola !== b.bola ? .12 : 0); if (dist >= rr || dist < 1e-6) return;
-    nV.copy(dV).divideScalar(dist); const pen = rr - dist;
-    const vn = (b.v.x - a.v.x) * nV.x + (b.v.y - a.v.y) * nV.y + (b.v.z - a.v.z) * nV.z;
-    if (bEstatico) {
-      if (a.bola || -vn > 1.1) { acordar(b); bEstatico = false; }
-      else { a.p.addScaledVector(nV, -pen); if (vn < 0) a.v.addScaledVector(nV, vn * 1.2); return; }
-    }
-    const ia = 1 / a.m, ib = 1 / b.m, s = pen / (ia + ib); a.p.addScaledVector(nV, -s * ia); b.p.addScaledVector(nV, s * ib);
-    if (vn < 0) {
-      const j = -(a.bola || b.bola ? 1.55 : 1.3) * vn / (ia + ib); a.v.addScaledVector(nV, -j * ia); b.v.addScaledVector(nV, j * ib);
-      const forca = -vn; impacto(a, forca, b); impacto(b, forca, a);
-      a.w.addScaledVector(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)), forca * 2); b.w.addScaledVector(V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)), forca * 3);
-    }
-  }
-  const qT = new THREE.Quaternion(), eixo = V();
-  function passo(h) {
-    for (const P of st.plats) { const x = P.amp ? P.x0 + Math.sin(st.t * P.vel + P.fase) * P.amp : P.x0; P.vx = (x - P.x) / Math.max(h, 1e-4); P.x = x; P.mesh.position.x = x; }
-    const vivos = st.corpos.filter(c => !c.morto), acordados = vivos.filter(c => !c.dorme), dormindo = vivos.filter(c => c.dorme), bolas = st.bolas.filter(b => !b.morto);
-    for (const c of dormindo) if (c.plat) c.p.set(c.plat.x + c.local.x, c.plat.y + c.local.y, c.plat.z + c.local.z);
-    const mov = acordados.concat(bolas);
-    for (const c of mov) { c.v.y -= GRAV * h; c.v.multiplyScalar(Math.exp(-.08 * h)); c.p.addScaledVector(c.v, h); }
-    for (const c of mov) {
-      if (c.p.y < c.r) { c.p.y = c.r; if (c.v.y < 0) { if (c.v.y < -1.5) impacto(c, -c.v.y, null); c.v.y *= -.3; } c.v.x *= .97; c.v.z *= .97; c.w.set(c.v.z / c.r, c.w.y * .95, -c.v.x / c.r); }
-      for (const P of st.plats) colidirPlat(c, P);
-    }
-    for (let i = 0; i < mov.length; i++) { for (let j = i + 1; j < mov.length; j++) if (!mov[i].morto && !mov[j].morto) par(mov[i], mov[j]); for (const d of dormindo) if (!mov[i].morto && !d.morto && d.dorme) par(mov[i], d, true); }
-    for (const c of mov) { const wl = c.w.length(); if (wl > 1e-3) { eixo.copy(c.w).divideScalar(wl); qT.setFromAxisAngle(eixo, wl * h); c.mesh.quaternion.premultiply(qT); } c.w.multiplyScalar(Math.exp(-1.2 * h)); c.mesh.position.copy(c.p); }
-    for (const c of dormindo) c.mesh.position.copy(c.p);
-  }
-  function tickFisica(dt) {
-    const n = 4, h = dt / n; for (let i = 0; i < n; i++) { st.t += h; passo(h); }
-    for (const c of st.corpos) {
-      if (c.morto) continue;
-      if (c.dorme && c.suportes.some(s => s.morto || (!s.dorme && s.p.distanceTo(s.repouso) > .07))) acordar(c);
-      if (!c.dorme) {
-        if (c.p.y < c.platY - .75 || Math.abs(c.p.x) > 30) contarCaida(c);
-        const rapido = c.v.length() > .3;
-        c.calmo = rapido ? 0 : c.calmo + dt;
-        if (c.calmo > .7) { // volta a dormir onde parou
-          c.dorme = true; c.repouso.copy(c.p); c.v.set(0, 0, 0); c.w.set(0, 0, 0);
-          const P = st.plats.find(P => Math.abs(c.p.x - P.x) < P.w / 2 + .05 && Math.abs(c.p.z - P.z) < P.d / 2 + .05 && c.p.y > P.y && c.p.y < P.y + 3);
-          c.plat = P || null; if (P) c.local.set(c.p.x - P.x, c.p.y - P.y, c.p.z - P.z);
-          c.suportes = st.corpos.filter(o => o !== c && !o.morto && o.p.y < c.p.y - .1 && o.p.distanceTo(c.p) < o.r + c.r + .08);
-        }
-        if (c.caiu && c.p.y < .5 && c.calmo > .3) { c.sumir += dt; if (c.sumir > 1.2) { c.morto = true; G.remove(c.mesh); } }
-      }
-    }
-    for (const b of st.bolas) {
-      if (b.morto) continue; b.t += dt;
-      if (b.tipo === 'fogo') for (let i = 0; i < 3; i++) fx.emitir(b.p.x + rnd(-.1, .1), b.p.y + rnd(-.1, .1), b.p.z + rnd(-.1, .1), { vy: rnd(.3, 1), tam: rnd(.3, .5), tamF: 0, vida: rnd(.2, .45), cor: pega([[1, .5, .1], [1, .8, .2], [1, .3, .05]]) });
-      else if (b.t < 1.2) fx.emitir(b.p.x, b.p.y, b.p.z, { tam: .25, tamF: 0, vida: .3, cor: [1, 1, 1] });
-      if (b.mesh.userData.faisca) b.mesh.userData.faisca.scale.setScalar(.6 + Math.random());
-      b.calmo = b.v.length() < .6 ? b.calmo + dt : 0;
-      if (b.calmo > .6 || b.t > 5 || Math.abs(b.p.x) > 40 || b.p.z < -40) { if (b.tipo === 'bomba') { b.morto = true; cena.remove(b.mesh); explodir(b.p.clone(), 2.4); } else { b.morto = true; Anim.add(.4, k => b.mesh.scale.setScalar(1 - k)).then(() => cena.remove(b.mesh)); } }
-    }
-    st.explosoes = st.explosoes.map(t => t - dt).filter(t => t > 0);
-  }
-  function avaliar() {
-    st.voando = false; const n = st.derrubados;
-    if (n >= 4) { Rei.reagir('combo'); Jogo.grito(pega(['Que estrago!', 'Strike real!', 'Majestoso!'])); Som.uau(); Jogo.balao(pega(['Derrubou tudo!', 'Isso é que é mira!', 'Viva!']), 2); }
-    else if (n >= 1) { Rei.reagir('feliz'); Jogo.balao(pega(['Boa!', 'Acertou!', 'Mais um pouco!']), 1.6); }
-    else { Rei.reagir('susto'); Jogo.balao(pega(['Errou! Mire nos de baixo.', 'Quase!', 'Tente o ponto fraco da pilha!']), 2); }
-    if (metasFeitas()) { Jogo.vencer(); return; }
-    if (T.jogadas <= 0) { Jogo.perder(); return; }
-    Rei.base(T.jogadas === 1 ? 'panico' : 'normal'); if (T.jogadas === 1) Jogo.balao('Última bola! Capricha!', 2.2);
-    T.ocupado = false;
-  }
-  return {
-    cena, cam, fx: [fx, fxC, fxB], get ativo() { return st.ativo; }, carregar, sair,
-    tela(x, y, z) { tmp.set(x, y, z).project(cam); return [L.tab.x + (tmp.x + 1) / 2 * L.tab.w, L.tab.y + (1 - tmp.y) / 2 * L.tab.h]; },
-    enquadrar() {
-      const a = L.tab.w / L.tab.h; cam.aspect = a; cam.fov = Math.max(48, 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(21)) / a) * 180 / Math.PI);
-      cam.position.set(0, 3.5, 2.6); cam.lookAt(0, 1.75, -7.5); cam.updateProjectionMatrix();
-    },
-    async entrada() { const p0 = cam.position.clone(); await Anim.add(1, k => { cam.position.set(0, lerp(6.5, 3.5, k), lerp(-4, 2.6, k)); cam.lookAt(0, 1.75, -7.5); }, Ease.inOut); cam.position.copy(p0); this.enquadrar(); },
-    toque(tipo, e) {
-      if (!st.ativo || !T.ativo || T.ocupado) { if (tipo === 'up') { st.mirando = false; apontar(st.mira || V(0, 2, -8)); } return; }
-      if (tipo !== 'down') return; Som.init();
-      const p = pontoNaTela(e.clientX, e.clientY); if (!p) return;
-      anelMira.visible = true; anelMira.position.copy(p); anelMira.lookAt(cam.position); setTimeout(() => { anelMira.visible = false; }, 450);
-      st.mirando = false; apontar(p); atirar();
-    },
-    recarregar(n) { for (let i = 0; i < n; i++) st.fila.push('bola'); carregarBola(); montarPrateleira(); },
-    mirarEAtirar(x, y, z) { if (!T.ativo || T.ocupado) return false; st.mirando = true; apontar(V(x, y, z)); st.mirando = false; atirar(); return true; },
-    alvos() { return st.corpos.filter(c => c.alvo && !c.caiu && !c.morto).map(c => [c.p.x, c.p.y, c.p.z, c.tipo]); },
-    get proxima() { return st.carregada ? BOLAS[st.carregada.tipo].nome : ''; },
-    async festa() {
-      while (T.jogadas > 0) {
-        T.jogadas--; HUD.jogadas(); T.pontos += 1000; HUD.pontos(); Som.canhao();
-        const O = boca(), alvo = V(rnd(-3, 3), rnd(6, 9), rnd(-12, -8));
-        await Anim.add(.6, k => { fx.emitir(lerp(O.x, alvo.x, k), lerp(O.y, alvo.y, k), lerp(O.z, alvo.z, k), { tam: .4, vida: .3, cor: [1, .9, .5] }); });
-        Som.estrela(Math.floor(Math.random() * 3)); const c = corRGB(pega(COR_HEX));
-        fx.explosao(alvo.x, alvo.y, alvo.z, 60, { cor: c, tam: .5, tamF: .1, v0: 2, v1: 6, grav: 2, vida0: .8, vida1: 1.4 });
-        fxB.emitir(alvo.x, alvo.y, alvo.z, { tam: 3, vida: .4, cor: c });
-      }
-      if (st.carregada) { tubo.remove(st.carregada.mesh); st.carregada = null; } montarPrateleira();
-    },
-    update(dt) {
-      if (!st.ativo) return; tickFisica(dt);
-      for (const P of st.plats) if (P.aro) P.aro.rotation.z += dt * 2;
-      if (st.carregada && st.carregada.mesh.userData.faisca) st.carregada.mesh.userData.faisca.scale.setScalar(.6 + Math.random());
-      if (st.voando) {
-        st.vooT += dt;
-        const calmo = st.bolas.every(b => b.morto) && st.corpos.every(c => c.morto || c.dorme || c.v.length() < .5) && !st.explosoes.length;
-        if ((calmo && st.vooT > 1) || st.vooT > 6) avaliar();
-      }
-      anelMira.material.opacity = .6 + Math.sin(st.t * 8) * .3;
-      fx.tick(dt); fxC.tick(dt); fxB.tick(dt);
-    },
-  };
-})();
-
 /* ===== pintura.js ===== */
 'use strict';
 // Modo 4: Pintura. Uma escultura 3D de blocos (relevo) num pedestal. A tinta começa num bloco; a cada jogada você
@@ -2415,18 +2115,33 @@ const Portoes = (() => {
   cena.add(new THREE.HemisphereLight(0xfff4e0, 0x4a7a3a, 1.2));
   { const s = new THREE.DirectionalLight(0xfff0d8, 2.2); s.position.set(4, 12, 8); cena.add(s); const c = new THREE.DirectionalLight(0xb0c8ff, .6); c.position.set(-6, 5, -8); cena.add(c); }
   const fx = new Particulas(cena, 1400, TEX_PONTO), fxC = new Particulas(cena, 900, TEX_CACO, false), fxB = new Particulas(cena, 300, TEX_BRILHO);
-  const LARG = 3, CAP = 240, VZ = 6.2, LAT = 3.4, TAXA = 9, Z0 = 1.2; // meia-largura da ponte, teto de soldados desenhados, velocidades, taxa de disparo, ponto de saída
+  const LARG = 3.6, CAP = 260, VZ = 7, LAT = 4, TAXA = 10, Z0 = 1.2, ETAPA = 20; // meia-largura da ponte, teto de soldados desenhados, velocidades, taxa de disparo, ponto de saída
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
-  // ---------- cenário fixo: céu, gramado ----------
-  {
-    const g = new THREE.SphereGeometry(200, 32, 16), cor = [], a = g.attributes.position, c = new THREE.Color(), cTop = new THREE.Color(0x58b0ff), cHor = new THREE.Color(0xffe2b8);
-    for (let i = 0; i < a.count; i++) { const k = clamp(a.getY(i) / 200, 0, 1); c.copy(cHor).lerp(cTop, Math.pow(k, .6)); cor.push(c.r, c.g, c.b); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
-    cena.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
-    const tg = texCanvas(128, 128, (x, w, h) => { x.fillStyle = '#6cc24a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '40,110,30' : '160,220,110'},.25)`; x.fillRect(Math.random() * w, Math.random() * h, 2, 4); } });
-    tg.wrapS = tg.wrapT = THREE.RepeatWrapping; tg.repeat.set(50, 50);
-    const chao = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tg, roughness: .95 })); chao.position.y = -.35; cena.add(chao);
+  // ---------- temas e cenário: céu, chão, água ----------
+  const TEMAS = {
+    ponte:    { chao: 0x6cc24a, agua: 0x3a9ae8, ceuT: 0x58b0ff, ceuH: 0xffe2b8, copa: 0x3f9e3a, pedra: 0xb4a9c8, telha: 0xe03050, ponte: 0xd9c8a2 },
+    floresta: { chao: 0x2f8a52, agua: 0x2a7a9a, ceuT: 0x6a5ad8, ceuH: 0xffc8e8, copa: 0x8a5ae0, pedra: 0x8a7aa8, telha: 0x6a3ab8, ponte: 0xb89a6a },
+    deserto:  { chao: 0xebc77c, agua: 0x4ab8c8, ceuT: 0xff9a4a, ceuH: 0xffecb8, copa: 0x7aa83a, pedra: 0xd8b070, telha: 0xd8803a, ponte: 0xf0d49a },
+    neve:     { chao: 0xeaf4ff, agua: 0x7ab0d8, ceuT: 0x7ab8f0, ceuH: 0xf4faff, copa: 0x2f7a5a, pedra: 0xa8b8d0, telha: 0x4a7ac8, ponte: 0xdfe8f2 },
+    vulcao:   { chao: 0x3a2f35, agua: 0xff6a1a, ceuT: 0x5a2038, ceuH: 0xff9050, copa: 0x6a3a2a, pedra: 0x5a4a52, telha: 0x9a2a1a, ponte: 0x8a6a5a, lava: true },
+    pantano:  { chao: 0x4a6a3a, agua: 0x6a8a3a, ceuT: 0x3a5a4a, ceuH: 0xc8e0a0, copa: 0x5a7a2a, pedra: 0x6a7a5a, telha: 0x6a4a2a, ponte: 0xa89a6a },
+    cristal:  { chao: 0x4a3a8a, agua: 0x40e0d0, ceuT: 0x2a1a6a, ceuH: 0xe08aff, copa: 0x40e0d0, pedra: 0x9a8ad8, telha: 0xff5ab0, ponte: 0xc8b8ff },
+    dragao:   { chao: 0x6a5a7a, agua: 0xff4a1a, ceuT: 0x2a0a3a, ceuH: 0xff7a5a, copa: 0x4a2a5a, pedra: 0x5a4a6a, telha: 0xb8202a, ponte: 0x7a6a8a, lava: true },
+  };
+  const css = h => '#' + new THREE.Color(h).getHexString();
+  const ceuGeo = new THREE.SphereGeometry(250, 32, 16), ceuCor = new Float32Array(ceuGeo.attributes.position.count * 3); ceuGeo.setAttribute('color', new THREE.BufferAttribute(ceuCor, 3));
+  cena.add(new THREE.Mesh(ceuGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false, fog: false })));
+  const mundoTex = texCanvas(128, 128, () => { }); mundoTex.wrapS = mundoTex.wrapT = THREE.RepeatWrapping; mundoTex.repeat.set(60, 60);
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: mundoTex, roughness: .95 })); chao.position.y = -.35; cena.add(chao);
+  const aguaMat = new THREE.MeshStandardMaterial({ color: 0x3a9ae8, roughness: .25, metalness: .2 }), agua = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), aguaMat); agua.position.y = -.3; cena.add(agua);
+  function pintarTema(T) {
+    const a = ceuGeo.attributes.position, c = new THREE.Color(), t = new THREE.Color(T.ceuT), h = new THREE.Color(T.ceuH);
+    for (let i = 0; i < a.count; i++) { const k = clamp(a.getY(i) / 250, 0, 1); c.copy(h).lerp(t, Math.pow(k, .55)); ceuCor[i * 3] = c.r; ceuCor[i * 3 + 1] = c.g; ceuCor[i * 3 + 2] = c.b; }
+    ceuGeo.attributes.color.needsUpdate = true; cena.fog = new THREE.Fog(T.ceuH, 60, 200);
+    const g = mundoTex.image.getContext('2d'), base = new THREE.Color(T.chao), esc = css(base.clone().multiplyScalar(.7)), cla = css(base.clone().lerp(new THREE.Color(0xffffff), .35));
+    g.fillStyle = css(base); g.fillRect(0, 0, 128, 128); for (let i = 0; i < 500; i++) { g.fillStyle = Math.random() < .5 ? esc : cla; g.globalAlpha = .28; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 4); } g.globalAlpha = 1; mundoTex.needsUpdate = true;
+    aguaMat.color.setHex(T.agua); if (T.lava) { aguaMat.emissive.setHex(T.agua); aguaMat.emissiveIntensity = .8; } else aguaMat.emissive.setHex(0);
   }
   const G = new THREE.Group(); cena.add(G); // tudo que muda de fase
   const texPonte = texCanvas(128, 128, (x, w, h) => {
@@ -2437,6 +2152,7 @@ const Portoes = (() => {
   texPonte.wrapS = texPonte.wrapT = THREE.RepeatWrapping;
   const MAT_PONTE = new THREE.MeshStandardMaterial({ map: texPonte, roughness: .85 });
   const MAT_PEDRA = new THREE.MeshStandardMaterial({ color: 0xb4a9c8, roughness: .85 });
+  let TEMA = TEMAS.ponte;
 
   // ---------- etiquetas (números em cima de portões, muralhas, chefe e tropa) ----------
   function etiqueta(w, h, escala) {
@@ -2459,14 +2175,21 @@ const Portoes = (() => {
   const dummy = new THREE.Object3D();
 
   // ---------- estado ----------
-  const st = { ativo: false, sold: [], novos: [], portoes: [], muros: [], chefe: null, alvoX: 0, atira: false, fogoT: 0, t: 0, fala: 0, somT: 0, vazioT: 0, fim: false, tremor: 0, labT: 0, vivos: 0, pula: false, fimZ: -30 };
+  const st = { ativo: false, sold: [], novos: [], portoes: [], muros: [], chefe: null, alvoX: 0, atira: false, fogoT: 0, t: 0, fala: 0, somT: 0, vazioT: 0, fim: false, tremor: 0, labT: 0, vivos: 0, pula: false, fimZ: -30, off: 0, offs: [0], etapa: 0, intro: false, inim: [], lam: [] };
+  const zBase = () => Z0 - st.off;
   const contador = etiqueta(220, 90, 1.0); contador.visible = false; cena.add(contador);
   const guia = new THREE.Mesh(new THREE.PlaneGeometry(.55, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: .2, depthWrite: false, toneMapped: false })); guia.position.y = .03; cena.add(guia);
   const quartel = new THREE.Group(); cena.add(quartel);
   { const a = new THREE.Mesh(new THREE.TorusGeometry(.5, .07, 8, 28).rotateX(Math.PI / 2), MAT.ouro); a.position.y = .08; quartel.add(a); const b = new THREE.Mesh(new THREE.TorusGeometry(.3, .04, 8, 28).rotateX(Math.PI / 2), MAT.ouro); b.position.y = .08; quartel.add(b); }
   const rc = new THREE.Raycaster(), ndc = new THREE.Vector2(), plano = new THREE.Plane(V(0, 1, 0), 0), tmp = V();
 
-  function limpar() { for (const o of [...G.children]) G.remove(o); st.sold = []; st.novos = []; st.portoes = []; st.muros = []; st.chefe = null; contador.visible = false; iCorpo.count = iCap.count = iLanca.count = 0; }
+  // inimigos: soldados vermelhos parados em bloco (1 de vida por soldado seu que bate neles); lâminas giratórias
+  const CAPE = 90, iEC = new THREE.InstancedMesh(geoCorpo, new THREE.MeshStandardMaterial({ color: 0xe8203c, roughness: .5 }), CAPE), iEK = new THREE.InstancedMesh(geoCap, new THREE.MeshStandardMaterial({ color: 0x3a1018, roughness: .4, metalness: .5 }), CAPE), iEL = new THREE.InstancedMesh(geoLanca, MAT.prata, CAPE);
+  for (const m of [iEC, iEK, iEL]) { m.frustumCulled = false; m.count = 0; cena.add(m); }
+  const geoSerra = (() => { const g = new THREE.CylinderGeometry(1.05, 1.05, .12, 20).rotateX(Math.PI / 2); return g; })(), matSerra = new THREE.MeshStandardMaterial({ color: 0xc8d0dc, metalness: 1, roughness: .25 }), matDente = new THREE.MeshStandardMaterial({ color: 0xff3b4a, roughness: .4, emissive: 0x801020, emissiveIntensity: .5 });
+  function criarLamina(z, x, mov) { const m = new THREE.Group(), d = new THREE.Mesh(geoSerra, matSerra); m.add(d); for (let i = 0; i < 10; i++) { const t = new THREE.Mesh(new THREE.ConeGeometry(.16, .4, 4), matDente); const a = i / 10 * 6.283; t.position.set(Math.cos(a) * 1.15, Math.sin(a) * 1.15, 0); t.rotation.z = a - Math.PI / 2; m.add(t); } const b = { z, x, mov: mov || 0, mesh: m, ang: Math.random() * 6 }; m.position.set(x, 1.15, z); G.add(m); st.lam.push(b); return b; }
+  function criarInimigos(z, n) { const q = { z, n, n0: n, ativo: true, rot: etiqueta(170, 90, 1.05), ox: 0 }; q.rot.position.set(0, 2.6, z); q.rotular = () => q.rot.userData.mudar('⚔ ' + Math.max(0, Math.ceil(q.n)), '#fff', 'rgba(150,10,30,.9)'); q.rotular(); G.add(q.rot); st.inim.push(q); return q; }
+  function limpar() { for (const o of [...G.children]) G.remove(o); st.sold = []; st.novos = []; st.portoes = []; st.muros = []; st.chefe = null; st.inim = []; st.lam = []; iEC.count = iEK.count = iEL.count = 0; contador.visible = false; iCorpo.count = iCap.count = iLanca.count = 0; }
 
   // ---------- peças da fase ----------
   function criarPortao(z, x0, x1, op) {
@@ -2476,7 +2199,7 @@ const Portoes = (() => {
     const painel = new THREE.Mesh(new THREE.BoxGeometry(w - .12, 1.7, .08), new THREE.MeshPhysicalMaterial({ color: cor, transparent: true, opacity: .42, roughness: .15, emissive: cor, emissiveIntensity: .45, side: THREE.DoubleSide, depthWrite: false })); painel.position.set(cx, .95, z); P.painel = painel;
     const topo = new THREE.Mesh(new THREE.BoxGeometry(w, .14, .18), MAT.ouro); topo.position.set(cx, 1.85, z);
     P.mesh.add(painel, topo);
-    for (const x of x0 === -LARG && x1 === LARG ? [x0, x1] : x0 === -LARG ? [x0, x1] : [x1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.1, .12, 1.9, 10), MAT.ouro); c.position.set(x, .95, z); P.mesh.add(c); }
+    for (const x of [x0, x1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.1, .12, 1.9, 10), MAT.ouro); c.position.set(x, .95, z); P.mesh.add(c); }
     P.rot = etiqueta(180, 100, .9); P.rot.position.set(cx, 2.5, z); P.mesh.add(P.rot); P.x = cx;
     P.rotular = () => P.rot.userData.mudar(P.tipo === 'x' ? '×' + P.v : P.tipo === '+' ? '+' + P.v : '−' + Math.max(0, Math.ceil(P.hp)), bom ? '#fff' : '#ffd0d0', bom ? 'rgba(20,70,160,.85)' : 'rgba(150,10,30,.88)');
     P.rotular(); G.add(P.mesh); st.portoes.push(P); return P;
@@ -2515,28 +2238,37 @@ const Portoes = (() => {
     B.rotular(); G.add(B.mesh, B.rot); st.chefe = B; return B;
   }
   function castelo(zf) {
-    const mT = MAT_PEDRA, mTe = MV(0xe03050);
+    const mT = MAT_PEDRA, mTe = MV(TEMA.telha);
     for (const [x, dz, h, r] of [[-12, 0, 11, 2.4], [-5, -5, 15, 2.8], [5, -4, 13, 2.6], [12, 1, 10, 2.2], [0, -8, 18, 3.2]]) {
       const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.08, h, 16), mT); t.position.set(x, h / 2 - .35, zf + dz - 6); G.add(t);
       const c = new THREE.Mesh(new THREE.ConeGeometry(r * 1.25, r * 2, 16), mTe); c.position.set(x, h + r - .35, zf + dz - 6); G.add(c);
     }
     const muro = new THREE.Mesh(new THREE.BoxGeometry(40, 6, 2), mT); muro.position.set(0, 2.65, zf - 4); G.add(muro);
-    const mM = MV(0x5aa83c, { roughness: 1 });
+    const mM = MV(TEMA.copa, { roughness: 1 });
     for (const [x, z, s] of [[-30, -20, 14], [28, -22, 12], [-8, -34, 16], [42, -36, 18]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(s, 24, 12), mM); m.scale.y = .45; m.position.set(x, -.35, zf + z); G.add(m); }
   }
   function carregar(nv) {
-    limpar(); st.ativo = true; st.fim = false; st.t = 0; st.atira = false; st.alvoX = 0; st.vazioT = 0; st.pula = false; st.tremor = 0; st.vivos = 0;
+    limpar(); TEMA = TEMAS[nv.tema] || TEMAS.ponte; pintarTema(TEMA); MAT_PEDRA.color.setHex(TEMA.pedra); texPonte.needsUpdate = true; st.ativo = true; st.fim = false; st.off = 0; st.etapa = 0; st.intro = false; st.t = 0; st.atira = false; st.alvoX = 0; st.vazioT = 0; st.pula = false; st.tremor = 0; st.vivos = 0;
     const fimZ = nv.chefe.z - 3; st.fimZ = fimZ; const comp = Z0 - fimZ + 3;
     const ponte = new THREE.Mesh(new THREE.BoxGeometry(LARG * 2 + .2, .3, comp), MAT_PONTE); ponte.position.set(0, -.2, (Z0 + 3 + fimZ) / 2); texPonte.repeat.set(2, comp / 3); G.add(ponte);
     const merl = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, .5, .5), MAT_PEDRA, Math.ceil(comp / 1.1) * 2); let k = 0;
     for (let z = Z0 + 3; z > fimZ; z -= 1.1) for (const s of [-1, 1]) { dummy.position.set(s * (LARG + .2), .3, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); merl.setMatrixAt(k++, dummy.matrix); }
     merl.count = k; G.add(merl);
-    for (const it of nv.trilha) { if (it.g) it.g.forEach((op, i) => it.g.length === 1 ? criarPortao(it.z, -LARG, LARG, op) : criarPortao(it.z, i === 0 ? -LARG : 0, i === 0 ? 0 : LARG, op)); else if (it.muro) criarMuro(it.z, it.muro); }
+    for (const it of nv.trilha) { if (it.g) it.g.forEach((op, i) => { const n = it.g.length, w = LARG * 2 / n; criarPortao(it.z, -LARG + i * w, -LARG + (i + 1) * w, op); }); else if (it.muro) criarMuro(it.z, it.muro); else if (it.inim) criarInimigos(it.z, it.inim); else if (it.lam !== undefined) criarLamina(it.z, it.lam, it.mov); }
     criarChefe(nv.chefe.z, nv.chefe.hp, !!nv.chefe.golpe); castelo(fimZ);
+    const shift = Math.max(0, -nv.chefe.z - 36); st.offs = [0]; if (shift >= 8) { for (let o = ETAPA; o < shift; o += ETAPA) st.offs.push(o); st.offs.push(shift); }
+    agua.scale.set((LARG + 5) * 2, comp + 80, 1); agua.position.set(0, -.3, (Z0 + 3 + fimZ) / 2);
+    { const mA = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 2.2, 7).translate(0, 1.1, 0), MV(TEMA.copa), 170), sr = (() => { let q = 7 + Math.floor(nv.reserva); return () => { q = (q * 16807) % 2147483647; return (q - 1) / 2147483646; }; })(); let n = 0;
+      for (let i = 0; i < 170; i++) { const lado = i % 2 ? 1 : -1, x = lado * (LARG + 6 + sr() * 18), z = Z0 + 4 - sr() * (comp + 6); dummy.position.set(x, -.35, z); dummy.rotation.set(0, sr() * 6, 0); const sc = 1.2 + sr() * 2.2; dummy.scale.set(sc, sc * (1 + sr()), sc); dummy.updateMatrix(); mA.setMatrixAt(n++, dummy.matrix); }
+      mA.frustumCulled = false; G.add(mA); }
     st.portoes.sort((a, b) => b.z - a.z);
     T.jogadas = T.jogadasIni = nv.reserva; T.pontos = 0; T.modo = 'por'; T.ocupado = false;
     T.metas = [{ t: 'chefe', n: nv.chefe.hp, falta: nv.chefe.hp }];
-    guia.scale.z = comp; guia.position.z = (Z0 + fimZ) / 2; guia.position.x = 0; quartel.position.set(0, 0, Z0 + .3);
+    guia.scale.z = comp; guia.position.z = (Z0 + fimZ) / 2; guia.position.x = 0; quartel.position.set(0, 0, Z0 + .3); poseCam(0);
+  }
+  function poseCam(dt) {
+    if (st.intro) return; const o = st.off, tr = st.tremor > 0 ? st.tremor * .25 : 0;
+    cam.position.set(rnd(-1, 1) * tr, 8.2 + rnd(-1, 1) * tr, 7.5 - o); cam.lookAt(0, 0, (st.look || -11) - o); cam.updateMatrixWorld();
   }
   function sair() { st.ativo = false; st.atira = false; limpar(); }
 
@@ -2550,8 +2282,8 @@ const Portoes = (() => {
   function disparar(x) {
     if (!st.ativo || !T.ativo || T.jogadas <= 0) return false;
     st.alvoX = clamp(x, -LARG + .25, LARG - .25); T.jogadas--; HUD.jogadas();
-    adicionar(novo(st.alvoX + rnd(-.12, .12), Z0)); if (st.somT <= 0) { Som.pop(); st.somT = .05; }
-    fxB.emitir(st.alvoX, .4, Z0, { tam: .8, vida: .18, cor: [1, .9, .5] });
+    adicionar(novo(st.alvoX + rnd(-.12, .12), zBase())); if (st.somT <= 0) { Som.pop(); st.somT = .05; }
+    fxB.emitir(st.alvoX, .4, zBase(), { tam: .8, vida: .18, cor: [1, .9, .5] });
     if (T.jogadas === 0) Rei.base('panico'); return true;
   }
   function laneDe(cx, cy) {
@@ -2575,6 +2307,10 @@ const Portoes = (() => {
         else if (P.tipo === '+') { if (!P.usado) { P.usado = true; P.pulso = .5; for (let i = 0; i < P.v; i++) adicionar(novo(clamp(P.x + rnd(-1.2, 1.2), -LARG + .15, LARG - .15), P.z - .3 - Math.random() * .8)); P.painel.material.opacity = .12; P.rot.userData.mudar('✓', '#bfffd2', 'rgba(20,110,60,.85)'); Som.portao(true); Som.estrela(1); fx.explosao(P.x, 1, P.z, 30, { cor: [.5, 1, .6], tam: .3, tamF: .05, v0: 2, v1: 5, grav: 3, vida0: .5, vida1: .9 }); falar(0, ['Reforços!', 'Mais súditos!', 'Isso! Chegou gente!'], 1.6, 'feliz'); } }
         else { P.hp -= s.peso; P.pulso = .15; morrer(s); P.rotular(); if (st.somT <= 0) { Som.portao(false); st.somT = .1; } if (P.hp <= 0) quebrarPortao(P); falar(0, ['Ai! Portão comedor!', 'Desvia desse!', 'Cuidado, cuidado!'], 1.8, 'susto'); }
       }
+      if (s.morto) continue;
+      for (const Q of st.inim) if (Q.ativo && s.z <= Q.z + 1 && s.z0 > Q.z - 1.3) { Q.n -= s.peso; T.pontos += 3 * s.peso; morrer(s); Q.rotular(); fxC.emitir(s.x, .5, s.z, { cor: corRGB(0xe8203c), tam: .2, tamF: .03, vy: 2, vx: rnd(-2, 2), vz: rnd(-1, 1), grav: 8, vida: .5 }); if (st.somT <= 0) { Som.pancada(2); st.somT = .06; } if (Q.n <= 0) { Q.ativo = false; Q.rot.visible = false; estilhaco(0, 1, Q.z, 60, 0xe8203c); Som.pancada(7); st.tremor = .25; falar(0, ['Inimigos derrotados!', 'Varremos eles!'], 1.6, 'feliz'); } break; }
+      if (s.morto) continue;
+      for (const Lm of st.lam) if (Math.abs(s.z - Lm.z) < .5 && Math.abs(s.x - Lm.cx) < 1.25) { morrer(s); estilhaco(s.x, .6, s.z, 6, 0xe8203c); if (st.somT <= 0) { Som.portao(false); st.somT = .08; } break; }
       if (s.morto) continue;
       for (const M of st.muros) if (!M.aberto && s.z <= M.z + .55 && s.z0 > M.z - .6) {
         M.hp -= s.peso; T.pontos += 5 * s.peso; morrer(s); M.rotular(); M.mesh.position.z = Math.sin(st.t * 60) * .03;
@@ -2625,9 +2361,9 @@ const Portoes = (() => {
     cena, cam, fx: [fx, fxC, fxB], get ativo() { return st.ativo; }, carregar, sair,
     enquadrar() {
       const a = L.tab.w / L.tab.h; cam.aspect = a; cam.fov = clamp(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(24)) / Math.min(a, 1.2)) * 180 / Math.PI, 48, 78);
-      st.look = clamp((st.fimZ + 3) * .42, -17, -9); cam.position.set(0, 8.2, 7.5); cam.lookAt(0, 0, st.look); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); st.base = cam.position.clone();
+      st.look = clamp((st.fimZ + 3 + st.offs[st.offs.length - 1]) * .42, -17, -9); cam.updateProjectionMatrix(); poseCam(0);
     },
-    async entrada() { const f = st.fimZ; await Anim.add(1.6, kk => { cam.position.set(0, lerp(10, 8.2, kk), lerp(f + 14, 7.5, kk)); cam.lookAt(0, 0, lerp(f, st.look || -11, kk)); }, Ease.inOut); this.enquadrar(); },
+    async entrada() { const f = st.fimZ; st.intro = true; await Anim.add(1.6 + st.offs.length * .3, kk => { cam.position.set(0, lerp(10, 8.2, kk), lerp(f + 14, 7.5, kk)); cam.lookAt(0, 0, lerp(f, st.look || -11, kk)); }, Ease.inOut); st.intro = false; this.enquadrar(); },
     toque(tipo, e) {
       if (!st.ativo || !T.ativo) { st.atira = st.dedo = false; return; }
       if (tipo === 'down') { Som.init(); st.atira = st.dedo = true; st.fogoT = 0; disparar(laneDe(e.clientX, e.clientY)); }
@@ -2637,7 +2373,7 @@ const Portoes = (() => {
     recarregar() { st.vazioT = 0; Rei.parar(); },
     disparar, laneDe,
     // para os robôs de teste: onde há gente, portões, chefe
-    estado() { return { sold: st.sold.length + st.novos.length, vivos: st.vivos, zs: st.sold.map(s => s.z), alvoX: st.alvoX, chefe: st.chefe && { hp: st.chefe.hp, z: st.chefe.z }, portoes: st.portoes.map(p => ({ z: p.z, x0: p.x0, x1: p.x1, tipo: p.tipo, v: p.v, hp: p.hp, aberto: p.aberto, usado: p.usado })), muros: st.muros.map(m => ({ z: m.z, hp: m.hp, aberto: m.aberto })) }; },
+    estado() { return { sold: st.sold.length + st.novos.length, vivos: st.vivos, zs: st.sold.map(s => s.z), alvoX: st.alvoX, chefe: st.chefe && { hp: st.chefe.hp, z: st.chefe.z }, portoes: st.portoes.map(p => ({ z: p.z, x0: p.x0, x1: p.x1, tipo: p.tipo, v: p.v, hp: p.hp, aberto: p.aberto, usado: p.usado })), muros: st.muros.map(m => ({ z: m.z, hp: m.hp, aberto: m.aberto })), inim: st.inim.map(q => ({ z: q.z, n: q.n, ativo: q.ativo })), lam: st.lam.map(l => ({ z: l.z, x: l.cx ?? l.x })), off: st.off, etapa: st.etapa, base: zBase() }; },
     async festa() {
       await espera(1.1); st.pula = true;
       let n = 0;
@@ -2660,10 +2396,16 @@ const Portoes = (() => {
         if (B && B.hp > 0 && B.hp < B.hp0 * .3 && !st.quase) { st.quase = true; falar(0, 'Quase lá! Mais um pouco!', 2, 'feliz'); }
         if (B && B.hp >= B.hp0 * .3) st.quase = false;
       }
+      { const bz = zBase() + 2.5; for (const P of st.portoes) if (P.z > bz) P.rot.visible = false; for (const M of st.muros) if (M.z > bz) M.rot.visible = false; for (const Q of st.inim) if (Q.z > bz) Q.rot.visible = false; }
       for (const P of st.portoes) if (P.pulso > 0) { P.pulso -= dt; P.mesh.scale.y = 1 + Math.max(0, P.pulso) * .5; }
       if (B) { B.mesh.position.x = Math.sin(st.t * .8) * .05; if (!st.fim) B.mesh.scale.y = 1.5 + Math.sin(st.t * 2) * .03; if (B.flash > 0) { B.flash -= dt; for (const m of B.mats) m.emissive.setHex(B.flash > 0 ? 0x992200 : 0); } }
       const tx = st.alvoX; quartel.position.x = lerp(quartel.position.x, tx, Math.min(1, dt * 14)); guia.position.x = quartel.position.x; quartel.rotation.y += dt * 2; quartel.scale.setScalar(1 + Math.sin(st.t * 6) * .06);
-      if (st.tremor > 0 && st.base) { st.tremor -= dt; cam.position.set(st.base.x + rnd(-1, 1) * st.tremor * .25, st.base.y + rnd(-1, 1) * st.tremor * .25, st.base.z); }
+      if (st.tremor > 0) st.tremor -= dt;
+      // próxima etapa: quando a cabeça da tropa passa do fim da etapa, a câmera avança e o quartel anda junto
+      if (ligado && st.etapa < st.offs.length - 1 && !st.pan && st.sold.length) { let fr = 1e9; for (const s of st.sold) if (s.z < fr) fr = s.z; if (fr < zBase() - ETAPA + 1.5) { st.pan = true; const o0 = st.off, o1 = st.offs[++st.etapa]; Som.especial(); Anim.add(1.1, k => { st.off = lerp(o0, o1, k); }, Ease.inOut).then(() => { st.pan = false; }); } }
+      quartel.position.z = zBase() + .3; poseCam(dt);
+      { const lst = st.inim; let n = 0; for (const Q of lst) if (Q.ativo) { const m = Math.min(40, Math.ceil(Q.n)), cols = 8; for (let i = 0; i < m; i++) { const c = i % cols, r = Math.floor(i / cols), x = (c - (cols - 1) / 2) * (LARG * 2 / cols) * .9 + Math.sin(st.t * 3 + i) * .04, z = Q.z - r * .55, y = Math.abs(Math.sin(st.t * 5 + i * 1.7)) * .08; dummy.position.set(x, y, z); dummy.rotation.set(0, Math.PI, 0); dummy.scale.setScalar(2); dummy.updateMatrix(); iEC.setMatrixAt(n, dummy.matrix); iEK.setMatrixAt(n, dummy.matrix); iEL.setMatrixAt(n, dummy.matrix); n++; } } iEC.count = iEK.count = iEL.count = n; iEC.instanceMatrix.needsUpdate = iEK.instanceMatrix.needsUpdate = iEL.instanceMatrix.needsUpdate = true; }
+      for (const Lm of st.lam) { Lm.cx = Lm.x + Math.sin(st.t * 1.6 + Lm.ang) * Lm.mov; Lm.mesh.position.x = Lm.cx; Lm.mesh.rotation.z -= dt * 9; }
       pintar(); ajustarContador(); fx.tick(dt); fxC.tick(dt); fxB.tick(dt);
     },
   };
@@ -2671,89 +2413,144 @@ const Portoes = (() => {
 
 /* ===== modo-buraco.js ===== */
 'use strict';
-// Modo 6: Buraco do Mago (jogo de engolir). Pátio do castelo visto de cima: arraste o portal mágico pelo chão para engolir
-// moedas, espadas, barris, baús, estátuas e torres antes que o tempo acabe. Cada coisa engolida faz o portal crescer
-// (só engole o que cabe nele). Quando o tempo acaba (ou o poder já basta), tudo o que foi engolido vira bola mágica e
-// bombardeia o Dragão Guloso lá no fundo. Gerado na hora, sem arquivos.
+// Modo: Buraco do Mago (jogo de engolir), versão 2 — mapa GRANDE com câmera que segue o portal.
+// O portal acompanha o dedo na hora (velocidade alta, sem arrasto). Cada nível abre um cenário novo (vila, feira, fazenda,
+// floresta, deserto, neve, vulcão, pântano, cristais, covil do dragão) com centenas de coisas para engolir: moedas, gemas,
+// espadas, barris, caixotes, baús, árvores, estátuas, torres, casas, moinhos e castelos. Cada coisa engolida faz o portal
+// crescer (só engole o que cabe). Quando o tempo acaba (ou o poder já basta), tudo vira bola mágica e bombardeia o Dragão
+// Guloso. As coisas são desenhadas com InstancedMesh (um desenho por tipo), então centenas delas rodam leve no celular.
 const Buraco = (() => {
   const cena = new THREE.Scene(); cena.environment = ENV;
-  const cam = new THREE.PerspectiveCamera(50, 1, .1, 300);
+  const cam = new THREE.PerspectiveCamera(50, 1, .1, 400);
   cena.add(new THREE.HemisphereLight(0xfff4e0, 0x6a8a5a, 1.25));
-  { const s = new THREE.DirectionalLight(0xfff0d8, 2.3); s.position.set(3, 14, 6); cena.add(s); const c = new THREE.DirectionalLight(0xb0c8ff, .6); c.position.set(-6, 5, -8); cena.add(c); }
-  const fx = new Particulas(cena, 1400, TEX_PONTO), fxC = new Particulas(cena, 800, TEX_CACO, false), fxB = new Particulas(cena, 300, TEX_BRILHO);
-  const AX = 5.6, ZA = -6.6, ZB = 6.4, VMAX = 6.6, R0 = .72, CRESCE = .032, CABE = .85, Z_CHEFE = -10.6; // meia-largura, limites do pátio, velocidade do portal, raio inicial, crescimento, folga, posição do chefe
+  { const s = new THREE.DirectionalLight(0xfff0d8, 2.3); s.position.set(5, 18, 8); cena.add(s); const c = new THREE.DirectionalLight(0xb0c8ff, .6); c.position.set(-6, 5, -8); cena.add(c); }
+  const fx = new Particulas(cena, 1600, TEX_PONTO), fxC = new Particulas(cena, 900, TEX_CACO, false), fxB = new Particulas(cena, 400, TEX_BRILHO);
+  // meia-largura do mapa, limites em z, raio inicial do portal, folga para caber, posição do dragão
+  const AX = 14, ZA = -26, ZB = 14, R0 = .72, CABE = .85, Z_CHEFE = -36, X0 = 0, Z0 = 7;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const MV = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, ...o });
-  const G = new THREE.Group(); cena.add(G);
+  const G = new THREE.Group(); cena.add(G); // tudo o que muda de nível mora aqui
+  const css = h => '#' + new THREE.Color(h).getHexString();
 
-  // ---------- cenário: céu, gramado, pátio de pedra, muretas, castelo ao fundo ----------
-  {
-    const g = new THREE.SphereGeometry(200, 32, 16), cor = [], a = g.attributes.position, c = new THREE.Color(), cTop = new THREE.Color(0x58b0ff), cHor = new THREE.Color(0xffe2b8);
-    for (let i = 0; i < a.count; i++) { const k = clamp(a.getY(i) / 200, 0, 1); c.copy(cHor).lerp(cTop, Math.pow(k, .6)); cor.push(c.r, c.g, c.b); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
-    cena.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
-    const tg = texCanvas(128, 128, (x, w, h) => { x.fillStyle = '#6cc24a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '40,110,30' : '160,220,110'},.25)`; x.fillRect(Math.random() * w, Math.random() * h, 2, 4); } });
-    tg.wrapS = tg.wrapT = THREE.RepeatWrapping; tg.repeat.set(50, 50);
-    const chao = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tg, roughness: .95 })); chao.position.y = -.4; cena.add(chao);
-    const tp = texCanvas(128, 128, (x, w, h) => {
-      x.fillStyle = '#e4d3ad'; x.fillRect(0, 0, w, h); x.strokeStyle = '#b4a074'; x.lineWidth = 3;
-      for (let r = 0; r < 4; r++) for (let c2 = 0; c2 < 4; c2++) { x.strokeRect(c2 * 32 + 1.5, r * 32 + 1.5, 29, 29); }
-      for (let i = 0; i < 200; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '90,70,40'},.09)`; x.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
-    });
-    tp.wrapS = tp.wrapT = THREE.RepeatWrapping; tp.repeat.set(7, 8);
-    const patio = new THREE.Mesh(new THREE.BoxGeometry(AX * 2 + 1.2, .5, ZB - ZA + 1.6), new THREE.MeshStandardMaterial({ map: tp, roughness: .85 })); patio.position.set(0, -.25, (ZA + ZB) / 2); cena.add(patio);
-    const mP = MV(0xb4a9c8);
-    const mer = new THREE.InstancedMesh(new THREE.BoxGeometry(.7, .55, .5), mP, 80); let k = 0; const d = new THREE.Object3D();
-    for (let x = -AX - .3; x <= AX + .35; x += .95) for (const z of [ZB + .6]) { d.position.set(x, .27, z); d.updateMatrix(); mer.setMatrixAt(k++, d.matrix); }
-    for (let z = ZA; z <= ZB; z += .95) for (const s of [-1, 1]) { d.position.set(s * (AX + .6), .27, z); d.updateMatrix(); mer.setMatrixAt(k++, d.matrix); }
-    mer.count = k; cena.add(mer);
-    const mTe = MV(0xe03050);
-    for (const [x, z, h, r] of [[-11, -16, 11, 2.4], [-4, -20, 15, 2.8], [5, -19, 13, 2.6], [12, -15, 10, 2.2], [0, -24, 18, 3.2]]) {
-      const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.08, h, 16), mP); t.position.set(x, h / 2 - .4, z); cena.add(t);
-      const c3 = new THREE.Mesh(new THREE.ConeGeometry(r * 1.25, r * 2, 16), mTe); c3.position.set(x, h + r - .4, z); cena.add(c3);
-    }
-    const muro = new THREE.Mesh(new THREE.BoxGeometry(46, 6, 2), mP); muro.position.set(0, 2.6, -17); cena.add(muro);
-    const mM = MV(0x5aa83c, { roughness: 1 });
-    for (const [x, z, s] of [[-30, -30, 14], [28, -32, 12], [-8, -44, 16], [42, -46, 18]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(s, 24, 12), mM); m.scale.y = .45; m.position.set(x, -.4, z); cena.add(m); }
+  // ---------- temas (um cenário por nível) ----------
+  const TEMAS = {
+    vila:     { nome: 'Vila Real',        chao: 0x6cc24a, rua: 0xe4d3ad, ceuT: 0x58b0ff, ceuH: 0xffe2b8, copa: 0x3f9e3a, telha: 0xe03050, parede: 0xeadfc4, muro: 0xb4a9c8, monte: 0x5aa83c },
+    feira:    { nome: 'Feira do Reino',   chao: 0x86c85a, rua: 0xd8c49a, ceuT: 0x4aa0ff, ceuH: 0xfff0c8, copa: 0x4fae4a, telha: 0x3a7bd8, parede: 0xf4e4c0, muro: 0xc0a8c8, monte: 0x6ab84a },
+    fazenda:  { nome: 'Fazenda do Moinho', chao: 0xa2d65a, rua: 0xcda96a, ceuT: 0x5ab4ff, ceuH: 0xfff2c0, copa: 0x5cae3a, telha: 0xc8402e, parede: 0xf6ecd4, muro: 0xa08a68, monte: 0x8ac04a },
+    floresta: { nome: 'Floresta Encantada', chao: 0x2f8a52, rua: 0x7a6a44, ceuT: 0x6a5ad8, ceuH: 0xffc8e8, copa: 0x8a5ae0, telha: 0x6a3ab8, parede: 0xd8d0e8, muro: 0x7a6a98, monte: 0x2a7a4a },
+    deserto:  { nome: 'Oásis do Deserto', chao: 0xebc77c, rua: 0xc99a52, ceuT: 0xff9a4a, ceuH: 0xffecb8, copa: 0x7aa83a, telha: 0xd8803a, parede: 0xf4d8a0, muro: 0xd8b070, monte: 0xe0b868 },
+    neve:     { nome: 'Vale Nevado',      chao: 0xeaf4ff, rua: 0xb8d0ea, ceuT: 0x7ab8f0, ceuH: 0xf4faff, copa: 0x2f7a5a, telha: 0x4a7ac8, parede: 0xe8eef8, muro: 0xa8b8d0, monte: 0xdbe8f6 },
+    vulcao:   { nome: 'Vulcão em Chamas', chao: 0x3a2f35, rua: 0x6a4a3a, ceuT: 0x5a2038, ceuH: 0xff9050, copa: 0x6a3a2a, telha: 0x9a2a1a, parede: 0x7a6a72, muro: 0x5a4a52, monte: 0x4a3a40, lava: true },
+    pantano:  { nome: 'Pântano Sombrio',  chao: 0x4a6a3a, rua: 0x7a6a42, ceuT: 0x3a5a4a, ceuH: 0xc8e0a0, copa: 0x5a7a2a, telha: 0x6a4a2a, parede: 0xb8b090, muro: 0x6a7a5a, monte: 0x3a5a2e },
+    cristal:  { nome: 'Cidade de Cristal', chao: 0x4a3a8a, rua: 0x8a7ad8, ceuT: 0x2a1a6a, ceuH: 0xe08aff, copa: 0x40e0d0, telha: 0xff5ab0, parede: 0xd8c8ff, muro: 0x9a8ad8, monte: 0x3a2a7a },
+    dragao:   { nome: 'Covil do Dragão',  chao: 0x6a5a7a, rua: 0x4a3a5a, ceuT: 0x2a0a3a, ceuH: 0xff7a5a, copa: 0x4a2a5a, telha: 0xb8202a, parede: 0xa8a0b8, muro: 0x5a4a6a, monte: 0x3a2a4a, lava: true },
+  };
+
+  // ---------- cenário fixo: céu, chão do mundo, arena, muralha ----------
+  const ceuGeo = new THREE.SphereGeometry(250, 32, 16), ceuCor = new Float32Array(ceuGeo.attributes.position.count * 3);
+  ceuGeo.setAttribute('color', new THREE.BufferAttribute(ceuCor, 3));
+  cena.add(new THREE.Mesh(ceuGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false, fog: false })));
+  const mundoTex = texCanvas(128, 128, () => { }); mundoTex.wrapS = mundoTex.wrapT = THREE.RepeatWrapping; mundoTex.repeat.set(60, 60);
+  const mundo = new THREE.Mesh(new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: mundoTex, roughness: .95 })); mundo.position.y = -.05; cena.add(mundo);
+  const LARG = AX * 2 + 1.6, PROF = ZB - ZA + 2.4, ZC = (ZA + ZB) / 2;
+  const arenaCv = document.createElement('canvas'); arenaCv.width = 640; arenaCv.height = Math.round(640 * PROF / LARG);
+  const arenaTex = new THREE.CanvasTexture(arenaCv); arenaTex.colorSpace = THREE.SRGBColorSpace; arenaTex.anisotropy = 4;
+  const arena = new THREE.Mesh(new THREE.PlaneGeometry(LARG, PROF).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: arenaTex, roughness: .9 })); arena.position.set(0, 0, ZC); cena.add(arena);
+  const lavaM = new THREE.MeshBasicMaterial({ color: 0xff6a1a, toneMapped: false });
+  function pintarCenario(T) {
+    const a = ceuGeo.attributes.position, c = new THREE.Color(), t = new THREE.Color(T.ceuT), h = new THREE.Color(T.ceuH);
+    for (let i = 0; i < a.count; i++) { const k = clamp(a.getY(i) / 250, 0, 1); c.copy(h).lerp(t, Math.pow(k, .55)); ceuCor[i * 3] = c.r; ceuCor[i * 3 + 1] = c.g; ceuCor[i * 3 + 2] = c.b; }
+    ceuGeo.attributes.color.needsUpdate = true;
+    cena.fog = new THREE.Fog(T.ceuH, 70, 190);
+    const mc = mundoTex.image.getContext('2d'), base = new THREE.Color(T.chao), esc = css(base.clone().multiplyScalar(.7)), cla = css(base.clone().lerp(new THREE.Color(0xffffff), .35));
+    mc.fillStyle = css(base); mc.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 500; i++) { mc.fillStyle = Math.random() < .5 ? esc : cla; mc.globalAlpha = .28; mc.fillRect(Math.random() * 128, Math.random() * 128, 2, 4); } mc.globalAlpha = 1; mundoTex.needsUpdate = true;
+    const g = arenaCv.getContext('2d'), W = arenaCv.width, H = arenaCv.height, px = x => (x + LARG / 2) / LARG * W, pz = z => (z - (ZC - PROF / 2)) / PROF * H, ux = W / LARG;
+    g.fillStyle = css(base.clone().lerp(new THREE.Color(0xffffff), .06)); g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = Math.random() < .5 ? esc : cla; g.globalAlpha = .2; g.fillRect(Math.random() * W, Math.random() * H, 2, 5); } g.globalAlpha = 1;
+    const rua = css(T.rua), ruaE = css(new THREE.Color(T.rua).multiplyScalar(.78));
+    const faixa = (x0, z0, x1, z1) => { g.fillStyle = rua; g.fillRect(px(x0), pz(z0), (x1 - x0) * ux, (z1 - z0) * ux); g.strokeStyle = ruaE; g.lineWidth = 3; g.strokeRect(px(x0) + 1.5, pz(z0) + 1.5, (x1 - x0) * ux - 3, (z1 - z0) * ux - 3); };
+    faixa(-2.6, ZA - .6, 2.6, ZB + .6); faixa(-AX - .6, -7.4, AX + .6, -2.6); faixa(-AX - .6, 5.2, AX + .6, 8.6);
+    g.beginPath(); g.arc(px(0), pz(-5), 5.8 * ux, 0, 7); g.fillStyle = rua; g.fill(); g.lineWidth = 4; g.strokeStyle = ruaE; g.stroke();
+    g.beginPath(); g.arc(px(0), pz(-5), 3.2 * ux, 0, 7); g.strokeStyle = ruaE; g.lineWidth = 3; g.stroke();
+    g.save(); g.beginPath(); g.rect(px(-2.6), 0, 5.2 * ux, H); g.rect(0, pz(-7.4), W, 4.8 * ux); g.rect(0, pz(5.2), W, 3.4 * ux); g.moveTo(px(5.8), pz(-5)); g.arc(px(0), pz(-5), 5.8 * ux, 0, 7); g.clip();
+    g.strokeStyle = ruaE; g.lineWidth = 1.2; g.globalAlpha = .55;
+    for (let x = -AX; x <= AX; x += 1.2) { g.beginPath(); g.moveTo(px(x), 0); g.lineTo(px(x), H); g.stroke(); }
+    for (let z = ZA - .6; z <= ZB + .6; z += 1.2) { g.beginPath(); g.moveTo(0, pz(z)); g.lineTo(W, pz(z)); g.stroke(); } g.restore();
+    // as marcas de ladrilho só aparecem nas ruas: cobre o resto de novo com o chão
+    g.globalAlpha = 1; g.globalCompositeOperation = 'destination-over'; g.fillStyle = css(base); g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    if (T.lava) for (const [x, z, r] of [[-9, -17, 2.4], [10, -20, 2.8], [-11, 1, 2], [11, 10, 2.2], [-8, -23, 2]]) { g.beginPath(); g.arc(px(x), pz(z), r * ux, 0, 7); g.fillStyle = '#ff6a1a'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#ffd04a'; g.stroke(); g.beginPath(); g.arc(px(x), pz(z), r * ux * .55, 0, 7); g.fillStyle = '#ffd04a'; g.globalAlpha = .6; g.fill(); g.globalAlpha = 1; }
+    arenaTex.needsUpdate = true;
   }
 
-  // ---------- etiqueta (número) ----------
+  // ---------- peças desenhadas por tipo: geometrias unidas com cor por vértice ----------
+  const _d = new THREE.Object3D();
+  function junta(partes) {
+    const pos = [], nor = [], col = [], c = new THREE.Color();
+    for (const [g0, cor, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]] of partes) {
+      const g = g0.index ? g0.toNonIndexed() : g0.clone(); _d.position.set(...p); _d.rotation.set(...r); _d.scale.set(...s); _d.updateMatrix(); g.applyMatrix4(_d.matrix);
+      c.set(cor); const a = g.attributes.position, n = g.attributes.normal;
+      for (let i = 0; i < a.count; i++) { pos.push(a.getX(i), a.getY(i), a.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(c.r, c.g, c.b); } g.dispose();
+    }
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return o;
+  }
+  const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), cil = (...a) => new THREE.CylinderGeometry(...(a.length < 4 ? [...a, 10] : a)), cone = (r, h, n = 10) => new THREE.ConeGeometry(r, h, n), esf = (r, a = 9, b = 7) => new THREE.SphereGeometry(r, a, b);
+  const OURO = 0xffc83a, OURO2 = 0xd8941a, PRATA = 0xdfe6ef, MADEIRA = 0xa4642a, MADEIRA2 = 0x7a4418, PEDRA = 0xb4a9c8, PEDRA2 = 0xcfc6e0;
+  // r = raio de colisão, val = valor (pontos e tamanho do crescimento), gira = gira sozinho, metal = brilho de metal, cores = cor sorteada por peça
+  const TIPOS = {
+    moeda: { r: .3, val: 1, cor: 0xffd34d, gira: 1, metal: 1, parte: () => [[cil(.3, .3, .09, 16), OURO, [0, .36, 0], [Math.PI / 2, 0, 0]], [cil(.2, .2, .1, 12), 0xffe58a, [0, .36, 0], [Math.PI / 2, 0, 0]]] },
+    gema: { r: .3, val: 2, cor: 0x7fe0ff, gira: 1, metal: 1, cores: [0xff3b6a, 0x3a8bff, 0x2fe08a, 0xffd23a, 0xb45aff, 0xff8a3a], parte: () => [[new THREE.OctahedronGeometry(.32, 0), 0xffffff, [0, .42, 0], [0, 0, 0], [1, 1.35, 1]]] },
+    espada: { r: .36, val: 2, cor: 0xdfe6ef, parte: () => [[bx(.12, 1.1, .04), PRATA, [0, .85, 0]], [bx(.46, .08, .08), OURO, [0, .3, 0]], [cil(.04, .04, .26, 6), OURO2, [0, .15, 0]], [esf(.07, 6, 5), OURO, [0, .0, 0]]] },
+    barril: { r: .5, val: 3, cor: 0xc87a38, parte: () => [[cil(.4, .4, .8, 12), MADEIRA, [0, .4, 0]], [cil(.43, .43, .07, 12), OURO2, [0, .18, 0]], [cil(.43, .43, .07, 12), OURO2, [0, .62, 0]]] },
+    caixote: { r: .55, val: 3, cor: 0xd8a458, parte: () => [[bx(.9, .9, .9), 0xd8a458, [0, .45, 0]], [bx(.96, .12, .96), MADEIRA2, [0, .12, 0]], [bx(.96, .12, .96), MADEIRA2, [0, .78, 0]], [bx(.12, .96, .96), MADEIRA2, [-.4, .45, 0]], [bx(.12, .96, .96), MADEIRA2, [.4, .45, 0]]] },
+    bau: { r: .7, val: 5, cor: 0xffb03a, parte: () => [[bx(1.1, .6, .72), 0xb8642a, [0, .3, 0]], [cil(.36, .36, 1.1, 12, 1, false, 0, Math.PI), 0xd07a34, [0, .6, 0], [0, 0, Math.PI / 2]], [bx(.16, .26, .76), OURO, [0, .5, 0]], [bx(1.14, .1, .76), OURO2, [0, .56, 0]]] },
+    arvore: { r: .9, val: 6, cor: 0x3f9e3a, parte: T => [[cil(.2, .3, 1.1, 7), MADEIRA2, [0, .55, 0]], [cone(1.1, 1.4, 8), T.copa, [0, 1.5, 0]], [cone(.85, 1.2, 8), T.copa, [0, 2.2, 0]], [cone(.55, .9, 8), T.copa, [0, 2.8, 0]]] },
+    estatua: { r: .9, val: 7, cor: 0xb4a9c8, parte: () => [[bx(1, .5, 1), PEDRA, [0, .25, 0]], [cil(.24, .33, 1, 9), PEDRA2, [0, 1, 0]], [esf(.25, 9, 7), PEDRA2, [0, 1.7, 0]], [cil(.22, .17, .16, 6), OURO, [0, 1.95, 0]]] },
+    torre: { r: 1.1, val: 10, cor: 0xe03050, parte: T => [[cil(.78, .9, 1.7, 14), T.muro, [0, .85, 0]], [cone(1.05, 1.3, 14), T.telha, [0, 2.35, 0]], [bx(.28, .46, .1), 0x2a1a52, [0, 1, .85]]] },
+    casa: { r: 1.5, val: 16, cor: 0xe8dcc0, parte: T => [[bx(2.3, 1.5, 1.9), T.parede, [0, .75, 0]], [cone(1.9, 1.2, 4), T.telha, [0, 2.05, 0], [0, Math.PI / 4, 0], [1.1, 1, .9]], [bx(.42, .8, .1), MADEIRA2, [0, .4, .96]], [bx(.4, .4, .1), 0x7fc8ff, [-.75, .9, .96]], [bx(.4, .4, .1), 0x7fc8ff, [.75, .9, .96]], [bx(.3, .7, .3), PEDRA, [.7, 2.3, -.3]]] },
+    moinho: { r: 1.9, val: 28, cor: 0xf6ecd4, parte: T => [[cil(.9, 1.3, 3.2, 12), T.parede, [0, 1.6, 0]], [cone(1.25, 1.2, 12), T.telha, [0, 3.8, 0]], [bx(.5, .9, .1), MADEIRA2, [0, .45, 1.28]], ...[0, 1, 2, 3].map(i => [bx(.28, 3.2, .06), 0xf4f0e0, [0, 3, 1.45], [0, 0, i * Math.PI / 2 + .4]])] },
+    castelo: { r: 2.9, val: 70, cor: 0xb4a9c8, parte: T => [[bx(4.2, 2.4, 3.4), T.muro, [0, 1.2, 0]], ...[[-1.9, -1.4], [1.9, -1.4], [-1.9, 1.4], [1.9, 1.4]].flatMap(([x, z]) => [[cil(.62, .7, 3.6, 12), T.muro, [x, 1.8, z]], [cone(.85, 1.2, 12), T.telha, [x, 4.2, z]]]), [cil(.9, 1, 4.4, 12), PEDRA2, [0, 2.2, 0]], [cone(1.25, 1.6, 12), T.telha, [0, 5.2, 0]], [bx(.8, 1.2, .12), MADEIRA2, [0, .6, 1.72]], [bx(.12, .8, .06), 0xffe066, [0, 6.2, 0]]] },
+  };
+  // o relógio (ampulheta de +4 s) é peça única, desenhada à parte
+  function relogioMesh() { const g = new THREE.Group(), v = new THREE.Mesh(new THREE.OctahedronGeometry(.45, 0), new THREE.MeshPhysicalMaterial({ color: 0x7fe0ff, emissive: 0x2a9cd0, emissiveIntensity: .9, roughness: .1, transparent: true, opacity: .92 })); v.scale.y = 1.5; v.position.y = .8; g.add(v); g.userData.gira = v; return g; }
+  const MAT_I = MV(0xffffff, { vertexColors: true, roughness: .72 }), MAT_M = MV(0xffffff, { vertexColors: true, metalness: .8, roughness: .28, envMapIntensity: 1.2 });
+
+  // ---------- etiquetas ----------
   function etiqueta(w, h, escala) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false })); s.scale.set(escala * w / h, escala, 1); s.renderOrder = 25;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false, fog: false })); s.scale.set(escala * w / h, escala, 1); s.renderOrder = 25;
     s.userData.mudar = (txt, cor = '#fff', fundo = 'rgba(20,16,50,.78)') => {
       const u = s.userData; if (u.txt === txt && u.cor === cor) return; u.txt = txt; u.cor = cor;
-      g.clearRect(0, 0, w, h); g.fillStyle = fundo; g.beginPath(); g.roundRect ? g.roundRect(4, 4, w - 8, h - 8, h * .3) : g.rect(4, 4, w - 8, h - 8); g.fill();
-      g.lineWidth = 5; g.strokeStyle = cor; g.stroke(); g.font = `900 ${Math.round(h * .62)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = cor; g.fillText(txt, w / 2, h / 2 + h * .04); t.needsUpdate = true;
+      g.clearRect(0, 0, w, h);
+      if (fundo) { g.fillStyle = fundo; g.beginPath(); g.roundRect ? g.roundRect(4, 4, w - 8, h - 8, h * .3) : g.rect(4, 4, w - 8, h - 8); g.fill(); g.lineWidth = 5; g.strokeStyle = cor; g.stroke(); }
+      g.font = `900 ${Math.round(h * (fundo ? .62 : .78))}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (!fundo) { g.lineWidth = h * .14; g.strokeStyle = 'rgba(30,10,60,.9)'; g.lineJoin = 'round'; g.strokeText(txt, w / 2, h / 2 + h * .04); }
+      g.fillStyle = cor; g.fillText(txt, w / 2, h / 2 + h * .04); t.needsUpdate = true;
     };
     return s;
   }
+  // números que sobem quando se engole algo grande
+  const pops = []; for (let i = 0; i < 14; i++) { const s = etiqueta(160, 80, 1); s.visible = false; cena.add(s); pops.push({ s, t: 9, x: 0, y: 0, z: 0 }); }
+  function pop(txt, x, y, z, cor = '#ffe066') { const p = pops.find(q => q.t >= 1) || pops[0]; p.s.userData.txt = null; p.s.userData.mudar(txt, cor, null); p.t = 0; p.x = x; p.y = y; p.z = z; p.s.visible = true; }
 
-  // ---------- objetos engolíveis ----------
-  const TIPOS = {
-    moeda: { r: .3, val: 1, cor: 0xffd34d, mk: () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .09, 18).rotateX(Math.PI / 2), MAT.ouro); m.position.y = .34; const g = new THREE.Group(); g.add(m); g.userData.gira = m; return g; } },
-    espada: { r: .36, val: 2, cor: 0xdfe6ef, mk: () => { const g = new THREE.Group(), l = new THREE.Mesh(new THREE.BoxGeometry(.09, .8, .03), MAT.prata); l.position.y = .65; const c = new THREE.Mesh(new THREE.BoxGeometry(.34, .06, .06), MAT.ouro); c.position.y = .24; const p = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .2, 6), MAT.ouroEsc); p.position.y = .12; g.add(l, c, p); g.rotation.z = .12; g.scale.setScalar(1.35); return g; } },
-    barril: { r: .5, val: 3, cor: 0xc87a38, mk: () => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(.4, .4, .8, 16), MV(0xa4642a)); b.position.y = .4; g.add(b); for (const y of [.18, .62]) { const a = new THREE.Mesh(new THREE.TorusGeometry(.4, .03, 6, 20).rotateX(Math.PI / 2), MAT.ouroEsc); a.position.y = y; g.add(a); } return g; } },
-    bau: { r: .7, val: 5, cor: 0xffb03a, mk: () => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(1, .55, .66), MV(0xb8642a)), t = new THREE.Mesh(new THREE.CylinderGeometry(.33, .33, 1, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), MV(0xd07a34)), f = new THREE.Mesh(new THREE.BoxGeometry(.14, .22, .7), MAT.ouro); b.position.y = .28; t.position.y = .55; f.position.y = .5; g.add(b, t, f); return g; } },
-    estatua: { r: .9, val: 7, cor: 0xb4a9c8, mk: () => { const g = new THREE.Group(), pe = new THREE.Mesh(new THREE.BoxGeometry(.9, .45, .9), MV(0xb4a9c8)), c = new THREE.Mesh(new THREE.CylinderGeometry(.22, .3, .9, 10), MV(0xcfc6e0)), h = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 10), MV(0xcfc6e0)), co = new THREE.Mesh(new THREE.CylinderGeometry(.2, .15, .14, 6), MAT.ouro); pe.position.y = .22; c.position.y = .9; h.position.y = 1.55; co.position.y = 1.78; g.add(pe, c, h, co); return g; } },
-    torre: { r: 1.1, val: 10, cor: 0xe03050, mk: () => { const g = new THREE.Group(), t = new THREE.Mesh(new THREE.CylinderGeometry(.75, .85, 1.5, 16), MV(0xb4a9c8)), c = new THREE.Mesh(new THREE.ConeGeometry(.95, 1.1, 16), MV(0xe03050)), j = new THREE.Mesh(new THREE.BoxGeometry(.25, .4, .08), MV(0x2a1a52)); t.position.y = .75; c.position.y = 2.05; j.position.set(0, .9, .84); g.add(t, c, j); return g; } },
-    relogio: { r: .35, val: 0, cor: 0x7fe0ff, mk: () => { const g = new THREE.Group(), v = new THREE.Mesh(new THREE.OctahedronGeometry(.35, 0), new THREE.MeshPhysicalMaterial({ color: 0x7fe0ff, emissive: 0x2a9cd0, emissiveIntensity: .8, roughness: .1, transparent: true, opacity: .9 })); v.scale.y = 1.4; v.position.y = .6; g.add(v); g.userData.gira = v; return g; } },
-  };
-
-  // ---------- portal, bolas de bombardeio ----------
+  // ---------- portal e bolas de bombardeio ----------
   const portal = new THREE.Group(); cena.add(portal);
-  const disco = new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0a0418, toneMapped: false })); disco.position.y = .03; portal.add(disco);
-  const aro = new THREE.Mesh(new THREE.TorusGeometry(1, .07, 10, 56).rotateX(Math.PI / 2), MAT.ouro); aro.position.y = .06; portal.add(aro);
-  const brilho = new THREE.Mesh(new THREE.RingGeometry(.55, .98, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xa94dff, transparent: true, opacity: .55, side: THREE.DoubleSide, toneMapped: false, depthWrite: false })); brilho.position.y = .045; portal.add(brilho);
+  const espiral = texCanvas(256, 256, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, '#000'); r.addColorStop(.55, '#12062e'); r.addColorStop(1, '#2a0e5a'); g.fillStyle = r; g.fillRect(0, 0, w, h);
+    g.translate(w / 2, h / 2); for (let a = 0; a < 4; a++) { g.beginPath(); for (let i = 0; i < 90; i++) { const k = i / 90, an = k * 5.5 + a * 1.571, rr = k * w * .48; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.strokeStyle = 'rgba(190,120,255,.55)'; g.lineWidth = 7; g.stroke(); }
+  });
+  const discoGeo = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2);
+  const disco = new THREE.Mesh(discoGeo, new THREE.MeshBasicMaterial({ map: espiral, toneMapped: false, fog: false })); disco.position.y = .05; portal.add(disco);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(1, .06, 10, 56).rotateX(Math.PI / 2), MAT.ouro); aro.position.y = .08; portal.add(aro);
+  const brilho = new THREE.Mesh(new THREE.RingGeometry(.6, 1.12, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xa94dff, transparent: true, opacity: .5, side: THREE.DoubleSide, toneMapped: false, depthWrite: false, fog: false })); brilho.position.y = .06; portal.add(brilho);
   const estrelas = new THREE.Group(); portal.add(estrelas);
-  for (let i = 0; i < 6; i++) { const e = new THREE.Mesh(new THREE.OctahedronGeometry(.07, 0), new THREE.MeshBasicMaterial({ color: 0xffe9a0, toneMapped: false })); e.userData.a = i / 6 * 6.283; estrelas.add(e); }
-  const rotPortal = etiqueta(150, 80, .55); rotPortal.visible = false; cena.add(rotPortal);
-  const bolas = []; // reserva de bolas mágicas
-  const geoBola = new THREE.SphereGeometry(.22, 12, 10);
+  for (let i = 0; i < 6; i++) { const e = new THREE.Mesh(new THREE.OctahedronGeometry(.07, 0), new THREE.MeshBasicMaterial({ color: 0xffe9a0, toneMapped: false, fog: false })); e.userData.a = i / 6 * 6.283; estrelas.add(e); }
+  const rotPortal = etiqueta(150, 80, .8); rotPortal.visible = false; cena.add(rotPortal);
+  const bolas = []; const geoBola = new THREE.SphereGeometry(.22, 12, 10);
 
   // ---------- chefe: Dragão Guloso ----------
-  function criarChefe(hp) {
-    const B = { hp, hp0: hp, mesh: new THREE.Group(), flash: 0, mats: [], rot: etiqueta(220, 100, 1.2) };
+  function criarChefe(hp, T) {
+    const B = { hp, hp0: hp, mesh: new THREE.Group(), flash: 0, mats: [], rot: etiqueta(220, 100, 1.6) };
     const pele = MV(0xd8423a), pele2 = MV(0xffd9a0), asa = MV(0xa02a6a, { side: THREE.DoubleSide }); B.mats = [pele];
     const corpo = new THREE.Mesh(new THREE.SphereGeometry(1.7, 24, 16), pele); corpo.scale.set(1.05, 1, 1.25); corpo.position.y = 1.9;
     const barriga = new THREE.Mesh(new THREE.SphereGeometry(1.3, 20, 14), pele2); barriga.scale.set(.9, 1, .6); barriga.position.set(0, 1.7, 1.3);
@@ -2770,33 +2567,76 @@ const Buraco = (() => {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, 1.2, 10), pele); p.position.set(s * 1, .6, .3); B.mesh.add(p); const pe = new THREE.Mesh(new THREE.SphereGeometry(.65, 12, 8), pele2); pe.scale.set(1, .5, 1.3); pe.position.set(s * 1, .2, .7); B.mesh.add(pe);
     }
     const cauda = new THREE.Mesh(new THREE.ConeGeometry(.7, 3.2, 10), pele); cauda.position.set(0, 1.1, -2.6); cauda.rotation.x = -1.3; B.mesh.add(cauda);
-    B.mesh.scale.setScalar(1.35); B.mesh.position.set(0, -.3, Z_CHEFE); B.rot.position.set(0, 7.4, Z_CHEFE + 1.5);
+    const dais = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.6, .5, 24), MV(T.muro)); dais.position.set(0, -.2, Z_CHEFE); G.add(dais);
+    B.mesh.scale.setScalar(1.6); B.mesh.position.set(0, .05, Z_CHEFE); B.rot.position.set(0, 10.4, Z_CHEFE + 2);
     B.rotular = () => B.rot.userData.mudar('👑 ' + Math.max(0, Math.ceil(B.hp)), '#fff', 'rgba(110,20,30,.9)'); B.rotular(); G.add(B.mesh, B.rot); return B;
   }
 
   // ---------- estado ----------
-  const st = { ativo: false, itens: [], comendo: [], comido: [], poder: 0, fase: 'cava', tleft: 0, t: 0, hx: 0, hz: 4, hr: R0, rd: R0, ax: 0, az: 4, dedo: false, B: null, fala: 0, somT: 0, falta: -1, fimT: 0, combo: 0, comboT: 0 };
+  const st = { ativo: false, itens: [], tipos: {}, comendo: [], comido: [], poder: 0, total: 0, fase: 'cava', tleft: 0, t: 0, hx: X0, hz: Z0, hr: R0, rd: R0, ax: X0, az: Z0, dedo: false, px: 0, py: 0, off: 0, B: null, fala: 0, somT: 0, falta: -1, fimT: 0, combo: 0, comboT: 0, cx: X0, cz: Z0 - 3, camMix: 1, noChefe: false, shake: 0, cresceu: 0, pronto: false, vel: 0, T: TEMAS.vila, cresce: .032 };
   const rc = new THREE.Raycaster(), ndc = new THREE.Vector2(), plano = new THREE.Plane(V(0, 1, 0), 0), tmp = V();
   function semente(s) { return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
-  const radio = () => Math.sqrt(R0 * R0 + CRESCE * st.total);
-  function limpar() { for (const o of [...G.children]) G.remove(o); st.itens = []; st.comendo = []; st.comido = []; st.B = null; for (const b of bolas) { b.mesh.visible = false; b.livre = true; } rotPortal.visible = false; }
+  const radio = () => Math.sqrt(R0 * R0 + st.cresce * st.total), VMAX = () => 16 + st.hr * 2.4, GANHO = 11;
+  function limpar() {
+    for (const o of [...G.children]) { G.remove(o); if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose(); } }
+    st.itens = []; st.tipos = {}; st.comendo = []; st.comido = []; st.B = null; for (const b of bolas) { b.mesh.visible = false; b.livre = true; } rotPortal.visible = false; for (const p of pops) { p.t = 9; p.s.visible = false; }
+  }
+  const _m = new THREE.Object3D();
+  function colocar(it, x, y, z, s = 1, ry = it.rot) { // posiciona uma peça (instância ou peça única)
+    if (it.tp) { _m.position.set(x, y, z); _m.rotation.set(0, ry, 0); _m.scale.setScalar(it.sc * s); _m.updateMatrix(); it.tp.mesh.setMatrixAt(it.idx, _m.matrix); it.tp.sujo = true; }
+    else { it.mesh.position.set(x, y, z); it.mesh.rotation.y = ry; it.mesh.scale.setScalar(s); }
+  }
   function carregar(nv) {
-    limpar(); st.ativo = true; st.fase = 'cava'; st.t = 0; st.total = 0; st.poder = 0; st.hx = st.ax = 0; st.hz = st.az = 4; st.hr = st.rd = R0; st.dedo = false; st.tleft = nv.tempo; st.fimT = 0; st.falta = -1; st.combo = 0; st.somT = 0;
-    const r = semente(nv.semente || 7), pos = [];
-    for (const [t, n] of nv.itens) for (let i = 0; i < n; i++) {
-      const T0 = TIPOS[t]; let x, z, ok, tent = 0;
-      do { x = (r() * 2 - 1) * (AX - T0.r - .2); z = ZA + T0.r + .2 + r() * (ZB - ZA - 2 * T0.r - .4); ok = Math.hypot(x - 0, z - 4) > 1.8 + T0.r && pos.every(p => Math.hypot(p.x - x, p.z - z) > p.r + T0.r + .15); tent++; } while (!ok && tent < 60);
-      const m = T0.mk(); m.position.set(x, 0, z); m.rotation.y = r() * 6.28; G.add(m); const it = { t, r: T0.r, val: T0.val, x, z, mesh: m, fase: r() * 6, bonus: t === 'relogio' };
-      st.itens.push(it); pos.push(it);
+    limpar(); st.ativo = true; st.fase = 'cava'; st.t = 0; st.total = 0; st.poder = 0; st.hx = st.ax = X0; st.hz = st.az = Z0; st.hr = st.rd = R0; st.dedo = false; st.tleft = nv.tempo; st.fimT = 0; st.falta = -1; st.combo = 0; st.somT = 0; st.cx = X0; st.cz = Z0 - 3; st.camMix = 0; st.noChefe = false; st.shake = 0; st.cresceu = 0; st.pronto = false; st.cresce = nv.cresce || .032; st.vel = 0;
+    const Tm = st.T = TEMAS[nv.tema] || TEMAS.vila; pintarCenario(Tm);
+    // muralha em volta do pátio, árvores e montes lá fora
+    const mer = new THREE.InstancedMesh(new THREE.BoxGeometry(.8, .7, .6), MV(Tm.muro), 220); let k = 0; const d = new THREE.Object3D();
+    for (let x = -AX - .5; x <= AX + .55; x += 1) for (const z of [ZB + .7, ZA - .7]) { d.position.set(x, .35, z); d.updateMatrix(); mer.setMatrixAt(k++, d.matrix); }
+    for (let z = ZA - .7; z <= ZB + .75; z += 1) for (const s of [-1, 1]) { d.position.set(s * (AX + .7), .35, z); d.updateMatrix(); mer.setMatrixAt(k++, d.matrix); }
+    mer.count = k; mer.frustumCulled = false; G.add(mer);
+    const r = semente(nv.semente || 7);
+    const arv = new THREE.InstancedMesh(junta(TIPOS.arvore.parte(Tm)), MAT_I, 120); k = 0;
+    for (let i = 0; i < 120; i++) { const lado = r() < .5 ? -1 : 1, x = lado * (AX + 3 + r() * 20), z = ZA - 14 + r() * (ZB - ZA + 30); d.position.set(x, 0, z); d.rotation.y = r() * 6; d.scale.setScalar(.9 + r() * 1.5); d.updateMatrix(); arv.setMatrixAt(k++, d.matrix); }
+    arv.frustumCulled = false; G.add(arv);
+    for (const [x, z, s] of [[-40, -30, 18], [38, -34, 16], [-14, -60, 22], [48, -62, 24], [-60, -10, 16], [60, 0, 18]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(s, 20, 10), MV(Tm.monte, { roughness: 1 })); m.scale.y = .5; m.position.set(x, -.4, z); G.add(m); }
+    for (const [x, z, h, rr] of [[-18, -52, 14, 2.6], [-6, -58, 19, 3], [8, -56, 16, 2.8], [20, -50, 12, 2.4], [0, -64, 22, 3.4]]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr * 1.08, h, 14), MV(Tm.muro)); t.position.set(x, h / 2, z); G.add(t); const c3 = new THREE.Mesh(new THREE.ConeGeometry(rr * 1.25, rr * 2, 14), MV(Tm.telha)); c3.position.set(x, h + rr, z); G.add(c3); }
+    // as coisas engolíveis: grandes primeiro, depois as pequenas
+    const ordem = [...nv.itens].sort((a, b) => (TIPOS[b[0]]?.r ?? 0) - (TIPOS[a[0]]?.r ?? 0)), pos = [];
+    for (const [t, n] of ordem) {
+      if (t === 'relogio') continue;
+      const tp = { mesh: new THREE.InstancedMesh(junta(TIPOS[t].parte(Tm)), TIPOS[t].metal ? MAT_M : MAT_I, n), n: 0, sujo: true, def: TIPOS[t] }; tp.mesh.frustumCulled = false; G.add(tp.mesh); st.tipos[t] = tp;
     }
-    st.B = criarChefe(nv.chefe.hp); st.total0 = 0;
+    const livre = (x, z, rr) => Math.abs(x) <= AX - rr - .2 && z >= ZA + rr + .2 && z <= ZB - rr - .2 && Math.hypot(x - X0, z - Z0) > 1.7 + rr && pos.every(p => Math.hypot(p.x - x, p.z - z) > p.r + rr + .12);
+    const cor = new THREE.Color();
+    const novo = (t, x, z) => {
+      const T0 = TIPOS[t], tp = st.tipos[t], it = { t, r: T0.r, val: T0.val, x, z, tp, idx: tp.n++, rot: r() * 6.28, sc: .92 + r() * .16, fase: r() * 6, bonus: false };
+      if (T0.cores) cor.setHex(T0.cores[Math.floor(r() * T0.cores.length)]); else cor.setScalar(.86 + r() * .22);
+      tp.mesh.setColorAt(it.idx, cor); st.itens.push(it); pos.push(it); colocar(it, x, 0, z);
+    };
+    for (const [t, n] of ordem) {
+      if (t === 'relogio') {
+        for (let i = 0; i < n; i++) { let x, z, tent = 0; do { x = (r() * 2 - 1) * (AX - 2); z = ZA + 3 + r() * (ZB - ZA - 6); tent++; } while (!livre(x, z, .5) && tent < 80); const m = relogioMesh(); m.position.set(x, 0, z); G.add(m); const it = { t, r: .35, val: 0, x, z, mesh: m, tp: null, fase: r() * 6, bonus: true, sc: 1, rot: 0 }; st.itens.push(it); pos.push(it); }
+        continue;
+      }
+      const T0 = TIPOS[t]; let feitos = 0, tent = 0;
+      while (feitos < n && tent < n * 40) {
+        tent++;
+        if (t === 'moeda') { // as moedas vêm em fileirinhas, que mostram o caminho
+          const cx = (r() * 2 - 1) * (AX - 1.5), cz = ZA + 1.5 + r() * (ZB - ZA - 3), an = r() * 3.14, m = 5 + Math.floor(r() * 5);
+          for (let j = 0; j < m && feitos < n; j++) { const x = cx + Math.cos(an) * (j - m / 2) * .85, z = cz + Math.sin(an) * (j - m / 2) * .85; if (livre(x, z, T0.r)) { novo(t, x, z); feitos++; } }
+        } else { const x = (r() * 2 - 1) * (AX - T0.r), z = ZA + T0.r + r() * (ZB - ZA - 2 * T0.r); if (livre(x, z, T0.r)) { novo(t, x, z); feitos++; } }
+      }
+    }
+    for (const t in st.tipos) { const tp = st.tipos[t]; tp.mesh.count = tp.n; tp.mesh.instanceMatrix.needsUpdate = true; if (tp.mesh.instanceColor) tp.mesh.instanceColor.needsUpdate = true; }
+    const soma = st.itens.reduce((a, i) => a + i.val, 0), hp = nv.chefe.hp || Math.round(soma * nv.chefe.frac);
+    st.B = criarChefe(hp, Tm); st.soma = soma;
     T.jogadas = T.jogadasIni = nv.tempo; T.pontos = 0; T.modo = 'bur'; T.ocupado = false;
-    T.metas = [{ t: 'chefe', n: nv.chefe.hp, falta: nv.chefe.hp }];
+    T.metas = [{ t: 'chefe', n: hp, falta: hp }];
   }
   function sair() { st.ativo = false; st.dedo = false; limpar(); }
 
   const falar = (txt, t = 1.8, reacao) => { if (st.fala > 0) return; st.fala = 2.4; if (reacao) Rei.reagir(reacao); Jogo.balao(Array.isArray(txt) ? pega(txt) : txt, t); };
-  function mirar(x, z) { st.ax = clamp(x, -AX + .3, AX - .3); st.az = clamp(z, ZA, ZB); }
+  function mirar(x, z) { st.ax = clamp(x, -AX + .3, AX - .3); st.az = clamp(z, ZA + .3, ZB - .3); }
   function pontoChao(cx, cy) {
     ndc.set((cx - L.tab.x) / L.tab.w * 2 - 1, -((cy - L.tab.y) / L.tab.h * 2 - 1)); rc.setFromCamera(ndc, cam);
     return rc.ray.intersectPlane(plano, tmp) ? [tmp.x, tmp.z] : [st.ax, st.az];
@@ -2806,23 +2646,33 @@ const Buraco = (() => {
   }
   function engolir(it) {
     st.itens.splice(st.itens.indexOf(it), 1); st.comendo.push({ it, t: 0, x0: it.x, z0: it.z });
-    if (it.bonus) { st.tleft += 4; T.jogadas = Math.ceil(st.tleft); HUD.jogadas(); Som.especial(); fxB.emitir(st.hx, .8, st.hz, { tam: 2.2, vida: .5, cor: [.5, .9, 1] }); falar('+4 segundos!', 1.4, 'feliz'); return; }
-    st.total += it.val; st.poder += it.val; st.comido.push({ val: it.val, cor: TIPOS[it.t].cor }); T.pontos += 10 * it.val; HUD.pontos(); atualizarMeta();
-    st.comboT = 1.2; st.combo++;
-    if (it.val >= 5) { Som.pancada(6); Som.uau(); Rei.reagir(it.val >= 10 ? 'combo' : 'feliz'); falar(it.val >= 10 ? ['Engoliu uma torre!', 'Que boca! Que portal!'] : ['Hmm, que delícia!', 'Mais um tesouro!'], 1.6); fx.explosao(st.hx, .5, st.hz, 24, { cor: corRGB(TIPOS[it.t].cor), tam: .35, tamF: .05, v0: 2, v1: 5, grav: 4, vida0: .4, vida1: .8 }); }
-    else if (st.somT <= 0) { it.t === 'moeda' ? Som.moeda() : Som.pop(); st.somT = .06; }
-    fxB.emitir(it.x, .5, it.z, { tam: .9, vida: .2, cor: corRGB(TIPOS[it.t].cor) });
+    if (it.bonus) { st.tleft += 4; T.jogadas = Math.ceil(st.tleft); HUD.jogadas(); Som.especial(); fxB.emitir(st.hx, .8, st.hz, { tam: 3 * st.hr, vida: .5, cor: [.5, .9, 1] }); pop('+4s', st.hx, 2 + st.hr, st.hz, '#7fe0ff'); falar('+4 segundos!', 1.4, 'feliz'); return; }
+    st.total += it.val; st.poder += it.val; st.comido.push({ val: it.val, cor: it.tp.def.cor }); T.pontos += 10 * it.val; HUD.pontos(); atualizarMeta();
+    st.comboT = 1.3; st.combo++; const c = corRGB(it.tp.def.cor);
+    if (it.val >= 5) {
+      Som.pancada(6); if (it.val >= 10) { Som.uau(); st.shake = Math.min(.6, .18 + it.val * .006); } Rei.reagir(it.val >= 10 ? 'combo' : 'feliz');
+      pop('+' + it.val, it.x, 1.6 + st.hr * .6, it.z, it.val >= 16 ? '#ff8aff' : '#ffe066');
+      if (it.val >= 10) falar(it.val >= 28 ? ['Engoliu um castelo!', 'Que boca! Que portal!'] : ['Hmm, que delícia!', 'Mais um tesouro!'], 1.4);
+      fx.explosao(st.hx, .6, st.hz, 18 + Math.min(30, it.val), { cor: c, tam: .35 * Math.max(1, st.hr * .5), tamF: .05, v0: 2, v1: 5 + st.hr, grav: 4, vida0: .4, vida1: .8 });
+    } else if (st.somT <= 0) { it.t === 'moeda' || it.t === 'gema' ? Som.moeda() : Som.pop(); st.somT = .05; }
+    fxB.emitir(it.x, .5, it.z, { tam: 1.1 * Math.max(1, st.hr * .55), vida: .2, cor: c });
+    // portal "cresceu": anel de luz e som quando passa de um tamanho para o próximo
+    const faixaN = Math.floor(Math.log(radio() / R0) / Math.log(1.28)); if (faixaN > st.cresceu) { st.cresceu = faixaN; Som.especial(); st.pulso = .5; fxB.emitir(st.hx, .3, st.hz, { tam: 5 * st.rd, vida: .45, cor: [1, .9, .5] }); pop('MAIOR!', st.hx, 2.4 + st.rd, st.hz, '#a0ffb0'); }
   }
 
-  // bombardeio: tudo o que foi engolido sai do portal e voa até o dragão
+  // bombardeio: tudo o que foi engolido sai do portal e voa até o dragão (agrupado em até 40 bolas)
   function bola() { let b = bolas.find(q => q.livre); if (!b) { const m = new THREE.Mesh(geoBola, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })); cena.add(m); b = { mesh: m, livre: true }; bolas.push(b); } b.livre = false; b.mesh.visible = true; return b; }
   async function bombardear() {
-    st.fase = 'bomba'; st.dedo = false; const lista = st.comido.splice(0), B = st.B; st.poder = 0; Rei.reagir('aceno'); falar(lista.length ? 'Fogo nele!' : 'Não engoliu nada...', 2, lista.length ? 'combo' : 'susto');
-    const gap = Math.min(.14, 3.2 / Math.max(1, lista.length)), x0 = st.hx, z0 = st.hz; let fim = 0;
+    st.fase = 'bomba'; st.dedo = false; const B = st.B; st.poder = 0; Rei.reagir('aceno');
+    let bruto = st.comido.splice(0); const tot = bruto.reduce((a, o) => a + o.val, 0), lote = Math.max(1, Math.ceil(tot / 40)), lista = []; let acc = 0, cc = 0xffffff;
+    for (const o of bruto) { acc += o.val; cc = o.cor; if (acc >= lote) { lista.push({ val: acc, cor: cc }); acc = 0; } } if (acc > 0) lista.push({ val: acc, cor: cc });
+    falar(lista.length ? 'Fogo nele!' : 'Não engoliu nada...', 2, lista.length ? 'combo' : 'susto');
+    await Anim.add(.9, k => { st.camMix = 1 - k; }, Ease.inOut); st.noChefe = true; st.pulso = .5; fxB.emitir(0, .6, Z_CHEFE + 13, { tam: 9, vida: .6, cor: [.7, .4, 1] });
+    const gap = Math.min(.14, 3.2 / Math.max(1, lista.length)), x0 = 0, z0 = Z_CHEFE + 13; let fim = 0;
     for (const o of lista) {
-      const b = bola(); b.mesh.material.color.setHex(o.cor); const s = .7 + Math.min(1.6, o.val * .12); b.mesh.scale.setScalar(s); const tx = rnd(-1.2, 1.2);
-      Anim.add(.55, k => { b.mesh.position.set(lerp(x0, tx, k), .2 + Math.sin(k * Math.PI) * 5 + k * 3.2, lerp(z0, Z_CHEFE + .6, k)); }, Ease.lin).then(() => {
-        b.livre = true; b.mesh.visible = false; B.hp -= o.val; B.flash = .14; B.rotular(); Som.pancada(4); fx.explosao(tx, 3.6, Z_CHEFE + .6, 10, { cor: corRGB(o.cor), tam: .4, tamF: .05, v0: 1.5, v1: 4, grav: 5, vida0: .3, vida1: .6 }); T.metas[0].falta = Math.max(0, Math.ceil(B.hp)); HUD.meta(T.metas[0]); fim++;
+      const b = bola(); b.mesh.material.color.setHex(o.cor); const s = .8 + Math.min(2.2, Math.sqrt(o.val) * .16); b.mesh.scale.setScalar(s); const tx = rnd(-1.4, 1.4);
+      Anim.add(.6, k => { b.mesh.position.set(lerp(x0, tx, k), .3 + Math.sin(k * Math.PI) * 6 + k * 3.6, lerp(z0, Z_CHEFE + .8, k)); }, Ease.lin).then(() => {
+        b.livre = true; b.mesh.visible = false; B.hp -= o.val; B.flash = .14; B.rotular(); Som.pancada(4); fx.explosao(tx, 4, Z_CHEFE + .8, 12, { cor: corRGB(o.cor), tam: .5, tamF: .05, v0: 1.5, v1: 4.5, grav: 5, vida0: .3, vida1: .6 }); st.shake = .25; T.metas[0].falta = Math.max(0, Math.ceil(B.hp)); HUD.meta(T.metas[0]); fim++;
       });
       await espera(gap);
     }
@@ -2832,32 +2682,42 @@ const Buraco = (() => {
     else { st.fase = 'fim'; falar(['O dragão aguentou...', 'Quase! Mais um pouco!'], 2, 'susto'); Jogo.perder(); }
   }
   function derrubar() {
-    const B = st.B; Rei.base('normal'); B.rot.visible = false; B.hp = 0; for (const m of B.mats) m.emissive.setHex(0); Som.pancada(10);
-    fx.explosao(0, 3, Z_CHEFE, 60, { cor: [1, .9, .5], tam: .9, tamF: .05, v0: 3, v1: 9, grav: 2, vida0: .6, vida1: 1.2 }); fxC.explosao(0, 3, Z_CHEFE, 70, { cor: corRGB(0xd8423a), tam: .3, tamF: .05, v0: 3, v1: 8, grav: 8, vida0: .6, vida1: 1.1 });
-    Anim.add(.9, k => { B.mesh.rotation.x = -k * 1.4; B.mesh.position.y = -.3 - k * 1.2; }, Ease.inn);
+    const B = st.B; Rei.base('normal'); B.rot.visible = false; B.hp = 0; for (const m of B.mats) m.emissive.setHex(0); Som.pancada(10); st.shake = .8;
+    fx.explosao(0, 4, Z_CHEFE, 70, { cor: [1, .9, .5], tam: 1, tamF: .05, v0: 3, v1: 10, grav: 2, vida0: .6, vida1: 1.2 }); fxC.explosao(0, 4, Z_CHEFE, 80, { cor: corRGB(0xd8423a), tam: .35, tamF: .05, v0: 3, v1: 9, grav: 8, vida0: .6, vida1: 1.1 });
+    Anim.add(.9, k => { B.mesh.rotation.x = -k * 1.4; B.mesh.position.y = .05 - k * 1.6; }, Ease.inn);
   }
   function fimTempo() { st.fase = 'espera'; Som.susto(); bombardear(); }
+
+  const camSeg = V(), camChefe = V(0, 15, Z_CHEFE + 24), olhaSeg = V(), olhaChefe = V(0, 2.4, Z_CHEFE + 1);
+  function poseCamera(dt) {
+    const sx = clamp(st.hx, -(AX - 5), AX - 5), sz = clamp(st.hz - 3, ZA + 2, ZB - 5), q = Math.min(1, dt * 8);
+    st.cx += (sx - st.cx) * q; st.cz += (sz - st.cz) * q;
+    const H = 11 + st.hr * 3.3; camSeg.set(st.cx, H, st.cz + H * .6); olhaSeg.set(st.cx, 0, st.cz);
+    const m = st.camMix; cam.position.lerpVectors(camChefe, camSeg, m); tmp.lerpVectors(olhaChefe, olhaSeg, m);
+    if (st.shake > 0) { cam.position.x += rnd(-1, 1) * st.shake; cam.position.y += rnd(-1, 1) * st.shake * .6; st.shake = Math.max(0, st.shake - dt * 1.6); }
+    cam.lookAt(tmp); cam.updateMatrixWorld();
+  }
 
   return {
     cena, cam, fx: [fx, fxC, fxB], get ativo() { return st.ativo; }, carregar, sair, mirar,
     enquadrar() {
       const a = L.tab.w / L.tab.h; cam.aspect = a; cam.fov = clamp(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(21)) / Math.min(a, 1.3)) * 180 / Math.PI, 42, 80);
-      cam.position.set(0, 15.5, 10.5); cam.lookAt(0, 0, -1.6); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      cam.updateProjectionMatrix(); poseCamera(0);
     },
-    async entrada() { await Anim.add(1.4, k => { cam.position.set(0, lerp(9, 15.5, k), lerp(-4, 10.5, k)); cam.lookAt(0, 0, lerp(Z_CHEFE, -1.6, k)); }, Ease.inOut); this.enquadrar(); },
+    async entrada() { st.camMix = 0; st.pulso = 0; poseCamera(0); await Anim.add(1.5, k => { st.camMix = k; }, Ease.inOut); st.camMix = 1; this.enquadrar(); },
     toque(tipo, e) {
       if (!st.ativo || !T.ativo || st.fase !== 'cava') { st.dedo = false; return; }
       if (tipo === 'up') { st.dedo = false; return; }
-      Som.init(); st.dedo = true; const [x, z] = pontoChao(e.clientX, e.clientY); mirar(x, z);
+      Som.init(); st.off = e.pointerType === 'touch' ? 52 : 0; st.dedo = true; st.px = e.clientX; st.py = e.clientY - st.off; const [x, z] = pontoChao(st.px, st.py); mirar(x, z);
     },
-    recarregar() { st.tleft = T.jogadas; st.fase = 'cava'; st.total = Math.max(st.total, 0); st.fimT = 0; Rei.parar(); atualizarMeta(true); },
-    estado() { return { fase: st.fase, tleft: st.tleft, poder: st.poder, hole: { x: st.hx, z: st.hz, r: st.hr }, itens: st.itens.map(i => ({ x: i.x, z: i.z, r: i.r, val: i.val, t: i.t })), boss: st.B && { hp: st.B.hp, hp0: st.B.hp0 } }; },
+    recarregar() { st.tleft = T.jogadas; st.fase = 'cava'; st.noChefe = false; st.pronto = false; st.fimT = 0; Rei.parar(); atualizarMeta(true); Anim.add(.7, k => { st.camMix = k; }, Ease.inOut); },
+    estado() { return { fase: st.fase, tleft: st.tleft, poder: st.poder, off: st.off, hole: { x: st.hx, z: st.hz, r: st.hr }, itens: st.itens.map(i => ({ x: i.x, z: i.z, r: i.r, val: i.val, t: i.t })), soma: st.soma, boss: st.B && { hp: st.B.hp, hp0: st.B.hp0 } }; },
     async festa() {
       await espera(.9); let n = 0;
       while (T.jogadas > 0) {
         const q = Math.min(T.jogadas, Math.max(1, Math.ceil(T.jogadasIni / 8))); T.jogadas -= q; HUD.jogadas(); T.pontos += 100 * q; HUD.pontos(); n++;
-        const x = rnd(-5, 5), y = rnd(5, 9), z = rnd(-9, -1), c = corRGB(pega(COR_HEX)); Som.estrela(n % 3);
-        fx.explosao(x, y, z, 50, { cor: c, tam: .6, tamF: .1, v0: 2, v1: 6, grav: 2, vida0: .8, vida1: 1.4 }); fxB.emitir(x, y, z, { tam: 3, vida: .4, cor: c }); await espera(.25);
+        const x = rnd(-8, 8), y = rnd(6, 12), z = Z_CHEFE + rnd(-2, 9), c = corRGB(pega(COR_HEX)); Som.estrela(n % 3);
+        fx.explosao(x, y, z, 50, { cor: c, tam: .8, tamF: .1, v0: 2, v1: 6, grav: 2, vida0: .8, vida1: 1.4 }); fxB.emitir(x, y, z, { tam: 4, vida: .4, cor: c }); await espera(.25);
       }
       await espera(.5);
     },
@@ -2865,23 +2725,34 @@ const Buraco = (() => {
       if (!st.ativo) return; st.t += dt; st.somT -= dt; st.fala -= dt; const B = st.B;
       const cava = T.ativo && st.fase === 'cava' && !pausado();
       if (cava) {
-        // o portal desliza até onde o dedo mandou (velocidade limitada)
-        const dx = st.ax - st.hx, dz = st.az - st.hz, d = Math.hypot(dx, dz), p = Math.min(d, VMAX * dt); if (d > .001) { st.hx += dx / d * p; st.hz += dz / d * p; }
-        st.rd = radio(); st.hr = lerp(st.hr, st.rd, Math.min(1, dt * 8));
-        for (const it of [...st.itens]) if (it.r <= st.hr * CABE && Math.hypot(it.x - st.hx, it.z - st.hz) < st.hr * .78) engolir(it);
+        // o portal corre até o ponto debaixo do dedo (rápido e sem arrasto): perto freia suave, longe voa
+        if (st.dedo) { const [x, z] = pontoChao(st.px, st.py); mirar(x, z); }
+        const dx = st.ax - st.hx, dz = st.az - st.hz, d = Math.hypot(dx, dz), p = Math.min(d, Math.min(VMAX(), d * GANHO) * dt); if (d > .001) { st.hx += dx / d * p; st.hz += dz / d * p; } st.vel = p / Math.max(dt, .001);
+        st.rd = radio(); st.hr = lerp(st.hr, st.rd, Math.min(1, dt * 9));
+        const lim = st.hr * CABE, alc = st.hr * .8;
+        for (let i = st.itens.length - 1; i >= 0; i--) { const it = st.itens[i]; if (it.r <= lim && Math.hypot(it.x - st.hx, it.z - st.hz) < alc) engolir(it); }
         st.tleft -= dt; const s = Math.max(0, Math.ceil(st.tleft)); if (s !== T.jogadas) { T.jogadas = s; HUD.jogadas(); if (s === 5) { Rei.reagir('susto'); Som.susto(); falar('Só 5 segundos!', 1.8); Rei.base('panico'); } }
         if (st.comboT > 0) { st.comboT -= dt; if (st.comboT <= 0) st.combo = 0; }
         if (st.poder >= B.hp && !st.pronto) { st.pronto = true; falar('Já chega! Fogo!', 1.6, 'combo'); st.fase = 'espera'; setTimeout(bombardear, 500); }
         else if (st.tleft <= 0) { st.pronto = false; st.tleft = 0; fimTempo(); }
         if (st.poder < B.hp) st.pronto = false;
       }
-      // engolindo: o objeto encolhe e afunda no portal
-      for (const c of [...st.comendo]) { c.t += dt / .32; const k = Math.min(1, c.t), m = c.it.mesh; m.position.set(lerp(c.x0, st.hx, k), -k * .7, lerp(c.z0, st.hz, k)); m.scale.setScalar(Math.max(.01, 1 - k * .9)); m.rotation.y += dt * 8; if (k >= 1) { G.remove(m); st.comendo.splice(st.comendo.indexOf(c), 1); } }
-      for (const it of st.itens) { const g = it.mesh.userData.gira; if (g) g.rotation.y += dt * 2.5; if (it.bonus) it.mesh.position.y = Math.sin(st.t * 3 + it.fase) * .1; }
-      if (B) { B.mesh.position.x = Math.sin(st.t * .7) * .06; B.mesh.scale.y = 1.35 + Math.sin(st.t * 2) * .025; if (B.flash > 0) { B.flash -= dt; for (const m of B.mats) m.emissive.setHex(B.flash > 0 ? 0x992200 : 0); } }
-      portal.position.set(st.hx, 0, st.hz); portal.scale.set(st.hr, 1, st.hr); aro.scale.y = disco.scale.y = 1 / 1; estrelas.rotation.y += dt * 2; for (const e of estrelas.children) e.position.set(Math.cos(e.userData.a) * .78, .1, Math.sin(e.userData.a) * .78);
-      brilho.material.opacity = .4 + Math.sin(st.t * 5) * .15; aro.position.y = .06;
-      if (st.fase === 'cava' && T.ativo) { rotPortal.visible = st.combo >= 3; rotPortal.position.set(st.hx, 1.7 + st.hr * .5, st.hz); rotPortal.userData.mudar('×' + st.combo, '#ffe066'); } else rotPortal.visible = false;
+      // engolindo: a peça encolhe, gira e afunda no portal
+      for (let i = st.comendo.length - 1; i >= 0; i--) {
+        const c = st.comendo[i], it = c.it; c.t += dt / .3; const k = Math.min(1, c.t), e = k * k;
+        colocar(it, lerp(c.x0, st.hx, e), -k * .9, lerp(c.z0, st.hz, e), Math.max(.01, 1 - k * .92), it.rot + k * 9);
+        if (k >= 1) { if (it.tp) colocar(it, 0, -50, 0, .001); else G.remove(it.mesh); st.comendo.splice(i, 1); }
+      }
+      for (const it of st.itens) { if (it.bonus) { it.mesh.userData.gira.rotation.y += dt * 2.5; it.mesh.position.y = Math.sin(st.t * 3 + it.fase) * .12; } else if (it.tp.def.gira) { it.rot += dt * 2.2; colocar(it, it.x, Math.sin(st.t * 3 + it.fase) * .06, it.z); } }
+      for (const t in st.tipos) { const tp = st.tipos[t]; if (tp.sujo) { tp.mesh.instanceMatrix.needsUpdate = true; tp.sujo = false; } }
+      if (B) { B.mesh.position.x = Math.sin(st.t * .7) * .1; B.mesh.scale.y = 1.6 + Math.sin(st.t * 2) * .03; if (B.flash > 0) { B.flash -= dt; for (const m of B.mats) m.emissive.setHex(B.flash > 0 ? 0x992200 : 0); } }
+      // portal: na hora do bombardeio ele se abre diante do dragão
+      const nb = st.noChefe, px = nb ? 0 : st.hx, pz = nb ? Z_CHEFE + 13 : st.hz, pr = nb ? 2.4 : st.hr, pu = st.pulso > 0 ? 1 + Math.sin(st.pulso * 6.28) * .12 : 1; if (st.pulso > 0) st.pulso -= dt;
+      portal.position.set(px, 0, pz); portal.scale.set(pr * pu, 1, pr * pu); disco.rotation.y += dt * 2.6; estrelas.rotation.y += dt * 2; for (const e of estrelas.children) e.position.set(Math.cos(e.userData.a) * .84, .1, Math.sin(e.userData.a) * .84);
+      brilho.material.opacity = .4 + Math.sin(st.t * 5) * .15;
+      if (st.fase === 'cava' && T.ativo && st.combo >= 3) { rotPortal.visible = true; rotPortal.position.set(st.hx, 2 + st.hr * .9, st.hz); rotPortal.scale.setScalar(1); rotPortal.userData.mudar('×' + st.combo, '#ffe066'); } else rotPortal.visible = false;
+      for (const p of pops) if (p.t < 1) { p.t += dt / .9; p.s.position.set(p.x, p.y + p.t * (1.8 + st.hr * .5), p.z); const e = Ease.out(Math.min(1, p.t * 2)), z = (.8 + e * .5) * (.55 + st.hr * .28); p.s.scale.set(z * 2, z, 1); p.s.material.opacity = 1 - Math.max(0, p.t - .6) / .4; if (p.t >= 1) p.s.visible = false; }
+      poseCamera(dt);
       fx.tick(dt); fxC.tick(dt); fxB.tick(dt);
     },
   };
@@ -2907,14 +2778,14 @@ const PinoNucleo = (() => {
     for (const id in pinos) { const p = pinos[id], xs = p.cel.map(i => i % W), ys = p.cel.map(i => (i / W) | 0); p.horiz = Math.min(...ys) === Math.max(...ys); p.x0 = Math.min(...xs); p.x1 = Math.max(...xs); p.y0 = Math.min(...ys); p.y1 = Math.max(...ys); }
     return { W, H, g, pid, pinos, rei, ouro0, meta: meta || ouro0, ouro: 0, queimado: 0, perdeu: false, passos: 0, feito: new Uint8Array(W * H), puxados: 0, ordem: [] };
   }
-  const copia = e => ({ ...e, g: e.g.slice(), pid: e.pid.slice(), feito: new Uint8Array(e.W * e.H), pinos: Object.fromEntries(Object.entries(e.pinos).map(([k, p]) => [k, { ...p }])), ordem: [...e.ordem] });
-  function puxar(e, id) { const p = e.pinos[id]; if (!p) return false; for (const i of p.cel) { e.g[i] = VAZIO; e.pid[i] = -1; } delete e.pinos[id]; e.puxados++; e.ordem.push(+id); return true; }
+  const copia = e => ({ ...e, ev: null, g: e.g.slice(), pid: e.pid.slice(), feito: new Uint8Array(e.W * e.H), pinos: Object.fromEntries(Object.entries(e.pinos).map(([k, p]) => [k, { ...p }])), ordem: [...e.ordem] });
+  function puxar(e, id) { const p = e.pinos[id]; if (!p) return false; for (const i of p.cel) { e.g[i] = VAZIO; e.pid[i] = -1; } delete e.pinos[id]; e.puxados++; e.passos = 0; /* o desempate da queda usa o contador de passos: zerar a cada puxão deixa o resultado igual no jogo e no verificador */ e.ordem.push(+id); return true; }
   function reagir(e) {
     const { W, H, g } = e; let mexeu = false; const viz = i => { const x = i % W, r = []; if (i >= W) r.push(i - W); if (i < W * (H - 1)) r.push(i + W); if (x > 0) r.push(i - 1); if (x < W - 1) r.push(i + 1); return r; };
     for (let i = 0; i < W * H; i++) if (g[i] === LAVA) for (const n of viz(i)) {
-      if (g[n] === AGUA) { g[i] = OBS; g[n] = VAZIO; mexeu = true; break; }
-      if (g[n] === OURO) { g[n] = VAZIO; e.queimado++; mexeu = true; }
-      else if (g[n] === MONSTRO) { g[n] = VAZIO; mexeu = true; }
+      if (g[n] === AGUA) { g[i] = OBS; g[n] = VAZIO; mexeu = true; if (e.ev) e.ev.push(['obs', i]); break; }
+      if (g[n] === OURO) { g[n] = VAZIO; e.queimado++; mexeu = true; if (e.ev) e.ev.push(['queima', n]); }
+      else if (g[n] === MONSTRO) { g[n] = VAZIO; mexeu = true; if (e.ev) e.ev.push(['mata', n]); }
     }
     for (const r of e.rei) for (const n of viz(r)) {
       if (g[n] === OURO) { g[n] = VAZIO; e.ouro++; mexeu = true; e.coletou = (e.coletou || 0) + 1; }
@@ -2989,23 +2860,41 @@ const Pino = (() => {
   const G = new THREE.Group(); cena.add(G);
 
   // fundo: parede de pedra escura do castelo
-  const texFundo = texCanvas(128, 128, (x, w, h) => { x.fillStyle = '#2f2058'; x.fillRect(0, 0, w, h); x.strokeStyle = '#3d2c70'; x.lineWidth = 3; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) x.strokeRect(c * 32 + (r % 2) * 16 - 16, r * 32, 32, 32); });
-  texFundo.wrapS = texFundo.wrapT = THREE.RepeatWrapping;
-  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: texFundo, roughness: 1 })); fundo.position.z = -1.2; texFundo.repeat.set(15, 15); cena.add(fundo);
-  const texPedra = texCanvas(64, 64, (x, w, h) => { x.fillStyle = '#9b93b4'; x.fillRect(0, 0, w, h); for (let i = 0; i < 120; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '40,30,70'},.14)`; x.fillRect(Math.random() * w, Math.random() * h, 3, 3); } x.strokeStyle = '#6b6388'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, h - 3); });
-  const MAT_PAREDE = new THREE.MeshStandardMaterial({ map: texPedra, roughness: .9 });
+  // temas: cada fase tem o seu cenário (castelo, masmorra, gelo, deserto, vulcao, ceu)
+  const TEMAS = {
+    castelo: { fundo: '#2f2058', linha: '#3d2c70', hemi: [0xfff0e0, 0x4a3a7a], pedra: '#9b93b4', borda: '#6b6388', tocha: 0xffa030 },
+    masmorra: { fundo: '#16301f', linha: '#224a30', hemi: [0xe8ffe8, 0x1a3a2a], pedra: '#7f9a86', borda: '#4a6a56', tocha: 0x70ff90 },
+    gelo: { fundo: '#1d3a66', linha: '#2d5a96', hemi: [0xe8f4ff, 0x3a5a9a], pedra: '#bfdcf0', borda: '#7fa8c8', tocha: 0x90d8ff },
+    deserto: { fundo: '#6a4a22', linha: '#8a6a34', hemi: [0xfff0c8, 0x8a6a3a], pedra: '#d8b878', borda: '#a88848', tocha: 0xffb030 },
+    vulcao: { fundo: '#3a1410', linha: '#5a2018', hemi: [0xffe0c8, 0x6a2a1a], pedra: '#8a6a64', borda: '#5a3a34', tocha: 0xff4a20 },
+    ceu: { fundo: '#3a5a9a', linha: '#5a7ab8', hemi: [0xffffff, 0x8aa8d8], pedra: '#ece4f4', borda: '#b8a8d0', tocha: 0xffd070 },
+  };
+  const cacheTex = {};
+  function texTema(nome) {
+    return cacheTex[nome] || (cacheTex[nome] = (() => {
+      const tm = TEMAS[nome];
+      const f = texCanvas(128, 128, (x, w, h) => { x.fillStyle = tm.fundo; x.fillRect(0, 0, w, h); x.strokeStyle = tm.linha; x.lineWidth = 3; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) x.strokeRect(c * 32 + (r % 2) * 16 - 16, r * 32, 32, 32); });
+      f.wrapS = f.wrapT = THREE.RepeatWrapping; f.repeat.set(15, 15);
+      const p = texCanvas(64, 64, (x, w, h) => { x.fillStyle = tm.pedra; x.fillRect(0, 0, w, h); for (let i = 0; i < 120; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '40,30,70'},.14)`; x.fillRect(Math.random() * w, Math.random() * h, 3, 3); } x.strokeStyle = tm.borda; x.lineWidth = 3; x.strokeRect(1.5, 1.5, w - 3, h - 3); });
+      return { f, p };
+    })());
+  }
+  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: texTema('castelo').f, roughness: 1 })); fundo.position.z = -1.2; cena.add(fundo);
+  const MAT_PAREDE = new THREE.MeshStandardMaterial({ map: texTema('castelo').p, roughness: .9 });
+  const hemi = cena.children.find(o => o.isHemisphereLight);
+  function aplicarTema(nome) { const tm = TEMAS[nome] || TEMAS.castelo, t = texTema(TEMAS[nome] ? nome : 'castelo'); fundo.material.map = t.f; fundo.material.needsUpdate = true; MAT_PAREDE.map = t.p; MAT_PAREDE.needsUpdate = true; hemi.color.setHex(tm.hemi[0]); hemi.groundColor.setHex(tm.hemi[1]); return tm; }
   const MAT_OBS = new THREE.MeshStandardMaterial({ color: 0x1a1426, metalness: .6, roughness: .25, envMapIntensity: 1.4 });
   const MAT_OURO = new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 1, roughness: .2, envMapIntensity: 1.6, emissive: 0x8a5a00, emissiveIntensity: .5 });
   const MAT_LAVA = new THREE.MeshStandardMaterial({ color: 0xff5a10, emissive: 0xff3a00, emissiveIntensity: 1.4, roughness: .5 });
   const MAT_AGUA = new THREE.MeshPhysicalMaterial({ color: 0x3aa8ff, emissive: 0x1060c0, emissiveIntensity: .35, roughness: .1, transparent: true, opacity: .82, clearcoat: 1 });
   const MAT_MON = MV(0x6bd04a), MAT_OLHO = MV(0xffffff), MAT_PUPILA = MV(0x111111);
 
-  const st = { ativo: false, e: null, W: 0, H: 0, im: {}, pinos: [], rei: null, cx: 0, tAcc: 0, t: 0, ocioso: 0, dicaId: null, dicaVista: false, fim: false, fala: 0, quieto: 0, alerta: 0, perdeuT: 0, pulo: 0, nv: null };
+  const st = { ativo: false, e: null, W: 0, H: 0, im: {}, pinos: [], rei: null, cx: 0, tAcc: 0, t: 0, ocioso: 0, dicaId: null, dicaVista: false, fim: false, fala: 0, quieto: 0, alerta: 0, perdeuT: 0, pulo: 0, nv: null, tochas: [], pilha: null, nPilha: 0, tremor: 0, camD: 10, tm: null, comboT: 0, comboN: 0 };
   const dummy = new THREE.Object3D(), rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const celXY = (i) => { const x = i % st.W, y = (i / st.W) | 0; return [x + .5 - st.W / 2, st.H - y - .5]; };
 
   function malha(geo, mat, n) { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.count = 0; G.add(m); return m; }
-  function limpar() { for (const o of [...G.children]) G.remove(o); st.pinos = []; st.im = {}; st.rei = null; st.e = null; }
+  function limpar() { for (const o of [...G.children]) G.remove(o); st.pinos = []; st.im = {}; st.rei = null; st.e = null; st.tochas = []; st.pilha = null; }
 
   function criarRei() {
     const g = new THREE.Group(), azul = MV(0x2a5bd8), pele = MV(0xffd2b0), vermelho = MV(0xd8203c, { side: THREE.DoubleSide });
@@ -3041,13 +2930,19 @@ const Pino = (() => {
 
   function carregar(nv) {
     limpar(); st.ativo = true; st.fim = false; st.t = 0; st.tAcc = 0; st.ocioso = 0; st.dicaId = null; st.dicaVista = false; st.quieto = 0; st.alerta = 0; st.perdeuT = 0; st.pulo = 0; st.nv = nv;
-    const e = P.criar(nv.mapa, nv.meta); st.e = e; st.W = e.W; st.H = e.H;
+    const e = P.criar(nv.mapa, nv.meta); e.ev = []; st.e = e; st.W = e.W; st.H = e.H; st.tm = aplicarTema(nv.tema); st.tremor = 0; st.nPilha = 0; st.comboT = 0; st.comboN = 0;
     const n = e.W * e.H, cel = new THREE.BoxGeometry(1, 1, .9);
     st.im.parede = malha(cel, MAT_PAREDE, n); st.im.obs = malha(cel, MAT_OBS, n);
     st.im.ouro = malha(new THREE.OctahedronGeometry(.46, 0), MAT_OURO, n); st.im.lava = malha(new THREE.SphereGeometry(.62, 10, 8), MAT_LAVA, n); st.im.agua = malha(new THREE.SphereGeometry(.62, 10, 8), MAT_AGUA, n);
     st.im.mon = malha(new THREE.SphereGeometry(.52, 12, 10), MAT_MON, n); st.im.olho = malha(new THREE.SphereGeometry(.14, 8, 6), MAT_OLHO, n * 2); st.im.pup = malha(new THREE.SphereGeometry(.07, 6, 5), MAT_PUPILA, n * 2);
     for (const id in e.pinos) st.pinos.push(criarPino(e.pinos[id]));
     st.rei = criarRei(); const [rx] = celXY(e.rei[0]), ry = celXY(Math.max(...e.rei))[1]; st.rei.position.set(rx, ry - .5, .1); st.rei.scale.setScalar(1.15); G.add(st.rei); st.reiY = ry - .5;
+    // tochas nas paredes e pilha de ouro do Rei (cresce a cada moeda juntada)
+    for (const [fx0, fy0] of [[2.5, st.H - .5], [st.W - 2.5, st.H - .5], [.5, st.H * .55], [st.W - .5, st.H * .55]]) {
+      const tx = fx0 - st.W / 2, h = new THREE.Mesh(new THREE.CylinderGeometry(.07, .12, .5, 8), MV(0x4a3020)); h.position.set(tx, fy0 - .2, .55);
+      const ch = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), new THREE.MeshBasicMaterial({ color: st.tm.tocha })); ch.position.set(tx, fy0 + .15, .55); G.add(h, ch); st.tochas.push({ x: tx, y: fy0 + .15, m: ch });
+    }
+    st.pilha = malha(new THREE.OctahedronGeometry(.3, 0), MAT_OURO, 60);
     T.jogadas = T.jogadasIni = st.pinos.length; T.pontos = 0; T.modo = 'pno'; T.ocupado = false; T.metas = [{ t: 'ouro', n: e.meta, falta: e.meta }];
     pintar();
   }
@@ -3075,7 +2970,7 @@ const Pino = (() => {
 
   function puxar(id) {
     const e = st.e, pn = st.pinos.find(q => q.id === id && q.vivo); if (!pn || !T.ativo || st.fim) return;
-    P.puxar(e, id); pn.vivo = false; T.jogadas = Object.keys(e.pinos).length; HUD.jogadas(); st.ocioso = 0; st.dicaId = null; st.quieto = 0; Som.pino(); fxB.emitir(pn.x, pn.y, 1, { tam: 1.5, vida: .25, cor: [1, .9, .5] });
+    P.puxar(e, id); pn.vivo = false; T.jogadas = Object.keys(e.pinos).length; HUD.jogadas(); st.ocioso = 0; st.dicaId = null; st.quieto = 0; Som.pino(); fxB.emitir(pn.x, pn.y, 1, { tam: 1.5, vida: .25, cor: [1, .9, .5] }); st.tremor = Math.max(st.tremor, .12); fx.explosao(pn.x, pn.y, 1, 14, { cor: [1, .85, .3], tam: .3, tamF: .04, v0: 1.5, v1: 4, grav: 4, vida0: .3, vida1: .6 });
     const a = pn.dir * (pn.n + 3), x0 = pn.g.position.x, y0 = pn.g.position.y; pn.mat.emissive.setHex(0x8a5a00);
     Anim.add(.4, k => { if (pn.horiz) pn.g.position.x = x0 + a * k; else pn.g.position.y = y0 + a * k; }, Ease.inn).then(() => G.remove(pn.g));
   }
@@ -3098,7 +2993,7 @@ const Pino = (() => {
     enquadrar() {
       if (!st.W) return; const a = L.tab.w / L.tab.h, tg = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); cam.aspect = a;
       const dV = (st.H * 1.1 / .74) / (2 * tg), dH = (st.W * 1.12) / (2 * tg * a), d = Math.max(dV, dH);
-      cam.position.set(0, st.H / 2, d); cam.lookAt(0, st.H / 2, 0); cam.clearViewOffset(); cam.setViewOffset(L.tab.w, L.tab.h, 0, L.tab.h * .1, L.tab.w, L.tab.h); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      st.camD = d; cam.position.set(0, st.H / 2, d); cam.lookAt(0, st.H / 2, 0); cam.clearViewOffset(); cam.setViewOffset(L.tab.w, L.tab.h, 0, L.tab.h * .1, L.tab.w, L.tab.h); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     },
     async entrada() { const f = cam.fov; await Anim.add(.9, k => { cam.fov = lerp(f * 1.5, f, k); cam.updateProjectionMatrix(); }, Ease.out); cam.fov = f; this.enquadrar(); },
     toque(tipo, e) {
@@ -3126,13 +3021,23 @@ const Pino = (() => {
         while (st.tAcc >= STEP && n++ < 4) {
           st.tAcc -= STEP; const antes = e.ouro, mexeu = P.passo(e); st.quieto = mexeu ? 0 : st.quieto + 1;
           if (e.ouro > antes) { const f = e.ouro - antes; T.pontos += 50 * f; HUD.pontos(); const m = T.metas[0]; m.falta = Math.max(0, e.meta - e.ouro); HUD.meta(m); Som.moeda(); st.pulo = .5; const [rx, ry] = [st.rei.position.x, st.rei.position.y + 1]; fxB.emitir(rx, ry, 1, { tam: 1.4, vida: .3, cor: [1, .9, .4] }); fx.explosao(rx, ry, 1, 8, { cor: [1, .85, .3], tam: .3, tamF: .05, v0: 1, v1: 3, grav: 3, vida0: .3, vida1: .5 }); if (f >= 3) falar(['Chuva de ouro!', 'Que riqueza!'], 1.6, 'feliz'); st.ocioso = 0; }
-          if (e.perdeu) { acabar(false); break; } if (P.ganhou(e)) { acabar(true); break; } if (P.impossivel(e)) { acabar(false); break; }
+          if (e.ev.length) for (const [k, i] of e.ev.splice(0)) {
+            const [ex, ey] = celXY(i);
+            if (k === 'obs') { Som.pino(); st.tremor = Math.max(st.tremor, .2); fxC.explosao(ex, ey, 1, 14, { cor: [.5, .45, .6], tam: .5, tamF: .1, v0: 1, v1: 3, grav: -.5, vida0: .5, vida1: 1, sobe: 1.5 }); fx.explosao(ex, ey, 1, 10, { cor: [1, .6, .2], tam: .4, tamF: .05, v0: 1, v1: 4, grav: 3, vida0: .3, vida1: .6 }); falar(['Pedra nova!', 'Lava esfriou!'], 1.4); }
+            else if (k === 'mata') { Som.susto(); st.tremor = Math.max(st.tremor, .25); fx.explosao(ex, ey, 1, 22, { cor: [.5, 1, .3], tam: .5, tamF: .05, v0: 1.5, v1: 5, grav: 3, vida0: .4, vida1: .8 }); falar(['Tchau, monstro!', 'Foi-se o monstro!'], 1.4, 'feliz'); }
+            else if (k === 'queima') { fxC.explosao(ex, ey, 1, 8, { cor: [.3, .25, .25], tam: .4, tamF: .1, v0: .5, v1: 2, grav: -1, vida0: .5, vida1: 1, sobe: 1 }); }
+          }
+          if (P.ganhou(e)) { acabar(true); break; } if (e.perdeu) { acabar(false); break; } if (P.impossivel(e)) { acabar(false); break; }
         }
         if (!st.fim && st.quieto > 8 && !Object.keys(e.pinos).length) acabar(false);
         if (!st.fim) { st.ocioso += dt; if (st.ocioso > 10 && st.quieto > 4 && !st.dicaId) { st.dicaId = P.proximo(e); if (st.dicaId) falar('Que tal este pino brilhante?', 2.4, 'aceno'); } }
       }
       if (st.dicaId) { const q = st.pinos.find(z => z.id === st.dicaId && z.vivo); if (q) { const k = .5 + .5 * Math.sin(st.t * 8); q.mat.emissive.setRGB(.9 * k + .3, .6 * k + .2, .05); q.g.scale.setScalar(1 + k * .12); } }
       pintar();
+      for (const tc of st.tochas) { const k = 1 + Math.sin(st.t * 14 + tc.x * 3) * .18 + Math.sin(st.t * 23 + tc.y) * .1; tc.m.scale.set(k * .9, k * 1.25, k); if (Math.random() < .5) fx.emitir(tc.x + rnd(-.06, .06), tc.y + .1, .6, { cor: [1, .6, .2], tam: .3, tamF: .02, vy: rnd(.6, 1.6), vida: rnd(.3, .6), arr: .5 }); }
+      if (st.pilha && st.nPilha !== e.ouro) { st.nPilha = Math.min(e.ouro, 60); let q = 0; const bx = st.rei.position.x + 1.4; for (let k = 0; k < st.nPilha; k++) { const row = Math.floor((Math.sqrt(8 * k + 1) - 1) / 2), col = k - row * (row + 1) / 2; dummy.position.set(bx + (col - row / 2) * .5, st.reiY + .15 + row * .38, .2); dummy.rotation.set(0, k * .9, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); st.pilha.setMatrixAt(q++, dummy.matrix); } st.pilha.count = q; st.pilha.instanceMatrix.needsUpdate = true; }
+      { const L0 = e.lava || 0; if (Math.random() < .35) { const i = (Math.random() * e.W * e.H) | 0; const t = e.g[i]; if (t === OURO) { const [gx, gy] = celXY(i); fxB.emitir(gx + rnd(-.3, .3), gy + rnd(-.3, .3), .5, { tam: .7, vida: .35, cor: [1, .9, .5] }); } else if (t === LAVA) { const [lx, ly] = celXY(i); fx.emitir(lx + rnd(-.3, .3), ly + .3, .3, { cor: [1, .4, .1], tam: .25, tamF: .02, vy: rnd(.8, 1.8), vida: rnd(.4, .8), arr: .4 }); } } }
+      st.tremor = Math.max(0, st.tremor - dt * .6); if (st.W) { const a = st.tremor * .9; cam.position.x = Math.sin(st.t * 60) * a * .3; cam.position.y = st.H / 2 + Math.cos(st.t * 53) * a * .3; cam.lookAt(0, st.H / 2, 0); cam.updateMatrixWorld(); }
       const R = st.rei; if (R) {
         const aler = !st.fim && perto(); R.position.y = st.reiY + (st.pulo > 0 ? Math.abs(Math.sin(st.t * 14)) * .5 : 0); st.pulo = Math.max(0, st.pulo - dt);
         if (aler) { R.position.x += Math.sin(st.t * 40) * .01; R.rotation.z = Math.sin(st.t * 30) * .06; if (!st.alertou) { st.alertou = true; Rei.reagir('susto'); } } else { R.rotation.z = 0; st.alertou = false; }
@@ -3158,15 +3063,26 @@ const Torre = (() => {
   const fx = new Particulas(cena, 1600, TEX_PONTO), fxC = new Particulas(cena, 1400, TEX_CACO, false), fxB = new Particulas(cena, 300, TEX_BRILHO);
   const N = 12, S = Math.PI * 2 / N, RO = 1.6, RI = .55, ESP = .5, SP = .95, RB = .32, RBOLA = (RO + RI) / 2, TB = -Math.PI / 2; // segmentos por anel, raios, espessura, espaço entre anéis, raio da bola, ângulo da bola (de frente para a câmera)
   const G_ = 28, BOUNCE = 9.2, VSMASH = 8.5, VMAX = 12;
-  const PALETAS = [[0xff4f7a, 0x33b4ff, 0xffd34d, 0x4fe08a, 0xb06bff, 0xff9a3a]];
+  const TEMAS = { // cada torre tem seu céu, suas cores e seus enfeites flutuando
+    ceu: { pal: [0xff4f7a, 0x33b4ff, 0xffd34d, 0x4fe08a, 0xb06bff, 0xff9a3a], top: 0x4aa0ff, hor: 0xffd6e8, nuvem: 0xffffff, enf: [0xffffff, 0xffd34d] },
+    poente: { pal: [0xff6a3a, 0xff3a7a, 0xffc04a, 0xc04aff, 0x4a7aff], top: 0x6a3aa8, hor: 0xffa860, nuvem: 0xffd0b0, enf: [0xffe08a, 0xff7ab0] },
+    noite: { pal: [0x5a7aff, 0xb06bff, 0x33d4ff, 0xff6ad0, 0x7affc8], top: 0x0a0a30, hor: 0x3a3a8a, nuvem: 0x7a8ad0, enf: [0xfff0a0, 0x9ad0ff] },
+    gelo: { pal: [0x7ad8ff, 0xffffff, 0x4a9aff, 0xb0e8ff, 0xa08aff], top: 0x6ab0e8, hor: 0xe8f8ff, nuvem: 0xffffff, enf: [0xd0f0ff, 0xffffff] },
+    doce: { pal: [0xff7ac0, 0xffd34d, 0x7affd0, 0xb08aff, 0xff9a6a], top: 0xff9ad0, hor: 0xfff0b0, nuvem: 0xfff0f8, enf: [0xff7ac0, 0x7affd0] },
+    vulcao: { pal: [0xff5a1a, 0xffa01a, 0xff2a4a, 0xffd04a, 0x8a3aff], top: 0x2a0a0a, hor: 0xff6a2a, nuvem: 0x6a4a4a, enf: [0xff7a2a, 0xffd04a] },
+    espaco: { pal: [0x4aff9a, 0x4a9aff, 0xff4aa8, 0xffe04a, 0xb04aff], top: 0x02021a, hor: 0x2a1a5a, nuvem: 0x5a4a9a, enf: [0xffffff, 0x9affff] },
+  };
+  const PALETAS = [TEMAS.ceu.pal];
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const torre = new THREE.Group(); cena.add(torre); // gira
   const mundo = new THREE.Group(); cena.add(mundo);
 
   // céu que acompanha a câmera + nuvens
-  const ceu = (() => { const g = new THREE.SphereGeometry(150, 24, 12), cor = [], a = g.attributes.position, c = new THREE.Color(), cTop = new THREE.Color(0x4aa0ff), cHor = new THREE.Color(0xffd6e8); for (let i = 0; i < a.count; i++) { const k = clamp((a.getY(i) + 150) / 300, 0, 1); c.copy(cHor).lerp(cTop, k); cor.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })); cena.add(m); return m; })();
+  const pintaCeu = (g, top, hor) => { const a = g.attributes.position, c = new THREE.Color(), cTop = new THREE.Color(top), cHor = new THREE.Color(hor), cor = []; for (let i = 0; i < a.count; i++) { const k = clamp((a.getY(i) + 150) / 300, 0, 1); c.copy(cHor).lerp(cTop, k); cor.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3)); };
+  const ceu = (() => { const g = new THREE.SphereGeometry(150, 24, 12); pintaCeu(g, 0x4aa0ff, 0xffd6e8); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })); cena.add(m); return m; })();
   const nuvens = new THREE.Group(); cena.add(nuvens);
-  { const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, toneMapped: false }); for (let i = 0; i < 24; i++) { const n = new THREE.Group(); for (let j = 0; j < 4; j++) { const b = new THREE.Mesh(new THREE.SphereGeometry(rnd(.8, 1.6), 10, 8), mat); b.position.set(j * 1.1 - 1.6, rnd(-.2, .3), rnd(-.3, .3)); b.scale.y = .6; n.add(b); } const a = rnd(0, 6.28), r = rnd(9, 20); n.position.set(Math.cos(a) * r, -i * 3.2 + rnd(0, 3), Math.sin(a) * r - 6); nuvens.add(n); } }
+  const matNuvem = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85, toneMapped: false });
+  { const mat = matNuvem; for (let i = 0; i < 24; i++) { const n = new THREE.Group(); for (let j = 0; j < 4; j++) { const b = new THREE.Mesh(new THREE.SphereGeometry(rnd(.8, 1.6), 10, 8), mat); b.position.set(j * 1.1 - 1.6, rnd(-.2, .3), rnd(-.3, .3)); b.scale.y = .6; n.add(b); } const a = rnd(0, 6.28), r = rnd(9, 20); n.position.set(Math.cos(a) * r, -i * 3.2 + rnd(0, 3), Math.sin(a) * r - 6); nuvens.add(n); } }
 
   // geometria do setor de anel (topo em y = 0)
   const geoSetor = (() => {
@@ -3185,22 +3101,25 @@ const Torre = (() => {
   const fogo = new THREE.Mesh(new THREE.SphereGeometry(RB * 1.45, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: .5, toneMapped: false, depthWrite: false })); fogo.visible = false; bola.add(fogo);
   const marcador = new THREE.Mesh(new THREE.RingGeometry(.2, .3, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, toneMapped: false, depthTest: false, side: THREE.DoubleSide })); marcador.renderOrder = 30; cena.add(marcador);
 
-  const st = { ativo: false, nv: null, L: 0, aneis: [], imCor: null, imTrap: null, psi: 0, y: 1.6, vy: 0, kc: 0, aperta: false, dedo: false, ultX: 0, serie: 0, fogo: false, t: 0, fim: false, vidasPerdidas: 0, fala: 0, camY: 3, tremor: 0, somT: 0, plat: null, venceu: false, quicou: false };
+  const st = { ativo: false, nv: null, L: 0, aneis: [], imCor: null, imTrap: null, psi: 0, y: 1.6, vy: 0, kc: 0, aperta: false, dedo: false, ultX: 0, serie: 0, fogo: false, t: 0, fim: false, vidasPerdidas: 0, fala: 0, camY: 3, tremor: 0, somT: 0, plat: null, venceu: false, quicou: false, enf: null, enfD: [], tm: TEMAS.ceu };
   const dummy = new THREE.Object3D(), col = new THREE.Color();
   const topoY = k => -k * SP;
+  const rotA = A => A && A.vel ? A.rot0 + A.vel * st.t : 0;
   function semente(s) { return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
-  function limpar() { for (const o of [...torre.children]) torre.remove(o); for (const o of [...mundo.children]) mundo.remove(o); st.aneis = []; st.imCor = st.imTrap = null; }
+  function limpar() { for (const o of [...torre.children]) torre.remove(o); for (const o of [...mundo.children]) mundo.remove(o); st.aneis = []; st.imCor = st.imTrap = null; st.enf = null; }
 
   function carregar(nv) {
     limpar(); st.ativo = true; st.nv = nv; st.L = nv.aneis; st.psi = 0; st.y = 1.9; st.vy = 0; st.kc = 0; st.aperta = st.dedo = false; st.serie = 0; st.fogo = false; st.t = 0; st.fim = false; st.vidasPerdidas = 0; st.camY = 3; st.tremor = 0; st.venceu = false; st.quicou = false; st.pausa = 0;
-    const r = semente(nv.semente || 3), pal = PALETAS[0], L = st.L, mx = L * N;
+    const r = semente(nv.semente || 3), tm = st.tm = TEMAS[nv.tema] || TEMAS.ceu, pal = tm.pal, L = st.L, mx = L * N;
+    pintaCeu(ceu.geometry, tm.top, tm.hor); matNuvem.color.setHex(tm.nuvem);
     st.imCor = new THREE.InstancedMesh(geoSetor, MAT_COR, mx); st.imTrap = new THREE.InstancedMesh(geoSetor, MAT_TRAP, mx); st.imCor.frustumCulled = st.imTrap.frustumCulled = false; torre.add(st.imCor, st.imTrap);
     let nc = 0, nt = 0;
     for (let k = 0; k < L; k++) {
       const seg = Array(N).fill(1), gl = nv.buracos[0] + Math.floor(r() * (nv.buracos[1] - nv.buracos[0] + 1)), g0 = Math.floor(r() * N);
       for (let j = 0; j < gl; j++) seg[(g0 + j) % N] = 0;
       if (r() < nv.armadilhas && k > 0) { const tl = 1 + Math.floor(r() * (nv.armTam || 3)), t0 = Math.floor(r() * N); for (let j = 0; j < tl; j++) { const q = (t0 + j) % N; if (seg[q] === 1) seg[q] = 2; } }
-      const cor = new THREE.Color(pal[Math.floor(r() * pal.length)]), A = { k, seg, im: Array(N).fill(-1), quebrado: false, cor };
+      const cor = new THREE.Color(pal[Math.floor(r() * pal.length)]), A = { k, seg, im: Array(N).fill(-1), quebrado: false, cor, vel: 0, rot0: 0, tipo: seg.slice() };
+      if (nv.gira && k > 1 && r() < nv.gira[0]) { A.vel = nv.gira[1] * (r() < .5 ? -1 : 1) * (.7 + r() * .6); A.rot0 = r() * 6.28; }
       for (let i = 0; i < N; i++) {
         if (!seg[i]) continue; dummy.position.set(0, topoY(k), 0); dummy.rotation.set(0, i * S, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
         if (seg[i] === 1) { st.imCor.setMatrixAt(nc, dummy.matrix); st.imCor.setColorAt(nc, cor); A.im[i] = nc++; } else { st.imTrap.setMatrixAt(nt, dummy.matrix); A.im[i] = nt++; }
@@ -3208,6 +3127,10 @@ const Torre = (() => {
       st.aneis.push(A);
     }
     st.imCor.count = nc; st.imTrap.count = nt; st.imCor.instanceMatrix.needsUpdate = st.imTrap.instanceMatrix.needsUpdate = true; if (st.imCor.instanceColor) st.imCor.instanceColor.needsUpdate = true;
+    // enfeites flutuando em volta da torre (cristais que giram devagar)
+    { const n = 60 + Math.min(L, 30) * 2; st.enf = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.35, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .3, metalness: .4, emissive: 0x333333 }), n); st.enf.frustumCulled = false; st.enfD = [];
+      for (let i = 0; i < n; i++) { const a = r() * 6.283, rr = 4.5 + r() * 6; st.enfD.push({ x: Math.cos(a) * rr, y: 3 - r() * (L * SP + 6), z: Math.sin(a) * rr - 2, s: .5 + r() * 1.1, v: .5 + r() * 1.5, f: r() * 6 }); st.enf.setColorAt(i, col.setHex(tm.enf[i % tm.enf.length])); }
+      st.enf.instanceColor.needsUpdate = true; mundo.add(st.enf); }
     // poste, altar de ouro no fim
     const poste = new THREE.Mesh(new THREE.CylinderGeometry(RI - .02, RI - .02, L * SP + 3, 18), MAT_POSTE); poste.position.y = -(L * SP) / 2 + 1.5; mundo.add(poste);
     const altar = new THREE.Group(); const base = new THREE.Mesh(new THREE.CylinderGeometry(RO + .3, RO + .5, .7, 28), MAT.ouro); base.position.y = -.35; altar.add(base);
@@ -3220,15 +3143,15 @@ const Torre = (() => {
 
   const falar = (txt, t = 1.8, reacao) => { if (st.fala > 0) return; st.fala = 2.2; if (reacao) Rei.reagir(reacao); Jogo.balao(Array.isArray(txt) ? pega(txt) : txt, t); };
   const norm = a => ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-  const idxSob = () => Math.floor(norm(TB - st.psi) / S) % N;
-  const tipoSob = k => k >= st.L ? 9 : (st.aneis[k].quebrado ? 0 : st.aneis[k].seg[idxSob()]);
+  const idxSob = A => Math.floor(norm(TB - st.psi - rotA(A)) / S) % N;
+  const tipoSob = k => k >= st.L ? 9 : (st.aneis[k].quebrado ? 0 : st.aneis[k].seg[idxSob(st.aneis[k])]);
 
   function quebrarAnel(A, inclui) {
     A.quebrado = true; const y = topoY(A.k) - ESP / 2;
     for (let i = 0; i < N; i++) {
       const t = A.seg[i]; if (!t || (t === 2 && !inclui)) continue; const im = t === 1 ? st.imCor : st.imTrap, n = A.im[i];
       dummy.position.set(0, -9999, 0); dummy.scale.set(0, 0, 0); dummy.updateMatrix(); im.setMatrixAt(n, dummy.matrix); A.seg[i] = 0;
-      const ang = norm(i * S + S / 2 + st.psi), px = Math.cos(ang) * RBOLA, pz = -Math.sin(ang) * RBOLA, c = t === 1 ? [A.cor.r, A.cor.g, A.cor.b] : [.15, .15, .2];
+      const ang = norm(i * S + S / 2 + st.psi + rotA(A)), px = Math.cos(ang) * RBOLA, pz = -Math.sin(ang) * RBOLA, c = t === 1 ? [A.cor.r, A.cor.g, A.cor.b] : [.15, .15, .2];
       for (let q = 0; q < 5; q++) fxC.emitir(px + rnd(-.3, .3), y, pz + rnd(-.3, .3), { cor: c, tam: .22, tamF: .04, vx: Math.cos(ang) * rnd(2, 5), vy: rnd(1, 5), vz: -Math.sin(ang) * rnd(2, 5), grav: 12, vida: rnd(.5, .9) });
     }
     st.imCor.instanceMatrix.needsUpdate = st.imTrap.instanceMatrix.needsUpdate = true; fxB.emitir(0, y, 0, { tam: 5, vida: .3, cor: [1, 1, 1] }); Som.pancada(5);
@@ -3257,7 +3180,7 @@ const Torre = (() => {
     while (st.kc <= st.L) {
       const k = st.kc, yt = topoY(k); if (!(base0 > yt && base1 <= yt)) break;
       if (k >= st.L) { vitoria(); return; }
-      const A = st.aneis[k], t = A.quebrado ? 0 : A.seg[idxSob()];
+      const A = st.aneis[k], t = A.quebrado ? 0 : A.seg[idxSob(A)];
       if (t === 0) { passou(); continue; }
       if (st.aperta || st.fogo && st.vy < -9) {
         if (t === 2 && !st.fogo) { acertouEspinho(); st.y = yt + RB + .02; return; }
@@ -3280,7 +3203,7 @@ const Torre = (() => {
     },
     recarregar() { st.fim = false; st.vy = BOUNCE; st.y = topoY(st.kc) + RB + 1; Rei.parar(); },
     girar(d) { st.psi += d; }, pressionar(b) { st.aperta = !!b; },
-    estado() { const k = st.kc; return { y: st.y, kc: k, L: st.L, fogo: st.fogo, aperta: st.aperta, sob: tipoSob(k), ab: [-2, -1, 0, 1, 2].map(o => 0), fim: st.fim, venceu: st.venceu, perdidas: st.vidasPerdidas, segs: st.aneis[k] ? [...st.aneis[k].seg] : [], idx: k < st.L ? idxSob() : 0, psi: st.psi, S, N }; },
+    estado() { const k = st.kc; return { y: st.y, kc: k, L: st.L, fogo: st.fogo, aperta: st.aperta, sob: tipoSob(k), ab: [-2, -1, 0, 1, 2].map(o => 0), fim: st.fim, venceu: st.venceu, perdidas: st.vidasPerdidas, segs: st.aneis[k] ? [...st.aneis[k].seg] : [], idx: k < st.L ? idxSob(st.aneis[k]) : 0, psi: st.psi + (k < st.L ? rotA(st.aneis[k]) : 0), S, N }; },
     async festa() {
       await espera(.5); let n = 0;
       while (T.jogadas > 0) { const q = 1; T.jogadas -= q; HUD.jogadas(); T.pontos += 200; HUD.pontos(); n++; const x = rnd(-3, 3), y = st.y + rnd(1, 4), c = corRGB(pega(COR_HEX)); Som.estrela(n % 3); fx.explosao(x, y, rnd(-1, 2), 50, { cor: c, tam: .6, tamF: .1, v0: 2, v1: 6, grav: 2, vida0: .8, vida1: 1.4 }); await espera(.3); }
@@ -3290,6 +3213,11 @@ const Torre = (() => {
       if (!st.ativo) return; st.t += dt; st.fala -= dt; st.somT -= dt;
       if (T.ativo && !st.fim && !pausado()) { const sub = Math.ceil(dt / .012); for (let i = 0; i < sub && !st.fim; i++) fisica(dt / sub); }
       torre.rotation.y = st.psi;
+      { const k0 = Math.max(0, st.kc - 1), k1 = Math.min(st.L - 1, st.kc + 9); let sujo = false;
+        for (let k = k0; k <= k1; k++) { const A = st.aneis[k]; if (!A.vel || A.quebrado) continue; const rr = rotA(A); for (let i = 0; i < N; i++) { const t = A.seg[i]; if (!t) continue; dummy.position.set(0, topoY(k), 0); dummy.rotation.set(0, i * S + rr, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); (t === 1 ? st.imCor : st.imTrap).setMatrixAt(A.im[i], dummy.matrix); sujo = true; } }
+        if (sujo) st.imCor.instanceMatrix.needsUpdate = st.imTrap.instanceMatrix.needsUpdate = true; }
+      if (st.enf) { for (let i = 0; i < st.enfD.length; i++) { const d = st.enfD[i]; dummy.position.set(d.x, d.y + Math.sin(st.t * d.v + d.f) * .4, d.z); dummy.rotation.set(st.t * d.v, st.t * d.v * .7 + d.f, 0); dummy.scale.setScalar(d.s); dummy.updateMatrix(); st.enf.setMatrixAt(i, dummy.matrix); } st.enf.instanceMatrix.needsUpdate = true; }
+      if (st.aperta && !st.fim && T.ativo) fxB.emitir(Math.cos(TB) * RBOLA + rnd(-.1, .1), st.y + .25, -Math.sin(TB) * RBOLA, { tam: .5, vida: .25, cor: st.fogo ? [1, .5, .1] : [1, .85, .4], vy: 2 });
       bola.position.set(Math.cos(TB) * RBOLA, st.y, -Math.sin(TB) * RBOLA); bola.rotation.y += dt * 4; const sq = clamp(1 + Math.abs(st.vy) * .012 * (st.aperta ? 1.5 : 1), 1, 1.3); bola.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
       if (st.fogo) { fogo.scale.setScalar(1 + Math.sin(st.t * 30) * .08); fx.emitir(bola.position.x + rnd(-.1, .1), st.y - .1, bola.position.z + rnd(-.1, .1), { cor: [1, rnd(.3, .6), .1], tam: .35, tamF: .02, vy: rnd(1, 3), vida: .35 }); }
       // marcador: o que está embaixo da bola
@@ -3344,14 +3272,36 @@ const Saida = (() => {
   const CORES = [0xe8453c, 0x3a7bff, 0x2fbf6a, 0xff9a2a, 0xa95cf0, 0xff6fb0, 0x20c4d0, 0xf0d040];
   const MAT_ROD = MV(0x3a2a24), MAT_CREME = MV(0xfff0d0), MAT_PELE = MV(0xffd2b0);
 
-  // cenário
-  {
-    const g = new THREE.SphereGeometry(150, 24, 12), cor = [], a = g.attributes.position, c = new THREE.Color(), cTop = new THREE.Color(0x58b0ff), cHor = new THREE.Color(0xffe2b8);
-    for (let i = 0; i < a.count; i++) { const k = clamp(a.getY(i) / 150, 0, 1); c.copy(cHor).lerp(cTop, Math.pow(k, .6)); cor.push(c.r, c.g, c.b); }
-    g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3)); cena.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false })));
-    const tg = texCanvas(128, 128, (x, w, h) => { x.fillStyle = '#6cc24a'; x.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '40,110,30' : '160,220,110'},.25)`; x.fillRect(Math.random() * w, Math.random() * h, 2, 4); } });
-    tg.wrapS = tg.wrapT = THREE.RepeatWrapping; tg.repeat.set(40, 40);
-    const chao = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tg, roughness: .95 })); chao.position.y = -.35; cena.add(chao);
+  // cenário: cada fase tem o seu tema (céu, chão, pátio e enfeites em volta)
+  const TEMAS = {
+    reino: { top: 0x58b0ff, hor: 0xffe2b8, chao: '#6cc24a', p1: '40,110,30', p2: '160,220,110', patio: '#e4d3ad', borda: '#b4a074', enf: 'arvore', c1: 0x3a9a3a, c2: 0x5a3a1a, part: [1, 1, .7], luz: 0xfff4e0, solo: 0x6a8a5a },
+    outono: { top: 0x7aa8e0, hor: 0xffd0a0, chao: '#b0883a', p1: '120,70,20', p2: '230,180,80', patio: '#d8c090', borda: '#a88850', enf: 'arvore', c1: 0xe0701a, c2: 0x5a3a1a, part: [1, .6, .2], luz: 0xffe8c8, solo: 0x8a6a3a },
+    deserto: { top: 0x58b8ff, hor: 0xfff0b0, chao: '#e8c878', p1: '190,150,70', p2: '255,230,150', patio: '#f0dca8', borda: '#c8a860', enf: 'cacto', c1: 0x3aa04a, c2: 0x3aa04a, part: [1, .9, .6], luz: 0xfff0d0, solo: 0xc8a060 },
+    neve: { top: 0x8ac0f0, hor: 0xf0f8ff, chao: '#f4f8ff', p1: '180,200,230', p2: '255,255,255', patio: '#dce8f4', borda: '#98b0c8', enf: 'pinheiro', c1: 0x2a7a58, c2: 0x5a3a1a, part: [1, 1, 1], luz: 0xe8f4ff, solo: 0x9ab0d0 },
+    vulcao: { top: 0x3a1a1a, hor: 0xff8a3a, chao: '#3a2622', p1: '20,10,10', p2: '120,50,30', patio: '#8a6a5a', borda: '#4a3228', enf: 'rocha', c1: 0x4a3a3a, c2: 0x4a3a3a, part: [1, .5, .1], luz: 0xffd0b0, solo: 0x5a2a1a },
+    noite: { top: 0x0a1040, hor: 0x4a4a9a, chao: '#2a5a4a', p1: '10,40,30', p2: '70,130,110', patio: '#8a8aa8', borda: '#4a4a68', enf: 'pinheiro', c1: 0x1a4a4a, c2: 0x2a1a2a, part: [.8, 1, .5], luz: 0xb0b8ff, solo: 0x2a3a5a },
+  };
+  const skyGeo = new THREE.SphereGeometry(150, 24, 12), skyMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false }), sky = new THREE.Mesh(skyGeo, skyMat); cena.add(sky);
+  const chaoMat = new THREE.MeshStandardMaterial({ roughness: .95 }); const chao = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), chaoMat); chao.position.y = -.35; cena.add(chao);
+  const luzHemi = cena.children.find(o => o.isHemisphereLight);
+  const cacheC = {};
+  function temaCenario(nome) {
+    const tm = TEMAS[nome] || TEMAS.reino; luzHemi.color.setHex(tm.luz); luzHemi.groundColor.setHex(tm.solo);
+    const a = skyGeo.attributes.position, c = new THREE.Color(), cTop = new THREE.Color(tm.top), cHor = new THREE.Color(tm.hor), cor = [];
+    for (let i = 0; i < a.count; i++) { const k = clamp(a.getY(i) / 150, 0, 1); c.copy(cHor).lerp(cTop, Math.pow(k, .6)); cor.push(c.r, c.g, c.b); } skyGeo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+    const key = nome in TEMAS ? nome : 'reino'; if (!cacheC[key]) { const tg = texCanvas(128, 128, (x, w, h) => { x.fillStyle = tm.chao; x.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? tm.p1 : tm.p2},.25)`; x.fillRect(Math.random() * w, Math.random() * h, 2, 4); } }); tg.wrapS = tg.wrapT = THREE.RepeatWrapping; tg.repeat.set(40, 40); cacheC[key] = tg; }
+    chaoMat.map = cacheC[key]; chaoMat.needsUpdate = true; return tm;
+  }
+  // enfeites em volta do pátio: árvores/cactos/pinheiros/rochas (instanciados) e 4 torres nos cantos
+  function enfeites(tm, N) {
+    const pts = []; let s = N * 97 + 13; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 70; i++) { const a = r() * 6.283, rr = N / 2 * 1.42 + 2.2 + r() * 12; pts.push([Math.cos(a) * rr, Math.sin(a) * rr, 1.1 + r() * 1.1]); }
+    const copa = tm.enf === 'cacto' ? new THREE.CapsuleGeometry(.22, .9, 4, 8) : tm.enf === 'pinheiro' ? new THREE.ConeGeometry(.7, 1.9, 8) : tm.enf === 'rocha' ? new THREE.DodecahedronGeometry(.8, 0) : new THREE.SphereGeometry(.8, 10, 8);
+    const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(.12, .16, .9, 6), MV(tm.c2), pts.length), cp = new THREE.InstancedMesh(copa, MV(tm.c1, tm.enf === 'rocha' ? { emissive: 0xff3a00, emissiveIntensity: .25 } : {}), pts.length), d = new THREE.Object3D();
+    pts.forEach(([x, z, k], i) => { const alt = tm.enf === 'cacto' ? .6 : tm.enf === 'rocha' ? .3 : .95; d.position.set(x, -.35 + (tm.enf === 'rocha' ? 0 : .45 * k), z); d.rotation.set(0, i, 0); d.scale.setScalar(tm.enf === 'rocha' ? 0.001 : k); d.updateMatrix(); tr.setMatrixAt(i, d.matrix); d.position.y = -.35 + (tm.enf === 'cacto' ? .85 * k : tm.enf === 'rocha' ? .3 * k : (.9 + .55) * k); d.scale.setScalar(k * (tm.enf === 'rocha' ? 1.1 : 1)); d.updateMatrix(); cp.setMatrixAt(i, d.matrix); });
+    tr.frustumCulled = cp.frustumCulled = false; G.add(tr, cp);
+    const torres = []; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const g = new THREE.Group(), x = sx * (N / 2 + 1.1), z = sz * (N / 2 + 1.1); const corpo = new THREE.Mesh(cil(.55, .65, 2.6, 12), MV(0xcfc6e0)); corpo.position.y = .95; const teto = new THREE.Mesh(new THREE.ConeGeometry(.78, 1, 12), MV(0xd8203c)); teto.position.y = 2.75; const ban = new THREE.Mesh(new THREE.PlaneGeometry(.45, .3), MV(0xffd34d, { side: THREE.DoubleSide })); ban.position.set(.3, 3.45, 0); g.add(corpo, teto, ban); g.position.set(x, -.35, z); G.add(g); torres.push({ x, z, ban }); }
+    return torres;
   }
 
   // ---------- veículos ----------
@@ -3391,15 +3341,15 @@ const Saida = (() => {
     raiz.userData.mats = mats; return raiz;
   }
 
-  const st = { ativo: false, N: 5, vs: [], e: null, real: -1, nv: null, t: 0, ocioso: 0, dica: null, fim: false, fala: 0, vez: 0 };
+  const st = { ativo: false, N: 5, vs: [], e: null, real: -1, nv: null, t: 0, ocioso: 0, dica: null, fim: false, fala: 0, vez: 0, tm: TEMAS.reino, torres: [] };
   const rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const mundoX = cx => cx - st.N / 2 + .5, mundoZ = cy => cy - st.N / 2 + .5;
   function limpar() { for (const o of [...G.children]) G.remove(o); st.vs = []; st.e = null; }
   function carregar(nv) {
-    limpar(); st.ativo = true; st.fim = false; st.t = 0; st.ocioso = 0; st.dica = null; st.nv = nv; st.N = nv.n; const N = st.N;
+    limpar(); st.ativo = true; st.fim = false; st.t = 0; st.ocioso = 0; st.dica = null; st.nv = nv; st.N = nv.n; const N = st.N; st.tm = temaCenario(nv.tema); st.torres = enfeites(st.tm, N);
     const e = U.criar(N, nv.veic.map(([t, x, y, l, eixo, d]) => ({ t, x, y, l, h: eixo === 'h', d }))); st.e = e; st.real = e.v.findIndex(q => q.t === 'real');
     // pátio
-    const tp = texCanvas(128, 128, (x, w, h) => { x.fillStyle = '#e4d3ad'; x.fillRect(0, 0, w, h); x.strokeStyle = '#b4a074'; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4); for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '90,70,40'},.09)`; x.fillRect(Math.random() * w, Math.random() * h, 3, 3); } });
+    const tp = texCanvas(128, 128, (x, w, h) => { x.fillStyle = st.tm.patio; x.fillRect(0, 0, w, h); x.strokeStyle = st.tm.borda; x.lineWidth = 4; x.strokeRect(2, 2, w - 4, h - 4); for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '90,70,40'},.09)`; x.fillRect(Math.random() * w, Math.random() * h, 3, 3); } });
     tp.wrapS = tp.wrapT = THREE.RepeatWrapping; tp.repeat.set(N, N);
     const patio = new THREE.Mesh(new THREE.BoxGeometry(N, .3, N), new THREE.MeshStandardMaterial({ map: tp, roughness: .85 })); patio.position.y = -.17; G.add(patio);
     const moldura = new THREE.Mesh(new THREE.BoxGeometry(N + .4, .22, N + .4), MAT.ouro); moldura.position.y = -.32; G.add(moldura);
@@ -3417,7 +3367,7 @@ const Saida = (() => {
 
   async function tocar(id) {
     if (!st.ativo || !T.ativo || st.fim) return false; const e = st.e, q = e.v[id], v = st.vs[id]; if (!q.vivo || v.move) return false; Som.init(); st.ocioso = 0; st.dica = null;
-    const bl = U.bloqueadores(e, q);
+    const bl = U.bloqueadores(e, q), livres0 = new Set(e.v.filter(z => z.vivo && !U.bloqueadores(e, z).length).map(z => z.id));
     if (bl.length) { // buzina e treme; quem bloqueia fica vermelho
       Som.nao(); Som.buzina(id % 4); const dx = q.h ? q.d : 0, dz = q.h ? 0 : q.d, bx = v.m.position.x, bz = v.m.position.z;
       Anim.add(.3, k => { const o = Math.sin(k * Math.PI) * .18; v.m.position.x = bx + dx * o; v.m.position.z = bz + dz * o; v.m.rotation.z = Math.sin(k * 30) * .04 * (1 - k); });
@@ -3426,6 +3376,7 @@ const Saida = (() => {
     }
     // livre: sai do pátio
     U.sair(e, id); v.move = true; T.jogadas--; HUD.jogadas(); T.pontos += 50; HUD.pontos(); Som.buzina(id % 4 + 4); Som.pop();
+    for (const z of e.v) if (z.vivo && !st.vs[z.id].move && !U.bloqueadores(e, z).length && !(livres0 && livres0.has(z.id))) { const vz = st.vs[z.id]; vz.vd = .7; fxB.emitir(mundoX(vz.cx), 1.1, mundoZ(vz.cy), { tam: 1.4, vida: .45, cor: [.3, 1, .4] }); }
     const rest = U.caminho(e, q).length + q.l + 2, dir = q.d, eixo = q.h ? 'x' : 'z', p0 = v.m.position[eixo], dur = .3 + rest * .07;
     if (q.t === 'real') { Rei.reagir('combo'); Som.uau(); }
     let pt = 0; await Anim.add(dur, k => { v.m.position[eixo] = p0 + dir * rest * k; v.m.position.y = Math.abs(Math.sin(k * rest * 2.2)) * .05; pt += 1; if (pt % 3 === 0) fxC.emitir(v.m.position.x - (q.h ? dir * q.l * .4 : 0), .1, v.m.position.z - (q.h ? 0 : dir * q.l * .4), { cor: [.9, .85, .7], tam: .25, tamF: .05, vy: .8, vx: rnd(-.4, .4), vz: rnd(-.4, .4), vida: .4 }); }, Ease.inn);
@@ -3463,7 +3414,9 @@ const Saida = (() => {
     },
     update(dt) {
       if (!st.ativo || !st.e) return; st.t += dt; st.fala -= dt;
-      for (const v of st.vs) { if (v.hl > 0) { v.hl -= dt; const k = v.hl > 0 ? .7 : 0; for (const m of v.mats) m.emissive.setRGB(k, 0, 0); } }
+      for (const v of st.vs) { if (v.hl > 0) { v.hl -= dt; const k = v.hl > 0 ? .7 : 0; for (const m of v.mats) m.emissive.setRGB(k, 0, 0); } else if (v.vd > 0) { v.vd -= dt; const k = v.vd > 0 ? v.vd : 0; for (const m of v.mats) m.emissive.setRGB(0, k * .8, k * .2); } }
+      for (const tw of st.torres) tw.ban.rotation.y = Math.sin(st.t * 3 + tw.x) * .5;
+      if (Math.random() < .5) { const a = Math.random() * 6.283, rr = st.N * .5 + Math.random() * 8, pc = st.tm.part; fxC.emitir(Math.cos(a) * rr, 4 + Math.random() * 3, Math.sin(a) * rr, { cor: pc, tam: .12, tamF: .08, vy: -.7 - Math.random() * .6, vx: Math.random() - .5, vz: Math.random() - .5, vida: 3.5, arr: .2 }); }
       if (T.ativo && !st.fim && !pausado()) { st.ocioso += dt; if (st.ocioso > 8 && !st.dica) { st.dica = U.proximo(st.e, st.real); if (st.dica !== null) falar('Que tal este veículo?', 2.2, 'aceno'); } }
       if (st.dica !== null) { const v = st.vs[st.dica]; if (v && st.e.v[st.dica].vivo && !v.move) { const k = .5 + .5 * Math.sin(st.t * 8); v.m.scale.setScalar(.98 + k * .06); for (const m of v.mats) m.emissive.setRGB(.5 * k, .4 * k, 0); } }
       fx.tick(dt); fxC.tick(dt); fxB.tick(dt);
@@ -3539,7 +3492,7 @@ const Bau = (() => {
 const SAVE = 'tico:v1', VIDA_MAX = 5, VIDA_MIN = 10;
 // progresso salvo no aparelho (localStorage); versão 2 completa campos que faltarem e corrige valores fora do lugar
 const S = (() => {
-  const novo = { v: 4, nivel: 1, estrelas: {}, moedas: 500, vidas: VIDA_MAX, vidaT: 0, baus: {}, reforcos: { martelo: 0, flecha: 0, canhao: 0 } };
+  const novo = { v: 5, nivel: 1, estrelas: {}, moedas: 500, vidas: VIDA_MAX, vidaT: 0, baus: {}, reforcos: { martelo: 0, flecha: 0, canhao: 0 } };
   let s = null; try { s = JSON.parse(localStorage.getItem(SAVE)); } catch (e) {}
   if (!s || typeof s !== 'object' || !s.nivel) return novo;
   if ((s.v || 1) < 3) { // a pintura saiu: renumera níveis e estrelas da lista antiga de 22
@@ -3553,7 +3506,12 @@ const S = (() => {
     s.estrelas = est; s.baus = bau; s.nivel = RENUMERAR_V4(+s.nivel || 1);
     if (est[RENUMERAR_V4(18)]) s.nivel = RENUMERAR_V4(18) + 1; // quem já tinha vencido o último nível antigo segue para os novos do fim
   }
-  s = Object.assign({}, novo, s); s.v = 4; s.reforcos = Object.assign({ martelo: 0, flecha: 0, canhao: 0 }, s.reforcos || {});
+  if ((s.v || 1) < 5) { // v5: Arremesso saiu e 30 níveis novos entraram; V4_V5 (niveis.js) diz o número novo de cada nível v4
+    const est = {}, bau = {}; for (const k in s.estrelas || {}) { const m = V4_V5[+k - 1]; if (m) est[m] = Math.max(est[m] || 0, s.estrelas[k]); }
+    for (const k in s.baus || {}) { const i = BAUS_V4.indexOf(+k); if (i >= 0 && s.baus[k]) bau[BAUS[i]] = true; }
+    s.estrelas = est; s.baus = bau; s.nivel = Math.max(RENUMERAR_V5(+s.nivel || 1), ...Object.keys(est).map(k => +k + 1)); // quem venceu um nível tem o seguinte aberto
+  }
+  s = Object.assign({}, novo, s); s.v = 5; s.reforcos = Object.assign({ martelo: 0, flecha: 0, canhao: 0 }, s.reforcos || {});
   s.nivel = clamp(Math.floor(+s.nivel) || 1, 1, NIVEIS.length); s.moedas = Math.max(0, Math.floor(+s.moedas) || 0); s.vidas = clamp(Math.floor(+s.vidas), 0, VIDA_MAX);
   for (const k in s.estrelas) if (+k > NIVEIS.length) delete s.estrelas[k];
   return s;
@@ -3642,15 +3600,12 @@ function posicionarBalao() {
 // ---------- telas ----------
 const telas = ['#telaInicio', '#telaNivel', '#telaFim', '#telaPausa', '#telaBau'];
 function mostrar(id) { telas.forEach(t => $(t).hidden = t !== id); }
-const BAUS = [6, 13, 23, 33]; // depois dos antigos 5, 10, 15 e 18 (ver RENUMERAR_V4)
-// Modos "à parte" (sem tabuleiro de joias). Para entrar um modo novo: criar fonte/modo-xxx.js com a mesma forma de Arremesso
+// Modos "à parte" (sem tabuleiro de joias). Para entrar um modo novo: criar fonte/modo-xxx.js com a mesma forma de Torre
 // e acrescentar uma linha aqui (e o nome do arquivo em montar.mjs). Cada módulo oferece: carregar(nv), entrada(), festa(),
 // sair(), update(dt), enquadrar(), cena, cam, fx[], ativo; e, se quiser, toque(tipo, e) e recarregar(n).
 // chave = T.modo; nivel = valor de `modo` em niveis.js; cheia = cena ocupa a tela toda (rei num canto); extra = jogadas/bolas
 // vendidas por 300 moedas; barra = id da barra de baixo (só Pintura).
 const MODOS = {
-  arr: { mod: Arremesso, nivel: 'arremesso', rotulo: 'Arremesso', faixa: 'Arremesso! Nível ', unidade: 'bolas', painel: 'Bolas', musica: 'arremesso', cheia: true, extra: 3, fala: 'Toque onde quer acertar!', falaT: 3.4,
-    intro: 'Toque onde quer acertar: o canhão atira na hora. Derrube todas as latas e cristais!' },
   pin: { mod: Pintura, nivel: 'pintura', rotulo: 'Pintura', faixa: 'Pintura! Nível ', unidade: 'jogadas', painel: 'Jogadas', musica: 'pintura', cheia: false, extra: 3, barra: 'potes', fala: 'Os números nos potes mostram quantos blocos cada cor pinta!', falaT: 3.6,
     intro: 'Escolha os potes de tinta: a parte pintada engole os blocos vizinhos da mesma cor. Pinte a escultura inteira!' },
   bur: { mod: Buraco, nivel: 'buraco', rotulo: 'Buraco do Mago', faixa: 'Buraco do Mago! Nível ', unidade: 'segundos', painel: 'Segundos', musica: 'buraco', cheia: true, extra: 8, fala: 'Arraste o portal pelo chão e engula tudo!', falaT: 3.4,
@@ -3893,7 +3848,7 @@ function quadro(agora) {
   R.setScissorTest(false); Bau.desenhar();
   R.setScissorTest(false); R.setViewport(0, 0, L.W, L.H); R.clearDepth(); R.render(cenaOver, camOver);
 }
-window.__tico = { melhorJogada, VEL, L, dispor, enquadrarTab, processarFila, Som, T, S, Rei, Resgate, Arremesso, Pintura, Portoes, Buraco, Pino, Torre, Saida, MODOS, Bau, abrirBau, usarReforco, montarMapa, atingir, todas, Anim, VEL, R, celula, tentarTroca, tocarEspecial, abrirNivel, comecarNivel, irInicio, existeJogada, telaDe, posCel, NIVEIS, Jogo, novaGema };
+window.__tico = { melhorJogada, VEL, L, dispor, enquadrarTab, processarFila, Som, T, S, Rei, Resgate, Pintura, Portoes, Buraco, Pino, Torre, Saida, MODOS, Bau, abrirBau, usarReforco, montarMapa, atingir, todas, Anim, VEL, R, celula, tentarTroca, tocarEspecial, abrirNivel, comecarNivel, irInicio, existeJogada, telaDe, posCel, NIVEIS, Jogo, novaGema };
 try { R.compile(Rei.cena, Rei.cam); R.compile(cenaTab, camTab); } catch (e) {}
 irInicio(); requestAnimationFrame(quadro);
 
