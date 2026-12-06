@@ -5652,8 +5652,9 @@ function finalizarCenario() {
 
 /* ---------- câmera ---------- */
 function redimensionar() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); VW = innerWidth; VH = innerHeight; cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); gVinheta = null; }
-const zMin = () => Math.max(VW / (WX1 - WX0), VH / (WY1 - WY0), .01, (DIFS[DIF].ampl || 0) * Math.max(VW / W, VH / H));   // difícil: cena ampliada, mais chão para andar
-const zMax = () => Math.max(5, zMin() * 3);
+const zIni = () => Math.max(VW / (WX1 - WX0), VH / (WY1 - WY0), .01, (DIFS[DIF].ampl || 0) * Math.max(VW / W, VH / H));   // zoom de abertura: tela cheia (difícil: cena ampliada)
+const zMin = () => Math.max(.01, Math.min(VW / (WX1 - WX0), VH / (WY1 - WY0)) * .95);   // afastar até ver a cena inteira
+const zMax = () => Math.max(5, zIni() * 3);
 function prender() {
   cam.z = clamp(cam.z, zMin(), zMax()); const hw = VW / 2 / cam.z, hh = VH / 2 / cam.z;
   const ww = WX1 - WX0, wh = WY1 - WY0; cam.x = ww < 2 * hw ? (WX0 + WX1) / 2 : clamp(cam.x, WX0 + hw, WX1 - hw); const bi = 110 / cam.z; cam.y = wh - 2 * hh + bi < 0 ? (WY0 + WY1) / 2 : clamp(cam.y, WY0 + hh, WY1 - hh + bi);
@@ -5754,7 +5755,7 @@ function novoJogo(id) {
     TODOS.forEach(i => { i.achado = false; i.popT = -1; }); aplicarDif(Save.d.dif); limparTiles(); prepararBase();
     Object.assign(J, { estado: 'jogo', t: 0, achados: 0, tempoPen: 0, erros: 0, foco: 100, moedasGanhas: 0 });
     particulas.length = ondas.length = voos.length = 0; dica = null; lupaPronta = 15;
-    montarBarra(); cam.z = zMin() * (DIF === 'medio' ? 1.35 : 1.05); cam.x = (WX0 + WX1) / 2; cam.y = (WY0 + WY1) / 2; cam.tw = null; prender(); hud(); $('carregando').hidden = true;
+    montarBarra(); cam.z = zMin() / .95; cam.x = (WX0 + WX1) / 2; cam.y = (WY0 + WY1) / 2; cam.tw = null; prender(); hud(); $('carregando').hidden = true;
   }, 30);
 }
 $('denovo').onclick = () => { Som.iniciar(); novoJogo(cenAtual.id); };
@@ -5830,7 +5831,7 @@ function laco(now) { requestAnimationFrame(laco); const dt = Math.min(.05, (now 
 /* ---------- partida ---------- */
 redimensionar(); addEventListener('resize', () => { redimensionar(); prender(); });
 Som.setMudo(!!Save.d.mudo); $('bsom').textContent = Som.mudo ? '🔇' : '🔊';
-{ const o = ordemFases(); if (o.length) { carregar(o[0]); aplicarDif(Save.d.dif); prepararBase(); montarBarra(); hud(); cam.z = zMin() * 1.35; cam.x = (WX0 + WX1) / 2; cam.y = (WY0 + WY1) / 2; prender(); } }
+{ const o = ordemFases(); if (o.length) { carregar(o[0]); aplicarDif(Save.d.dif); prepararBase(); montarBarra(); hud(); cam.z = zMin() / .95; cam.x = (WX0 + WX1) / 2; cam.y = (WY0 + WY1) / 2; prender(); } }
 listaFases();
 document.addEventListener('visibilitychange', () => { ult = performance.now(); });
 requestAnimationFrame(laco);
