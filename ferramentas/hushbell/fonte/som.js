@@ -19,9 +19,12 @@ const Som = (() => {
     alvorada:   { acordes: [[53, 60, 64, 67, 69], [50, 57, 60, 65, 69], [46, 53, 57, 62, 69], [48, 55, 60, 62, 67]], base: 65, escala: [0, 2, 4, 7, 9], abre: 1.1, frase: [8, 15], vento: .8 },
     entardecer: { acordes: [[50, 57, 61, 64, 66], [47, 54, 57, 62, 66], [43, 50, 57, 59, 66], [45, 52, 57, 59, 64], [52, 59, 62, 66, 69], [43, 54, 57, 62, 64]], base: 62, escala: [0, 2, 4, 7, 9], abre: 1, frase: [7, 13], vento: 1 },
     crepusculo: { acordes: [[45, 52, 59, 60, 64], [41, 48, 57, 60, 64], [48, 55, 59, 62, 64], [43, 50, 57, 59, 62]], base: 60, escala: [0, 2, 4, 7, 9], abre: .85, frase: [9, 16], vento: 1.1 },
-    luar:       { acordes: [[43, 50, 58, 60, 65], [46, 53, 57, 60, 65], [51, 55, 58, 62, 65], [41, 48, 55, 60, 62]], base: 58, escala: [0, 2, 4, 7, 9], abre: .7, frase: [11, 19], vento: 1.3 }
+    luar:       { acordes: [[43, 50, 58, 60, 65], [46, 53, 57, 60, 65], [51, 55, 58, 62, 65], [41, 48, 55, 60, 62]], base: 58, escala: [0, 2, 4, 7, 9], abre: .7, frase: [11, 19], vento: 1.3 },
+    // noites de chuva: escala menor de cinco notas, acordes graves e frases mais espaçadas
+    chuva:      { acordes: [[45, 52, 57, 60, 64], [43, 50, 55, 60, 64], [38, 45, 52, 57, 62], [45, 52, 55, 60, 67]], base: 57, escala: [0, 3, 5, 7, 10], abre: .75, frase: [10, 17], vento: 1.2 },
+    tempestade: { acordes: [[43, 50, 58, 60, 65], [36, 43, 50, 58, 65], [46, 53, 58, 62, 65], [43, 53, 58, 60, 62]], base: 55, escala: [0, 3, 5, 7, 10], abre: .62, frase: [13, 23], vento: 1.5 }
   };
-  let ctx = null, G = null, B = null, hora = HORAS.entardecer, volume = 1, escondido = false;
+  let ctx = null, G = null, B = null, hora = HORAS.entardecer, volume = 1, escondido = false, chuvaAlvo = 0;
   let passoAcorde = 0, acorde = hora.acordes[0], proxAcorde = 0, proxFrase = 0, proxVento = 0, vozes = 0, relogio = 0, vigia = null, refeitos = 0, motivo = null, pads = [];
 
   /* ---------- ligar ---------- */
@@ -79,6 +82,14 @@ const Som = (() => {
     // água ao longe: o mesmo ruído, mais agudo e bem baixinho
     const s2 = ctx.createBufferSource(), ag = filtro('bandpass', 1500, .8); G.agua = ganho(.02, G.musica); s2.buffer = buf; s2.loop = true; s2.playbackRate.value = 1.7; s2.connect(ag).connect(G.agua); s2.start();
     lfo(.21, 260, ag.frequency);
+    // chuva: chiado de gotas (ruído branco filtrado) mais um rumor grave; começa muda e sobe com o clima do nível
+    const bn = ctx.sampleRate * 2 | 0, branco = ctx.createBuffer(1, bn, ctx.sampleRate), bd = branco.getChannelData(0); for (let i = 0; i < bn; i++) bd[i] = Math.random() * 2 - 1;
+    G.chuva = ganho(0, G.mestre); G.chuva.connect(ganho(.18, G.sala));
+    const ch1 = ctx.createBufferSource(), ch2 = ctx.createBufferSource(), ch3 = ctx.createBufferSource(), plc = filtro("lowpass", 7600, .3), pbc = filtro("bandpass", 3200, .5);
+    ch1.buffer = ch2.buffer = branco; ch3.buffer = buf; ch1.loop = ch2.loop = ch3.loop = true; ch2.playbackRate.value = .93;
+    ch1.connect(filtro('highpass', 1300, .5)).connect(plc).connect(ganho(.07, G.chuva)); ch2.connect(pbc).connect(ganho(.06, G.chuva)); ch3.connect(filtro('lowpass', 520, .4)).connect(ganho(.2, G.chuva));
+    ch1.start(); ch2.start(0, .7); ch3.start(0, 1.3); lfo(.09, 700, pbc.frequency);
+    G.chuva.gain.setTargetAtTime(chuvaAlvo * (PEQUENO ? 1.2 : 1), ctx.currentTime, .05);
     B = B && B.sr === ctx.sampleRate ? B : instrumentos();
   }
 
@@ -186,6 +197,19 @@ const Som = (() => {
     botao() { tocar('kalimba', hz(grau(4)), ctx.currentTime, .14); },
     viagem() { const t = ctx.currentTime; sopro(t, 2.8, .26, 260, 1300); [9, 7, 5, 4, 2, 0].forEach((i, k) => tocar('harpa', hz(doAcorde(i, 57)), t + .25 + k * .17, .24 - k * .025, { pan: .45 - k * .18, corte: 3800 })); },
     nao() { tocar('kalimba', hz(grau(-2)), ctx.currentTime, .16, { corte: 1400 }); },
+    // trovão: perto (0 a 1) = estalo e rumor mais forte; longe = só o rolar grave. Camadas de ruído que esfriam e somem
+    trovao(perto = .5) {
+      const t = ctx.currentTime + .02, dur = 3.4 + (1 - perto) * 3, v = (.3 + perto * .55) * (PEQUENO ? 1.6 : 1), sa = ganho(.55, G.sala);
+      const cam = (taxa, f0, f1, vv, ataque, bumps, tipo = 'lowpass') => {
+        const s = ctx.createBufferSource(), f = filtro(tipo, f0, .6), g = ganho(0), p = lado(ale(-.45, .45)); s.buffer = G.ruido; s.loop = true; s.playbackRate.value = taxa;
+        f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vv, t + ataque);
+        for (let k = 1; k <= bumps; k++) g.gain.linearRampToValueAtTime(vv * ale(.3, .75) * (1 - k / (bumps + 1)), t + ataque + k * dur / (bumps + 2));
+        g.gain.linearRampToValueAtTime(0, t + dur); s.connect(f).connect(g).connect(p); p.connect(G.mestre); g.connect(sa); s.start(t, Math.random() * 3); s.stop(t + dur + .1);
+      };
+      cam(.5, 260 + perto * 500, 55, v * 1.5, .35 - perto * .25, 5); cam(.8, 700 + perto * 900, 120, v * .8, .12, 3);
+      if (perto > .3) cam(1.6, 2600, 260, v * .55 * perto, .015, 1);   // o estalo do começo
+      if (PEQUENO) cam(1.2, 520, 180, v * .5, .1, 2, 'bandpass');       // alto-falante de celular quase não toca graves: um corpo mais agudo
+    },
     chegada() { const t = ctx.currentTime; for (let k = 0; k < 8; k++) tocar('harpa', hz(doAcorde(k, 57)), t + k * .12, .32 - k * .02, { pan: (k % 2 ? 1 : -1) * .08 * k }); tocar('sino', hz(grau(0)), t + .95, .36); }
   };
   for (const k in E) { const f = E[k]; E[k] = (...a) => { if (pronto()) f(...a); }; }
@@ -197,7 +221,9 @@ const Som = (() => {
     const t = ctx.currentTime; for (const p of pads) if (p.fim > t) { p.g.gain.cancelScheduledValues(t); p.g.gain.setTargetAtTime(0, t, 1.3); }
     proxAcorde = t + .6; proxFrase = t + 4; G.corte.frequency.setTargetAtTime((PEQUENO ? 1400 : 760) * hora.abre, t, 2); G.brisa.gain.setTargetAtTime(.034 * hora.vento, t, 2);
   }
+  // quantidade de chuva (0 a 1): sobe e desce devagar (vale mesmo antes de o som ligar)
+  function chuva(k) { chuvaAlvo = k; if (ctx && G && G.chuva) G.chuva.gain.setTargetAtTime(k * (PEQUENO ? 1.2 : 1), ctx.currentTime, 1.6); }
   for (const e of ['touchend', 'click', 'keydown']) addEventListener(e, iniciar, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { escondido = true; ctx.suspend().catch(() => {}); } else if (escondido) { escondido = false; vigia = null; retomar(); } });
-  return { ...E, ajustar, mudarHora, get estado() { return ctx ? ctx.state : 'parado'; }, get contexto() { return ctx; }, get saida() { return G && G.final; }, get vozes() { return vozes; }, pequeno: PEQUENO };
+  return { ...E, ajustar, mudarHora, chuva, get estado() { return ctx ? ctx.state : 'parado'; }, get contexto() { return ctx; }, get saida() { return G && G.final; }, get vozes() { return vozes; }, pequeno: PEQUENO };
 })();

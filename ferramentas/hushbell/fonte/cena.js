@@ -7,10 +7,17 @@ const HORAS = [
   { id: 'crepusculo', nome: 'crepúsculo', ceu: ['#75758a', '#bd8d8c', '#e9b18a'], topo: '#f3c7a6', esq: '#dd9a80', dir: '#7f6076', nada: '#51405a', sombra: '#80607a', nevoa: '#dfa283', sol: '#ffd9a0', solPos: [.36, .5, .13], borda: .17, janela: '#ffc66b', aguaA: '#57727c', aguaB: '#d0a39c', tinta: '#4b2f3d' },
   { id: 'luar', nome: 'luar', ceu: ['#3d5a58', '#6f928a', '#a9bfa8'], topo: '#d3dcc9', esq: '#a6b5a3', dir: '#647a74', nada: '#43544f', sombra: '#5f7570', nevoa: '#93ad9b', sol: '#f6f3dc', solPos: [.62, .7, .085], borda: .16, janela: '#ffd27a', aguaA: '#3f736d', aguaB: '#a8c7b5', tinta: '#22403c' }
 ];
+/* Climas das noites chuvosas (não entram na roda do botão de hora): verde-acinzentado, nada de azul-escuro; as janelas ficam acesas.
+   chuva: 0 a 1, quantidade de chuva; raios: se há trovoada. */
+const CLIMAS = {
+  chuva: { id: 'chuva', nome: 'noite chuvosa', chuva: .6, raios: false, ceu: ['#3a4f50', '#62797a', '#93a398'], topo: '#b9c6b6', esq: '#93a89d', dir: '#5b716d', nada: '#3d4e4a', sombra: '#536663', nevoa: '#82968c', sol: '#cfdac8', solPos: [.64, .74, .045], borda: .15, janela: '#ffd27e', aguaA: '#35655f', aguaB: '#84ab9d', tinta: '#223e3a' },
+  tempestade: { id: 'tempestade', nome: 'tempestade', chuva: 1, raios: true, ceu: ['#2d3d3e', '#4d6060', '#7a8982'], topo: '#a3b3a8', esq: '#7d9189', dir: '#485b5c', nada: '#2f3e3d', sombra: '#415251', nevoa: '#6a7e77', sol: '#bcc9b9', solPos: [.4, .78, .02], borda: .12, janela: '#ffc769', aguaA: '#2d5753', aguaB: '#6e978b', tinta: '#1c3532' }
+};
 const U = { uTempo: { value: 0 } }, NOMES_COR = ['topo', 'esq', 'dir', 'nada', 'sombra', 'nevoa', 'sol', 'janela', 'aguaA', 'aguaB'];
 for (const n of NOMES_COR) U['c_' + n] = { value: new THREE.Color() };
 U.c_ceu = { value: [new THREE.Color(), new THREE.Color(), new THREE.Color()] }; U.uSol = { value: new THREE.Vector3() }; U.uBorda = { value: .2 }; U.uAspecto = { value: 1 };
 U.uOndas = { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -99, 0, 9)) };   // toques: ponto e idade
+U.uChuva = { value: 0 }; U.uRaio = { value: 0 }; U.uRaioX = { value: .5 }; U.uRaioSem = { value: 1 }; U.uPxTela = { value: 1 };   // chuva, clarão do raio, onde ele cai no céu
 function aplicarHora(h, k) {   // k=1 aplica de uma vez; menor aproxima aos poucos
   for (const n of NOMES_COR) U['c_' + n].value.lerp(cor(h[n]), k);
   h.ceu.forEach((c, i) => U.c_ceu.value[i].lerp(cor(c), k)); U.uSol.value.lerp(new THREE.Vector3(...h.solPos), k); U.uBorda.value += (h.borda - U.uBorda.value) * k;
@@ -31,7 +38,7 @@ attribute vec2 aUv,aTam;attribute vec4 aBorda;attribute vec3 aExtra;varying vec2
 vU=aUv;vTam=aTam;vBo=aBorda;vEx=aExtra;vNM=normalize(mat3(modelMatrix)*normal);vPM=(modelMatrix*vec4(transformed,1.)).xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
-uniform vec3 c_topo,c_esq,c_dir,c_nada,c_sombra,c_nevoa,c_janela;uniform float uBorda,uTempo,uLonge,uRealce;uniform vec4 uOndas[4];uniform vec2 uNev;
+uniform vec3 c_topo,c_esq,c_dir,c_nada,c_sombra,c_nevoa,c_janela;uniform float uBorda,uTempo,uLonge,uRealce,uChuva,uRaio;uniform vec4 uOndas[4];uniform vec2 uNev;uniform vec3 c_sol;
 varying vec2 vU,vTam;varying vec4 vBo;varying vec3 vEx,vNM,vPM;${RUIDO}
 float fio(float d,float l){float w=fwidth(d);return 1.-smoothstep(l-w,l+w,d);}`)
       .replace('#include <opaque_fragment>', `
@@ -52,6 +59,11 @@ if(vEx.z>.5){vec2 k=min(vU,vTam-vU);c*=1.-.1*fio(abs(min(k.x,k.y)-.15),.014);}  
 c=mix(c,c_janela*(.94+.06*sin(uTempo*1.3+vPM.x*3.)),vEx.y);
 for(int i=0;i<4;i++){vec4 o=uOndas[i];c+=c_janela*.3*smoothstep(.55,0.,abs(distance(vPM,o.xyz)-o.w*4.2))*max(0.,1.-o.w*.8);}
 c+=c_janela*uRealce*(.11+.07*sin(uTempo*3.4-(vPM.x+vPM.y+vPM.z)*1.6));   // peça que gira: brilho que passa por ela
+if(uChuva>.01&&n.y>.9){   // chão molhado: escurece um pouco e as gotas abrem anéis na pedra
+ c*=1.-.1*uChuva;vec2 g=vPM.xz*2.4,id=floor(g),f=fract(g)-.5;float r1=sorte(id),r2=sorte(id+9.7),ph=fract(uTempo*(.55+r2*.5)+r1*13.);
+ vec2 ctr=(vec2(r1,r2)-.5)*.5;float d=length(f-ctr),vivo=step(r1,uChuva*.34);
+ c+=c_sol*.3*vivo*smoothstep(.045,0.,abs(d-ph*.36))*(1.-ph)*(1.-ph);}
+if(uRaio>.01)c=mix(c,vec3(1.,.97,.88),uRaio*.22);
 float h=smoothstep(uNev.x,uNev.y,vPM.y+(fbm(vec2((vPM.x-vPM.z)*.35+uTempo*.04,vPM.y*.5))-.5)*1.6);
 c=mix(c_nevoa,c,h*(1.-uLonge));
 c+=(sorte(gl_FragCoord.xy)-.5)*.012;
@@ -63,14 +75,35 @@ const matPlano = (frag, vert, uniforms, extra = {}) => new THREE.ShaderMaterial(
 
 /* ---------- céu ---------- */
 function criarCeu() {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), matPlano(`varying vec2 vU;uniform vec3 c_ceu[3],c_nevoa,c_sol;uniform vec3 uSol;uniform float uAspecto,uTempo;${RUIDO}
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), matPlano(`varying vec2 vU;uniform vec3 c_ceu[3],c_nevoa,c_sol;uniform vec3 uSol;uniform float uAspecto,uTempo,uRaio,uRaioX,uRaioSem;${RUIDO}
 void main(){float y=vU.y;vec3 c=mix(c_ceu[2],c_ceu[1],smoothstep(.3,.62,y));c=mix(c,c_ceu[0],smoothstep(.5,1.05,y));
 vec2 p=vec2((vU.x-.5)*uAspecto,y),s=vec2((uSol.x-.5)*min(uAspecto,1.1),uSol.y);float d=distance(p,s),r=uSol.z*min(1.,.55+uAspecto*.45);
 float f=fbm(vec2(p.x*1.6+uTempo*.006,y*9.));c=mix(c,mix(c_ceu[2],c_sol,.35),smoothstep(.52,.8,f)*.3*smoothstep(.25,.5,y)*smoothstep(1.,.6,y));
 c=mix(c,c_sol,.34*exp(-max(0.,d-r)*5.5));c=mix(c,c_sol,.82*smoothstep(r+.0015,r-.0015,d)*(.72+.28*smoothstep(s.y-r,s.y+r,y)));
-c=mix(c_nevoa,c,smoothstep(.08,.42,y));c+=(sorte(gl_FragCoord.xy)-.5)*.014;gl_FragColor=vec4(c,1.);}`,
+c=mix(c_nevoa,c,smoothstep(.08,.42,y));
+if(uRaio>.01){   // raio: um traço torto que desce das nuvens, com um galho
+ float topo=smoothstep(.36+uRaioSem*.04,.46+uRaioSem*.04,y);
+ for(int k=0;k<2;k++){float kk=float(k),cam=uRaioX+(fbm(vec2(y*5.+kk*3.,uRaioSem*7.+kk))-.5)*.34+kk*(.9-y)*.2,d=abs(vU.x-cam)*uAspecto;
+  c+=vec3(1.,.97,.86)*(smoothstep(.0045,0.,d)+exp(-d*38.)*.22)*topo*(kk>.5?.5*smoothstep(.62,.78,y):1.)*smoothstep(.4,.6,uRaio);}
+ c=mix(c,vec3(.93,.96,.9),uRaio*.28*smoothstep(.3,1.,y));}
+c+=(sorte(gl_FragCoord.xy)-.5)*.014;gl_FragColor=vec4(c,1.);}`,
     `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,.9999,1.);}`, {}, { transparent: false, depthTest: false }));
   m.frustumCulled = false; m.renderOrder = -10; return m;
+}
+/* ---------- chuva e clarão: uma camada sobre a tela inteira (por último). Tamanho em pixels da tela, igual em qualquer aparelho ---------- */
+function criarChuva() {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), matPlano(`varying vec2 vU;uniform vec3 c_sol;uniform float uChuva,uTempo,uRaio,uPxTela;${RUIDO}
+float camada(vec2 p,float col,float alt,float vel,float comp,float larg,float inc,float sem,float dens){
+ float u=(p.x+p.y*inc)/col,id=floor(u),fx=fract(u)-.5,r1=sorte(vec2(id,sem)),r2=sorte(vec2(id+7.3,sem));
+ float y=(p.y+uTempo*vel*(.85+r2*.3))/alt+r1*9.,cel=fract(y),rid=floor(y);
+ float ativa=step(sorte(vec2(id+rid*3.1,sem+2.)),dens*uChuva);
+ float w=larg/col;return ativa*smoothstep(w,0.,abs(fx-(r1-.5)*.5))*pow(1.-clamp(cel*alt/comp,0.,1.),2.2)*step(cel*alt,comp);}
+void main(){vec2 p=gl_FragCoord.xy/uPxTela;float inc=.16+uChuva*.1;
+ float a=camada(p,15.,210.,560.,34.,.7,inc,1.,.5)*.3+camada(p,26.,300.,820.,56.,.95,inc,5.,.45)*.42+camada(p,60.,480.,1180.,120.,1.3,inc,9.,.3)*.5;
+ a*=min(1.,uChuva*1.4);vec3 gota=mix(c_sol,vec3(.86,.94,.92),.65),clar=vec3(1.,.97,.88);float f=uRaio*.4;
+ float al=max(a,f);gl_FragColor=vec4(mix(clar,gota,a/max(al,.0001)*(1.-f*.7)),al);}`,
+    `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`, {}, { depthTest: false }));
+  m.frustumCulled = false; m.renderOrder = 30; return m;
 }
 /* ---------- névoa: faixas macias viradas para a câmera ---------- */
 const EIXO = { dir: new THREE.Vector3(1, 0, -1).normalize(), cima: new THREE.Vector3(-1, 2, -1).normalize(), olho: new THREE.Vector3(1, 1, 1).normalize() };
@@ -85,11 +118,11 @@ float a=b*smoothstep(.22,.72,n+b*.3)*uF;gl_FragColor=vec4(mix(c_nevoa,c_sol,.22*
 /* ---------- água parada e cascata ---------- */
 function criarAgua(x0, x1, z0, z1, y) {
   const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(g, matPlano(`varying vec3 vP;uniform vec3 c_aguaA,c_aguaB,c_sol;uniform vec4 uOndas[4];uniform float uTempo;uniform vec4 uCaixa;${RUIDO}
+  const m = new THREE.Mesh(g, matPlano(`varying vec3 vP;uniform vec3 c_aguaA,c_aguaB,c_sol;uniform vec4 uOndas[4];uniform float uTempo,uChuva;uniform vec4 uCaixa;${RUIDO}
 void main(){vec2 p=vP.xz;float t=uTempo*.16;float n=fbm(p*.8+vec2(t,-t*.7));float k=fbm(p*1.7-vec2(t*.8,t)+n*1.4);
 vec3 c=mix(c_aguaA,c_aguaB,smoothstep(.2,.8,n*.5+k*.5));c=mix(c,c_sol,smoothstep(.025,0.,abs(k-.52))*smoothstep(.35,.6,n)*.5);
 for(int i=0;i<4;i++){vec4 o=uOndas[i];float d=distance(vP,o.xyz);c+=c_sol*.35*(.5+.5*sin(d*11.-o.w*13.))*smoothstep(o.w*2.6,o.w*2.6-.9,d)*max(0.,1.-o.w*.55);}
-for(int j=0;j<3;j++){float fj=float(j),tt=uTempo/(2.7+fj*.9)+fj*.37,id=floor(tt),ph=fract(tt);   // gotas: anéis que nascem e se abrem sozinhos
+for(int j=0;j<10;j++){float fj=float(j);if(fj>2.5+uChuva*7.)break;float tt=uTempo/((2.7+fj*.9)/(1.+uChuva*2.2))+fj*.37,id=floor(tt),ph=fract(tt);   // gotas: anéis que nascem e se abrem sozinhos (na chuva, muitos mais)
  vec2 g=uCaixa.xy+(vec2(sorte(vec2(id,fj)),sorte(vec2(fj+3.,id)))-.5)*uCaixa.zw*1.6;float d=distance(p,g);
  c+=c_sol*.28*smoothstep(.05,0.,abs(d-ph*.75))*(1.-ph)*(1.-ph);}
 gl_FragColor=vec4(c,.94);}`, `varying vec3 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`, { uCaixa: { value: new THREE.Vector4((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2) } }));
@@ -214,15 +247,28 @@ function criarPersonagem() {
   for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   fg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); fg.setIndex(idx); fg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .4, -.2), .8);
   const lenco = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: '#5fb3a3', side: THREE.DoubleSide })); lenco.frustumCulled = false; corpo.add(lenco);
+  // trajes de chuva: guarda-chuva listrado (noite chuvosa) e capuz de capa (tempestade); o sino é o mesmo, só fica agasalhado
+  const guarda = new THREE.Group(), capuz = new THREE.Group(); guarda.visible = capuz.visible = false;
+  { const u = new Obra(), perfilU = [[.345, 0], [.3, .06], [.2, .13], [.09, .165], [.001, .172], [.001, .15], [.2, .105], [.33, -.012]].map(([a, b]) => new THREE.Vector2(a, b));
+    for (let i = 0; i < 8; i++) u.geo(new THREE.LatheGeometry(perfilU, 5, i * Math.PI / 4, Math.PI / 4), i & 1 ? '#f4e3c6' : '#dd6f58');
+    u.geo(new THREE.CylinderGeometry(.014, .014, .34, 8), '#8a5a48', { m: mover(0, -.17, 0) }); u.geo(new THREE.SphereGeometry(.03, 12, 10), '#f0cf86', { m: mover(0, .18, 0) });
+    u.geo(new THREE.TorusGeometry(.05, .012, 6, 14), '#8a5a48', { m: mover(0, -.34, 0) });
+    guarda.add(new THREE.Mesh(u.fechar(), mat)); guarda.position.set(0, .9, -.03);
+    const c = new Obra(), perfilC = [[.185, 0], [.17, .045], [.13, .11], [.085, .17], [.04, .22], [.001, .255], [.001, .235], [.07, .17], [.13, .075], [.172, -.01]].map(([a, b]) => new THREE.Vector2(a, b));
+    c.geo(new THREE.LatheGeometry(perfilC, 28), '#ee9440'); c.geo(new THREE.TorusGeometry(.18, .016, 6, 28), '#f7b35e', { m: deitar(0, .005, 0) });
+    capuz.add(new THREE.Mesh(c.fechar(), mat)); capuz.position.set(0, .48, -.01); capuz.rotation.x = -.14; }
+  corpo.add(guarda, capuz);
   const chao = new THREE.Mesh(new THREE.CircleGeometry(.27, 28), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c_sombra: U.c_sombra }, vertexShader: 'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 vU;uniform vec3 c_sombra;void main(){gl_FragColor=vec4(c_sombra*.55,.5*smoothstep(1.,.25,length(vU)));}' })); chao.rotation.x = -Math.PI / 2; chao.position.y = .012; g.add(chao);
   g.add(corpo); g.traverse(x => { if (x.isMesh) x.userData.tipo = 'personagem'; });
   // parado: respira e olha em volta; quando tocado, dá um pulinho
   let pulo = 9, olha = .6, olhaAlvo = .6, prox = 3, fase = 0; const volta = d => ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-  return { grupo: g, andando: 0, rumo: null, pular() { if (pulo > .6) pulo = 0; }, quadro(t, dt) {   // andando: 0 parado, 1 andando; rumo: para onde olhar
+  return { grupo: g, andando: 0, rumo: null, vento: 1, pular() { if (pulo > .6) pulo = 0; }, traje(modo) { guarda.visible = modo === 'guarda'; capuz.visible = modo === 'capuz'; this.vento = modo === 'capuz' ? 2.4 : modo === 'guarda' ? 1.5 : 1; },
+    quadro(t, dt) {   // andando: 0 parado, 1 andando; rumo: para onde olhar
     pulo += dt; const k = pulo < .6 ? Math.sin(pulo / .6 * Math.PI) : 0, am = pulo > .6 && pulo < .85 ? Math.sin((pulo - .6) / .25 * Math.PI) * .12 : 0, re = Math.sin(t * 1.9) * .015;
     fase += dt * 12 * this.andando; corpo.position.y = k * .42 + Math.abs(Math.sin(fase)) * .045 * this.andando; corpo.scale.set(1 + am - re * .5, 1 - am + re, 1 + am - re * .5); corpo.rotation.z = Math.sin(t * 1.1) * .035; pes.forEach((p, i) => { const f = Math.sin(fase + i * Math.PI) * this.andando; p.position.y = .045 + k * .36 + Math.max(0, f) * .06; p.position.z = .02 + f * .07; }); chao.scale.setScalar(1 - k * .35);
     if (this.rumo !== null) { olhaAlvo = this.rumo; prox = 1.8; } else if ((prox -= dt) < 0) { prox = 2.5 + Math.random() * 4; olhaAlvo = .75 + (Math.random() - .5) * 1.5; } olha += volta(olhaAlvo - olha) * Math.min(1, dt * (this.rumo !== null ? 10 : 3)); g.rotation.y = olha;
-    for (let i = 0; i <= N; i++) { const q = i / N, x = -.05 + Math.sin(t * 1.7 - q * 3) * .05 * q - q * .16, y = .52 - q * .1 + Math.sin(t * 3.1 - q * 4.4) * .075 * q + k * .12 * q, z = -.12 - q * .5, w = .075 * (1 - q * .35); pos.set([x - w * .35, y + w, z, x + w * .35, y - w, z], i * 6); }
+    const vv = this.vento, vr = 1 + (vv - 1) * .5; guarda.rotation.set(-.12 + Math.sin(t * 1.1) * .03, 0, .1 + Math.sin(t * 1.6 * vr) * .04 * vv);
+    for (let i = 0; i <= N; i++) { const q = i / N, x = -.05 + Math.sin(t * 1.7 * vr - q * 3) * .05 * q * vv - q * .16, y = .52 - q * .1 + Math.sin(t * 3.1 * vr - q * 4.4) * .075 * q * vv + k * .12 * q, z = -.12 - q * (.5 + (vv - 1) * .12), w = .075 * (1 - q * .35); pos.set([x - w * .35, y + w, z, x + w * .35, y - w, z], i * 6); }
     fg.attributes.position.needsUpdate = true;
   } };
 }

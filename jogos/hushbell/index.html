@@ -441,7 +441,7 @@ const HORAS = [
 /* Climas das noites chuvosas (não entram na roda do botão de hora): verde-acinzentado, nada de azul-escuro; as janelas ficam acesas.
    chuva: 0 a 1, quantidade de chuva; raios: se há trovoada. */
 const CLIMAS = {
-  chuva: { id: 'chuva', nome: 'noite chuvosa', chuva: .6, raios: false, ceu: ['#3a4f50', '#62797a', '#93a398'], topo: '#b9c6b6', esq: '#93a89d', dir: '#5b716d', nada: '#3d4e4a', sombra: '#536663', nevoa: '#82968c', sol: '#dfe7d2', solPos: [.64, .74, .06], borda: .15, janela: '#ffd27e', aguaA: '#35655f', aguaB: '#84ab9d', tinta: '#223e3a' },
+  chuva: { id: 'chuva', nome: 'noite chuvosa', chuva: .6, raios: false, ceu: ['#3a4f50', '#62797a', '#93a398'], topo: '#b9c6b6', esq: '#93a89d', dir: '#5b716d', nada: '#3d4e4a', sombra: '#536663', nevoa: '#82968c', sol: '#cfdac8', solPos: [.64, .74, .045], borda: .15, janela: '#ffd27e', aguaA: '#35655f', aguaB: '#84ab9d', tinta: '#223e3a' },
   tempestade: { id: 'tempestade', nome: 'tempestade', chuva: 1, raios: true, ceu: ['#2d3d3e', '#4d6060', '#7a8982'], topo: '#a3b3a8', esq: '#7d9189', dir: '#485b5c', nada: '#2f3e3d', sombra: '#415251', nevoa: '#6a7e77', sol: '#bcc9b9', solPos: [.4, .78, .02], borda: .12, janela: '#ffc769', aguaA: '#2d5753', aguaB: '#6e978b', tinta: '#1c3532' }
 };
 const U = { uTempo: { value: 0 } }, NOMES_COR = ['topo', 'esq', 'dir', 'nada', 'sombra', 'nevoa', 'sol', 'janela', 'aguaA', 'aguaB'];
@@ -531,7 +531,7 @@ float camada(vec2 p,float col,float alt,float vel,float comp,float larg,float in
  float w=larg/col;return ativa*smoothstep(w,0.,abs(fx-(r1-.5)*.5))*pow(1.-clamp(cel*alt/comp,0.,1.),2.2)*step(cel*alt,comp);}
 void main(){vec2 p=gl_FragCoord.xy/uPxTela;float inc=.16+uChuva*.1;
  float a=camada(p,15.,210.,560.,34.,.7,inc,1.,.5)*.3+camada(p,26.,300.,820.,56.,.95,inc,5.,.45)*.42+camada(p,60.,480.,1180.,120.,1.3,inc,9.,.3)*.5;
- a*=min(1.,uChuva*1.4);vec3 gota=mix(c_sol,vec3(.86,.94,.92),.65),clar=vec3(1.,.97,.88);float f=uRaio*.5;
+ a*=min(1.,uChuva*1.4);vec3 gota=mix(c_sol,vec3(.86,.94,.92),.65),clar=vec3(1.,.97,.88);float f=uRaio*.4;
  float al=max(a,f);gl_FragColor=vec4(mix(clar,gota,a/max(al,.0001)*(1.-f*.7)),al);}`,
     `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`, {}, { depthTest: false }));
   m.frustumCulled = false; m.renderOrder = 30; return m;
@@ -685,8 +685,8 @@ function criarPersonagem() {
     u.geo(new THREE.CylinderGeometry(.014, .014, .34, 8), '#8a5a48', { m: mover(0, -.17, 0) }); u.geo(new THREE.SphereGeometry(.03, 12, 10), '#f0cf86', { m: mover(0, .18, 0) });
     u.geo(new THREE.TorusGeometry(.05, .012, 6, 14), '#8a5a48', { m: mover(0, -.34, 0) });
     guarda.add(new THREE.Mesh(u.fechar(), mat)); guarda.position.set(0, .9, -.03);
-    const c = new Obra(), perfilC = [[.215, 0], [.2, .04], [.15, .095], [.09, .135], [.03, .155], [.001, .158], [.001, .142], [.1, .118], [.17, .055], [.2, -.01]].map(([a, b]) => new THREE.Vector2(a, b));
-    c.geo(new THREE.LatheGeometry(perfilC, 28), '#ee9440'); c.geo(new THREE.TorusGeometry(.2, .016, 6, 28), '#f7b35e', { m: deitar(0, .005, 0) }); c.geo(new THREE.SphereGeometry(.026, 10, 8), '#f7b35e', { m: mover(0, .165, 0) });
+    const c = new Obra(), perfilC = [[.185, 0], [.17, .045], [.13, .11], [.085, .17], [.04, .22], [.001, .255], [.001, .235], [.07, .17], [.13, .075], [.172, -.01]].map(([a, b]) => new THREE.Vector2(a, b));
+    c.geo(new THREE.LatheGeometry(perfilC, 28), '#ee9440'); c.geo(new THREE.TorusGeometry(.18, .016, 6, 28), '#f7b35e', { m: deitar(0, .005, 0) });
     capuz.add(new THREE.Mesh(c.fechar(), mat)); capuz.position.set(0, .48, -.01); capuz.rotation.x = -.14; }
   corpo.add(guarda, capuz);
   const chao = new THREE.Mesh(new THREE.CircleGeometry(.27, 28), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { c_sombra: U.c_sombra }, vertexShader: 'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 vU;uniform vec3 c_sombra;void main(){gl_FragColor=vec4(c_sombra*.55,.5*smoothstep(1.,.25,length(vU)));}' })); chao.rotation.x = -Math.PI / 2; chao.position.y = .012; g.add(chao);
@@ -1021,8 +1021,89 @@ const NIVEIS = [
     const roda = criarPeca({ obra: rodaDourada(-6, 4, -4), pivo: [-6, 4, -4], mat: N.mat }); roda.move = [viga];
     const d = new Obra(); d.bloco(-3, 3, -4, { lado: PECA.ouro, topo: PECA.topo, piso: 1 }); d.bloco(-3, 4, -4, PECA_B); eixoDourado(d, -3, 3.5, -4, 'z');
     return fecharNivel(N, [viga, roda, criarPeca({ obra: d, eixo: 'z', pivo: [-3, 3, -4], mat: N.mat })], 'c-5,0,2', 'c4,8,-2');
+  } },
+
+  /* 6. A carona (noite chuvosa): duas pontes que giram COM o sino em cima. Ele sobe na ponte, gira com ela e desce do outro lado. */
+  { nome: 'a carona', clima: 'chuva', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -2, -1, 1); torre(o, -6, -5, -1, 4); o.cipreste(-5, 1, 1, 1.7, '#abc3a0'); o.arbusto(-3, 1, -1, .26);
+    pilar(o, 0, 0, -1);                                                                    // pilar da 1ª ponte
+    ilha(o, -1, 2, -4, -2); o.nicho('+z', 0.5, -3.4, -1.5, .5, 1.5, '#c4806a'); o.arbusto(2, 1, -4, .28);
+    pilar(o, 4, -3, -1);                                                                   // pilar da 2ª ponte
+    ilha(o, 3, 6, -6, -5); o.nicho('+x', 6.5, -4.5, -5, .5, 1.4, '#c4806a'); o.cipreste(3, 1, -6, 1.8);
+    pad(N, 10, 3, -2, 2);                                                                  // chegada: mais alta e mais perto do que parece
+    const A = pontePeca(N, [[-1, 0, 0], [0, 0, 0], [1, 0, 0]], [0, 0, 0], 0), B = pontePeca(N, [[3, 0, -3], [4, 0, -3], [5, 0, -3]], [4, 0, -3], 0);
+    return fecharNivel(N, [A, B], 'c-5,0,0', 'c10,3,-2');
+  } },
+
+  /* 7. A roda gêmea: uma roda só gira as duas pontes ao mesmo tempo, e as duas nunca estão certas juntas. Uma de cada vez. */
+  { nome: 'a roda gêmea', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -3, -1, 1); o.ocupado.add(o.chave(-5, 1, 1)); torre(o, -6, -5, -1, 5); o.cipreste(-3, 1, 1, 1.8); o.arbusto(-4, 1, 1, .26);
+    pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+z', 1.5, -.6, 1.5, .5, 1.5, '#c4806a'); o.cipreste(2, 1, -1, 1.5, '#abc3a0');
+    pilar(o, 4, 0, -1);
+    pad(N, 9, 3, 3, 2);
+    const A = pontePeca(N, [[-2, 0, 0], [-1, 0, 0], [0, 0, 0]], [-1, 0, 0], 1), B = pontePeca(N, [[3, 0, 0], [4, 0, 0], [5, 0, 0]], [4, 0, 0], 0);
+    A.travada = B.travada = true; const roda = criarPeca({ obra: rodaDourada(-5, 1, 1), pivo: [-5, 1, 1], mat: N.mat }); roda.move = [A, B];
+    return fecharNivel(N, [A, B, roda], 'c-4,0,0', 'c9,3,3');
+  } },
+
+  /* 8. A cadência (tempestade): uma roda e três pontes em zigue-zague. Cada volta da roda deixa uma ponte certa e as outras erradas. */
+  { nome: 'a cadência', clima: 'tempestade', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -3, -1, 1); o.ocupado.add(o.chave(-5, 1, 1)); torre(o, -6, -5, -1, 4); o.cipreste(-3, 1, 1, 1.7); o.arbusto(-4, 1, -1, .26);
+    pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+x', 2.5, -.5, 0, .5, 1.5, '#c4806a');
+    pilar(o, 1, 3, -1); ilha(o, 0, 3, 5, 6); o.cipreste(0, 1, 6, 1.6, '#abc3a0'); o.nicho('+z', 1.5, -.6, 6.5, .5, 1.5, '#c4806a');
+    pilar(o, 5, 5, -1);
+    pad(N, 10, 3, 8, 2);
+    const A = pontePeca(N, [[-2, 0, 0], [-1, 0, 0], [0, 0, 0]], [-1, 0, 0], 1), B = pontePeca(N, [[1, 0, 2], [1, 0, 3], [1, 0, 4]], [1, 0, 3], 0), C = pontePeca(N, [[4, 0, 5], [5, 0, 5], [6, 0, 5]], [5, 0, 5], 1);
+    A.travada = B.travada = C.travada = true; const roda = criarPeca({ obra: rodaDourada(-5, 1, 1), pivo: [-5, 1, 1], mat: N.mat }); roda.move = [A, B, C];
+    return fecharNivel(N, [A, B, C, roda], 'c-4,0,0', 'c10,3,8');
+  } },
+
+  /* 9. Ponte e levadiça: a levadiça comprida cai para um lado, depois para o outro (o sino espera no ressalto) e uma ponte leva ao pátio alto. */
+  { nome: 'ponte e levadiça', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -8, -5, -1, 1); torre(o, -8, -7, -1, 4); o.cipreste(-6, 1, 1, 1.8, '#abc3a0'); o.arbusto(-5, 1, 1, .26);
+    pilar(o, -1, 0, -1); o.cheio(-1, -1, -6, 0, 1, 1, pedraEm); o.caixa(-1.42, 1, 1.12, -1.3, 1.9, 1.24, BARRO.creme); o.geo(new THREE.SphereGeometry(.09, 14, 10), '#ffe2a0', { m: mover(-1.36, 1.98, 1.18), luz: .8 });
+    ilha(o, 3, 5, -1, 1); o.nicho('+z', 4, -.6, 1.5, .5, 1.5, '#c4806a'); o.arbusto(5, 1, -1, .28);
+    pilar(o, 7, 0, -1);
+    pad(N, 12, 3, 3, 2);
+    const d = new Obra(); d.bloco(-1, 0, 0, { lado: PECA.ouro, topo: PECA.topo, piso: 1 }); for (const y of [1, 2, 3]) d.bloco(-1, y, 0, PECA_B); eixoDourado(d, -1, .5, 0, 'z');
+    const f = pontePeca(N, [[6, 0, 0], [7, 0, 0], [8, 0, 0]], [7, 0, 0], 1);
+    return fecharNivel(N, [criarPeca({ obra: d, eixo: 'z', pivo: [-1, 0, 0], mat: N.mat }), f], 'c-6,0,0', 'c12,3,3');
+  } },
+
+  /* 10. O último sino (tempestade): a roda gira duas pontes em zigue-zague, depois a levadiça cai para um lado e para o outro. É o último: o sino grande volta a cantar. */
+  { nome: 'o último sino', clima: 'tempestade', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -3, -1, 1); o.ocupado.add(o.chave(-5, 1, 1)); torre(o, -6, -5, -1, 5); o.cipreste(-3, 1, 1, 1.9); o.arbusto(-4, 1, -1, .26);
+    pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+x', 2.5, -.5, 0, .5, 1.5, '#c4806a');
+    pilar(o, 1, 3, -1); ilha(o, 0, 4, 5, 6); o.cipreste(0, 1, 6, 1.6, '#abc3a0'); o.nicho('+z', 2, -.6, 6.5, .5, 1.5, '#c4806a'); o.arbusto(3, 1, 6, .27);
+    pilar(o, 7, 5, -1); o.cheio(7, 7, -6, 0, 6, 6, pedraEm); o.caixa(6.58, 1, 6.12, 6.7, 1.9, 6.24, BARRO.creme); o.geo(new THREE.SphereGeometry(.09, 14, 10), '#ffe2a0', { m: mover(6.64, 1.98, 6.18), luz: .8 });
+    pad(N, 13, 3, 8, 2);
+    const A = pontePeca(N, [[-2, 0, 0], [-1, 0, 0], [0, 0, 0]], [-1, 0, 0], 1), B = pontePeca(N, [[1, 0, 2], [1, 0, 3], [1, 0, 4]], [1, 0, 3], 0);
+    A.travada = B.travada = true; const roda = criarPeca({ obra: rodaDourada(-5, 1, 1), pivo: [-5, 1, 1], mat: N.mat }); roda.move = [A, B];
+    const d = new Obra(); d.bloco(7, 0, 5, { lado: PECA.ouro, topo: PECA.topo, piso: 1 }); for (const y of [1, 2]) d.bloco(7, y, 5, PECA_B); eixoDourado(d, 7, .5, 5, 'z');
+    return fecharNivel(N, [A, B, roda, criarPeca({ obra: d, eixo: 'z', pivo: [7, 0, 5], mat: N.mat })], 'c-4,0,0', 'c13,3,8');
   } }
 ];
+
+/* ---------- ajudantes dos níveis novos ---------- */
+// ilha de pedra: x0..x1, z0..z1, com o chão em y = 0 (topo em 1) e a base sumindo na névoa
+const ilha = (o, x0, x1, z0, z1) => o.cheio(x0, x1, -6, 0, z0, z1, pedraEm);
+// pilar sob o centro de uma ponte (a ponte fica em y = 0, o pilar vai até y = -1) e a placa dourada embaixo dela
+const pilar = (o, x, z, topo) => { o.cheio(x, x, -6, topo, z, z, pedraEm); };
+// torre de enfeite no fundo da ilha (nada de pisar nela: o topo fica alto demais para ligar com qualquer coisa)
+const torre = (o, x0, x1, z, alt) => { o.cheio(x0, x1, 1, alt, z, z, torreCor); o.caixa(x0 - .58, alt + .72, z - .58, x1 + .58, alt + .9, z + .58, BARRO.ouro); o.nicho('+z', (x0 + x1) / 2, 2, z + .5, .5, 1.3, BARRO.vao, { moldura: BARRO.creme }); o.nicho('+x', x1 + .5, alt - 1.5, z, .3, .9, '#ffffff', { luz: 1, moldura: BARRO.creme }); };
+// pátio da chegada: mais alto e mais perto do que parece (k casas na direção do olhar); o sino da meta fica nele
+const pad = (N, x, y, z, larg) => { N.o.cheio(x, x + larg - 1, -6, y, z, z, pedraEm); metaSino(N, x, y + 1, z); };
+// ponte que gira: blocos (y = 0), casa do pivô; o pivô é dourado e leva a marca de giro
+function pontePeca(N, cel, pivo, rot) {
+  const p = new Obra();
+  for (const [x, y, z] of cel) { const e = x === pivo[0] && z === pivo[2]; p.bloco(x, y, z, { lado: e ? PECA.ouro : PECA.lado, topo: PECA.topo, piso: 1 }); }
+  marcaGiro(p, pivo[0], pivo[1] + 1, pivo[2]); return criarPeca({ obra: p, pivo, rot, mat: N.mat });
+}
 
 /* ---------- ajudantes dos níveis ---------- */
 function novoNivel() { return { grupo: new THREE.Group(), mat: pedra(), o: new Obra(), sinos: [] }; }
@@ -1350,6 +1431,6 @@ if (['localhost', '127.0.0.1'].includes(location.hostname)) window.__hushbell = 
 
 })();
 </script>
-<script src="../../js/versao.js" data-v="2"></script>
+<script src="../../js/versao.js" data-v="3"></script>
 </body>
 </html>

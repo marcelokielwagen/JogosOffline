@@ -22,6 +22,21 @@ devolve uma nota; no fim do monumento ele se pendura e toca.
    Teclado: setas/WASD andam uma casa na direção da tela, Tab escolhe a peça, Q/E (ou , .) giram 90°, Espaço pula, Enter joga, Esc volta, H hora, M som.
 5. **FEITA (26/11/2026)** Revisão final: sair durante a comemoração não pula mais de nível (ficha `fichaVitoria`), níveis liberam materiais ao sair, testes de memória, tamanho de tela e perda do 3D (`revisao.mjs`); arquivo único confirmado abrindo do disco sem internet e sem buscar nada fora. Jogo 2 começado em `jogos/dustline`.
 
+## Fase 6 — noites chuvosas, trovões e níveis novos (05/12/2026, a pedido: "mudar os cenários, intercalar com noite chuvosa, trovões, mudar o personagem, criar novos níveis")
+- **Clima por nível** (`clima` em `NIVEIS`): `null` = dia na hora que a pessoa escolheu; `'chuva'` = noite chuvosa (sino com guarda-chuva listrado); `'tempestade'` = chuva forte, raios com traço no céu, trovão atrasado e sinos que tremem (sino com capuz, lenço ao vento). Paletas em `CLIMAS` (`cena.js`): verde-acinzentado, nada de azul-escuro (gosto dele), janelas acesas. O botão de hora some nos níveis de noite; a tela inicial continua na hora escolhida.
+- Chuva = camada na tela inteira (`criarChuva`, tamanho em pixels da tela), anéis de gota na água e na pedra (`uChuva`), clarão do raio (`uRaio`). Som: `Som.chuva(k)`, `Som.trovao(perto)`, acordes menores em `chuva` e `tempestade`. Raio: `dispararRaio(forte)` em `jogo.js` (na tempestade a cada 8–20 s; na noite chuvosa só um clarão e trovão longe, a cada 26–48 s).
+- **Níveis 6 a 10** (provados por `resolver.mjs`, jogados por `jogar-todos.mjs` no PC e no celular):
+   | Nível | Clima | Ensina | Giros |
+   |---|---|---|---|
+   | VI a carona | chuva | duas pontes que giram COM o sino em cima | 2 |
+   | VII a roda gêmea | dia | uma roda gira duas pontes; uma de cada vez | 2 |
+   | VIII a cadência | tempestade | roda + três pontes em zigue-zague | 3 |
+   | IX ponte e levadiça | dia | levadiça comprida (cai para os dois lados) + ponte | 3 |
+   | X o último sino | tempestade | roda + zigue-zague + levadiça; final | 4 |
+   Climas: I dia, II chuva, III dia, IV tempestade, V dia, VI chuva, VII dia, VIII tempestade, IX dia, X tempestade. O final ("o sino voltou a cantar") passou do V para o X (é o último de `NIVEIS`).
+- Níveis largos ficam com a roda minúscula no celular: o X foi refeito em zigue-zague por isso. Cálculo da chegada por ilusão: ponte termina em (bx,by,bz) e olha para +x → pátio em (bx+1+k, by+k, bz+k); para +z → (bx+k, by+k, bz+1+k).
+- Teste novo: `clima.mjs pasta [celular]` (fotos das noites e do raio). `pagina.html` agora leva `<script src="../../js/versao.js" data-v="2">` (número da versão na tela; subir a cada mudança).
+
 ## Como funciona
 - Editar em `ferramentas/hushbell/fonte/` e rodar `node ferramentas/hushbell/montar.mjs` (gera `jogos/hushbell/index.html`, com o Three.js dentro).
 - Partes: `som.js`, `obra.js`, `cena.js`, `mundo.js` (mapa de caminhos, peças, andar), `niveis.js` (NIVEIS), `jogo.js`.
@@ -38,6 +53,6 @@ devolve uma nota; no fim do monumento ele se pendura e toca.
 - Testes: `resolver.mjs` (prova cada nível, menor número de giros, grava `planos.json`), `jogar-todos.mjs [celular] [pasta]` (joga a campanha inteira com toques e arrastos seguindo os planos), `fotos-niveis.mjs pasta [celular]`, `teclado.mjs` (nível 1 só com teclas), `jogar.mjs [celular] [pasta]` (nível 1 em detalhe), `grafo.mjs` (mapa, ilusões e se o nível exige as peças), `gestos.mjs`, `som.mjs [pc]`, `foto.mjs pasta`. Só em localhost: `window.__hushbell`.
 
 ## Ainda não feito
-Fora do menu, do `sw.js`, das Estatísticas, sem capa e sem commit (perguntar ao dono).
+Fase 6 sem commit e sem subir o número do cache em `sw.js` (perguntar ao dono). Estatísticas contam `feitos` (agora até 10).
 
 **Ao registrar no menu (aviso de outra conversa, 25/11/2026; conferir no disco antes):** o menu da raiz é dividido em categorias: o cartão (com h3) vai dentro da `section.categoria` certa. No jogo, pôr `<script src="../../js/suite.js"></script>` antes do `<title>` e o link de volta como `href="../../index.html"`. `sw.js` estava em v64. Atenção: o jogo também precisa abrir sozinho, sem o suite.js.

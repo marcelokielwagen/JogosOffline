@@ -61,7 +61,7 @@ const NIVEIS = [
 
   /* 2. Ponte levadiça: a ponte gira de lado (deita para um lado ou para o outro). Com o sino em cima ela não gira:
         ele espera no ressalto ao lado enquanto ela vira para o outro lado. */
-  { nome: 'ponte levadiça', montar() {
+  { nome: 'ponte levadiça', clima: 'chuva', montar() {
     const N = novoNivel(), { o } = N;
     o.cheio(-5, -4, -6, 0, 0, 1, pedraEm);                                                  // margem de saída
     o.cheio(-5, -4, 1, 4, -1, -1, torreCor); o.caixa(-5.58, 4.72, -1.58, -3.42, 4.9, -.42, BARRO.ouro);
@@ -94,7 +94,7 @@ const NIVEIS = [
 
   /* 4. A escada que gira: uma escadaria inteira gira em volta da coluna. Sobe por ela, gira com o sino lá em cima,
         desce a ponte levadiça e a ponte "encosta" num pátio que está mais alto e mais perto. */
-  { nome: 'a escada que gira', montar() {
+  { nome: 'a escada que gira', clima: 'tempestade', montar() {
     const N = novoNivel(), { o } = N;
     o.cheio(-1, 1, -6, 0, 3, 4, pedraEm); o.cipreste(-1, 1, 4, 1.7); o.arbusto(1, 1, 4, .28);   // chão de saída
     o.nicho('+z', 0, -2.4, 4.5, .62, 1.7, '#cf9272'); o.nicho('+x', 1.5, -2.4, 3.5, .62, 1.7, '#c4806a');
@@ -135,8 +135,89 @@ const NIVEIS = [
     const roda = criarPeca({ obra: rodaDourada(-6, 4, -4), pivo: [-6, 4, -4], mat: N.mat }); roda.move = [viga];
     const d = new Obra(); d.bloco(-3, 3, -4, { lado: PECA.ouro, topo: PECA.topo, piso: 1 }); d.bloco(-3, 4, -4, PECA_B); eixoDourado(d, -3, 3.5, -4, 'z');
     return fecharNivel(N, [viga, roda, criarPeca({ obra: d, eixo: 'z', pivo: [-3, 3, -4], mat: N.mat })], 'c-5,0,2', 'c4,8,-2');
+  } },
+
+  /* 6. A carona (noite chuvosa): duas pontes que giram COM o sino em cima. Ele sobe na ponte, gira com ela e desce do outro lado. */
+  { nome: 'a carona', clima: 'chuva', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -2, -1, 1); torre(o, -6, -5, -1, 4); o.cipreste(-5, 1, 1, 1.7, '#abc3a0'); o.arbusto(-3, 1, -1, .26);
+    pilar(o, 0, 0, -1);                                                                    // pilar da 1ª ponte
+    ilha(o, -1, 2, -4, -2); o.nicho('+z', 0.5, -3.4, -1.5, .5, 1.5, '#c4806a'); o.arbusto(2, 1, -4, .28);
+    pilar(o, 4, -3, -1);                                                                   // pilar da 2ª ponte
+    ilha(o, 3, 6, -6, -5); o.nicho('+x', 6.5, -4.5, -5, .5, 1.4, '#c4806a'); o.cipreste(3, 1, -6, 1.8);
+    pad(N, 10, 3, -2, 2);                                                                  // chegada: mais alta e mais perto do que parece
+    const A = pontePeca(N, [[-1, 0, 0], [0, 0, 0], [1, 0, 0]], [0, 0, 0], 0), B = pontePeca(N, [[3, 0, -3], [4, 0, -3], [5, 0, -3]], [4, 0, -3], 0);
+    return fecharNivel(N, [A, B], 'c-5,0,0', 'c10,3,-2');
+  } },
+
+  /* 7. A roda gêmea: uma roda só gira as duas pontes ao mesmo tempo, e as duas nunca estão certas juntas. Uma de cada vez. */
+  { nome: 'a roda gêmea', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -3, -1, 1); o.ocupado.add(o.chave(-5, 1, 1)); torre(o, -6, -5, -1, 5); o.cipreste(-3, 1, 1, 1.8); o.arbusto(-4, 1, 1, .26);
+    pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+z', 1.5, -.6, 1.5, .5, 1.5, '#c4806a'); o.cipreste(2, 1, -1, 1.5, '#abc3a0');
+    pilar(o, 4, 0, -1);
+    pad(N, 9, 3, 3, 2);
+    const A = pontePeca(N, [[-2, 0, 0], [-1, 0, 0], [0, 0, 0]], [-1, 0, 0], 1), B = pontePeca(N, [[3, 0, 0], [4, 0, 0], [5, 0, 0]], [4, 0, 0], 0);
+    A.travada = B.travada = true; const roda = criarPeca({ obra: rodaDourada(-5, 1, 1), pivo: [-5, 1, 1], mat: N.mat }); roda.move = [A, B];
+    return fecharNivel(N, [A, B, roda], 'c-4,0,0', 'c9,3,3');
+  } },
+
+  /* 8. A cadência (tempestade): uma roda e três pontes em zigue-zague. Cada volta da roda deixa uma ponte certa e as outras erradas. */
+  { nome: 'a cadência', clima: 'tempestade', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -3, -1, 1); o.ocupado.add(o.chave(-5, 1, 1)); torre(o, -6, -5, -1, 4); o.cipreste(-3, 1, 1, 1.7); o.arbusto(-4, 1, -1, .26);
+    pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+x', 2.5, -.5, 0, .5, 1.5, '#c4806a');
+    pilar(o, 1, 3, -1); ilha(o, 0, 3, 5, 6); o.cipreste(0, 1, 6, 1.6, '#abc3a0'); o.nicho('+z', 1.5, -.6, 6.5, .5, 1.5, '#c4806a');
+    pilar(o, 5, 5, -1);
+    pad(N, 10, 3, 8, 2);
+    const A = pontePeca(N, [[-2, 0, 0], [-1, 0, 0], [0, 0, 0]], [-1, 0, 0], 1), B = pontePeca(N, [[1, 0, 2], [1, 0, 3], [1, 0, 4]], [1, 0, 3], 0), C = pontePeca(N, [[4, 0, 5], [5, 0, 5], [6, 0, 5]], [5, 0, 5], 1);
+    A.travada = B.travada = C.travada = true; const roda = criarPeca({ obra: rodaDourada(-5, 1, 1), pivo: [-5, 1, 1], mat: N.mat }); roda.move = [A, B, C];
+    return fecharNivel(N, [A, B, C, roda], 'c-4,0,0', 'c10,3,8');
+  } },
+
+  /* 9. Ponte e levadiça: a levadiça comprida cai para um lado, depois para o outro (o sino espera no ressalto) e uma ponte leva ao pátio alto. */
+  { nome: 'ponte e levadiça', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -8, -5, -1, 1); torre(o, -8, -7, -1, 4); o.cipreste(-6, 1, 1, 1.8, '#abc3a0'); o.arbusto(-5, 1, 1, .26);
+    pilar(o, -1, 0, -1); o.cheio(-1, -1, -6, 0, 1, 1, pedraEm); o.caixa(-1.42, 1, 1.12, -1.3, 1.9, 1.24, BARRO.creme); o.geo(new THREE.SphereGeometry(.09, 14, 10), '#ffe2a0', { m: mover(-1.36, 1.98, 1.18), luz: .8 });
+    ilha(o, 3, 5, -1, 1); o.nicho('+z', 4, -.6, 1.5, .5, 1.5, '#c4806a'); o.arbusto(5, 1, -1, .28);
+    pilar(o, 7, 0, -1);
+    pad(N, 12, 3, 3, 2);
+    const d = new Obra(); d.bloco(-1, 0, 0, { lado: PECA.ouro, topo: PECA.topo, piso: 1 }); for (const y of [1, 2, 3]) d.bloco(-1, y, 0, PECA_B); eixoDourado(d, -1, .5, 0, 'z');
+    const f = pontePeca(N, [[6, 0, 0], [7, 0, 0], [8, 0, 0]], [7, 0, 0], 1);
+    return fecharNivel(N, [criarPeca({ obra: d, eixo: 'z', pivo: [-1, 0, 0], mat: N.mat }), f], 'c-6,0,0', 'c12,3,3');
+  } },
+
+  /* 10. O último sino (tempestade): a roda gira duas pontes em zigue-zague, depois a levadiça cai para um lado e para o outro. É o último: o sino grande volta a cantar. */
+  { nome: 'o último sino', clima: 'tempestade', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -3, -1, 1); o.ocupado.add(o.chave(-5, 1, 1)); torre(o, -6, -5, -1, 5); o.cipreste(-3, 1, 1, 1.9); o.arbusto(-4, 1, -1, .26);
+    pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+x', 2.5, -.5, 0, .5, 1.5, '#c4806a');
+    pilar(o, 1, 3, -1); ilha(o, 0, 4, 5, 6); o.cipreste(0, 1, 6, 1.6, '#abc3a0'); o.nicho('+z', 2, -.6, 6.5, .5, 1.5, '#c4806a'); o.arbusto(3, 1, 6, .27);
+    pilar(o, 7, 5, -1); o.cheio(7, 7, -6, 0, 6, 6, pedraEm); o.caixa(6.58, 1, 6.12, 6.7, 1.9, 6.24, BARRO.creme); o.geo(new THREE.SphereGeometry(.09, 14, 10), '#ffe2a0', { m: mover(6.64, 1.98, 6.18), luz: .8 });
+    pad(N, 13, 3, 8, 2);
+    const A = pontePeca(N, [[-2, 0, 0], [-1, 0, 0], [0, 0, 0]], [-1, 0, 0], 1), B = pontePeca(N, [[1, 0, 2], [1, 0, 3], [1, 0, 4]], [1, 0, 3], 0);
+    A.travada = B.travada = true; const roda = criarPeca({ obra: rodaDourada(-5, 1, 1), pivo: [-5, 1, 1], mat: N.mat }); roda.move = [A, B];
+    const d = new Obra(); d.bloco(7, 0, 5, { lado: PECA.ouro, topo: PECA.topo, piso: 1 }); for (const y of [1, 2]) d.bloco(7, y, 5, PECA_B); eixoDourado(d, 7, .5, 5, 'z');
+    return fecharNivel(N, [A, B, roda, criarPeca({ obra: d, eixo: 'z', pivo: [7, 0, 5], mat: N.mat })], 'c-4,0,0', 'c13,3,8');
   } }
 ];
+
+/* ---------- ajudantes dos níveis novos ---------- */
+// ilha de pedra: x0..x1, z0..z1, com o chão em y = 0 (topo em 1) e a base sumindo na névoa
+const ilha = (o, x0, x1, z0, z1) => o.cheio(x0, x1, -6, 0, z0, z1, pedraEm);
+// pilar sob o centro de uma ponte (a ponte fica em y = 0, o pilar vai até y = -1) e a placa dourada embaixo dela
+const pilar = (o, x, z, topo) => { o.cheio(x, x, -6, topo, z, z, pedraEm); };
+// torre de enfeite no fundo da ilha (nada de pisar nela: o topo fica alto demais para ligar com qualquer coisa)
+const torre = (o, x0, x1, z, alt) => { o.cheio(x0, x1, 1, alt, z, z, torreCor); o.caixa(x0 - .58, alt + .72, z - .58, x1 + .58, alt + .9, z + .58, BARRO.ouro); o.nicho('+z', (x0 + x1) / 2, 2, z + .5, .5, 1.3, BARRO.vao, { moldura: BARRO.creme }); o.nicho('+x', x1 + .5, alt - 1.5, z, .3, .9, '#ffffff', { luz: 1, moldura: BARRO.creme }); };
+// pátio da chegada: mais alto e mais perto do que parece (k casas na direção do olhar); o sino da meta fica nele
+const pad = (N, x, y, z, larg) => { N.o.cheio(x, x + larg - 1, -6, y, z, z, pedraEm); metaSino(N, x, y + 1, z); };
+// ponte que gira: blocos (y = 0), casa do pivô; o pivô é dourado e leva a marca de giro
+function pontePeca(N, cel, pivo, rot) {
+  const p = new Obra();
+  for (const [x, y, z] of cel) { const e = x === pivo[0] && z === pivo[2]; p.bloco(x, y, z, { lado: e ? PECA.ouro : PECA.lado, topo: PECA.topo, piso: 1 }); }
+  marcaGiro(p, pivo[0], pivo[1] + 1, pivo[2]); return criarPeca({ obra: p, pivo, rot, mat: N.mat });
+}
 
 /* ---------- ajudantes dos níveis ---------- */
 function novoNivel() { return { grupo: new THREE.Group(), mat: pedra(), o: new Obra(), sinos: [] }; }

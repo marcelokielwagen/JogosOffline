@@ -6,11 +6,13 @@ const cena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1,
 const salvo = Object.assign({ hora: 0, volume: 1, feitos: 0 }, (() => { try { return JSON.parse(localStorage.getItem('hushbell.v1')) || {}; } catch { return {}; } })());
 const guardar = () => { try { localStorage.setItem('hushbell.v1', JSON.stringify(salvo)); } catch {} };
 salvo.hora = HORAS[salvo.hora] ? salvo.hora : 0; let hora = HORAS[salvo.hora]; aplicarHora(hora, 1); Som.mudarHora(hora.id);
+// clima do nível (null = dia, na hora que a pessoa escolheu); "ambiente" é a paleta que está valendo agora
+let clima = null, ambiente = hora, chuvaVal = 0, proxRaio = 99, clarao = null;
 
 const sol = new THREE.DirectionalLight('#fff', 1); sol.position.set(-.42, 1, .62).multiplyScalar(30); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.radius = 3.5; sol.shadow.bias = -.0006; sol.shadow.normalBias = .03;
 Object.assign(sol.shadow.camera, { left: -15, right: 15, top: 16, bottom: -14, near: 1, far: 70 }); cena.add(sol, new THREE.HemisphereLight('#fff', '#fff', .5));
 const monumento = criarMonumento(), heroi = criarPersonagem(), longe = criarLonge(), andar = criarAndar(heroi);
-const fundo = new THREE.Group(); fundo.add(longe); cena.add(criarCeu(), fundo, monumento.grupo, heroi.grupo);
+const fundo = new THREE.Group(); fundo.add(longe); cena.add(criarCeu(), fundo, monumento.grupo, heroi.grupo, criarChuva());
 for (const n of [[-6, -9, 22, 40, 11, .85, 1], [9, -11, 20, 38, 12, .9, 4], [-9, -11.5, -24, 26, 8, .8, 7], [8, -12.5, -24, 30, 9, .9, 2], [0, -16, -26, 60, 13, 1, 9], [13, 4, 24, 22, 5, .42, 5], [-14, 9, 25, 24, 5, .36, 3]]) { const m = criarNevoa(...n); m.userData.base = m.position.clone(); m.userData.s = n[6]; fundo.add(m); }
 
 // nuvens grandes que atravessam o céu bem devagar (e voltam pelo outro lado)
@@ -26,7 +28,7 @@ andar.colocar(casa, casa.no(casa.inicio));
 const AZ = Math.PI / 4, EL = Math.atan(Math.SQRT1_2), Cam = { az: 0, el: 0, vaz: 0, vel: 0, alvoAz: 0, alvoEl: 0, zoom: 1, alvoZoom: 1, intro: 0 };
 const girado = new THREE.Quaternion(), isoInv = new THREE.Quaternion();
 cam.position.copy(EIXO.olho).multiplyScalar(80); cam.lookAt(0, 0, 0); isoInv.copy(cam.quaternion).invert();
-function medir() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(w, h, false); U.uAspecto.value = w / h; }
+function medir() { const w = innerWidth, h = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(w, h, false); U.uAspecto.value = w / h; U.uPxTela.value = R.getPixelRatio(); }
 function mirar() {
   const v = vistaAgora, centro = v.centro, a = AZ + Cam.az, e = EL + Cam.el, asp = innerWidth / innerHeight, meia = Math.max(v.alt, v.larg / asp) / Cam.zoom;
   cam.left = -meia * asp; cam.right = meia * asp; cam.top = meia; cam.bottom = -meia; cam.updateProjectionMatrix();
@@ -179,7 +181,7 @@ andar.aoPasso = n => { const s = n.centro.clone().project(cam); Som.passo(Math.r
 andar.aoChegar = n => { if (mundo.meta && n.id === mundo.meta && !venceu) vitoria(); };
 
 /* ---------- níveis, progresso e viagem entre eles ---------- */
-const ROMANO = ['I', 'II', 'III', 'IV', 'V'];
+const ROMANO = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 let viagem = null, vistaAgora = casa.vista, relNivel = 0;
 // ficha: se a pessoa sair durante a comemoração, os temporizadores dela não fazem mais nada
 let fichaVitoria = 0; const seAinda = (n, f) => () => { if (n === fichaVitoria) f(); };
@@ -208,14 +210,14 @@ function quadroViagem(dt) {
     const k = Math.min(1, v.t / D1); v.velho.grupo.position.y = -18 * k * k; if (k > .35) heroi.grupo.visible = false;
     if (k >= 1) {
       cena.remove(v.velho.grupo); v.velho.grupo.position.y = 0; if (v.velho !== casa) v.velho.grupo.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-      mundo = v.novo; nivelAtual = v.i; cena.add(mundo.grupo); andar.colocar(mundo, mundo.no(mundo.inicio)); heroi.rumo = null; v.fase = 1; v.t = 0;
+      mundo = v.novo; nivelAtual = v.i; definirClima(v.i < 0 ? null : NIVEIS[v.i].clima || null); cena.add(mundo.grupo); andar.colocar(mundo, mundo.no(mundo.inicio)); heroi.rumo = null; v.fase = 1; v.t = 0;
     }
   } else {
     const k = Math.min(1, v.t / D2); mundo.grupo.position.y = -18 * Math.pow(1 - k, 3); if (k > .7 && !heroi.grupo.visible) { heroi.grupo.visible = true; heroi.pular(); }
     if (k >= 1) {
       mundo.grupo.position.y = 0; viagem = null; trocando = false; vistaAgora = mundo.vista; andar.desenhar(); girosNoNivel = 0; tempoNivel = 0; escolhida = -1;
       const casaAgora = mundo === casa; $('bJogar').classList.toggle('some', !casaAgora); $('pontos').classList.toggle('some', !casaAgora); $('bCasa').hidden = casaAgora;
-      if (!casaAgora) letreiro(ROMANO[nivelAtual] + '  ·  ' + NIVEIS[nivelAtual].nome);
+      if (!casaAgora) letreiro(ROMANO[nivelAtual] + '  ·  ' + NIVEIS[nivelAtual].nome + (clima ? '\n' + clima.nome : ''));
     }
   }
 }
@@ -229,9 +231,28 @@ $('bJogar').onclick = () => irPara(salvo.feitos >= NIVEIS.length ? 0 : salvo.fei
 
 /* ---------- botões ---------- */
 let relNome = 0;
+function pintarUI() {
+  document.documentElement.style.setProperty('--tinta', ambiente.tinta); document.querySelector('meta[name=theme-color]').content = ambiente.nevoa; document.body.style.background = $('veu').style.background = ambiente.nevoa; $('bHora').hidden = !!clima;
+}
+/* clima do nível: null (dia, na hora escolhida), 'chuva' (noite chuvosa) ou 'tempestade' (com raios e trovões). Muda céu, cores, chuva, música e o traje do sino. */
+function definirClima(nome) {
+  clima = nome ? CLIMAS[nome] : null; ambiente = clima || hora; Som.mudarHora(ambiente.id); Som.chuva(clima ? clima.chuva : 0);
+  heroi.traje(nome === 'chuva' ? 'guarda' : nome === 'tempestade' ? 'capuz' : ''); proxRaio = clima ? (clima.raios ? 4 + Math.random() * 5 : 14 + Math.random() * 14) : 99; pintarUI();
+}
+// raio: dois clarões seguidos; o trovão chega depois (quanto mais longe, mais tarde e mais grave) e faz os sinos tremerem
+const CLARAO = [[0, 0], [.04, 1], [.1, .22], [.17, .85], [.3, .12], [.45, .3], [.62, 0]];
+function dispararRaio(forte) {
+  const perto = forte ? .35 + Math.random() * .6 : .08 + Math.random() * .2;
+  U.uRaioX.value = .12 + Math.random() * .76; U.uRaioSem.value = Math.random(); clarao = { t: 0, f: forte ? .7 + perto * .3 : .35, bolt: forte };
+  setTimeout(() => { Som.trovao(perto); const m = mundo; for (const s of m.sinos) s.userData.vel += .5 + perto * 1.2; if (perto > .75 && !trocando) heroi.pular(); }, 180 + (1 - perto) * 2400);
+}
+function quadroClima(dt) {
+  chuvaVal += ((clima ? clima.chuva : 0) - chuvaVal) * (1 - Math.exp(-dt * .8)); U.uChuva.value = chuvaVal;
+  if (clima && !trocando && (proxRaio -= dt) < 0) { dispararRaio(clima.raios); proxRaio = clima.raios ? 8 + Math.random() * 12 : 26 + Math.random() * 22; }
+  if (clarao) { clarao.t += dt; let v = 0; for (let i = 1; i < CLARAO.length; i++) if (clarao.t <= CLARAO[i][0]) { const [a, b] = CLARAO[i - 1], [c, d] = CLARAO[i]; v = b + (d - b) * (clarao.t - a) / (c - a); break; } U.uRaio.value = v * clarao.f * (clarao.bolt ? 1 : .7); if (clarao.t > CLARAO.at(-1)[0]) { clarao = null; U.uRaio.value = 0; } }
+}
 function mudarHora(i, quieto) {
-  salvo.hora = i; hora = HORAS[i]; Som.mudarHora(hora.id); guardar();
-  document.documentElement.style.setProperty('--tinta', hora.tinta); document.querySelector('meta[name=theme-color]').content = hora.nevoa; document.body.style.background = $('veu').style.background = hora.nevoa;
+  salvo.hora = i; hora = HORAS[i]; if (!clima) { ambiente = hora; Som.mudarHora(hora.id); } guardar(); pintarUI();
   if (quieto) return; Som.botao(); $('titulo').classList.add('some');
   const n = $('nomeHora'); n.textContent = hora.nome; n.classList.add('ver'); clearTimeout(relNome); relNome = setTimeout(() => n.classList.remove('ver'), 2200);
 }
@@ -251,14 +272,14 @@ addEventListener('keydown', e => {
   if ((k === 'q' || k === ',' || k === 'e' || k === '.') && mundo !== casa) { const G = giraveis(); if (escolhida < 0) escolhida = 0; girarPorTecla(G[escolhida], k === 'q' || k === ',' ? 1 : 3); return; }
   if (k === ' ') { e.preventDefault(); heroi.pular(); Som.personagem(); return; }
   if (k === 'Enter' && mundo === casa && !trocando) { $('bJogar').click(); return; }
-  if (k === 'h') $('bHora').click(); if (k === 'm') $('bSom').click(); if (k === 'Escape' && mundo !== casa) irPara(-1);
+  if (k === 'h' && !clima) $('bHora').click(); if (k === 'm') $('bSom').click(); if (k === 'Escape' && mundo !== casa) irPara(-1);
 });
 addEventListener('resize', medir); addEventListener('orientationchange', () => setTimeout(medir, 200));
 
 /* ---------- quadro a quadro ---------- */
 let t0 = 0, T = 0, primeiro = 3;
 function passo(dt) {
-  T += dt; U.uTempo.value = T; aplicarHora(hora, 1 - Math.exp(-dt * 1.7));
+  T += dt; U.uTempo.value = T; aplicarHora(ambiente, 1 - Math.exp(-dt * 1.7)); quadroClima(dt);
   for (const o of U.uOndas.value) o.w += dt;
   // mola: a câmera volta sozinha ao ângulo exato
   const mola = dedos.size ? 60 : 26, atrito = dedos.size ? 14 : 9.4;
@@ -280,4 +301,4 @@ function quadro(t) {
 }
 Cam.zoom = .9; medir(); mirar(); requestAnimationFrame(quadro);
 tela.addEventListener('webglcontextlost', e => e.preventDefault()); tela.addEventListener('webglcontextrestored', () => { primeiro = 3; });
-if (['localhost', '127.0.0.1'].includes(location.hostname)) window.__hushbell = { THREE, R, cena, cam, Cam, Som, U, monumento, heroi, andar, passo, mudarHora, alvoEm, HORAS, irPara, celulasPeca, NIVEIS, get viagem() { return viagem; }, get nivel() { return nivelAtual; }, get girosNoNivel() { return girosNoNivel; }, poeira, get mundo() { return mundo; }, get venceu() { return venceu; }, casa };
+if (['localhost', '127.0.0.1'].includes(location.hostname)) window.__hushbell = { THREE, R, cena, cam, Cam, Som, U, monumento, heroi, andar, passo, mudarHora, alvoEm, HORAS, CLIMAS, definirClima, dispararRaio, get clima() { return clima; }, irPara, celulasPeca, NIVEIS, get viagem() { return viagem; }, get nivel() { return nivelAtual; }, get girosNoNivel() { return girosNoNivel; }, poeira, get mundo() { return mundo; }, get venceu() { return venceu; }, casa };

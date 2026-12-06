@@ -77,7 +77,7 @@ const JO = (() => {
       ['Galatic Pinball', [['Recorde de pontos', ps && ps.melhor ? ps.melhor.toLocaleString('pt-BR') : 0], ['Partidas', ps ? ps.jogos : 0]]],
       ['Soldier Survivor', [['Recorde de eliminações', pz ? pz.melhor : 0], ['Vitórias', pz ? `${pz.vitorias || 0} de ${pz.jogos}` : '–'], ['Chefes vencidos', pz && pz.medalhas ? `${Object.keys(pz.medalhas).length} de 13` : '0 de 13']]],
       ['Nascente', [['Fases concluídas', `${naFeitas} de 200`]]],
-      ['Hushbell', [['Monumentos', `${hb && hb.feitos ? Math.min(5, hb.feitos) : 0} de 5`]]],
+      ['Hushbell', [['Monumentos', `${hb && hb.feitos ? Math.min(10, hb.feitos) : 0} de 10`]]],
       ['Luz Zen', [['Fases acesas', `${lz && Array.isArray(lz.done) ? lz.done.length : 0} de 70`]]],
       ['Cozinha da Le', [['Pedidos servidos', la && la.st ? la.st.pedidos || 0 : 0], ['Nível', la ? la.nivel || 1 : 1], ['Fantasias vistas', `${la && la.st && Array.isArray(la.st.vistas) ? Math.max(0, la.st.vistas.length - 1) : 0} de 11`]]],
       ['Ache-me', [['Casos resolvidos', `${Object.keys((kl && kl.fases) || {}).length} de 4`], ['Estrelas', `${Object.values((kl && kl.fases) || {}).reduce((a, n) => a + (n.estrelas || 0), 0)} de 12`], ['Moedas', `${(kl && kl.moedas) || 0}`]]],

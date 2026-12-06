@@ -47,5 +47,5 @@ for (let i = 0; i < planos.length; i++) {
   ok(`nível ${i + 1}: progresso salvo`, await p.av(`JSON.parse(localStorage.getItem('hushbell.v1')).feitos`) === i + 1);
 }
 ok('fim: volta ao início', await espera('H.mundo===H.casa&&!H.viagem', 20)); await dorme(800);
-ok('bolinhas: 5 feitas', await p.av(`document.querySelectorAll('#pontos .feito').length`) === 5);
+ok('bolinhas: ' + planos.length + ' feitas', await p.av(`document.querySelectorAll('#pontos .feito').length`) === planos.length);
 console.log('erros:', [...new Set(p.erros)].join('\n') || 'nenhum'); p.fim();
