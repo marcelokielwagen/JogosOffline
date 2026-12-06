@@ -19,6 +19,11 @@ export function piloto(S, modo, rnd, q) {
   const c = S.d + S.frente, p = S.portoes.find(p => p.usado < 0); let alvo = 0, frente = S.luta ? 0 : 1;
   const val = l => l.tipo === 'soma' ? l.v : l.tipo === 'tiro' ? Math.min(30, l.v + 16) : l.tipo === 'vezes' ? S.n * (l.v - 1) : l.tipo === 'divide' ? -S.n / 2 : l.tipo === 'arma' ? (S.arma < 2 ? 25 : 4) : l.tipo === 'especial' ? l.v * [8, 9, 5][l.arma - 3] : 8;
   if (modo === 'parado') return;
+  if (S.trecho.defesa && modo !== 'acaso' && modo !== 'ruim') { // muralha: vai para o lado com mais zumbis; foge das marcas do chefe
+    const D = S.trecho.defesa; let zl = 0; for (const z of S.zumbis) if (!z.morto && z.x < D.muro && z.d - c < 45 && z.d > c - 2) zl++;
+    let a2 = zl > (modo === 'medio' ? 10 : 5) ? -2.6 : 1.8, f2 = 0; if (S.luta === 'luta' && S.marcas.length) { const r = fugir(S); a2 = r.x; f2 = r.f; }
+    const v2 = modo === 'medio' ? .09 : .14; S.alvoX += Math.max(-v2, Math.min(v2, a2 - S.alvoX)); S.alvoFrente += Math.max(-v2, Math.min(v2, f2 - S.alvoFrente)); return;
+  }
   if (modo === 'acaso') { if (q % 60 === 1) S.zz = (rnd() - .5) * 8; alvo = S.zz || 0; }
   else if (S.luta === 'luta') { const r = fugir(S); if (modo === 'bom' || modo === 'medio' && S.marcas.some(m => m.t > .6)) { alvo = r.x; frente = r.f; if (!S.marcas.length) { const b = S.barris.find(b => b.vivo && (b.tipo === 'reforco' || b.tipo === 'hidrante')); alvo = b ? b.x : S.chefe.x * .5; if (S.vaos.length) alvo = r.x; } } }
   else if (modo !== 'ruim' && (S.blocos.some(o => o.d1 > c - 1 && o.d0 < c + (modo === 'medio' ? 13 : 20)) || S.vaos.some(o => o.d1 > c - 1 && o.d0 < c + 20) || S.marcas.length && (modo === 'bom' || S.marcas.some(m => m.t > .5))) && !(p && p.d - c < 8)) alvo = fugir(S, true).x;
@@ -39,7 +44,7 @@ export function jogar(nivel, modo, seed, melhorias = {}, dif = 0) {
 if (process.argv[1]?.endsWith('robo.mjs')) {
   const N = +(process.argv[2] || 3), so = +(process.argv[3] || 0), modos = process.argv[5] ? process.argv[5].split(',') : ['bom', 'medio', 'acaso', 'ruim', 'parado'];
   // prêmios que o jogador já teria ao chegar em cada nível
-  const PR = [{ soldados: 2 }, { dano: .1 }, { cadencia: .1 }, { bazuca: 1 }, { cadencia: .1 }, { chamas: 1 }, { soldados: 3 }, { bazuca: 1 }, { dano: .1 }];
+  const PR = NIVEIS.map(n => n.premio || {});
   for (let k = 0; k < NIVEIS.length; k++) { if (so && so !== k + 1) continue; const mel = {}; PR.slice(0, k).forEach(p => { for (const n in p) mel[n] = (mel[n] || 0) + p[n]; });
     for (const m of modos) { const R = []; for (let i = 1; i <= N; i++) R.push(jogar(k, m, i * 77 + k, mel, +(process.argv[6] || 0))); if (process.argv[4] === '1') R.forEach(r => console.log(JSON.stringify(r))); const v = R.filter(r => r.estado === 'vitoria'), md = (f, l = v) => l.length ? (l.reduce((a, r) => a + r[f], 0) / l.length).toFixed(1) : '-', ch = R.filter(r => r.nChefe), me = R.filter(r => r.tMeio); console.log(`nível ${k + 1} ${m.padEnd(6)} venceu ${v.length}/${N} | meio ${me.length}: ${md('nM', me)}→${md('nMf', me)} em ${md('tMeio', me)}s | chefe ${ch.length} com ${md('nChefe', ch)} | fim ${md('n')} | luta ${md('tLuta')}s a ${md('dist')}m | perdas ${md('perd')} | parou ${R.filter(r => r.estado !== 'vitoria').map(r => r.d).join(' ')}`); } }
 }

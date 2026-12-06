@@ -1,4 +1,5 @@
 // Números do jogo: armas, zumbis, chefes e o roteiro de cada nível.
+import { montarNiveis } from './fases.js';
 export const PISTA = 4.7;        // até onde o centro do pelotão e os zumbis chegam, do meio para cada lado (m)
 export const VELOCIDADE = 5.2;   // avanço automático (m/s)
 export const FRENTE = 9, TRAS = -1.5; // quanto o jogador pode adiantar ou recuar (m)
@@ -79,7 +80,7 @@ export const ARENA = { comeca: 25, meio: 18 }; // a que distância o chefe cai (
 // heli = helicóptero que passa a cada "cada" segundos e solta caixas de paraquedas (passe por cima para pegar), na ordem de "da"
 // defesa = fase parada atrás da muralha: muro = x da muralha, horda = quantos zumbis vêm pela esquerda em "dur" segundos ("metros" só para mostrar),
 //   longe = onde o chefe cai (m), bonus = [segundo, o que dá] caixas no meio da horda ('sinal' chama o helicóptero para bombardear)
-export const NIVEIS = [
+const NIVEIS_BASE = [
   {
     nome: 'Pedágio', forca: 1, aviso: 1, cenario: 'tarde', chefe: 'cancela', novo: 'Resgate soldados presos nas gaiolas', vida: 41000, tropa: 42, inicio: 3, comprimento: 352,
     meio: { id: 'fiscal', d: 178, vida: 6000, tropa: 22, premio: 'm2' },
@@ -197,3 +198,6 @@ export const NIVEIS = [
     escolta: [['comum', 12], ['escudeiro', 5], ['atirador', 2]], tropas: [[['comum', 8], ['escudeiro', 2]], [['blindado', 2], ['atirador', 3], ['comum', 6]], [['corredor', 14], ['escudeiro', 4], ['blindado', 1]]],
   },
 ];
+
+// 50 níveis: os 13 desenhados à mão acima + 37 montados em fases.js (todos com 3 chefes)
+export const NIVEIS = montarNiveis(NIVEIS_BASE, CHEFES);

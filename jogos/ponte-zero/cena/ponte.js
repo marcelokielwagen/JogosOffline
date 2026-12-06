@@ -250,8 +250,8 @@ export function criarCenario(cena, renderer, tx, ruido, qual) {
       for (const n of nevoas) n.position.z = -d - 120;
     },
     // muda as cores do lugar: cada nível tem seu clima
-    clima(nome) {
-      const c = CLIMAS[nome] || CLIMAS.tarde; montar(c.lugar); if (c.terra) mChao.color.set(c.terra); const u = domo.material.uniforms; u.uAlto.value.set(c.alto); u.uMeio.value.set(c.meio); u.uBaixo.value.set(c.baixo); u.uNuvem.value.set(c.nuvem); u.uNuvemS.value.set(c.nuvemS); u.uDiscoC.value.set(c.disco); u.uCid.value.set(c.cidade); u.uTam.value = c.tamDisco;
+    clima(nome, de) {
+      const c = CLIMAS[nome] || CLIMAS.tarde, L = CLIMAS[de] || c; montar(L.lugar); if (L.terra || c.terra) mChao.color.set(L.terra || c.terra); const u = domo.material.uniforms; u.uAlto.value.set(c.alto); u.uMeio.value.set(c.meio); u.uBaixo.value.set(c.baixo); u.uNuvem.value.set(c.nuvem); u.uNuvemS.value.set(c.nuvemS); u.uDiscoC.value.set(c.disco); u.uCid.value.set(c.cidade); u.uTam.value = c.tamDisco;
       cena.fog.color.set(c.nevoa); mAsf.color.set(c.asfalto); uFaixa.value.set(c.faixa); mAgua.uniforms.uCor.value.set(c.agua); mCid.color.set(c.predio); mAco.color.set(c.aco); mConc.color.set(c.conc); mNev.uniforms.uCor.value.set(c.nevoa); return c;
     },
     sombras(sim) { ligado = sim; },

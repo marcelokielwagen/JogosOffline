@@ -17,11 +17,11 @@ export const MAX_ZUMBIS = 320, MAX_TIROS = 640;
 const NORMAL = { forca: 1, vida: 1, horda: 1, aviso: 1, perda: 1 };
 export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.random, melhorias = {}, dif = null, maxZumbis = 150, maxSoldados = MAX_SOLDADOS } = {}) {
   const S = {
-    trecho, d: 0, frente: 0, x: 0, alvoX: 0, alvoFrente: 0, estado: 'jogando', tempo: 0, mortos: 0, arma: 0, cadenciaExtra: 1, n: 0, perdidos: 0, esp: 0, ritmo: 1, atordoado: 0, adr: 0, adrT: 0, aperto: 1, meioFeito: !trecho.meio,
+    trecho, d: 0, frente: 0, x: 0, alvoX: 0, alvoFrente: 0, estado: 'jogando', tempo: 0, mortos: 0, arma: 0, cadenciaExtra: 1, n: 0, perdidos: 0, esp: 0, ritmo: 1, atordoado: 0, adr: 0, adrT: 0, aperto: 1, meioFeito: !(trecho.meios || trecho.meio),iMeio: 0,
     soldados: [], caidos: [], zumbis: [], tiros: [], portoes: [], barris: [], marcas: [], buracos: [], vaos: [], gelos: (trecho.gelo || []).map(([d0, d1, x0, x1]) => ({ d0, d1, x0, x1, t: 9, dur: 1e9 })), vx: 0, blocos: [], chefe: null, luta: '', tLuta: 0,
     multDano: 1 + (melhorias.dano || 0), multCad: 1 + (melhorias.cadencia || 0),
   };
-  const livresZ = [], livresT = [], Q = dif || NORMAL, forcaFim = (trecho.forca || 1) * Q.forca, pressa = (trecho.aviso || 1) * Q.aviso, mais = q => Math.max(1, Math.round(q * Q.horda));
+  const MEIOS = trecho.meios || (trecho.meio ? [trecho.meio] : []), livresZ = [], livresT = [], Q = dif || NORMAL, forcaFim = (trecho.forca || 1) * Q.forca, pressa = (trecho.aviso || 1) * Q.aviso, mais = q => Math.max(1, Math.round(q * Q.horda));
   for (let i = 0; i < MAX_ZUMBIS; i++) livresZ.push({ id: i });
   for (let i = 0; i < MAX_TIROS; i++) livresT.push({});
   let proximaHorda = 0; const fila = [], daFrente = trecho.hordas.filter(h => h[3] !== 'L'), daLado = trecho.hordas.filter(h => h[3] === 'L').map(h => ({ h, foi: false })), perigos = (trecho.perigos || []).map(([d, tipo, x]) => ({ d, tipo, x, foi: false }));
@@ -63,7 +63,7 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
   // ---------- zumbis ----------
   function nascer(tipo, x, d) {
     const z = livresZ.pop(); if (!z) return null;
-    const T = ZUMBIS[tipo], forca = 1 + (forcaFim - 1) * limita(S.d / (trecho.meio ? trecho.meio.d * .8 : 100), .2, 1); // a horda endurece aos poucos
+    const T = ZUMBIS[tipo], forca = 1 + (forcaFim - 1) * limita(S.d / (trecho.rampa ?? ((MEIOS[0]?.d || 125) * .8)), .2, 1); // a horda endurece aos poucos
     Object.assign(z, { tipo, T, x, d, vida: T.vida * forca, vel: T.vel * (.85 + sorte() * .3), fase: sorte(), semente: sorte(), jeito: sorte() < .5 ? 0 : 1, dano: 0, recuo: 0, ang: 0, morto: false, fogo: 0, esc: T.escala * (.94 + sorte() * .12), escudo: (T.escudo || 0) * forca, espera: T.cospe ? .4 + sorte() * 1.4 : 0, guarda: false, gx: 0, entra: 0, lado: 0, y: 0 });
     S.zumbis.push(z); return z;
   }
@@ -212,10 +212,10 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
 
   // ---------- chefe ----------
   let proxTropa = 10, proxHid = 2.5;
-  function chegarChefe(meio) {
-    const M = meio ? trecho.meio : trecho, id = meio ? M.id : M.chefe, T = CHEFES[id], rel = S.n / M.tropa, vida = Math.round(M.vida * Q.vida * (meio ? limita(.35 + .65 * rel, .5, 2.2) : limita(.5 + .5 * rel, .7, 2.6)));
+  function chegarChefe(def) {
+    const meio = !!def, M = meio ? def : trecho, id = meio ? M.id : M.chefe, T = CHEFES[id], rel = S.n / M.tropa, vida = Math.round(M.vida * Q.vida * (meio ? limita(.35 + .65 * rel, .5, 2.2) : limita(.5 + .5 * rel, .7, 2.6)));
     S.luta = 'chega'; S.tLuta = 0; if (!meio) { fila.length = 0; proximaHorda = daFrente.length; } proxTropa = 10;
-    S.chefe = { id, T, meio: !!meio, vida, max: vida, x: DEF ? 2.4 : 0, d: S.d + (meio ? ARENA.meio : DEF ? DEF.longe : ARENA.comeca), alt: 16, estado: 'cai', t: 0, fase: 0, etapa: 0, dano: 0, passo: 0, vel: 0, golpe: null, ultimo: -1, gira: 0, placas: Array.from({ length: T.placas || 0 }, () => ({ vida: vida * .06, viva: true })), vai: 0, fora: false, frio: 0, lado: 1 };
+    S.chefe = { id, T, meio, premio: def?.premio, vida, max: vida, x: DEF ? 2.4 : 0, d: S.d + (DEF ? DEF.longe * (meio ? .6 : 1) : meio ? ARENA.meio : ARENA.comeca), alt: 16, estado: 'cai', t: 0, fase: 0, etapa: 0, dano: 0, passo: 0, vel: 0, golpe: null, ultimo: -1, gira: 0, placas: Array.from({ length: T.placas || 0 }, () => ({ vida: vida * .06, viva: true })), vai: 0, fora: false, frio: 0, lado: 1 };
     aoEvento('chefeEntra', S.chefe);
   }
   function ferirChefe(dano, leve) {
@@ -232,7 +232,7 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
   }
   function morrerChefe() {
     S.luta = 'morre'; S.tLuta = 0; S.marcas.length = 0; S.buracos.length = 0; S.atordoado = 0; muda('morre', 9); S.mortos += S.chefe.meio ? 12 : 50; aoEvento('chefeMorre', S.chefe); for (const b of S.barris) if (b.tipo === 'carro' || b.tipo === 'hidrante') b.vivo = false;
-    if (S.chefe.meio) { const l = lerPortao(trecho.meio.premio); aoEvento('premioMeio', { c: S.chefe, l, q: aplicar(l) }); }
+    if (S.chefe.meio) { const l = lerPortao(S.chefe.premio); aoEvento('premioMeio', { c: S.chefe, l, q: aplicar(l) }); }
     if (!DEF) for (const z of S.zumbis) if (!z.morto) { z.vida = 0; z.fogo = .3 + sorte() * 1.2; }
   }
   function muda(e, dur) { const c = S.chefe; c.estado = e; c.t = 0; c.dur = dur; }
@@ -302,7 +302,7 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
       else if (c.t >= c.dur) { S.luta = 'luta'; muda('anda', 1.1); }
       return;
     }
-    if (S.luta === 'morre' && c.meio) { if (S.tLuta > 1.9) { S.luta = ''; S.chefe = null; S.meioFeito = true; aoEvento('meioFim'); } return; }
+    if (S.luta === 'morre' && c.meio) { if (S.tLuta > 1.9) { S.luta = ''; S.chefe = null; S.iMeio++; S.meioFeito = S.iMeio >= MEIOS.length; aoEvento('meioFim'); } return; }
     if (S.luta === 'morre' && DEF) { if (S.tLuta > 3) { S.luta = ''; S.chefe = null; S.chefeFeito = true; aoEvento('chefeFim'); } return; }
     if (S.luta === 'morre') { if (S.tLuta > 4.2 && S.estado === 'jogando') { S.estado = 'vitoria'; aoEvento('vitoria'); } return; }
     const ritmo = [1, 1.06, 1.14][c.fase];
@@ -365,8 +365,8 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
   function passo(dt) {
     S.tempo += dt; const fim = trecho.comprimento;
     S.atordoado = Math.max(0, S.atordoado - dt); if (S.adrT > 0) S.adrT = Math.max(0, S.adrT - dt); else S.adr = Math.max(0, S.adr - dt * .012);
-    if (DEF) { S.ritmo = 0; if (S.estado === 'jogando' && !S.chefe && !S.chefeFeito && S.tempo > 1.2) chegarChefe(false); passoDefesa(); }
-    else if (S.estado === 'jogando' && !S.luta) { const para = S.meioFeito ? fim : trecho.meio.d; S.ritmo = Math.min(S.ritmo + dt * 1.6, limita((para - S.d) / 4, .12, 1)); S.d += VELOCIDADE * S.ritmo * dt; if (S.d >= para) chegarChefe(!S.meioFeito); }
+    if (DEF) { S.ritmo = 0; if (S.estado === 'jogando' && !S.chefe && !S.chefeFeito) { const prox = S.meioFeito ? null : MEIOS[S.iMeio]; if (S.tempo > ((prox ? prox.quando : DEF.final) ?? 1.2)) chegarChefe(prox); } passoDefesa(); }
+    else if (S.estado === 'jogando' && !S.luta) { const para = S.meioFeito ? fim : MEIOS[S.iMeio].d; S.ritmo = Math.min(S.ritmo + dt * 1.6, limita((para - S.d) / 4, .12, 1)); S.d += VELOCIDADE * S.ritmo * dt; if (S.d >= para) chegarChefe(S.meioFeito ? null : MEIOS[S.iMeio]); }
     else S.ritmo = Math.max(0, S.ritmo - dt * 3);
     // meia largura do pelotão, para ninguém sair da pista
     let meia = 0; const nv = S.soldados.length; for (let i = 0; i < nv; i++) meia = Math.max(meia, Math.abs(VAGAS[i][0]));
@@ -396,7 +396,7 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
       if (S.estado === 'jogando' && S.atordoado <= 0) { s.espera -= dt; if (s.espera <= 0) { s.espera += 1 / (A.cadencia * S.multCad * S.cadenciaExtra * (S.adrT > 0 ? 1.6 : 1)); if (s.espera < -.1) s.espera = 0; if (distAlvo < alcance(A) + 2) atirar(s, A, arma); } }
     }
     // hordas entram quando chegam perto
-    const ateD = S.meioFeito ? 1e9 : trecho.meio.d - 3;
+    const ateD = S.meioFeito ? 1e9 : MEIOS[S.iMeio].d - 3;
     while (proximaHorda < daFrente.length && daFrente[proximaHorda][0] < S.d + 62 && daFrente[proximaHorda][0] < ateD) { const [d, t, q, l, p] = daFrente[proximaHorda++]; for (let i = 0, n = mais(q); i < n; i++) fila.push([t, t === 'escudeiro' && q > 1 ? (i / (mais(q) - 1) - .5) * l : (sorte() - .5) * l, d + 8 + (sorte() - .5) * p]); }
     if (!S.luta) for (const o of daLado) if (!o.foi && S.d >= o.h[0] - 6) { o.foi = true; const [, t, q0, , p] = o.h, q = mais(q0); for (let i = 0; i < q; i++) nascerLado(t, S.d + 8 + sorte() * p, i * .09); aoEvento('lateral', { d: S.d + 12 }); }
     if (!S.luta && S.estado === 'jogando') for (const p of perigos) if (!p.foi && centro >= p.d - ANTES[p.tipo]) { p.foi = true; if (p.d > centro + 3) soltarPerigo(p); }
@@ -477,7 +477,7 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
     passo, somar, evoluir, bom, especialistas, borda, chamar,
     mover(dx, dd) { S.alvoX += dx; S.alvoFrente += dd; },
     // para testes: leva direto à luta com o chefe
-    pularParaChefe() { S.meioFeito = true; S.d = trecho.comprimento - .5; S.blocos.length = S.vaos.length = S.marcas.length = 0; S.gelos.length = 0; for (const o of daLado) o.foi = true; for (const p of perigos) p.foi = true; for (const p of S.portoes) if (p.usado < 0) p.usado = 0; for (const b of S.barris) b.vivo = false; for (const z of S.zumbis) z.morto = true; fila.length = 0; proximaHorda = daFrente.length; },
-    pularParaMeio() { const D = trecho.meio.d; S.d = D - .5; for (const p of S.portoes) if (p.usado < 0 && p.d < D) p.usado = 0; for (const b of S.barris) if (b.d < D) b.vivo = false; for (const z of S.zumbis) z.morto = true; fila.length = 0; while (proximaHorda < daFrente.length && daFrente[proximaHorda][0] < D) proximaHorda++; for (const o of daLado) if (o.h[0] < D) o.foi = true; for (const p of perigos) if (p.d < D) p.foi = true; S.blocos = S.blocos.filter(b => b.d > D); },
+    pularParaChefe() { S.meioFeito = true; S.iMeio = MEIOS.length; S.d = trecho.comprimento - .5; S.blocos.length = S.vaos.length = S.marcas.length = 0; S.gelos.length = 0; for (const o of daLado) o.foi = true; for (const p of perigos) p.foi = true; for (const p of S.portoes) if (p.usado < 0) p.usado = 0; for (const b of S.barris) b.vivo = false; for (const z of S.zumbis) z.morto = true; fila.length = 0; proximaHorda = daFrente.length; },
+    pularParaMeio(i = S.iMeio) { S.iMeio = i; const D = MEIOS[i].d; S.d = D - .5; for (const p of S.portoes) if (p.usado < 0 && p.d < D) p.usado = 0; for (const b of S.barris) if (b.d < D) b.vivo = false; for (const z of S.zumbis) z.morto = true; fila.length = 0; while (proximaHorda < daFrente.length && daFrente[proximaHorda][0] < D) proximaHorda++; for (const o of daLado) if (o.h[0] < D) o.foi = true; for (const p of perigos) if (p.d < D) p.foi = true; S.blocos = S.blocos.filter(b => b.d > D); },
   });
 }

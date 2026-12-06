@@ -40,7 +40,7 @@ export class Cena {
     this.gor = new Multidao(this.cena, M.gordo, 'gordo', { max: 60, tipo: 1, ruido: r, lods, limites: lz.map(x => x + 8), comContorno: qual > 0 ? 2 : 0, esp, pal: { metal: '#9aa6b8' } });
     MODELOS.forEach(f => this.sold.acessorio(f(), qual > 0)); ACESSORIOS_Z.forEach(f => this.zum.acessorio(f(), qual > 0)); if (qual < 2) this.sold.maxBordaArma = 18;
     this.fx = criarEfeitos(this.cena, r, MAX_TIROS); this.heli = criarHeli(this.cena, r);
-    this.portoes = null; this.chefe = null; this.meio = null; this.nomes = []; this.t = 0; this.camX = 0; this.camD = 0; this.zoom = 1; this.tremor = 0; this.luta = 0; this.V = new THREE.Vector3(); this.comPos = qual > 0; this.espera = [];
+    this.portoes = null; this.chefe = null; this.meios = []; this.nomes = []; this.t = 0; this.camX = 0; this.camD = 0; this.zoom = 1; this.tremor = 0; this.luta = 0; this.V = new THREE.Vector3(); this.comPos = qual > 0; this.espera = [];
     this.#posproc(); this.medir();
   }
   #posproc() {
@@ -58,15 +58,15 @@ export class Cena {
   }
   novaPartida(S) {
     this.portoes?.dispose(); this.portoes = criarPortoes(this.cena, S, this.rec.ruido); this.camX = S.x; this.camD = S.d; this.zoom = 1; this.luta = 0; this.S = S; this.noMenu = true; this.menu = this.menu ?? 1; this.fx.limpar(); this.espera.length = 0;
-    this.chefe?.dispose(); this.meio?.dispose(); const novo = id => new Chefe(this.cena, this.rec.modelos, id, this.rec.ruido, this.qual); this.chefe = novo(S.trecho.chefe); this.meio = S.trecho.meio ? novo(S.trecho.meio.id) : null; this.#veteranos(S);
-    const c = this.cenario.clima(S.trecho.cenario); this.portoes.corAgua(c); this.sol.color.set(c.chave); this.sol.intensity = c.forca; this.hemi.color.set(c.ceu); this.hemi.groundColor.set(c.chao); this.hemi.intensity = c.hemi;
+    this.chefe?.dispose(); this.meios.forEach(m => m.dispose()); const novo = id => new Chefe(this.cena, this.rec.modelos, id, this.rec.ruido, this.qual); this.chefe = novo(S.trecho.chefe); this.meios = (S.trecho.meios || (S.trecho.meio ? [S.trecho.meio] : [])).map(m => novo(m.id)); this.#veteranos(S);
+    const c = this.cenario.clima(S.trecho.cenario, S.trecho.lugar); this.portoes.corAgua(c); this.sol.color.set(c.chave); this.sol.intensity = c.forca; this.hemi.color.set(c.ceu); this.hemi.groundColor.set(c.chao); this.hemi.intensity = c.hemi;
   }
   // plaquinha com o nome em cima de cada veterano
   #veteranos(S) {
     for (const n of this.nomes) { n.s.removeFromParent(); n.s.material.map.dispose(); n.s.material.dispose(); } this.nomes = [];
     for (const v of S.soldados) if (v.vet) { const c = document.createElement('canvas'); c.width = 256; c.height = 56; const x = c.getContext('2d'); x.font = '900 34px "Arial Black", system-ui, sans-serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 9; x.strokeStyle = '#1a1220'; x.fillStyle = '#ffe27a'; x.strokeText(v.vet, 128, 40, 246); x.fillText(v.vet, 128, 40, 246); const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: m, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); s.scale.set(1.75, .383, 1); s.renderOrder = 8; this.cena.add(s); this.nomes.push({ s, v }); }
   }
-  atualizarChefes(dt, S) { this.chefe.atualizar(dt, S); this.meio?.atualizar(dt, S); }
+  atualizarChefes(dt, S) { this.chefe.atualizar(dt, S); for (const m of this.meios) m.atualizar(dt, S); }
   async preparar() { // compila tudo antes, para não travar no começo
     for (const [m, z] of [[this.zum, -20], [this.gor, -22]]) { m.limpar(); m.por(0, 0, -this.S.d + z, 0, 1, 1, 0, .5, 0, 10); m.fechar(); }
     this.sold.limpar(); MODELOS.forEach((f, i) => this.sold.por(i, 0, -this.S.d - 18, 0, 1, 1, 0, .5, 0, 10, 0, true, i)); this.sold.fechar();
@@ -74,7 +74,7 @@ export class Cena {
     if (this.R) this.quadro(.016, this.S);
   }
   evento(nome, d) {
-    const fx = this.fx, V = this.V, ch = this.S?.chefe, corpo = ch?.meio ? this.meio : this.chefe;
+    const fx = this.fx, V = this.V, ch = this.S?.chefe, corpo = ch?.meio ? this.meios.find(m => m.id === ch.id) : this.chefe;
     switch (nome) {
       case 'acerto': fx.impacto(d.x, 1.05 * d.z.esc, -d.d + .25, d.arma, .85); fx.sangue(d.x, 1.0 * d.z.esc, -d.d, 1, .7); break;
       case 'acertoChefe': fx.impacto(d.x, d.y, -d.d + .4, d.arma, 1.5); break;
@@ -163,7 +163,7 @@ export class Cena {
   // posição na tela de um ponto da pista
   naTela(x, y, d) { this.V.set(x, y, -d).project(this.cam); return [(this.V.x * .5 + .5) * this.w, (-this.V.y * .5 + .5) * this.h]; }
   dispose() {
-    this.portoes?.dispose(); this.chefe?.dispose(); this.meio?.dispose(); this.heli.dispose(); this.#veteranos({ soldados: [] }); this.fx.dispose(); this.sold.dispose(); this.zum.dispose(); this.gor.dispose(); this.cenario.dispose(); this.sol.shadow.map?.dispose(); this.sol.dispose();
+    this.portoes?.dispose(); this.chefe?.dispose(); this.meios.forEach(m => m.dispose()); this.heli.dispose(); this.#veteranos({ soldados: [] }); this.fx.dispose(); this.sold.dispose(); this.zum.dispose(); this.gor.dispose(); this.cenario.dispose(); this.sol.shadow.map?.dispose(); this.sol.dispose();
     if (this.comp) { this.bloom.dispose(); this.out.dispose(); this.comp.dispose(); }
     const R = this.R; R.renderLists.dispose(); R.dispose(); this.restou = { ...R.info.memory }; R.forceContextLoss(); R.domElement.remove(); this.R = null;
   }

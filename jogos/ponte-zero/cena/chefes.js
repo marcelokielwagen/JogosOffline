@@ -30,6 +30,8 @@ const CORES = {
   tita: { pele: '#b89a68', branco: '#f2e2c0', calca: '#5a4232', couro: '#3a2a20', unha: '#5a3a1a', visor: '#ffb04a', vermelho: '#3a8ad0', metal: '#8d97a6', boca: '#4a1a1a' },
   estivador: { pele: '#d0785e', roupa: '#24568c', calca: '#2a3450', couro: '#4a3020', metal: '#c4542e', cano: '#8a3420', unha: '#6a2a1c' },
 };
+// chefes que repetem o corpo de outro ganham cores deslocadas (matiz = giro de cor, luz = mais claro ou escuro)
+const variante = (cores, T) => { if (!T.matiz && !T.luz) return cores; const r = {}; for (const k in cores) { const c = new THREE.Color(cores[k]); c.offsetHSL(T.matiz || 0, 0, T.luz || 0); r[k] = '#' + c.getHexString(); } return r; };
 const COR = new THREE.Color();
 const TOCA = [[2, 0, 0, -.36], [0, 0, 0, -.24], [3, 0, .2, -.2], [11, 0, 0, .12], [14, 0, 0, .12]];
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sen = (f, a = 1, o = 0) => Math.sin((f * a + o) * Math.PI * 2), suave = t => t * t * (3 - 2 * t), limita = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -231,7 +233,7 @@ export class Chefe {
   constructor(cena, modelos, id, ruido, qual = 2) {
     this.id = id; this.T = CHEFES[id]; const vis = this.vis = this.T.visual || id, corpo = this.T.corpo || vis, M0 = modelos[corpo]; this.J = M0.juntas; this.grupo = new THREE.Group(); cena.add(this.grupo);
     this.dados = new Float32Array(NB * 3 * 4); this.tex = new THREE.DataTexture(this.dados, NB * 3, 1, THREE.RGBAFormat, THREE.FloatType);
-    this.mat = materialPersonagem(2, this.tex, ruido, paleta(CORES[id] || CORES[vis])); this.matC = contornoPersonagem(this.tex, this.mat.userData.u.uGiro, .03);
+    this.mat = materialPersonagem(2, this.tex, ruido, paleta(variante(CORES[this.T.cor || id] || CORES[vis], this.T))); this.matC = contornoPersonagem(this.tex, this.mat.userData.u.uGiro, .03);
     const geo = M0.lods[qual > 0 ? 0 : 1]; this.lixo = [this.tex, this.mat, this.matC];
     const nova = (g, m) => { const b = new THREE.BufferGeometry(); for (const k in g.attributes) b.setAttribute(k, g.attributes[k]); b.setIndex(g.index); b.setAttribute('aAnim', new THREE.InstancedBufferAttribute(new Float32Array(4), 4)); const x = new THREE.InstancedMesh(b, m, 1); x.setMatrixAt(0, new THREE.Matrix4()); x.frustumCulled = false; this.grupo.add(x); this.lixo.push(b, x); return x; };
     this.corpo = nova(geo, this.mat); this.corpo.receiveShadow = true; this.borda = nova(geo, this.matC);
@@ -239,7 +241,7 @@ export class Chefe {
     this.anim = this.corpo.geometry.attributes.aAnim;
     // placas soltas e enfeites
     this.pal = this.mat.userData.u.uPal.value; this.pal0 = this.pal.map(v => v.clone());
-    this.placas = []; const pecas = this.T.placas ? placas(id) : ENFEITES[vis]?.().map(([o, g]) => [o, g.pronta ? g.pronta() : g]); if (pecas) { const m = materialDesenho({ side: THREE.DoubleSide }, { ruido }), mc = contorno({ esp: .03 }); this.lixo.push(m, mc); for (const [o, g] of pecas) { const p = new THREE.Mesh(g, m), b = new THREE.Mesh(g, mc); p.frustumCulled = b.frustumCulled = false; p.castShadow = true; p.add(b); p.matrixAutoUpdate = false; this.grupo.add(p); this.lixo.push(g); this.placas.push({ o, p, solta: null }); } }
+    this.placas = []; const pecas = this.T.placas ? placas(vis) : ENFEITES[vis]?.().map(([o, g]) => [o, g.pronta ? g.pronta() : g]); if (pecas) { const m = materialDesenho({ side: THREE.DoubleSide }, { ruido }), mc = contorno({ esp: .03 }); this.lixo.push(m, mc); for (const [o, g] of pecas) { const p = new THREE.Mesh(g, m), b = new THREE.Mesh(g, mc); p.frustumCulled = b.frustumCulled = false; p.castShadow = true; p.add(b); p.matrixAutoUpdate = false; this.grupo.add(p); this.lixo.push(g); this.placas.push({ o, p, solta: null }); } }
     // sombra redonda no chão
     const gS = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), mS = new THREE.MeshBasicMaterial({ color: '#150c1c', transparent: true, opacity: .34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); this.chao = new THREE.Mesh(gS, mS); this.chao.renderOrder = 1; cena.add(this.chao); this.lixo.push(gS, mS);
     this.pose = null; this.t = 0; this.M = new THREE.Matrix4(); this.base = new THREE.Vector3(); this.grupo.visible = this.chao.visible = false;

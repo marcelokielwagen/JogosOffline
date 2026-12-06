@@ -10,7 +10,7 @@ import { ARMAS, NIVEIS, CHEFES, DIFICULDADES } from './dados/balanco.js';
 const BASE = new URL('./', import.meta.url);
 const HTML = `
   <div class="pz-hud" aria-hidden="true" hidden>
-    <div class="pz-caminho" data-trilho><i data-caminho></i><u data-marco></u></div>
+    <div class="pz-caminho" data-trilho><i data-caminho></i><u data-marco></u><u data-marco2></u></div>
     <div class="pz-horda" data-horda hidden></div>
     <div class="pz-chefe" data-chefe hidden><b data-chefenome></b><em data-etapas hidden></em><div class="pz-vida"><i data-vida></i><s></s><s></s></div></div>
     <div class="pz-arma"><b data-arma></b><span><i data-evolui></i></span><small data-mortos></small><div class="pz-esp" data-esp></div></div>
@@ -47,7 +47,7 @@ export class ZombieBridgeGame {
     if (this.#vivo) throw new Error('jogo já iniciado'); this.#vivo = true;
     this.#css = document.createElement('link'); this.#css.rel = 'stylesheet'; this.#css.href = new URL('jogo.css', BASE).href; const cssPronto = new Promise(ok => { this.#css.onload = this.#css.onerror = ok; }); document.head.append(this.#css); await cssPronto; if (!this.#vivo) return;
     this.#dados = { melhor: 0, jogos: 0, vitorias: 0, sangue: true, aberto: 0, medalhas: {}, estrelas: {}, dif: 0, veteranos: [], ...this.#p.carregar('ponteZero', {}) };
-    NIVEIS.forEach((n, i) => { if (this.#dados.medalhas[n.chefe]) this.#dados.aberto = Math.max(this.#dados.aberto, Math.min(NIVEIS.length - 1, i + 1)); });
+    NIVEIS.forEach((n, i) => { if (this.#dados.medalhas[n.chave]) this.#dados.aberto = Math.max(this.#dados.aberto, Math.min(NIVEIS.length - 1, i + 1)); });
     this.#nivel = Math.min(this.#dados.nivel ?? this.#dados.aberto, this.#dados.aberto, NIVEIS.length - 1);
     const r = this.#raiz = document.createElement('div'); r.className = 'pz'; r.innerHTML = HTML; container.append(r);
     this.#som = criarSom(() => this.#p.somLigado());
@@ -93,18 +93,18 @@ export class ZombieBridgeGame {
   #sangue(v) { this.#q('sangue').setAttribute('aria-pressed', v); this.#q('sangue').querySelector('b').textContent = v ? 'ligado' : 'desligado'; const c = this.#cena; c.fx.sangueLigado(v); for (const m of [c.zum, c.gor]) m.mat.userData.u.uSangue.value = v ? 1 : 0; }
 
   // prêmios dos chefes já vencidos valem em toda partida
-  #melhorias() { const r = { soldados: 0, dano: 0, cadencia: 0, bazuca: 0, chamas: 0, metralhadora: 0 }; for (const id in this.#dados.medalhas) { const p = CHEFES[id]?.premio || {}; for (const k in r) r[k] += p[k] || 0; } r.vets = this.#dados.veteranos.filter(v => !v.fora).map(v => v.nome); return r; }
+  #melhorias() { const r = { soldados: 0, dano: 0, cadencia: 0, bazuca: 0, chamas: 0, metralhadora: 0 }; for (const n of NIVEIS) if (this.#dados.medalhas[n.chave]) { const p = n.premio || {}; for (const k in r) r[k] += p[k] || 0; } r.vets = this.#dados.veteranos.filter(v => !v.fora).map(v => v.nome); return r; }
   #nova() { this.#vetCaidos.clear(); this.#avisou.clear(); this.#S = criarSimulacao(NIVEIS[this.#nivel], { aoEvento: (n, d) => this.#evento(n, d), melhorias: this.#melhorias(), dif: DIFICULDADES[this.#dados.dif] || DIFICULDADES[0], maxZumbis: this.#qual > 1 ? 220 : this.#qual ? 150 : 100, maxSoldados: this.#qual > 1 ? 100 : 52 }); this.#cena.novaPartida(this.#S); this.#fim = 0; this.#resto = 0; }
   #menu() {
     const N = NIVEIS[this.#nivel], C = CHEFES[N.chefe], d = this.#dados; this.#q('selo').textContent = `Nível ${this.#nivel + 1} · ${N.nome}`; this.#q('titulo').textContent = 'Soldier Survivor'; this.#texto(N, C); this.#q('jogar').textContent = 'Jogar'; this.#q('painel').classList.remove('fim'); this.#mostrar('placar', false); this.#mostrar('premio', false); this.#niveis();
   }
   #difs() { const d = this.#dados; this.#mostrar('dif', true); this.#q('dif').innerHTML = DIFICULDADES.map((x, i) => `<button data-n="${i}" aria-pressed="${i === d.dif}">${x.nome}</button>`).join(''); }
   #estrela(id) { const d = this.#dados; return d.estrelas[id] || (d.medalhas[id] ? 1 : 0); }
-  #texto(N, C) { const f = this.#dados.veteranos.filter(v => !v.fora).length; this.#q('texto').innerHTML = `<b class="pz-novo">${N.novo}</b>${N.defesa ? `Mova o pelotão para o lado que quer atacar: a muralha bloqueia os tiros. ${C.nome} vem pela direita.` : `${CHEFES[N.meio.id].nome} no meio e ${C.nome} no fim.`}${N.heli ? ' O helicóptero ajuda.' : ''}${f ? ` ${f > 1 ? f + ' veteranos vão' : 'Um veterano vai'} com você.` : ''}`; }
-  #niveis() { const d = this.#dados; this.#difs(); this.#mostrar('niveis', true); this.#q('niveis').innerHTML = NIVEIS.map((n, i) => { const ab = i <= d.aberto, me = this.#estrela(n.chefe); return `<button data-n="${i}" ${ab ? '' : 'disabled'} aria-pressed="${i === this.#nivel}" aria-label="Nível ${i + 1}, ${n.nome}${ab ? me ? `, vencido no ${DIFICULDADES[me - 1].nome}` : '' : ', bloqueado'}"><b>${ab ? i + 1 : CADEADO}</b><span>${n.nome}</span>${me ? `<i>${'★'.repeat(me)}</i>` : ''}</button>`; }).join(''); }
+  #texto(N, C) { const f = this.#dados.veteranos.filter(v => !v.fora).length; this.#q('texto').innerHTML = `<b class="pz-novo">${N.novo}</b>${N.defesa ? `Mova o pelotão para o lado que quer atacar: a muralha bloqueia os tiros. ${CHEFES[N.meios[0].id].nome}, ${CHEFES[N.meios[1].id].nome} e ${C.nome} vêm pela direita, um de cada vez.` : `3 chefes: ${CHEFES[N.meios[0].id].nome}, ${CHEFES[N.meios[1].id].nome} e ${C.nome}.`}${N.heli ? ' O helicóptero ajuda.' : ''}${f ? ` ${f > 1 ? f + ' veteranos vão' : 'Um veterano vai'} com você.` : ''}`; }
+  #niveis() { const d = this.#dados; this.#difs(); this.#mostrar('niveis', true); this.#q('niveis').innerHTML = NIVEIS.map((n, i) => { const ab = i <= d.aberto, me = this.#estrela(n.chave); return `<button data-n="${i}" ${ab ? '' : 'disabled'} aria-pressed="${i === this.#nivel}" aria-label="Nível ${i + 1}, ${n.nome}${ab ? me ? `, vencido no ${DIFICULDADES[me - 1].nome}` : '' : ', bloqueado'}"><b>${ab ? i + 1 : CADEADO}</b><span>${n.nome}</span>${me ? `<i>${'★'.repeat(me)}</i>` : ''}</button>`; }).join(''); const cx = this.#q('niveis'), sel = cx.querySelector('[aria-pressed="true"]'); if (sel) cx.scrollTop = Math.max(0, sel.offsetTop - cx.offsetTop - 44); }
   #comecar() {
     for (const n of ['entrada', 'aviso']) this.#q(n).getAnimations().forEach(a => a.cancel()); this.#som.acordar(); this.#nova(); this.#som.musica('acao');
-    this.#parado = false; this.#cena.noMenu = false; this.#dados.jogos++; this.#dados.nivel = this.#nivel; this.#salvar(); this.#mostrar('painel', false); this.#raiz.querySelector('.pz-hud').hidden = false; this.#mostrar('trilho', true); this.#mostrar('chefe', false); const T0 = this.#S.trecho; this.#mostrar('marco', !!T0.meio); if (T0.meio) this.#q('marco').style.left = `${T0.meio.d / T0.comprimento * 100}%`; this.#mostrar('horda', !!T0.defesa); this.#raiz.classList.toggle('defesa', !!T0.defesa); this.#mostrar('adr', !!this.#S.trecho.adrenalina); this.#mostrar('conta', true); this.#mostrar('dica', true); this.#raiz.classList.add('jogando'); this.#q('jogar').blur();
+    this.#parado = false; this.#cena.noMenu = false; this.#dados.jogos++; this.#dados.nivel = this.#nivel; this.#salvar(); this.#mostrar('painel', false); this.#raiz.querySelector('.pz-hud').hidden = false; this.#mostrar('trilho', true); this.#mostrar('chefe', false); const T0 = this.#S.trecho; const MS = T0.defesa ? [] : T0.meios || []; this.#mostrar('marco', !!MS[0]); this.#mostrar('marco2', !!MS[1]); MS.forEach((m, i) => { this.#q(i ? 'marco2' : 'marco').style.left = `${m.d / T0.comprimento * 100}%`; }); this.#mostrar('horda', !!T0.defesa); this.#raiz.classList.toggle('defesa', !!T0.defesa); this.#mostrar('adr', !!this.#S.trecho.adrenalina); this.#mostrar('conta', true); this.#mostrar('dica', true); this.#raiz.classList.add('jogando'); this.#q('jogar').blur();
   }
   #evento(n, d) {
     if (!this.#cena) return; const S = this.#S;
@@ -191,7 +191,7 @@ export class ZombieBridgeGame {
   #conferirFim(dt) {
     const S = this.#S, d = this.#dados; if (S.estado === 'jogando') return; const venceu = S.estado === 'vitoria';
     if (!this.#fim) {
-      this.#fim = .001; d.melhor = Math.max(d.melhor || 0, S.mortos); this.premioNovo = false; if (venceu) { d.vitorias = (d.vitorias || 0) + 1; const id = S.trecho.chefe; this.premioNovo = !d.medalhas[id]; d.medalhas = { ...d.medalhas, [id]: true }; d.estrelas = { ...d.estrelas, [id]: Math.max(d.estrelas[id] || 0, d.dif + 1) }; d.aberto = Math.max(d.aberto, Math.min(NIVEIS.length - 1, this.#nivel + 1)); }
+      this.#fim = .001; d.melhor = Math.max(d.melhor || 0, S.mortos); this.premioNovo = false; if (venceu) { d.vitorias = (d.vitorias || 0) + 1; const id = S.trecho.chave; this.premioNovo = !d.medalhas[id]; d.medalhas = { ...d.medalhas, [id]: true }; d.estrelas = { ...d.estrelas, [id]: Math.max(d.estrelas[id] || 0, d.dif + 1) }; d.aberto = Math.max(d.aberto, Math.min(NIVEIS.length - 1, this.#nivel + 1)); }
       // veteranos: quem caiu descansa uma partida; a cada vitória um sobrevivente ganha nome
       this.vetNovo = ''; for (const v of d.veteranos) { if (v.fora) v.fora--; else if (venceu) { if (this.#vetCaidos.has(v.nome)) v.fora = 1; else v.vitorias++; } }
       if (venceu && d.veteranos.length < MAX_VET) { const livres = NOMES.filter(n => !d.veteranos.some(v => v.nome === n)), nome = livres[Math.floor(Math.random() * livres.length)]; d.veteranos = [...d.veteranos, { nome, vitorias: 1, fora: 0 }]; this.vetNovo = nome; }
@@ -203,7 +203,7 @@ export class ZombieBridgeGame {
     this.#q('selo').textContent = venceu ? `Nível ${this.#nivel + 1} concluído · ${DIFICULDADES[d.dif].nome}` : S.luta && S.chefe ? `${A.nome} ainda tinha ${Math.max(1, Math.round(S.chefe.vida / S.chefe.max * 100))}% de vida` : N.defesa ? `Faltavam ${Math.ceil(N.defesa.metros * (1 - S.hordaSaiu / N.defesa.horda))} m de horda` : `Parou em ${Math.floor(S.d)} m de ${N.comprimento} m`;
     this.#q('titulo').textContent = venceu ? `${C.nome} caiu!` : 'O pelotão caiu'; this.#q('texto').textContent = venceu ? ultimo ? 'Você venceu todos os chefes. Tente uma dificuldade maior.' : `Próxima parada: ${NIVEIS[this.#nivel + 1].nome}. ${NIVEIS[this.#nivel + 1].novo}.` : N.defesa ? 'Divida o tempo: segure a horda à esquerda e atire no chefe à direita antes que ele chegue.' : S.luta ? 'Saia das marcas no chão e pegue as caixas verdes de reforço.' : 'Some soldados antes das hordas grandes e use os barris.';
     this.#q('placar').innerHTML = `<div><b>${S.n}</b><span>soldados</span></div><div><b>${S.mortos}</b><span>eliminações</span></div><div><b>${d.melhor}</b><span>recorde</span></div>`; this.#mostrar('placar', true);
-    this.#q('premio').textContent = [venceu && this.premioNovo && `Prêmio: ${C.premio.texto}`, this.vetNovo && `${this.vetNovo} virou veterano`].filter(Boolean).join(' · '); this.#mostrar('premio', venceu && (this.premioNovo || !!this.vetNovo));
+    this.#q('premio').textContent = [venceu && this.premioNovo && `Prêmio: ${(N.premio || C.premio).texto}`, this.vetNovo && `${this.vetNovo} virou veterano`].filter(Boolean).join(' · '); this.#mostrar('premio', venceu && (this.premioNovo || !!this.vetNovo));
     this.#q('painel').classList.add('fim'); if (venceu && !ultimo) this.#nivel++; this.#niveis(); this.#q('jogar').textContent = venceu ? ultimo ? 'Jogar de novo' : 'Próximo nível' : 'Tentar de novo'; this.#mostrar('painel', true);
   }
   #hud() {
