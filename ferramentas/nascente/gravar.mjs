@@ -42,11 +42,15 @@ const DICAS = {
 export const ANTIGAS = [0, 1, 2, 3, 4, 7, 8, 10, 5, 6, 9, 11], NOVAS = [0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13];
 const velhas = JSON.parse(readFileSync(new URL('antigas.json', import.meta.url), 'utf8'));
 const linhas = []; let k = 0;
-for (let m = 0; m < 14; m++) {
+// capítulos E a L (200 níveis do boeiro, da torneira e da contenção): nomes combinados, dicas nos níveis que apresentam a novidade
+const COISA = ["Fonte","Calha","Cântaro","Açude","Moinho","Cisterna","Aqueduto","Poço","Represa","Comporta","Bica","Tanque","Vertente","Canal","Chafariz","Nascedouro","Regato","Ribeira","Lagoa","Veio","Talha","Tina","Pia","Levada","Córrego","Brejo","Mina","Sulco"], LUGARES = ["da Colina","do Pomar","da Aldeia","do Pastor","das Videiras","do Alecrim","da Serra","do Moleiro","das Cabras","da Lavadeira","do Cedro","das Andorinhas","da Horta","do Vau","da Capela","das Pedras","do Aldeão","da Lenha","dos Ventos","do Salgueiro","da Madrugada","do Ferreiro","das Oliveiras","da Boiada","do Mercado"];
+const usados = new Set(), nomeNovo = (k, f) => { let n, t = 0; do { n = COISA[(f * 5 + k * 3 + t) % COISA.length] + " " + LUGARES[(f * 7 + k * 11 + (t >> 1)) % LUGARES.length]; t++; } while (usados.has(n)); usados.add(n); return n; };
+DICAS[200] = ["Cada destino mostra a parte da água que pede. A água se divide igual nas bifurcações: 100% vira 50% e 50%", null, null, null, null, null, null, null, null, null, "A contenção (pedra escura com tanque) é fixa e segura parte da água"]; DICAS[225] = ["Torneira: toque para mudar a abertura (100%, 50% ou 25%)"]; DICAS[250] = ["Boeiro: a água que entra num sai no outro, em outro lugar do mapa. Os pares têm a mesma cor"]; DICAS[275] = ["Combine boeiros e torneiras para entregar a parte certa a cada destino"];
+for (let m = 0; m < 22; m++) {
   if (m >= 10 && !existsSync(new URL(`fases/mundo${m + 1}.json`, import.meta.url))) break;
-  const fs = JSON.parse(readFileSync(new URL(`fases/mundo${m + 1}.json`, import.meta.url), 'utf8')); if (fs.length !== NOMES[m].length) throw new Error('mundo ' + (m + 1) + ' com ' + fs.length);
+  const fs = JSON.parse(readFileSync(new URL(`fases/mundo${m + 1}.json`, import.meta.url), 'utf8')); if (m < 14 && fs.length !== NOMES[m].length) throw new Error('mundo ' + (m + 1) + ' com ' + fs.length);
   linhas.push(`  // mundo ${m + 1}`);
-  fs.forEach((x, f) => { const o = { n: NOMES[m][f], m: x.m }; if (x.a) o.a = x.a; if (x.h) o.h = x.h; const d = (DICAS[m < 10 ? m * 10 : 100 + (m - 10) * 25] || [])[f]; if (d) o.d = d; const v = NOVAS.indexOf(k); if (v >= 0) o.f = velhas[ANTIGAS[v]]; linhas.push('  ' + JSON.stringify(o) + ','); k++; });
+  fs.forEach((x, f) => { const o = { n: m < 14 ? NOMES[m][f] : nomeNovo(m, f), m: x.m }; if (x.a) o.a = x.a; if (x.h) o.h = x.h; const d = (DICAS[m < 10 ? m * 10 : 100 + (m - 10) * 25] || [])[f] || (m >= 14 && f === 0 ? null : null); if (d) o.d = d; const v = NOVAS.indexOf(k); if (v >= 0) o.f = velhas[ANTIGAS[v]]; linhas.push('  ' + JSON.stringify(o) + ','); k++; });
 }
 const arq = new URL('../../jogos/nascente/index.html', import.meta.url); let h = readFileSync(arq, 'utf8');
 const troca = (nome, txt) => { const a = h.indexOf(`// <${nome}>`), b = h.indexOf(`// </${nome}>`); if (a < 0 || b < 0) throw new Error('falta ' + nome); h = h.slice(0, a) + txt + h.slice(b + `// </${nome}>`.length); };
