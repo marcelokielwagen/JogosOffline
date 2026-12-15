@@ -337,12 +337,19 @@ function dispor() {
 addEventListener('resize', dispor);
 
 // ---------- laço ----------
-function desenharArea(r, cena, cam, fxs) {
+// pacote visual só no tabuleiro de joias: brilho, cor e contraste (a imagem tem fundo transparente, então o acabamento mantém a transparência)
+let visTab = null, tamVis = '';
+function visualTab(r) {
+  visTab ??= Visual.montar({ R, cena: cenaTab, cam: camTab, movel: matchMedia('(pointer: coarse)').matches, pr: Math.min(devicePixelRatio || 1, 2), cantos: false, brilho: { forca: .32, raio: .5, limiar: .95 }, grade: { vinheta: 0, grao: 0, cor: 1.08, contraste: 1.04 } });
+  const k = r.w + 'x' + r.h; if (k !== tamVis) { tamVis = k; visTab.ajustar(r.w, r.h); }
+  return visTab;
+}
+function desenharArea(r, cena, cam, fxs, vis) {
   const pr = R.getPixelRatio(), y = L.H - r.y - r.h;
   R.setViewport(r.x, y, r.w, r.h); R.setScissor(r.x, y, r.w, r.h);
   const esc = r.h * pr / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
   for (const f of fxs) f.mat.uniforms.escala.value = esc;
-  R.clearDepth(); R.render(cena, cam);
+  R.clearDepth(); if (vis) visualTab(r).render(); else R.render(cena, cam);
 }
 let ultimo = performance.now(), relogio = 0;
 function quadro(agora) {
@@ -355,7 +362,7 @@ function quadro(agora) {
   if (T.emNivel && MA() && MA().cheia) desenharArea(L.tab, MA().mod.cena, MA().mod.cam, MA().mod.fx);
   if (L.rei.w > 2) desenharArea(L.rei, Rei.cena, Rei.cam, [Rei.fx]);
   if (T.emNivel && MA() && !MA().cheia) desenharArea(L.tab, MA().mod.cena, MA().mod.cam, MA().mod.fx);
-  if (T.emNivel && (T.modo || 'joias') === 'joias') desenharArea(L.tab, cenaTab, camTab, [fxTab, fxBr, fxCaco]);
+  if (T.emNivel && (T.modo || 'joias') === 'joias') desenharArea(L.tab, cenaTab, camTab, [fxTab, fxBr, fxCaco], true);
   R.setScissorTest(false); Bau.desenhar();
   R.setScissorTest(false); R.setViewport(0, 0, L.W, L.H); R.clearDepth(); R.render(cenaOver, camOver);
 }

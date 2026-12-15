@@ -1,9 +1,10 @@
 // Monta tudo o que aparece na tela e acompanha a simulação a cada quadro.
 import * as THREE from 'three';
-import { EffectComposer } from '../../../lib/three/addons/EffectComposer.js';
-import { RenderPass } from '../../../lib/three/addons/RenderPass.js';
-import { UnrealBloomPass } from '../../../lib/three/addons/UnrealBloomPass.js';
-import { OutputPass } from '../../../lib/three/addons/OutputPass.js';
+import { EffectComposer } from '../../../lib/three-novo/modulos/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from '../../../lib/three-novo/modulos/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from '../../../lib/three-novo/modulos/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from '../../../lib/three-novo/modulos/jsm/postprocessing/ShaderPass.js';
+import { OutputPass } from '../../../lib/three-novo/modulos/jsm/postprocessing/OutputPass.js';
 import { carregarModelos, texturaRuido, Multidao } from './personagens.js';
 import { MODELOS, ACESSORIOS_Z } from './armas.js';
 import { Chefe } from './chefes.js';
@@ -48,6 +49,9 @@ export class Cena {
     const alvo = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.qual > 1 ? 4 : 2 });
     this.comp = new EffectComposer(this.R, alvo); this.comp.addPass(new RenderPass(this.cena, this.cam));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .5, 1.1); this.comp.addPass(this.bloom); this.out = new OutputPass(); this.comp.addPass(this.out);
+    // acabamento (pacote visual): cor, contraste, vinheta suave e grão fino que tira as faixas dos degradês
+    this.comp.addPass(this.acab = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'uniform sampler2D tDiffuse;uniform float uT;varying vec2 vUv;void main(){vec2 d=vUv-.5;vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.08);c=(c-.5)*1.04+.5;c*=1.-.2*smoothstep(.12,.62,dot(d,d)*1.9);c+=(fract(sin(dot(vUv*vec2(1920.,1080.),vec2(12.9898,78.233))+uT)*43758.5453)-.5)*.01;gl_FragColor=vec4(max(c,0.),1.);}' }));
   }
   medir() {
     const w = this.caixa.clientWidth || 1, h = this.caixa.clientHeight || 1; if (w === this.w && h === this.h) return; this.w = w; this.h = h;
@@ -150,7 +154,7 @@ export class Cena {
     so.fechar(); zu.fechar(); go.fechar();
     this.atualizarChefes(dt, S); this.heli.atualizar(dt, S); this.#ambienteChefe(dt, S); this.fx.atualizar(dt, S); this.portoes.atualizar(dt, this.t, S.d);
     this.R.info.reset();
-    if (this.comp) this.comp.render(dt); else this.R.render(this.cena, cam);
+    if (this.comp) { this.acab.uniforms.uT.value = (performance.now() * .001) % 10; this.comp.render(dt); } else this.R.render(this.cena, cam);
   }
   // brasas da Fornalha, vapor quando molhada e cabelo pingando da Afogada
   #ambienteChefe(dt, S) {

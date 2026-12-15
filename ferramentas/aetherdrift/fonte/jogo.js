@@ -5,7 +5,7 @@
 const $ = s => document.querySelector(s);
 const tela = $('#tela');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' }); }
+try { renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: false, powerPreference: 'high-performance' }); }
 catch (e) { $('#semgl').hidden = false; $('#abertura').hidden = true; return; }
 const ehToque = matchMedia('(pointer: coarse)').matches;
 const Q = ehToque ? { seg: 300, arvores: 9000, pedras: 1600, flores: 16000, sombra: 1024, px: 1.5 } : { seg: 400, arvores: 19000, pedras: 3200, flores: 40000, sombra: 2048, px: 1.75 };
@@ -15,6 +15,8 @@ renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 
 
 const cena = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 1.5, 6500);
+// pacote visual (lib/visual): bordas suaves, brilho leve do sol, cor quente, vinheta e grão
+const V = Visual.montar({ R: renderer, cena, cam: camera, movel: ehToque, pr: Math.min(devicePixelRatio, Q.px), cantos: false, brilho: { forca: .22, raio: .6, limiar: 1.1 }, grade: { vinheta: .22, cor: 1.07, contraste: 1.04, tinta: [1.02, 1, .97], grao: .01 } });
 cena.fog = new THREE.Fog('#f3e8d8', 380, 2300);
 const hemi = new THREE.HemisphereLight('#ffffff', '#ffffff', 1.5); cena.add(hemi);
 const sol = new THREE.DirectionalLight('#ffffff', 2.6); sol.castShadow = true;
@@ -315,7 +317,7 @@ $('#bMudo').onclick = () => { Som.alternarMudo(); sincronizarSom(); };
 sincronizarSom();
 
 // ---------- laço ----------
-function redimensionar() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+function redimensionar() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); V.ajustar(w, h, Math.min(devicePixelRatio, Q.px)); }
 addEventListener('resize', redimensionar); redimensionar();
 
 function passo(dt) {
@@ -343,7 +345,7 @@ function passo(dt) {
   sol.target.position.copy(plan.pos); sol.position.copy(plan.pos).addScaledVector(solDir, 700);
   Som.atualizar(plan.estado === 'voando' && modoTela === 'jogo' ? plan.v : 0, plan.sopro, plan.rasante);
   if (modoTela === 'jogo') { tocarAvisos(); atualizarSeta(); }
-  renderer.render(cena, camera);
+  V.render();
 }
 let antes = performance.now();
 function laco(agora) {

@@ -25,7 +25,7 @@ const alturaLista = () => $('lista').hidden ? 0 : ($('lista').offsetHeight || 96
 const canvas = $('tela'), canvas2 = $('tela2d'), g2 = canvas2.getContext('2d');
 let R;
 try {
-  R = new THREE.WebGLRenderer({ canvas, antialias: !MOVEL || devicePixelRatio < 2, powerPreference: 'high-performance' });
+  R = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 } catch (e) { $('semgl').hidden = false; $('abertura').hidden = true; throw e; }
 R.setPixelRatio(Math.min(devicePixelRatio, 2));
 R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.3;
@@ -34,6 +34,8 @@ Tex.aniso = Math.min(8, R.capabilities.getMaxAnisotropy());
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); $('semgl').hidden = false; });
 const cena = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .03, 40); camera.layers.enable(1);
+// pacote visual (lib/visual): cantos sombreados (só no PC), bordas suaves, brilho leve, cor, vinheta e grão
+const VIS = Visual.montar({ R, cena, cam: camera, movel: MOVEL, pr: Math.min(devicePixelRatio, 2), cantos: true, brilho: { forca: .18, raio: .5, limiar: 1.0 }, grade: { vinheta: .2, cor: 1.06, contraste: 1.03, tinta: [1.01, 1, .98], grao: .008 } });
 
 /* ======================================================================
    VISTA 3D
@@ -121,9 +123,9 @@ function criarVista3D(nivel) {
     passo(dt, t, estado) {
       auto = estado === 'abertura' ? Math.sin(t * .12) * .35 : 0;
       for (const i of nivel.interativos) { const alvo = i.aberto ? 1 : 0; if (i.k !== alvo) { i.k = lim(i.k + Math.sign(alvo - i.k) * dt * 2.4, 0, 1); i.aplicar(i.k * i.k * (3 - 2 * i.k)); } }
-      nivel.atualizar(t, dt); camPasso(dt); passoEfeitos(dt); R.render(cena, camera);
+      nivel.atualizar(t, dt); camPasso(dt); passoEfeitos(dt); VIS.render();
     },
-    ajustar() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); camera.aspect = w / h; camera.fov = Math.min(70, Math.max(cfg.fov, 2 * Math.atan(Math.tan(31 * Math.PI / 180) / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); },
+    ajustar() { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); VIS.ajustar(w, h, Math.min(devicePixelRatio, 2)); camera.aspect = w / h; camera.fov = Math.min(70, Math.max(cfg.fov, 2 * Math.atan(Math.tan(31 * Math.PI / 180) / camera.aspect) * 180 / Math.PI)); camera.updateProjectionMatrix(); },
     orbitar(dx, dy) { A.az = lim(A.az - dx * .0052, cfg.az0, cfg.az1); A.el = lim(A.el + dy * .0042, cfg.el0, cfg.el1); },
     arrastar,
     zoom(f, x, y, cache) { let p; if (cache && 'p' in cache) p = cache.p; else { const h = raioEm(x, y)[0]; p = h ? h.point.clone() : null; if (cache) cache.p = p; } zoomPonto(f, p); },
