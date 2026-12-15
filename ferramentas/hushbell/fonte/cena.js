@@ -19,8 +19,8 @@ U.c_ceu = { value: [new THREE.Color(), new THREE.Color(), new THREE.Color()] }; 
 U.uOndas = { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -99, 0, 9)) };   // toques: ponto e idade
 U.uChuva = { value: 0 }; U.uRaio = { value: 0 }; U.uRaioX = { value: .5 }; U.uRaioSem = { value: 1 }; U.uPxTela = { value: 1 };   // chuva, clarão do raio, onde ele cai no céu
 function aplicarHora(h, k) {   // k=1 aplica de uma vez; menor aproxima aos poucos
-  for (const n of NOMES_COR) U['c_' + n].value.lerp(cor(h[n]), k);
-  h.ceu.forEach((c, i) => U.c_ceu.value[i].lerp(cor(c), k)); U.uSol.value.lerp(new THREE.Vector3(...h.solPos), k); U.uBorda.value += (h.borda - U.uBorda.value) * k;
+  for (const n of NOMES_COR) U['c_' + n].value.lerp(luzTema(cor(h[n])), k);
+  h.ceu.forEach((c, i) => U.c_ceu.value[i].lerp(luzTema(cor(c)), k)); U.uSol.value.lerp(new THREE.Vector3(...h.solPos), k); U.uBorda.value += (h.borda - U.uBorda.value) * k;
 }
 const RUIDO = `float sorte(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float ruido(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sorte(i),sorte(i+vec2(1,0)),f.x),mix(sorte(i+vec2(0,1)),sorte(i+vec2(1,1)),f.x),f.y);}
@@ -145,7 +145,7 @@ function perfilSino(r, h) {
 const mover = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), deitar = (x, y, z) => new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(x, y, z);
 
 /* ---------- o monumento da abertura ---------- */
-const BARRO = { terra: '#dc9b78', terra2: '#d18f6d', ocre: '#e0b07c', creme: '#f0dcbc', rosa: '#dca588', ouro: '#e0b05a', vao: '#7a4a44' };
+const BARRO = { terra: '#dc9b78', terra2: '#d18f6d', ocre: '#e0b07c', creme: '#f0dcbc', rosa: '#dca588', ouro: '#e0b05a', vao: '#7a4a44' };   // (as cores passam pelo tema em obra.js)
 function criarMonumento() {
   const grupo = new THREE.Group(), mat = pedra(), o = new Obra();
   const faixa = y => ['#dd9d7a', '#d79572', '#e0a883', '#d18f6d', '#e2b288'][((y % 5) + 5) % 5];
@@ -265,7 +265,7 @@ function criarPersonagem() {
   return { grupo: g, andando: 0, rumo: null, vento: 1, pular() { if (pulo > .6) pulo = 0; }, traje(modo) { guarda.visible = modo === 'guarda'; capuz.visible = modo === 'capuz'; this.vento = modo === 'capuz' ? 2.4 : modo === 'guarda' ? 1.5 : 1; },
     quadro(t, dt) {   // andando: 0 parado, 1 andando; rumo: para onde olhar
     pulo += dt; const k = pulo < .6 ? Math.sin(pulo / .6 * Math.PI) : 0, am = pulo > .6 && pulo < .85 ? Math.sin((pulo - .6) / .25 * Math.PI) * .12 : 0, re = Math.sin(t * 1.9) * .015;
-    fase += dt * 12 * this.andando; corpo.position.y = k * .42 + Math.abs(Math.sin(fase)) * .045 * this.andando; corpo.scale.set(1 + am - re * .5, 1 - am + re, 1 + am - re * .5); corpo.rotation.z = Math.sin(t * 1.1) * .035; pes.forEach((p, i) => { const f = Math.sin(fase + i * Math.PI) * this.andando; p.position.y = .045 + k * .36 + Math.max(0, f) * .06; p.position.z = .02 + f * .07; }); chao.scale.setScalar(1 - k * .35);
+    fase += dt * 12 * this.andando; corpo.position.y = k * .42 + Math.abs(Math.sin(fase)) * .045 * this.andando; corpo.scale.set(1 + am - re * .5, 1 - am + re, 1 + am - re * .5); corpo.rotation.z = Math.sin(t * 1.1) * .035 + Math.sin(fase * .5) * .11 * this.andando;   /* andando, o sino balança de um lado para o outro a cada passo */ pes.forEach((p, i) => { const f = Math.sin(fase + i * Math.PI) * this.andando; p.position.y = .045 + k * .36 + Math.max(0, f) * .06; p.position.z = .02 + f * .07; }); chao.scale.setScalar(1 - k * .35);
     if (this.rumo !== null) { olhaAlvo = this.rumo; prox = 1.8; } else if ((prox -= dt) < 0) { prox = 2.5 + Math.random() * 4; olhaAlvo = .75 + (Math.random() - .5) * 1.5; } olha += volta(olhaAlvo - olha) * Math.min(1, dt * (this.rumo !== null ? 10 : 3)); g.rotation.y = olha;
     const vv = this.vento, vr = 1 + (vv - 1) * .5; guarda.rotation.set(-.12 + Math.sin(t * 1.1) * .03, 0, .1 + Math.sin(t * 1.6 * vr) * .04 * vv);
     for (let i = 0; i <= N; i++) { const q = i / N, x = -.05 + Math.sin(t * 1.7 * vr - q * 3) * .05 * q * vv - q * .16, y = .52 - q * .1 + Math.sin(t * 3.1 * vr - q * 4.4) * .075 * q * vv + k * .12 * q, z = -.12 - q * (.5 + (vv - 1) * .12), w = .075 * (1 - q * .35); pos.set([x - w * .35, y + w, z, x + w * .35, y - w, z], i * 6); }

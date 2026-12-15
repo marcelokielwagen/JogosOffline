@@ -188,8 +188,8 @@ const NIVEIS = [
     return fecharNivel(N, [criarPeca({ obra: d, eixo: 'z', pivo: [-1, 0, 0], mat: N.mat }), f], 'c-6,0,0', 'c12,3,3');
   } },
 
-  /* 10. O último sino (tempestade): a roda gira duas pontes em zigue-zague, depois a levadiça cai para um lado e para o outro. É o último: o sino grande volta a cantar. */
-  { nome: 'o último sino', clima: 'tempestade', montar() {
+  /* 10. O sino da tempestade (era "o último sino"; depois dele vêm as fases de melodia): a roda gira duas pontes em zigue-zague, depois a levadiça cai para um lado e para o outro. É o último: o sino grande volta a cantar. */
+  { nome: 'o sino da tempestade', clima: 'tempestade', montar() {
     const N = novoNivel(), { o } = N;
     ilha(o, -6, -3, -1, 1); o.ocupado.add(o.chave(-5, 1, 1)); torre(o, -6, -5, -1, 5); o.cipreste(-3, 1, 1, 1.9); o.arbusto(-4, 1, -1, .26);
     pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+x', 2.5, -.5, 0, .5, 1.5, '#c4806a');
@@ -202,6 +202,32 @@ const NIVEIS = [
     return fecharNivel(N, [A, B, roda, criarPeca({ obra: d, eixo: 'z', pivo: [7, 0, 5], mat: N.mat })], 'c-4,0,0', 'c13,3,8');
   } }
 ];
+
+/* ---------- fases de melodia ----------
+   O mesmo monumento de uma fase anterior, com três sinos-nota pelo caminho. Pisar neles NA ORDEM toca a melodia; só então o sino-meta vale.
+   As casas dos sinos foram escolhidas e provadas por melodia.mjs (dá para tocar as 3 notas em ordem e chegar à meta com os mesmos giros). */
+function sinoNota(M, mat, id, i) {
+  const no = M.no(id); if (!no) throw new Error('casa da nota não existe: ' + id);
+  const x = no.centro.x - .34, z = no.centro.z - .34, y = no.centro.y, ob = new Obra();   // forca no canto de trás: o sino não tapa quem anda
+  ob.geo(new THREE.CylinderGeometry(.04, .05, .95, 10), '#8a5a48', { m: mover(x, y + .475, z) });
+  ob.geo(new THREE.CylinderGeometry(.03, .03, .26, 8).rotateZ(Math.PI / 2), '#8a5a48', { m: mover(x + .12, y + .93, z) });
+  const g = new THREE.Mesh(ob.fechar(), mat); g.castShadow = g.receiveShadow = true; g.userData.tipo = 'pedra'; M.grupo.add(g);
+  const s = sinoPendurado(M.sinos, M.grupo, mat, x + .24, y + .93, z, .22, .28, .12, 'sinoNota'); s.children[0].userData.nota = i;
+  // anel dourado no chão: "pise aqui"
+  const an = new Obra(); an.geo(new THREE.TorusGeometry(.3, .035, 8, 36), PECA.ouro, { m: deitar(0, .015, 0) }); an.geo(new THREE.CircleGeometry(.07, 18).rotateX(-Math.PI / 2), PECA.ouro, { m: mover(0, .017, 0) });
+  const anel = new THREE.Mesh(an.fechar(), mat); anel.position.set(no.centro.x, y, no.centro.z); M.grupo.add(anel);
+  return { id, sino: s, anel };
+}
+function nivelMelodia({ base, nome, clima, notas, graus }) {
+  return { nome, clima, melodia: true, montar() {
+    const M = NIVEIS[base].montar(), mat = pedra(); M.graus = graus; M.vez = 0; M.notas = notas.map((id, i) => sinoNota(M, mat, id, i)); return M;
+  } };
+}
+NIVEIS.push(
+  nivelMelodia({ base: 5, nome: 'a melodia da carona', clima: 'chuva', notas: ['c-4,0,-1', 'c0,0,-4', 'c5,0,-5'], graus: [2, 4, 3] }),
+  nivelMelodia({ base: 7, nome: 'a melodia da cadência', clima: 'tempestade', notas: ['c-5,0,0', 'c2,0,-1', 'c11,3,8'], graus: [4, 3, 1] }),
+  nivelMelodia({ base: 8, nome: 'a melodia da ponte', notas: ['c-7,0,0', 'c-1,0,1', 'c13,3,3'], graus: [0, 3, 5] })
+);
 
 /* ---------- ajudantes dos níveis novos ---------- */
 // ilha de pedra: x0..x1, z0..z1, com o chão em y = 0 (topo em 1) e a base sumindo na névoa
@@ -236,3 +262,48 @@ function rodaDourada(x, y, z) {
   o.geo(new THREE.CylinderGeometry(.035, .035, .26, 10), '#b88a48', { m: mover(x + .4, y + .78, z) }); o.geo(new THREE.SphereGeometry(.075, 14, 10), PECA.ouro, { m: mover(x + .4, y + .93, z) });
   return o;
 }
+
+/* ---------- fases do relâmpago ----------
+   Parte do caminho é de pedras quase invisíveis, que somem na névoa da tempestade. Cada raio as acende por um instante;
+   depois de ver o raio elas ficam mais claras (para a pessoa lembrar), e inteiras quando se pisa nelas.
+   As pedras fazem parte do mapa de caminhos (dá para andar nelas a qualquer momento); só a aparência muda. */
+function fecharNivelRaio(N, pecas, inicio, meta, pedras, dica) {
+  const oh = new Obra(); for (const [x, z] of pedras) oh.bloco(x, 0, z, pedraEm(x, 0));
+  const m = new THREE.Mesh(N.o.fechar(), N.mat); m.castShadow = m.receiveShadow = true; m.userData.tipo = 'pedra'; N.grupo.add(m);
+  const matH = pedra(), mh = new THREE.Mesh(oh.fechar(), matH); mh.userData.tipo = 'pedra'; N.grupo.add(mh);
+  const M = new Mundo({ grupo: N.grupo, estaticas: [N.o, oh], pecas, inicio, meta, sinos: N.sinos });
+  M.esc = { mat: matH, ids: new Set(pedras.map(([x, z]) => 'c' + x + ',0,' + z)), ghost: .05, dica }; return M;
+}
+NIVEIS.push(
+  /* 14. O relâmpago: uma ponte que gira leva à segunda ilha; dali, quatro pedras escondidas (em curva) levam ao sino. */
+  { nome: 'o relâmpago', clima: 'tempestade', dica: 'o raio mostra o caminho', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -3, -1, 1); torre(o, -6, -5, -1, 4); o.cipreste(-3, 1, 1, 1.8); o.arbusto(-4, 1, -1, .26);
+    pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+z', 1.5, -.6, 1.5, .5, 1.5, '#c4806a'); o.cipreste(2, 1, -1, 1.5, '#abc3a0');
+    pad(N, 4, 0, 3, 2); o.arbusto(5, 1, 3, .27);
+    const A = pontePeca(N, [[-2, 0, 0], [-1, 0, 0], [0, 0, 0]], [-1, 0, 0], 1);
+    return fecharNivelRaio(N, [A], 'c-5,0,0', 'c4,0,3', [[3, 0], [4, 0], [4, 1], [4, 2]], this.dica);
+  } },
+  /* 15. A ponte invisível: a roda gira duas pontes (como no sino da tempestade); depois, quatro pedras escondidas levam ao sino. */
+  { nome: 'a ponte invisível', clima: 'tempestade', dica: 'o raio mostra o caminho', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -3, -1, 1); o.ocupado.add(o.chave(-5, 1, 1)); torre(o, -6, -5, -1, 5); o.cipreste(-3, 1, 1, 1.9); o.arbusto(-4, 1, -1, .26);
+    pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+x', 2.5, -.5, 0, .5, 1.5, '#c4806a');
+    pilar(o, 1, 3, -1); ilha(o, 0, 4, 5, 6); o.cipreste(0, 1, 6, 1.6, '#abc3a0'); o.nicho('+z', 2, -.6, 6.5, .5, 1.5, '#c4806a'); o.arbusto(3, 1, 6, .27);
+    pad(N, 6, 0, 8, 2);
+    const A = pontePeca(N, [[-2, 0, 0], [-1, 0, 0], [0, 0, 0]], [-1, 0, 0], 1), B = pontePeca(N, [[1, 0, 2], [1, 0, 3], [1, 0, 4]], [1, 0, 3], 0);
+    A.travada = B.travada = true; const roda = criarPeca({ obra: rodaDourada(-5, 1, 1), pivo: [-5, 1, 1], mat: N.mat }); roda.move = [A, B];
+    return fecharNivelRaio(N, [A, B, roda], 'c-4,0,0', 'c6,0,8', [[5, 5], [6, 5], [6, 6], [6, 7]], this.dica);
+  } },
+  /* 16. O desvio: a roda gêmea, e depois pedras escondidas com um desvio sem saída (a pedra do lado leva a nada). */
+  { nome: 'o desvio', clima: 'tempestade', dica: 'nem toda pedra leva ao sino', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -3, -1, 1); o.ocupado.add(o.chave(-5, 1, 1)); torre(o, -6, -5, -1, 5); o.cipreste(-3, 1, 1, 1.8); o.arbusto(-4, 1, 1, .26);
+    pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+z', 1.5, -.6, 1.5, .5, 1.5, '#c4806a'); o.cipreste(2, 1, -1, 1.5, '#abc3a0');
+    pilar(o, 4, 0, -1);
+    pad(N, 7, 0, 3, 2);
+    const A = pontePeca(N, [[-2, 0, 0], [-1, 0, 0], [0, 0, 0]], [-1, 0, 0], 1), B = pontePeca(N, [[3, 0, 0], [4, 0, 0], [5, 0, 0]], [4, 0, 0], 0);
+    A.travada = B.travada = true; const roda = criarPeca({ obra: rodaDourada(-5, 1, 1), pivo: [-5, 1, 1], mat: N.mat }); roda.move = [A, B];
+    return fecharNivelRaio(N, [A, B, roda], 'c-4,0,0', 'c7,0,3', [[6, 0], [7, 0], [7, 1], [7, 2], [7, -1], [7, -2]], this.dica);
+  } }
+);

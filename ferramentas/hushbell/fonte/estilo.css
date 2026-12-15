@@ -50,3 +50,9 @@ html, body { height: 100%; overflow: hidden; background: #eccfa9; color: var(--t
 #sair { position: fixed; left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 246, 232, .34); color: var(--tinta); display: grid; place-items: center; transition: background .3s; }
 #sair:hover { background: rgba(255, 246, 232, .6); }
 #sair svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* fases de melodia: uma bolinha por nota; acende quando o sino-nota toca */
+#notas { position: fixed; left: 0; right: 0; top: max(calc(7vh + 96px), calc(env(safe-area-inset-top) + 112px)); display: flex; justify-content: center; gap: 12px; pointer-events: none; color: var(--tinta); }
+#notas[hidden] { display: none; }
+#notas i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .5; transition: transform .4s, opacity .4s, background .4s; }
+#notas i.on { background: #e3b75e; border-color: #e3b75e; opacity: 1; transform: scale(1.3); }

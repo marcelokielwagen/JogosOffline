@@ -168,6 +168,7 @@ function tocar(x, y) {
   const a = alvoEm(x, y); if (!a) return;
   const p = a.point, pan = (x / innerWidth - .5) * 1.2, tipo = a.object.userData.tipo;
   if (tipo === 'personagem') { heroi.pular(); return depois(Som.personagem); }
+  if (tipo === 'sinoNota') { const b = a.object; mundo.sinos[b.userData.sino].userData.vel += 3; return depois(() => Som.nota(mundo.graus[b.userData.nota], pan)); }
   if (tipo && tipo.startsWith('sino')) { mundo.sinos[a.object.userData.sino].userData.vel += tipo === 'sinoGrande' ? 1.1 : 3; return depois(() => tipo === 'sinoGrande' ? Som.sinoGrande() : Som.sininho(a.object.userData.sino, pan)); }
   if (tipo === 'agua') { onde(p); return depois(() => Som.agua(pan)); }
   const n = !venceu && mundo.escolher(raio, a);
@@ -176,12 +177,22 @@ function tocar(x, y) {
 }
 const onde = p => U.uOndas.value[onda = (onda + 1) % 4].set(p.x, p.y, p.z, 0);
 const depois = f => Som.estado === 'running' ? f() : setTimeout(f, 180);   // no primeiro toque o som ainda está ligando
-let passos = 0;
-andar.aoPasso = n => { const s = n.centro.clone().project(cam); Som.passo(Math.round(n.h * .7) + (passos++ % 3 === 2 ? 2 : 0), s.x * .6); };
-andar.aoChegar = n => { if (mundo.meta && n.id === mundo.meta && !venceu) vitoria(); };
+// a nota de cada degrau é fixa: sobe com a altura e varia um pouco com a posição (assim o caminho vira uma melodia que se repete)
+const notaDoDegrau = n => Math.round(n.h * .7) + ((n.x * 2 + n.z * 3) % 3 + 3) % 3;
+andar.aoPasso = n => { const s = n.centro.clone().project(cam); if (mundo.esc && mundo.esc.ids.has(n.id)) mundo.esc.ghost = Math.max(mundo.esc.ghost, .9);
+  if (mundo.notas && mundo.notas[mundo.vez] && mundo.notas[mundo.vez].id === n.id) return pisouNota(n); Som.degrau(notaDoDegrau(n), s.x * .6); };
+// fases de melodia: os sinos-nota têm de ser pisados em ordem; sem a melodia completa, o sino-meta ainda não vale
+const melodiaCompleta = () => !mundo.notas || mundo.vez >= mundo.notas.length;
+function marcarNotas() { const el = $('notas'); el.hidden = !mundo.notas; if (mundo.notas) el.innerHTML = mundo.notas.map((_, i) => '<i' + (i < mundo.vez ? ' class="on"' : '') + '></i>').join(''); }
+function pisouNota(n) {
+  const M = mundo, alvo = M.notas && M.notas[M.vez]; if (!alvo || n.id !== alvo.id) return;
+  Som.nota(M.graus[M.vez], 0); alvo.sino.userData.vel += 3; onde(n.centro); M.vez++; marcarNotas();
+  if (M.vez >= M.notas.length) { setTimeout(() => { Som.melodia(M.graus); for (const x of M.notas) x.sino.userData.vel += 2; letreiro('a melodia está completa', 2800); }, 450); }
+}
+andar.aoChegar = n => { if (mundo.meta && n.id === mundo.meta && !venceu) { if (melodiaCompleta()) vitoria(); else { letreiro('falta tocar a melodia', 2400); Som.nao(); } } };
 
 /* ---------- níveis, progresso e viagem entre eles ---------- */
-const ROMANO = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const ROMANO = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII'];
 let viagem = null, vistaAgora = casa.vista, relNivel = 0;
 // ficha: se a pessoa sair durante a comemoração, os temporizadores dela não fazem mais nada
 let fichaVitoria = 0; const seAinda = (n, f) => () => { if (n === fichaVitoria) f(); };
@@ -210,14 +221,14 @@ function quadroViagem(dt) {
     const k = Math.min(1, v.t / D1); v.velho.grupo.position.y = -18 * k * k; if (k > .35) heroi.grupo.visible = false;
     if (k >= 1) {
       cena.remove(v.velho.grupo); v.velho.grupo.position.y = 0; if (v.velho !== casa) v.velho.grupo.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-      mundo = v.novo; nivelAtual = v.i; definirClima(v.i < 0 ? null : NIVEIS[v.i].clima || null); cena.add(mundo.grupo); andar.colocar(mundo, mundo.no(mundo.inicio)); heroi.rumo = null; v.fase = 1; v.t = 0;
+      mundo = v.novo; nivelAtual = v.i; definirClima(v.i < 0 ? null : NIVEIS[v.i].clima || null); cena.add(mundo.grupo); andar.colocar(mundo, mundo.no(mundo.inicio)); marcarNotas(); heroi.rumo = null; v.fase = 1; v.t = 0;
     }
   } else {
     const k = Math.min(1, v.t / D2); mundo.grupo.position.y = -18 * Math.pow(1 - k, 3); if (k > .7 && !heroi.grupo.visible) { heroi.grupo.visible = true; heroi.pular(); }
     if (k >= 1) {
       mundo.grupo.position.y = 0; viagem = null; trocando = false; vistaAgora = mundo.vista; andar.desenhar(); girosNoNivel = 0; tempoNivel = 0; escolhida = -1;
       const casaAgora = mundo === casa; $('bJogar').classList.toggle('some', !casaAgora); $('pontos').classList.toggle('some', !casaAgora); $('bCasa').hidden = casaAgora;
-      if (!casaAgora) letreiro(ROMANO[nivelAtual] + '  ·  ' + NIVEIS[nivelAtual].nome + (clima ? '\n' + clima.nome : ''));
+      if (!casaAgora) letreiro(ROMANO[nivelAtual] + '  ·  ' + NIVEIS[nivelAtual].nome + (clima ? '\n' + clima.nome : '') + (NIVEIS[nivelAtual].dica ? '\n' + NIVEIS[nivelAtual].dica : ''));
     }
   }
 }
@@ -286,6 +297,8 @@ function passo(dt) {
   Cam.vaz += ((Cam.alvoAz - Cam.az) * mola - Cam.vaz * atrito) * dt; Cam.vel += ((Cam.alvoEl - Cam.el) * mola - Cam.vel * atrito) * dt; Cam.az += Cam.vaz * dt; Cam.el += Cam.vel * dt;
   if (!Cam.alvoAz && !Cam.alvoEl && Math.abs(Cam.az) + Math.abs(Cam.el) + Math.abs(Cam.vaz) + Math.abs(Cam.vel) < .0008) Cam.az = Cam.el = Cam.vaz = Cam.vel = 0;
   Cam.intro = Math.min(1, Cam.intro + dt / 3.2); const s = 1 - Math.pow(1 - Cam.intro, 3); Cam.zoom += (Cam.alvoZoom * (.9 + .1 * s) - Cam.zoom) * Math.min(1, dt * 7);
+  if (mundo.esc) { const e = mundo.esc, f = Math.min(1, U.uRaio.value * 2.4); if (f > .5) e.ghost = Math.max(e.ghost, .32); e.mat.userData.uLonge.value = 1 - (e.ghost + (1 - e.ghost) * f); }   // pedras do relâmpago: quase invisíveis, o raio as acende
+  if (mundo.notas) mundo.notas.forEach((n, i) => { n.anel.visible = i >= mundo.vez; n.anel.scale.setScalar(i === mundo.vez ? 1 + .14 * Math.sin(T * 4) : .8); });
   for (const b of mundo.sinos) { const u = b.userData, g = 9 / u.len; u.vel += (-g * u.ang - .35 * u.vel + Math.sin(T * .9 + u.fase) * .05) * dt; u.ang += u.vel * dt; b.rotation.set(u.ang * .4, 0, u.ang); }
   for (const m of longe.children) { const [y, k] = m.userData.deriva; m.position.y = y + Math.sin(T * .22 + k * 1.7) * .12; const alt = m.position.clone().applyQuaternion(fundo.quaternion).add(fundo.position).y; m.material.userData.uNev.value.set(alt - 7 * m.scale.x, alt + .5); }
   for (const m of fundo.children) if (m.userData.vento) { const v = m.userData.vento; v.x += v.v * dt; if (v.x > 42) v.x = -42; m.position.copy(naTela(v.x, v.y, v.fundo)); }

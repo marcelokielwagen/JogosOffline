@@ -107,6 +107,8 @@ const Som = (() => {
     const soma = (seg, f, parciais, ataque) => ({ f, b: novo(seg, (d, n) => { for (const [r, v, dur] of parciais) { const w = 2 * Math.PI * f * r / sr, fase = Math.random() * 6.28, k = Math.exp(-6.9 / (dur * sr)); let e = v; for (let i = 0; i < n; i++) { d[i] += Math.sin(w * i + fase) * e * Math.min(1, i / (sr * ataque)); e *= k; } } }) });
     return { sr, harpa,
       kalimba: [soma(2, 440, [[1, 1, 1.9], [2, .22, .9], [3.01, .08, .5], [5.43, .13, .11], [8.2, .05, .05]], .003)],
+      // badalo: sininho curto e claro, a voz de cada degrau (soa um instante e some, para não encher a música quando se anda)
+      badalo: [soma(2.2, 660, [[1, 1, 1.5], [2.76, .3, .75], [5.4, .11, .3], [1.003, .45, 1.2]], .002)],
       vento: [soma(3, 1320, [[1, 1, 2.8], [2.76, .34, 1.4], [5.4, .12, .6], [1.004, .5, 2.4]], .003)],
       sino: [soma(6, 330, [[.5, .5, 5.8], [1, 1, 5], [1.19, .34, 3.6], [1.5, .24, 3], [2, .42, 2.6], [2.74, .2, 1.5], [3.01, .12, 1.1], [4.2, .07, .6]], .006)]
     };
@@ -188,7 +190,12 @@ const Som = (() => {
     personagem() { const t = ctx.currentTime; tocar('kalimba', hz(grau(5)), t, .34); tocar('kalimba', hz(grau(7)), t + .11, .24); },
     sinoGrande() { if (cedo('sg', .4)) return; const t = ctx.currentTime; tocar('sino', hz(grau(0) - (PEQUENO ? 0 : 12)), t, .5); tocar('sino', hz(grau(3)), t + .04, .1); sopro(t, 2.4, .25, 300, 700); },
     sininho(i, pan) { if (cedo('si' + i, .15)) return; tocar('vento', hz(doAcorde(i * 2, 76)), ctx.currentTime, .16, { pan }); },
+    // fases de melodia: cada sino-nota toca a sua nota; ao completar, a melodia inteira soa em arpejo e fecha com uma nota aberta
+    nota(g, pan = 0) { const t = ctx.currentTime, f = hz(grau(g + 3)); tocar('sino', f, t, .26, { pan }); tocar('badalo', f * 2, t, .08, { pan }); },
+    melodia(graus) { const t = ctx.currentTime + .15; graus.forEach((g, i) => tocar('sino', hz(grau(g + 3)), t + i * .32, .22, { pan: -.3 + i * .3 })); tocar('harpa', hz(grau(graus[0] + 8)), t + graus.length * .32, .3); tocar('vento', hz(doAcorde(5, 80)), t + graus.length * .32 + .15, .08); },
     // ---- para as próximas fases ----
+    // cada degrau do mundo tem a sua nota (g): andar toca a melodia do caminho; o mesmo caminho toca sempre a mesma melodia
+    degrau(g, pan = 0) { const t = ctx.currentTime, f = hz(grau(g)); tocar('badalo', f, t, .2, { pan }); tocar('kalimba', f, t, .07, { pan }); },
     passo(g, pan = 0) { tocar('kalimba', hz(grau(g)), ctx.currentTime, .22, { pan }); },
     girar(g, pan = 0) { const t = ctx.currentTime; analogico(hz(grau(g) - 12), t, .7, .1, pan); tocar('harpa', hz(grau(g)), t, .3, { pan }); },
     encaixe() { const t = ctx.currentTime; [0, 2, 4, 7].forEach((i, k) => tocar('harpa', hz(doAcorde(i, 62)), t + k * .07, .3 - k * .03, { pan: -.3 + k * .2 })); tocar('vento', hz(doAcorde(6, 80)), t + .3, .07); },

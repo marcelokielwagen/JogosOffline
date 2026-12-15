@@ -3,7 +3,19 @@
    A grade: o bloco (x,y,z) ocupa x±.5, z±.5 e vai de y até y+1 na altura.
    A câmera olha sempre na direção (1,1,1). Por isso o bloco (x,y,z) e o bloco (x+k,y+k,z+k)
    aparecem EXATAMENTE no mesmo lugar da tela: é daí que nascem todas as ilusões do jogo.   */
-const CM = {}; const cor = h => CM[h] || (CM[h] = new THREE.Color(h));
+/* Tema "papel e bambu" (padrão): o que era pedra rosa vira palha de bambu e papel, as peças que giram viram laca vermelha, e a luz perde o tom de rosa.
+   Para ver o visual antigo, abra o jogo com ?tema=pedra no fim do endereço. Todas as cores passam por aqui, então a troca é num lugar só. */
+const TEMA_PAPEL = !/[?&]tema=pedra/.test(location.search);
+const MAPA_TEMA = !TEMA_PAPEL ? {} : {
+  '#dc9b78': '#c3c98f', '#d18f6d': '#b9c283', '#dd9d7a': '#c9cf9f', '#d79572': '#bfc795', '#e0a883': '#d2d6ad', '#e2b288': '#cdd1a3',   // paredes: faixas de bambu
+  '#e6b090': '#e4e2bd', '#e2a987': '#dcdab4', '#d9a988': '#d8d6ac', '#cf9272': '#a7ae7a', '#c4806a': '#8f996a',                         // torres e nichos
+  '#dca588': '#e2e4bd', '#e0b07c': '#d7d9a8', '#f0dcbc': '#f2edd2', '#7a4a44': '#55543b', '#b9a27c': '#c9c38f',                         // topos (tatame e papel)
+  '#b2d5c3': '#d9704f', '#f4e7cd': '#f6efd9',                                                                                       // peças que giram: laca vermelha e papel
+  '#5fb3a3': '#d9584a', '#6fc0ae': '#d9584a'                                                                                        // lenço do sino
+};
+const CM = {}; const cor = h => CM[h] || (CM[h] = new THREE.Color(MAPA_TEMA[h] || h));
+// luz do tema: tira o rosa (do vermelho ao pêssego) e leva para o âmbar, mais seco
+const luzTema = c => { if (!TEMA_PAPEL) return c; const o = {}; c.getHSL(o); if (o.h > .12 && o.h < .94) return c; let h = o.h > .5 ? o.h - 1 : o.h; h += (.12 - h) * .55; return new THREE.Color().setHSL((h + 1) % 1, o.s * .78, o.l); };
 const sorte = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 const DIRS = { '+x': [1, 0], '-x': [-1, 0], '+z': [0, 1], '-z': [0, -1] };
 

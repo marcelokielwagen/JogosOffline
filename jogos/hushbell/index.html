@@ -61,6 +61,12 @@ html, body { height: 100%; overflow: hidden; background: #eccfa9; color: var(--t
 #sair:hover { background: rgba(255, 246, 232, .6); }
 #sair svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
+/* fases de melodia: uma bolinha por nota; acende quando o sino-nota toca */
+#notas { position: fixed; left: 0; right: 0; top: max(calc(7vh + 96px), calc(env(safe-area-inset-top) + 112px)); display: flex; justify-content: center; gap: 12px; pointer-events: none; color: var(--tinta); }
+#notas[hidden] { display: none; }
+#notas i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .5; transition: transform .4s, opacity .4s, background .4s; }
+#notas i.on { background: #e3b75e; border-color: #e3b75e; opacity: 1; transform: scale(1.3); }
+
 </style>
 </head>
 <body>
@@ -78,6 +84,7 @@ html, body { height: 100%; overflow: hidden; background: #eccfa9; color: var(--t
 </nav>
 <div id="nomeHora" aria-live="polite"></div>
 <div id="nomeNivel" aria-live="polite"></div>
+<div id="notas" hidden aria-label="Notas da melodia"></div>
 <div id="pontos" role="group" aria-label="Níveis"></div>
 <div id="semgl" hidden>Este aparelho não conseguiu abrir o desenho em 3D.</div>
 <script>
@@ -201,6 +208,8 @@ const Som = (() => {
     const soma = (seg, f, parciais, ataque) => ({ f, b: novo(seg, (d, n) => { for (const [r, v, dur] of parciais) { const w = 2 * Math.PI * f * r / sr, fase = Math.random() * 6.28, k = Math.exp(-6.9 / (dur * sr)); let e = v; for (let i = 0; i < n; i++) { d[i] += Math.sin(w * i + fase) * e * Math.min(1, i / (sr * ataque)); e *= k; } } }) });
     return { sr, harpa,
       kalimba: [soma(2, 440, [[1, 1, 1.9], [2, .22, .9], [3.01, .08, .5], [5.43, .13, .11], [8.2, .05, .05]], .003)],
+      // badalo: sininho curto e claro, a voz de cada degrau (soa um instante e some, para não encher a música quando se anda)
+      badalo: [soma(2.2, 660, [[1, 1, 1.5], [2.76, .3, .75], [5.4, .11, .3], [1.003, .45, 1.2]], .002)],
       vento: [soma(3, 1320, [[1, 1, 2.8], [2.76, .34, 1.4], [5.4, .12, .6], [1.004, .5, 2.4]], .003)],
       sino: [soma(6, 330, [[.5, .5, 5.8], [1, 1, 5], [1.19, .34, 3.6], [1.5, .24, 3], [2, .42, 2.6], [2.74, .2, 1.5], [3.01, .12, 1.1], [4.2, .07, .6]], .006)]
     };
@@ -282,7 +291,12 @@ const Som = (() => {
     personagem() { const t = ctx.currentTime; tocar('kalimba', hz(grau(5)), t, .34); tocar('kalimba', hz(grau(7)), t + .11, .24); },
     sinoGrande() { if (cedo('sg', .4)) return; const t = ctx.currentTime; tocar('sino', hz(grau(0) - (PEQUENO ? 0 : 12)), t, .5); tocar('sino', hz(grau(3)), t + .04, .1); sopro(t, 2.4, .25, 300, 700); },
     sininho(i, pan) { if (cedo('si' + i, .15)) return; tocar('vento', hz(doAcorde(i * 2, 76)), ctx.currentTime, .16, { pan }); },
+    // fases de melodia: cada sino-nota toca a sua nota; ao completar, a melodia inteira soa em arpejo e fecha com uma nota aberta
+    nota(g, pan = 0) { const t = ctx.currentTime, f = hz(grau(g + 3)); tocar('sino', f, t, .26, { pan }); tocar('badalo', f * 2, t, .08, { pan }); },
+    melodia(graus) { const t = ctx.currentTime + .15; graus.forEach((g, i) => tocar('sino', hz(grau(g + 3)), t + i * .32, .22, { pan: -.3 + i * .3 })); tocar('harpa', hz(grau(graus[0] + 8)), t + graus.length * .32, .3); tocar('vento', hz(doAcorde(5, 80)), t + graus.length * .32 + .15, .08); },
     // ---- para as próximas fases ----
+    // cada degrau do mundo tem a sua nota (g): andar toca a melodia do caminho; o mesmo caminho toca sempre a mesma melodia
+    degrau(g, pan = 0) { const t = ctx.currentTime, f = hz(grau(g)); tocar('badalo', f, t, .2, { pan }); tocar('kalimba', f, t, .07, { pan }); },
     passo(g, pan = 0) { tocar('kalimba', hz(grau(g)), ctx.currentTime, .22, { pan }); },
     girar(g, pan = 0) { const t = ctx.currentTime; analogico(hz(grau(g) - 12), t, .7, .1, pan); tocar('harpa', hz(grau(g)), t, .3, { pan }); },
     encaixe() { const t = ctx.currentTime; [0, 2, 4, 7].forEach((i, k) => tocar('harpa', hz(doAcorde(i, 62)), t + k * .07, .3 - k * .03, { pan: -.3 + k * .2 })); tocar('vento', hz(doAcorde(6, 80)), t + .3, .07); },
@@ -328,7 +342,19 @@ const Som = (() => {
    A grade: o bloco (x,y,z) ocupa x±.5, z±.5 e vai de y até y+1 na altura.
    A câmera olha sempre na direção (1,1,1). Por isso o bloco (x,y,z) e o bloco (x+k,y+k,z+k)
    aparecem EXATAMENTE no mesmo lugar da tela: é daí que nascem todas as ilusões do jogo.   */
-const CM = {}; const cor = h => CM[h] || (CM[h] = new THREE.Color(h));
+/* Tema "papel e bambu" (padrão): o que era pedra rosa vira palha de bambu e papel, as peças que giram viram laca vermelha, e a luz perde o tom de rosa.
+   Para ver o visual antigo, abra o jogo com ?tema=pedra no fim do endereço. Todas as cores passam por aqui, então a troca é num lugar só. */
+const TEMA_PAPEL = !/[?&]tema=pedra/.test(location.search);
+const MAPA_TEMA = !TEMA_PAPEL ? {} : {
+  '#dc9b78': '#c3c98f', '#d18f6d': '#b9c283', '#dd9d7a': '#c9cf9f', '#d79572': '#bfc795', '#e0a883': '#d2d6ad', '#e2b288': '#cdd1a3',   // paredes: faixas de bambu
+  '#e6b090': '#e4e2bd', '#e2a987': '#dcdab4', '#d9a988': '#d8d6ac', '#cf9272': '#a7ae7a', '#c4806a': '#8f996a',                         // torres e nichos
+  '#dca588': '#e2e4bd', '#e0b07c': '#d7d9a8', '#f0dcbc': '#f2edd2', '#7a4a44': '#55543b', '#b9a27c': '#c9c38f',                         // topos (tatame e papel)
+  '#b2d5c3': '#d9704f', '#f4e7cd': '#f6efd9',                                                                                       // peças que giram: laca vermelha e papel
+  '#5fb3a3': '#d9584a', '#6fc0ae': '#d9584a'                                                                                        // lenço do sino
+};
+const CM = {}; const cor = h => CM[h] || (CM[h] = new THREE.Color(MAPA_TEMA[h] || h));
+// luz do tema: tira o rosa (do vermelho ao pêssego) e leva para o âmbar, mais seco
+const luzTema = c => { if (!TEMA_PAPEL) return c; const o = {}; c.getHSL(o); if (o.h > .12 && o.h < .94) return c; let h = o.h > .5 ? o.h - 1 : o.h; h += (.12 - h) * .55; return new THREE.Color().setHSL((h + 1) % 1, o.s * .78, o.l); };
 const sorte = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 const DIRS = { '+x': [1, 0], '-x': [-1, 0], '+z': [0, 1], '-z': [0, -1] };
 
@@ -450,8 +476,8 @@ U.c_ceu = { value: [new THREE.Color(), new THREE.Color(), new THREE.Color()] }; 
 U.uOndas = { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -99, 0, 9)) };   // toques: ponto e idade
 U.uChuva = { value: 0 }; U.uRaio = { value: 0 }; U.uRaioX = { value: .5 }; U.uRaioSem = { value: 1 }; U.uPxTela = { value: 1 };   // chuva, clarão do raio, onde ele cai no céu
 function aplicarHora(h, k) {   // k=1 aplica de uma vez; menor aproxima aos poucos
-  for (const n of NOMES_COR) U['c_' + n].value.lerp(cor(h[n]), k);
-  h.ceu.forEach((c, i) => U.c_ceu.value[i].lerp(cor(c), k)); U.uSol.value.lerp(new THREE.Vector3(...h.solPos), k); U.uBorda.value += (h.borda - U.uBorda.value) * k;
+  for (const n of NOMES_COR) U['c_' + n].value.lerp(luzTema(cor(h[n])), k);
+  h.ceu.forEach((c, i) => U.c_ceu.value[i].lerp(luzTema(cor(c)), k)); U.uSol.value.lerp(new THREE.Vector3(...h.solPos), k); U.uBorda.value += (h.borda - U.uBorda.value) * k;
 }
 const RUIDO = `float sorte(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float ruido(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sorte(i),sorte(i+vec2(1,0)),f.x),mix(sorte(i+vec2(0,1)),sorte(i+vec2(1,1)),f.x),f.y);}
@@ -576,7 +602,7 @@ function perfilSino(r, h) {
 const mover = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), deitar = (x, y, z) => new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(x, y, z);
 
 /* ---------- o monumento da abertura ---------- */
-const BARRO = { terra: '#dc9b78', terra2: '#d18f6d', ocre: '#e0b07c', creme: '#f0dcbc', rosa: '#dca588', ouro: '#e0b05a', vao: '#7a4a44' };
+const BARRO = { terra: '#dc9b78', terra2: '#d18f6d', ocre: '#e0b07c', creme: '#f0dcbc', rosa: '#dca588', ouro: '#e0b05a', vao: '#7a4a44' };   // (as cores passam pelo tema em obra.js)
 function criarMonumento() {
   const grupo = new THREE.Group(), mat = pedra(), o = new Obra();
   const faixa = y => ['#dd9d7a', '#d79572', '#e0a883', '#d18f6d', '#e2b288'][((y % 5) + 5) % 5];
@@ -696,7 +722,7 @@ function criarPersonagem() {
   return { grupo: g, andando: 0, rumo: null, vento: 1, pular() { if (pulo > .6) pulo = 0; }, traje(modo) { guarda.visible = modo === 'guarda'; capuz.visible = modo === 'capuz'; this.vento = modo === 'capuz' ? 2.4 : modo === 'guarda' ? 1.5 : 1; },
     quadro(t, dt) {   // andando: 0 parado, 1 andando; rumo: para onde olhar
     pulo += dt; const k = pulo < .6 ? Math.sin(pulo / .6 * Math.PI) : 0, am = pulo > .6 && pulo < .85 ? Math.sin((pulo - .6) / .25 * Math.PI) * .12 : 0, re = Math.sin(t * 1.9) * .015;
-    fase += dt * 12 * this.andando; corpo.position.y = k * .42 + Math.abs(Math.sin(fase)) * .045 * this.andando; corpo.scale.set(1 + am - re * .5, 1 - am + re, 1 + am - re * .5); corpo.rotation.z = Math.sin(t * 1.1) * .035; pes.forEach((p, i) => { const f = Math.sin(fase + i * Math.PI) * this.andando; p.position.y = .045 + k * .36 + Math.max(0, f) * .06; p.position.z = .02 + f * .07; }); chao.scale.setScalar(1 - k * .35);
+    fase += dt * 12 * this.andando; corpo.position.y = k * .42 + Math.abs(Math.sin(fase)) * .045 * this.andando; corpo.scale.set(1 + am - re * .5, 1 - am + re, 1 + am - re * .5); corpo.rotation.z = Math.sin(t * 1.1) * .035 + Math.sin(fase * .5) * .11 * this.andando;   /* andando, o sino balança de um lado para o outro a cada passo */ pes.forEach((p, i) => { const f = Math.sin(fase + i * Math.PI) * this.andando; p.position.y = .045 + k * .36 + Math.max(0, f) * .06; p.position.z = .02 + f * .07; }); chao.scale.setScalar(1 - k * .35);
     if (this.rumo !== null) { olhaAlvo = this.rumo; prox = 1.8; } else if ((prox -= dt) < 0) { prox = 2.5 + Math.random() * 4; olhaAlvo = .75 + (Math.random() - .5) * 1.5; } olha += volta(olhaAlvo - olha) * Math.min(1, dt * (this.rumo !== null ? 10 : 3)); g.rotation.y = olha;
     const vv = this.vento, vr = 1 + (vv - 1) * .5; guarda.rotation.set(-.12 + Math.sin(t * 1.1) * .03, 0, .1 + Math.sin(t * 1.6 * vr) * .04 * vv);
     for (let i = 0; i <= N; i++) { const q = i / N, x = -.05 + Math.sin(t * 1.7 * vr - q * 3) * .05 * q * vv - q * .16, y = .52 - q * .1 + Math.sin(t * 3.1 * vr - q * 4.4) * .075 * q * vv + k * .12 * q, z = -.12 - q * (.5 + (vv - 1) * .12), w = .075 * (1 - q * .35); pos.set([x - w * .35, y + w, z, x + w * .35, y - w, z], i * 6); }
@@ -1074,8 +1100,8 @@ const NIVEIS = [
     return fecharNivel(N, [criarPeca({ obra: d, eixo: 'z', pivo: [-1, 0, 0], mat: N.mat }), f], 'c-6,0,0', 'c12,3,3');
   } },
 
-  /* 10. O último sino (tempestade): a roda gira duas pontes em zigue-zague, depois a levadiça cai para um lado e para o outro. É o último: o sino grande volta a cantar. */
-  { nome: 'o último sino', clima: 'tempestade', montar() {
+  /* 10. O sino da tempestade (era "o último sino"; depois dele vêm as fases de melodia): a roda gira duas pontes em zigue-zague, depois a levadiça cai para um lado e para o outro. É o último: o sino grande volta a cantar. */
+  { nome: 'o sino da tempestade', clima: 'tempestade', montar() {
     const N = novoNivel(), { o } = N;
     ilha(o, -6, -3, -1, 1); o.ocupado.add(o.chave(-5, 1, 1)); torre(o, -6, -5, -1, 5); o.cipreste(-3, 1, 1, 1.9); o.arbusto(-4, 1, -1, .26);
     pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+x', 2.5, -.5, 0, .5, 1.5, '#c4806a');
@@ -1088,6 +1114,32 @@ const NIVEIS = [
     return fecharNivel(N, [A, B, roda, criarPeca({ obra: d, eixo: 'z', pivo: [7, 0, 5], mat: N.mat })], 'c-4,0,0', 'c13,3,8');
   } }
 ];
+
+/* ---------- fases de melodia ----------
+   O mesmo monumento de uma fase anterior, com três sinos-nota pelo caminho. Pisar neles NA ORDEM toca a melodia; só então o sino-meta vale.
+   As casas dos sinos foram escolhidas e provadas por melodia.mjs (dá para tocar as 3 notas em ordem e chegar à meta com os mesmos giros). */
+function sinoNota(M, mat, id, i) {
+  const no = M.no(id); if (!no) throw new Error('casa da nota não existe: ' + id);
+  const x = no.centro.x - .34, z = no.centro.z - .34, y = no.centro.y, ob = new Obra();   // forca no canto de trás: o sino não tapa quem anda
+  ob.geo(new THREE.CylinderGeometry(.04, .05, .95, 10), '#8a5a48', { m: mover(x, y + .475, z) });
+  ob.geo(new THREE.CylinderGeometry(.03, .03, .26, 8).rotateZ(Math.PI / 2), '#8a5a48', { m: mover(x + .12, y + .93, z) });
+  const g = new THREE.Mesh(ob.fechar(), mat); g.castShadow = g.receiveShadow = true; g.userData.tipo = 'pedra'; M.grupo.add(g);
+  const s = sinoPendurado(M.sinos, M.grupo, mat, x + .24, y + .93, z, .22, .28, .12, 'sinoNota'); s.children[0].userData.nota = i;
+  // anel dourado no chão: "pise aqui"
+  const an = new Obra(); an.geo(new THREE.TorusGeometry(.3, .035, 8, 36), PECA.ouro, { m: deitar(0, .015, 0) }); an.geo(new THREE.CircleGeometry(.07, 18).rotateX(-Math.PI / 2), PECA.ouro, { m: mover(0, .017, 0) });
+  const anel = new THREE.Mesh(an.fechar(), mat); anel.position.set(no.centro.x, y, no.centro.z); M.grupo.add(anel);
+  return { id, sino: s, anel };
+}
+function nivelMelodia({ base, nome, clima, notas, graus }) {
+  return { nome, clima, melodia: true, montar() {
+    const M = NIVEIS[base].montar(), mat = pedra(); M.graus = graus; M.vez = 0; M.notas = notas.map((id, i) => sinoNota(M, mat, id, i)); return M;
+  } };
+}
+NIVEIS.push(
+  nivelMelodia({ base: 5, nome: 'a melodia da carona', clima: 'chuva', notas: ['c-4,0,-1', 'c0,0,-4', 'c5,0,-5'], graus: [2, 4, 3] }),
+  nivelMelodia({ base: 7, nome: 'a melodia da cadência', clima: 'tempestade', notas: ['c-5,0,0', 'c2,0,-1', 'c11,3,8'], graus: [4, 3, 1] }),
+  nivelMelodia({ base: 8, nome: 'a melodia da ponte', notas: ['c-7,0,0', 'c-1,0,1', 'c13,3,3'], graus: [0, 3, 5] })
+);
 
 /* ---------- ajudantes dos níveis novos ---------- */
 // ilha de pedra: x0..x1, z0..z1, com o chão em y = 0 (topo em 1) e a base sumindo na névoa
@@ -1122,6 +1174,51 @@ function rodaDourada(x, y, z) {
   o.geo(new THREE.CylinderGeometry(.035, .035, .26, 10), '#b88a48', { m: mover(x + .4, y + .78, z) }); o.geo(new THREE.SphereGeometry(.075, 14, 10), PECA.ouro, { m: mover(x + .4, y + .93, z) });
   return o;
 }
+
+/* ---------- fases do relâmpago ----------
+   Parte do caminho é de pedras quase invisíveis, que somem na névoa da tempestade. Cada raio as acende por um instante;
+   depois de ver o raio elas ficam mais claras (para a pessoa lembrar), e inteiras quando se pisa nelas.
+   As pedras fazem parte do mapa de caminhos (dá para andar nelas a qualquer momento); só a aparência muda. */
+function fecharNivelRaio(N, pecas, inicio, meta, pedras, dica) {
+  const oh = new Obra(); for (const [x, z] of pedras) oh.bloco(x, 0, z, pedraEm(x, 0));
+  const m = new THREE.Mesh(N.o.fechar(), N.mat); m.castShadow = m.receiveShadow = true; m.userData.tipo = 'pedra'; N.grupo.add(m);
+  const matH = pedra(), mh = new THREE.Mesh(oh.fechar(), matH); mh.userData.tipo = 'pedra'; N.grupo.add(mh);
+  const M = new Mundo({ grupo: N.grupo, estaticas: [N.o, oh], pecas, inicio, meta, sinos: N.sinos });
+  M.esc = { mat: matH, ids: new Set(pedras.map(([x, z]) => 'c' + x + ',0,' + z)), ghost: .05, dica }; return M;
+}
+NIVEIS.push(
+  /* 14. O relâmpago: uma ponte que gira leva à segunda ilha; dali, quatro pedras escondidas (em curva) levam ao sino. */
+  { nome: 'o relâmpago', clima: 'tempestade', dica: 'o raio mostra o caminho', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -3, -1, 1); torre(o, -6, -5, -1, 4); o.cipreste(-3, 1, 1, 1.8); o.arbusto(-4, 1, -1, .26);
+    pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+z', 1.5, -.6, 1.5, .5, 1.5, '#c4806a'); o.cipreste(2, 1, -1, 1.5, '#abc3a0');
+    pad(N, 4, 0, 3, 2); o.arbusto(5, 1, 3, .27);
+    const A = pontePeca(N, [[-2, 0, 0], [-1, 0, 0], [0, 0, 0]], [-1, 0, 0], 1);
+    return fecharNivelRaio(N, [A], 'c-5,0,0', 'c4,0,3', [[3, 0], [4, 0], [4, 1], [4, 2]], this.dica);
+  } },
+  /* 15. A ponte invisível: a roda gira duas pontes (como no sino da tempestade); depois, quatro pedras escondidas levam ao sino. */
+  { nome: 'a ponte invisível', clima: 'tempestade', dica: 'o raio mostra o caminho', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -3, -1, 1); o.ocupado.add(o.chave(-5, 1, 1)); torre(o, -6, -5, -1, 5); o.cipreste(-3, 1, 1, 1.9); o.arbusto(-4, 1, -1, .26);
+    pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+x', 2.5, -.5, 0, .5, 1.5, '#c4806a');
+    pilar(o, 1, 3, -1); ilha(o, 0, 4, 5, 6); o.cipreste(0, 1, 6, 1.6, '#abc3a0'); o.nicho('+z', 2, -.6, 6.5, .5, 1.5, '#c4806a'); o.arbusto(3, 1, 6, .27);
+    pad(N, 6, 0, 8, 2);
+    const A = pontePeca(N, [[-2, 0, 0], [-1, 0, 0], [0, 0, 0]], [-1, 0, 0], 1), B = pontePeca(N, [[1, 0, 2], [1, 0, 3], [1, 0, 4]], [1, 0, 3], 0);
+    A.travada = B.travada = true; const roda = criarPeca({ obra: rodaDourada(-5, 1, 1), pivo: [-5, 1, 1], mat: N.mat }); roda.move = [A, B];
+    return fecharNivelRaio(N, [A, B, roda], 'c-4,0,0', 'c6,0,8', [[5, 5], [6, 5], [6, 6], [6, 7]], this.dica);
+  } },
+  /* 16. O desvio: a roda gêmea, e depois pedras escondidas com um desvio sem saída (a pedra do lado leva a nada). */
+  { nome: 'o desvio', clima: 'tempestade', dica: 'nem toda pedra leva ao sino', montar() {
+    const N = novoNivel(), { o } = N;
+    ilha(o, -6, -3, -1, 1); o.ocupado.add(o.chave(-5, 1, 1)); torre(o, -6, -5, -1, 5); o.cipreste(-3, 1, 1, 1.8); o.arbusto(-4, 1, 1, .26);
+    pilar(o, -1, 0, -1); ilha(o, 1, 2, -1, 1); o.nicho('+z', 1.5, -.6, 1.5, .5, 1.5, '#c4806a'); o.cipreste(2, 1, -1, 1.5, '#abc3a0');
+    pilar(o, 4, 0, -1);
+    pad(N, 7, 0, 3, 2);
+    const A = pontePeca(N, [[-2, 0, 0], [-1, 0, 0], [0, 0, 0]], [-1, 0, 0], 1), B = pontePeca(N, [[3, 0, 0], [4, 0, 0], [5, 0, 0]], [4, 0, 0], 0);
+    A.travada = B.travada = true; const roda = criarPeca({ obra: rodaDourada(-5, 1, 1), pivo: [-5, 1, 1], mat: N.mat }); roda.move = [A, B];
+    return fecharNivelRaio(N, [A, B, roda], 'c-4,0,0', 'c7,0,3', [[6, 0], [7, 0], [7, 1], [7, 2], [7, -1], [7, -2]], this.dica);
+  } }
+);
 
 /* ===== jogo.js ===== */
 /* Jogo: câmera isométrica, gestos (tocar para andar, arrastar peças, espiar), tela inicial e níveis. */
@@ -1294,6 +1391,7 @@ function tocar(x, y) {
   const a = alvoEm(x, y); if (!a) return;
   const p = a.point, pan = (x / innerWidth - .5) * 1.2, tipo = a.object.userData.tipo;
   if (tipo === 'personagem') { heroi.pular(); return depois(Som.personagem); }
+  if (tipo === 'sinoNota') { const b = a.object; mundo.sinos[b.userData.sino].userData.vel += 3; return depois(() => Som.nota(mundo.graus[b.userData.nota], pan)); }
   if (tipo && tipo.startsWith('sino')) { mundo.sinos[a.object.userData.sino].userData.vel += tipo === 'sinoGrande' ? 1.1 : 3; return depois(() => tipo === 'sinoGrande' ? Som.sinoGrande() : Som.sininho(a.object.userData.sino, pan)); }
   if (tipo === 'agua') { onde(p); return depois(() => Som.agua(pan)); }
   const n = !venceu && mundo.escolher(raio, a);
@@ -1302,12 +1400,22 @@ function tocar(x, y) {
 }
 const onde = p => U.uOndas.value[onda = (onda + 1) % 4].set(p.x, p.y, p.z, 0);
 const depois = f => Som.estado === 'running' ? f() : setTimeout(f, 180);   // no primeiro toque o som ainda está ligando
-let passos = 0;
-andar.aoPasso = n => { const s = n.centro.clone().project(cam); Som.passo(Math.round(n.h * .7) + (passos++ % 3 === 2 ? 2 : 0), s.x * .6); };
-andar.aoChegar = n => { if (mundo.meta && n.id === mundo.meta && !venceu) vitoria(); };
+// a nota de cada degrau é fixa: sobe com a altura e varia um pouco com a posição (assim o caminho vira uma melodia que se repete)
+const notaDoDegrau = n => Math.round(n.h * .7) + ((n.x * 2 + n.z * 3) % 3 + 3) % 3;
+andar.aoPasso = n => { const s = n.centro.clone().project(cam); if (mundo.esc && mundo.esc.ids.has(n.id)) mundo.esc.ghost = Math.max(mundo.esc.ghost, .9);
+  if (mundo.notas && mundo.notas[mundo.vez] && mundo.notas[mundo.vez].id === n.id) return pisouNota(n); Som.degrau(notaDoDegrau(n), s.x * .6); };
+// fases de melodia: os sinos-nota têm de ser pisados em ordem; sem a melodia completa, o sino-meta ainda não vale
+const melodiaCompleta = () => !mundo.notas || mundo.vez >= mundo.notas.length;
+function marcarNotas() { const el = $('notas'); el.hidden = !mundo.notas; if (mundo.notas) el.innerHTML = mundo.notas.map((_, i) => '<i' + (i < mundo.vez ? ' class="on"' : '') + '></i>').join(''); }
+function pisouNota(n) {
+  const M = mundo, alvo = M.notas && M.notas[M.vez]; if (!alvo || n.id !== alvo.id) return;
+  Som.nota(M.graus[M.vez], 0); alvo.sino.userData.vel += 3; onde(n.centro); M.vez++; marcarNotas();
+  if (M.vez >= M.notas.length) { setTimeout(() => { Som.melodia(M.graus); for (const x of M.notas) x.sino.userData.vel += 2; letreiro('a melodia está completa', 2800); }, 450); }
+}
+andar.aoChegar = n => { if (mundo.meta && n.id === mundo.meta && !venceu) { if (melodiaCompleta()) vitoria(); else { letreiro('falta tocar a melodia', 2400); Som.nao(); } } };
 
 /* ---------- níveis, progresso e viagem entre eles ---------- */
-const ROMANO = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const ROMANO = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII'];
 let viagem = null, vistaAgora = casa.vista, relNivel = 0;
 // ficha: se a pessoa sair durante a comemoração, os temporizadores dela não fazem mais nada
 let fichaVitoria = 0; const seAinda = (n, f) => () => { if (n === fichaVitoria) f(); };
@@ -1336,14 +1444,14 @@ function quadroViagem(dt) {
     const k = Math.min(1, v.t / D1); v.velho.grupo.position.y = -18 * k * k; if (k > .35) heroi.grupo.visible = false;
     if (k >= 1) {
       cena.remove(v.velho.grupo); v.velho.grupo.position.y = 0; if (v.velho !== casa) v.velho.grupo.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-      mundo = v.novo; nivelAtual = v.i; definirClima(v.i < 0 ? null : NIVEIS[v.i].clima || null); cena.add(mundo.grupo); andar.colocar(mundo, mundo.no(mundo.inicio)); heroi.rumo = null; v.fase = 1; v.t = 0;
+      mundo = v.novo; nivelAtual = v.i; definirClima(v.i < 0 ? null : NIVEIS[v.i].clima || null); cena.add(mundo.grupo); andar.colocar(mundo, mundo.no(mundo.inicio)); marcarNotas(); heroi.rumo = null; v.fase = 1; v.t = 0;
     }
   } else {
     const k = Math.min(1, v.t / D2); mundo.grupo.position.y = -18 * Math.pow(1 - k, 3); if (k > .7 && !heroi.grupo.visible) { heroi.grupo.visible = true; heroi.pular(); }
     if (k >= 1) {
       mundo.grupo.position.y = 0; viagem = null; trocando = false; vistaAgora = mundo.vista; andar.desenhar(); girosNoNivel = 0; tempoNivel = 0; escolhida = -1;
       const casaAgora = mundo === casa; $('bJogar').classList.toggle('some', !casaAgora); $('pontos').classList.toggle('some', !casaAgora); $('bCasa').hidden = casaAgora;
-      if (!casaAgora) letreiro(ROMANO[nivelAtual] + '  ·  ' + NIVEIS[nivelAtual].nome + (clima ? '\n' + clima.nome : ''));
+      if (!casaAgora) letreiro(ROMANO[nivelAtual] + '  ·  ' + NIVEIS[nivelAtual].nome + (clima ? '\n' + clima.nome : '') + (NIVEIS[nivelAtual].dica ? '\n' + NIVEIS[nivelAtual].dica : ''));
     }
   }
 }
@@ -1412,6 +1520,8 @@ function passo(dt) {
   Cam.vaz += ((Cam.alvoAz - Cam.az) * mola - Cam.vaz * atrito) * dt; Cam.vel += ((Cam.alvoEl - Cam.el) * mola - Cam.vel * atrito) * dt; Cam.az += Cam.vaz * dt; Cam.el += Cam.vel * dt;
   if (!Cam.alvoAz && !Cam.alvoEl && Math.abs(Cam.az) + Math.abs(Cam.el) + Math.abs(Cam.vaz) + Math.abs(Cam.vel) < .0008) Cam.az = Cam.el = Cam.vaz = Cam.vel = 0;
   Cam.intro = Math.min(1, Cam.intro + dt / 3.2); const s = 1 - Math.pow(1 - Cam.intro, 3); Cam.zoom += (Cam.alvoZoom * (.9 + .1 * s) - Cam.zoom) * Math.min(1, dt * 7);
+  if (mundo.esc) { const e = mundo.esc, f = Math.min(1, U.uRaio.value * 2.4); if (f > .5) e.ghost = Math.max(e.ghost, .32); e.mat.userData.uLonge.value = 1 - (e.ghost + (1 - e.ghost) * f); }   // pedras do relâmpago: quase invisíveis, o raio as acende
+  if (mundo.notas) mundo.notas.forEach((n, i) => { n.anel.visible = i >= mundo.vez; n.anel.scale.setScalar(i === mundo.vez ? 1 + .14 * Math.sin(T * 4) : .8); });
   for (const b of mundo.sinos) { const u = b.userData, g = 9 / u.len; u.vel += (-g * u.ang - .35 * u.vel + Math.sin(T * .9 + u.fase) * .05) * dt; u.ang += u.vel * dt; b.rotation.set(u.ang * .4, 0, u.ang); }
   for (const m of longe.children) { const [y, k] = m.userData.deriva; m.position.y = y + Math.sin(T * .22 + k * 1.7) * .12; const alt = m.position.clone().applyQuaternion(fundo.quaternion).add(fundo.position).y; m.material.userData.uNev.value.set(alt - 7 * m.scale.x, alt + .5); }
   for (const m of fundo.children) if (m.userData.vento) { const v = m.userData.vento; v.x += v.v * dt; if (v.x > 42) v.x = -42; m.position.copy(naTela(v.x, v.y, v.fundo)); }
@@ -1431,6 +1541,6 @@ if (['localhost', '127.0.0.1'].includes(location.hostname)) window.__hushbell = 
 
 })();
 </script>
-<script src="../../js/versao.js" data-v="3"></script>
+<script src="../../js/versao.js" data-v="4"></script>
 </body>
 </html>
