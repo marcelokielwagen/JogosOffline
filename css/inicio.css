@@ -56,3 +56,29 @@ a.cartao:active { transform: scale(.96); }
 .selo-offline.baixando { background: rgba(200,140,20,.92); }
 #status-offline .barra { display: block; width: 70%; max-width: 300px; height: 6px; margin: 8px auto 0; border-radius: 3px; background: var(--superficie2); overflow: hidden; }
 #status-offline .barra i { display: block; height: 100%; width: 0; background: var(--o, #4caf50); transition: width .3s; }
+
+/* ===== Menu vivo (js/inicio3d.js) ===== */
+#fundo-vivo { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.pagina { position: relative; z-index: 1; }
+.js3d .categorias { background: color-mix(in srgb, var(--fundo) 62%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.js3d .secoes { perspective: 1100px; }
+.js3d .cartao {
+  animation: none; opacity: 0; transform: translateY(34px) rotateX(-16deg) scale(.92); transform-origin: 50% 100%;
+  transition: opacity .6s ease-out, transform .7s cubic-bezier(.2,.9,.25,1.15), box-shadow .25s;
+}
+.js3d .cartao.visto { opacity: 1; transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.js3d .cartao.assentado { transition: transform .35s ease-out, box-shadow .25s; }
+.js3d .cartao.toca { transition: transform .08s linear, box-shadow .25s; z-index: 3; box-shadow: 0 22px 44px rgba(0,0,0,.45), 0 0 0 1px rgba(124,140,255,.35); }
+.js3d .cartao.toca .arte img { transform: scale(1.08); }
+.js3d a.cartao:active { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(.97); }
+.js3d .cartao.abrindo { transition: transform .26s ease-in, opacity .26s; transform: perspective(800px) scale(1.12); opacity: 0; z-index: 5; }
+.js3d .cartao.abrindo .arte img { transform: scale(1.25); }
+.cartao .arte::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .2s;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255,255,255,.5), rgba(255,255,255,0) 55%); mix-blend-mode: soft-light;
+}
+.cartao.toca .arte::before { opacity: 1; }
+.cartao.toca h3 { transform: translateZ(0) translateY(-1px); }
+body.saindo .pagina > :not(.secoes) { opacity: .4; transition: opacity .25s; }
+@media (hover: hover) { .js3d .cartao:hover { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); } }
+@media (prefers-reduced-motion: reduce) { .js3d .cartao { opacity: 1; transform: none; } }
