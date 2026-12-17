@@ -395,3 +395,8 @@ O roteiro completo das etapas está em `PROMPT.md`.
     (Fácil: vence quem alterna os lados; ficar só de um lado perde). Testado no navegador do PC; não testado num celular de verdade.
 - **Nascente, +100 fases (04/12/2026)**: 4 capítulos novos de 25 fases (A Vale da Primavera, B Jardim de Bambu e Névoa, C Oásis Dourado, D Terraços Celestes), 200 fases no total; cenário, clima, marco e enfeites próprios; entram peças emperradas, irmãs, comportas e andares aos poucos. Gerado por `ferramentas/nascente` (gerar/gravar); sw.js v98. Testes t1 e t6 sem erro.
 - **Nascente, +200 níveis (14/12/2026)**: 8 capítulos novos de 25 (E Cisternas do Vale a L Terraços da Partilha), 400 fases no total. Regras novas: boeiro (par de túneis: a água entra num e sai no outro), torneira (toque muda a abertura 100/50/25%), contenção (pedra fixa que segura metade ou um quarto), porcentagem de água (a nascente dá 100%, cada bifurcação divide igual, cada destino pede uma parte exata) e estrela dourada (concluir sem nenhum vazamento). Gerador: ferramentas/nascente/gerar-e.mjs; testes t13.mjs e t14.mjs. Cenários emprestados de mundos já existentes. Sem commit e não publicado.
+
+
+## Nascente: 800 fases e imagem nova (17/12/2026, publicado)
+- Capítulos M a AB (fases 401 a 800), mesmas mecânicas, gerados por `ferramentas/nascente/gerar-e.mjs 200 600`; nomes novos em `gravar.mjs`.
+- Three.js r187 do próprio site, brilho, cor e reflexo na água (cadeia própria em `jogos/nascente/index.html`, "IMAGEM FINAL"); sw v126, jogo v2.0.

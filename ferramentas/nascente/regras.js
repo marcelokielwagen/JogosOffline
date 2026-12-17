@@ -34,7 +34,7 @@ const certa = c => assinatura(c.tipo, c.giro) === assinatura(c.tipo, c.certo) &&
 const fatorDe = c => c.tipo === 'torneira' ? [1, .5, .25][c.abre] : c.fator || 1;
 
 // Mundos: os 10 primeiros têm 10 fases; os capítulos novos (A Vale da Primavera, B Bambu e Névoa, C Oásis Dourado, D Terraços Celestes) têm 25.
-const TAM_MUNDO = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25];
+const TAM_MUNDO = [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25];
 const INICIO_MUNDO = TAM_MUNDO.map((_, k) => TAM_MUNDO.slice(0, k).reduce((a, b) => a + b, 0));
 const capituloDe = i => { let m = 0; while (m + 1 < TAM_MUNDO.length && i >= INICIO_MUNDO[m + 1]) m++; return m; };
 

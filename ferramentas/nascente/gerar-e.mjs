@@ -12,7 +12,7 @@ const simboloDe = lados => SIMB[[...lados].sort().join('')];
 
 // o que cada nível pede, pela posição g (0..199)
 function pedido(g) {
-  const t = g / 199, cap = g / 25 | 0, f = g % 25, intro = [10, 25, 50, 75].includes(g);
+  const t = g < 200 ? g / 199 : .62 + .38 * ((g % 25) / 24), cap = g / 25 | 0, f = g % 25, intro = [10, 25, 50, 75].includes(g);
   const area = intro ? 16 + ate(5) : 16 + t * 58 + (S() - .5) * 8, L = Math.max(4, Math.min(9, Math.round(Math.sqrt(area) * (.88 + S() * .24)))), P = Math.max(4, Math.min(9, Math.round(area / L)));
   const dest = intro ? 3 : Math.max(2, Math.min(9, Math.round(2 + t * 6.5 + (S() - .5) * 1.6)));
   const rico = g >= 100;
@@ -102,13 +102,13 @@ function criar(g) {
   for (const i of mistura(vazias)) if (S() < c.q.enfeite) c.grade[i] = { k: 'E', s: sorteia([...bar]) + (S() < .5 ? '*' : '°') };
   caixa[IDX] = { m: paraTexto(c, pct) };
   for (const dif of [0, 1, 2]) { let G; try { G = N.lerFase(IDX, dif); } catch { return null; } if (!G.estanque || !G.resolvido) return null; N.correr(G); if (N.venceu(G)) return null; }
-  F = N.lerFase(IDX, 1); const gir = F.unidades.filter(u => !u.membros[0].fixa).length; if (gir < Math.max(3, 2 + g / 14)) return null;
+  F = N.lerFase(IDX, 1); const gir = F.unidades.filter(u => !u.membros[0].fixa).length; if (gir < Math.max(3, 2 + Math.min(g, 199) / 14)) return null;
   return { m: caixa[IDX].m, nota: gir + c.dests * .8 + (c.usos.boeiro * 1.5) + c.usos.torneira * 1.2 + c.usos.conten * .6, L: c.q.L, P: c.q.P };
 }
 
 const de = +process.argv[2] || 0, ate_ = +process.argv[3] || 200; mkdirSync(new URL('fases/', import.meta.url), { recursive: true });
 const cap = []; for (let g = de; g < ate_; g++) {
-  let melhor = null, validos = 0; const meta = 5 + g / 199 * 48; for (let k = 0; k < 3000 && validos < 12; k++) { semente = g * 100003 + k * 7919 + 17; const c = criar(g); if (c) { validos++; if (!melhor || Math.abs(c.nota - meta) < Math.abs(melhor.nota - meta)) melhor = c; } }
+  let melhor = null, validos = 0; const meta = g < 200 ? 5 + g / 199 * 48 : 32 + (g % 25) / 24 * 22 + (g - 200) / 399 * 6; for (let k = 0; k < 3000 && validos < 12; k++) { semente = g * 100003 + k * 7919 + 17; const c = criar(g); if (c) { validos++; if (!melhor || Math.abs(c.nota - meta) < Math.abs(melhor.nota - meta)) melhor = c; } }
   if (!melhor) { console.log("FALHOU", g); continue; }
   (cap[g / 25 | 0] ||= []).push({ m: melhor.m, _: { nota: +melhor.nota.toFixed(1), L: melhor.L, P: melhor.P } });
 }
