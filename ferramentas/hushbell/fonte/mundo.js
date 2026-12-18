@@ -32,7 +32,13 @@ class Mundo {
     for (const p of pecas) grupo.add(p.grupo);
     this.fixos = new Set(); this.fixosOcup = new Set(); this.fixasRampas = [];
     for (const o of estaticas) { for (const b of o.blocos.values()) this.fixos.add(K3(b.x, b.y, b.z)); for (const k of o.ocupado) this.fixosOcup.add(k); this.fixasRampas.push(...o.rampas); }
-    this.vista = vista || this.medirVista(); this.montar();
+    this.vista = vista || this.medirVista(); this.medirEixo(); this.montar();
+  }
+  // para girar o mapa: o eixo vertical no meio das pedras e até onde elas vão a partir dele
+  medirEixo() {
+    const c = [...this.fixos].map(k => k.split(',').map(Number)); for (const p of this.pecas) c.push(...celulasPeca(p, p.rot).blocos);
+    const P = c.filter(b => b[1] >= -2), xs = P.map(b => b[0]), zs = P.map(b => b[2]), x = (Math.min(...xs) + Math.max(...xs)) / 2, z = (Math.min(...zs) + Math.max(...zs)) / 2;
+    this.eixo = new THREE.Vector3(x, 0, z); this.raioGiro = Math.max(...P.map(b => Math.hypot(b[0] - x, b[2] - z))) + .7;
   }
   // enquadramento: tudo o que está acima da névoa cabe na tela
   medirVista() {
@@ -82,6 +88,7 @@ class Mundo {
     return lado(e.de, e.P, -1) && lado(e.para, e.Q, 1);
   }
   no(id) { return this.nos.get(id); }
+  noPerto3D(p) { let m = null, d = .9; for (const n of this.nos.values()) { const e = n.centro.distanceTo(p); if (e < d) { d = e; m = n; } } return m; }
   noPerto(p) { let m = null, d = .3; for (const n of this.nos.values()) { const e = n.centro.distanceTo(p); if (e < d) { d = e; m = n; } } return m; }
   caminho(a, b) {
     if (!a || !b) return null; if (a === b) return [];
@@ -105,7 +112,7 @@ class Mundo {
 
 /* O andar do sino: segue o caminho porta a porta; numa ligação impossível, salta (na tela não se vê o salto). */
 function criarAndar(heroi) {
-  return { mundo: null, no: null, pos: new THREE.Vector3(), lift: 0, fila: [], destino: null, montado: null, aoChegar: null, aoPasso: null, vel: 2.1,
+  return { mundo: null, no: null, pos: new THREE.Vector3(), lift: 0, frente: 1, fila: [], destino: null, montado: null, aoChegar: null, aoPasso: null, vel: 2.1,
     colocar(mundo, no) { this.mundo = mundo; this.no = no; this.pos.copy(no.centro); this.lift = no.lift; this.fila = []; this.destino = null; this.montado = null; this.desenhar(); },
     andando() { return this.fila.length > 0; },
     proximo() { const w = this.fila.find(w => w.no); return w ? w.no : this.no; },
@@ -147,6 +154,6 @@ function criarAndar(heroi) {
       if (!this.fila.length) { heroi.rumo = null; if (this.destino) { const d = this.destino; this.destino = null; if (this.aoChegar) this.aoChegar(d); } }
       this.desenhar();
     },
-    desenhar() { heroi.grupo.position.copy(this.pos).addScalar(this.lift); if (this.mundo) heroi.grupo.position.add(this.mundo.grupo.position); }
+    desenhar() { heroi.grupo.position.copy(this.pos).addScalar(this.lift * this.frente); if (this.mundo) heroi.grupo.position.add(this.mundo.grupo.position); }
   };
 }

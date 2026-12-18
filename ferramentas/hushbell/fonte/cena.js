@@ -43,7 +43,7 @@ varying vec2 vU,vTam;varying vec4 vBo;varying vec3 vEx,vNM,vPM;${RUIDO}
 float fio(float d,float l){float w=fwidth(d);return 1.-smoothstep(l-w,l+w,d);}`)
       .replace('#include <opaque_fragment>', `
 vec3 n=normalize(vNM),q=n*n;
-vec3 luz=q.x*(n.x>0.?c_dir:mix(c_nada,c_esq,.35))+q.y*(n.y>0.?c_topo:c_nada)+q.z*(n.z>0.?c_esq:c_nada);
+vec3 luz=q.x*(n.x>0.?c_dir:mix(c_nada,c_esq,.55))+q.y*(n.y>0.?c_topo:c_nada)+q.z*(n.z>0.?c_esq:mix(c_nada,c_dir,.55));
 float recebe=smoothstep(.02,.3,dot(n,normalize(vec3(-.42,1.,.62))));
 float sm=mix(1.,getShadowMask(),recebe*.8);
 vec3 alb=vColor.rgb;

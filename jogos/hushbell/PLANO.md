@@ -56,3 +56,9 @@ devolve uma nota; no fim do monumento ele se pendura e toca.
 Fase 6 sem commit e sem subir o número do cache em `sw.js` (perguntar ao dono). Estatísticas contam `feitos` (agora até 10).
 
 **Ao registrar no menu (aviso de outra conversa, 25/11/2026; conferir no disco antes):** o menu da raiz é dividido em categorias: o cartão (com h3) vai dentro da `section.categoria` certa. No jogo, pôr `<script src="../../js/suite.js"></script>` antes do `<title>` e o link de volta como `href="../../index.html"`. `sw.js` estava em v64. Atenção: o jogo também precisa abrir sozinho, sem o suite.js.
+
+## Girar, toques e dica (17/12/2026, pedido: "deixar girar o mapa; facilitar os cliques; botão de dica") — v1.5, publicado (cache v127)
+- **Girar:** arrastar o céu gira 360° e fica onde soltar (perto da frente encaixa sozinho); botão do cubo volta. Os caminhos impossíveis só valem de frente: tocar num destino que precisa deles traz a vista de volta.
+- **Cliques:** folga maior para peça e casa, toque no sino da chegada anda até ele, toque na roda gira um quarto, giro completa com um terço do caminho.
+- **Dica** (lâmpada): `resolver()` em `jogo.js` procura o próximo passo a partir do estado atual (círculo onde tocar, ou caminho do dedo na peça; na roda, um toque gira o tanto certo).
+- Testado: as 16 fases resolvidas só com a dica (tela de celular no PC), `jogar.mjs celular`, `teclado.mjs`. `jogar-todos.mjs`/`planos.json` ainda são de 10 fases (o "volta ao início" falha por isso).

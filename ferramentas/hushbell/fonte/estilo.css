@@ -56,3 +56,13 @@ html, body { height: 100%; overflow: hidden; background: #eccfa9; color: var(--t
 #notas[hidden] { display: none; }
 #notas i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; opacity: .5; transition: transform .4s, opacity .4s, background .4s; }
 #notas i.on { background: #e3b75e; border-color: #e3b75e; opacity: 1; transform: scale(1.3); }
+
+/* dica pedida: círculo onde tocar, ou o caminho do dedo em volta da peça */
+#marca { position: fixed; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; opacity: 0; transition: opacity .4s; }
+#marca::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--tinta); background: rgba(255, 248, 236, .35); box-shadow: 0 0 0 3px rgba(255, 248, 236, .8); animation: pulsa 1.2s ease-in-out infinite; }
+#marca.dedo::after { inset: 9px; animation: none; background: rgba(255, 248, 236, .95); }
+#marca.ver { opacity: .95; }
+@keyframes pulsa { 50% { transform: scale(.7); } }
+#rastro { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .4s; }
+#rastro.ver { opacity: .9; }
+#rastro path { fill: none; stroke: #fff8ec; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 12; filter: drop-shadow(0 0 2px var(--tinta)); }
