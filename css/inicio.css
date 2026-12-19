@@ -7,9 +7,9 @@
 .categorias::-webkit-scrollbar { display: none; }
 .categorias button {
   flex: none; min-height: 44px; padding: 0 16px; border-radius: 99px; white-space: nowrap; font-size: .9rem; font-weight: 600;
-  background: var(--superficie); border: 1px solid var(--borda); transition: transform .12s;
+  background: var(--superficie); border: 1px solid var(--borda); transition: transform .15s var(--ease-out);
 }
-.categorias button:active { transform: scale(.94); }
+.categorias button:active { transform: scale(.97); }
 .secoes { display: grid; gap: 28px 22px; }
 .categoria { scroll-margin-top: 66px; min-width: 0; }
 .titulo-cat { margin: 0 0 12px; font-size: 1.15rem; }
@@ -18,13 +18,13 @@
   position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px;
   border-radius: 22px; background: var(--superficie); border: 1px solid var(--borda);
   color: inherit; text-decoration: none; box-shadow: var(--sombra); overflow: hidden;
-  transition: transform .15s; animation: surgir .4s ease-out backwards;
+  transition: transform .15s var(--ease-out); animation: surgir .4s var(--ease-out) backwards;
 }
 .cartao:nth-child(5) { animation-delay: .24s; } .cartao:nth-child(6) { animation-delay: .3s; } .cartao:nth-child(7) { animation-delay: .36s; } .cartao:nth-child(8) { animation-delay: .42s; } .cartao:nth-child(9) { animation-delay: .48s; }
 .cartao:nth-child(2) { animation-delay: .06s; } .cartao:nth-child(3) { animation-delay: .12s; } .cartao:nth-child(4) { animation-delay: .18s; }
 a.cartao:active { transform: scale(.96); }
 .cartao .arte { position: relative; aspect-ratio: 4 / 5; margin: -16px -16px 0; background: var(--superficie2); overflow: hidden; }
-.cartao .arte img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease-out; }
+.cartao .arte img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s var(--ease-out); }
 .cartao .arte::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(0,0,0,.3); background: linear-gradient(125deg, rgba(255,255,255,.1), rgba(255,255,255,0) 34%); pointer-events: none; }
 @media (hover: hover) { .cartao:hover { transform: perspective(700px) rotateX(3deg) translateY(-5px); } .cartao:hover .arte img { transform: scale(1.06); } }
 .cartao h3 { margin: 0; font-size: 1.05rem; }
@@ -55,7 +55,7 @@ a.cartao:active { transform: scale(.96); }
 .selo-offline.ok { background: rgba(30,140,80,.92); }
 .selo-offline.baixando { background: rgba(200,140,20,.92); }
 #status-offline .barra { display: block; width: 70%; max-width: 300px; height: 6px; margin: 8px auto 0; border-radius: 3px; background: var(--superficie2); overflow: hidden; }
-#status-offline .barra i { display: block; height: 100%; width: 0; background: var(--o, #4caf50); transition: width .3s; }
+#status-offline .barra i { display: block; height: 100%; width: 0; background: var(--o, #4caf50); transition: width .3s var(--ease-out); }
 
 /* ===== Menu vivo (js/inicio3d.js) ===== */
 #fundo-vivo { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
@@ -64,14 +64,14 @@ a.cartao:active { transform: scale(.96); }
 .js3d .secoes { perspective: 1100px; }
 .js3d .cartao {
   animation: none; opacity: 0; transform: translateY(34px) rotateX(-16deg) scale(.92); transform-origin: 50% 100%;
-  transition: opacity .6s ease-out, transform .7s cubic-bezier(.2,.9,.25,1.15), box-shadow .25s;
+  transition: opacity .5s var(--ease-out), transform .55s var(--ease-out), box-shadow .25s;
 }
 .js3d .cartao.visto { opacity: 1; transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
-.js3d .cartao.assentado { transition: transform .35s ease-out, box-shadow .25s; }
+.js3d .cartao.assentado { transition: transform .35s var(--ease-out), box-shadow .25s; }
 .js3d .cartao.toca { transition: transform .08s linear, box-shadow .25s; z-index: 3; box-shadow: 0 22px 44px rgba(0,0,0,.45), 0 0 0 1px rgba(124,140,255,.35); }
 .js3d .cartao.toca .arte img { transform: scale(1.08); }
 .js3d a.cartao:active { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(.97); }
-.js3d .cartao.abrindo { transition: transform .26s ease-in, opacity .26s; transform: perspective(800px) scale(1.12); opacity: 0; z-index: 5; }
+.js3d .cartao.abrindo { transition: transform .26s var(--ease-out), opacity .26s var(--ease-out); transform: perspective(800px) scale(1.12); opacity: 0; z-index: 5; }
 .js3d .cartao.abrindo .arte img { transform: scale(1.25); }
 .cartao .arte::before {
   content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .2s;

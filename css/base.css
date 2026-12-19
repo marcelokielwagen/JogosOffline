@@ -5,6 +5,7 @@
   --destaque: #7c8cff; --x: #ff7a90; --o: #5fd4c4; --ouro: #ffcf6b;
   --sombra: 0 10px 30px rgba(0,0,0,.35); --aviso: #ffcf6b;
   --raio: 18px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 :root[data-tema="claro"] {
   --fundo: #f2f3fa; --superficie: #ffffff; --superficie2: #e8eaf6;
@@ -28,13 +29,13 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .icone-btn {
   width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
   background: var(--superficie); border: 1px solid var(--borda); font-size: 1.15rem;
-  text-decoration: none; color: inherit; transition: transform .12s, background .2s;
+  text-decoration: none; color: inherit; transition: transform .15s var(--ease-out), background .2s;
 }
-.icone-btn:active, .btn:active { transform: scale(.94); }
+.icone-btn:active, .btn:active { transform: scale(.97); }
 .btn {
   min-height: 48px; padding: 0 20px; border-radius: 14px; font-weight: 600;
   background: var(--superficie); border: 1px solid var(--borda);
-  transition: transform .12s, background .2s, opacity .2s;
+  transition: transform .15s var(--ease-out), background .2s, opacity .2s;
 }
 .btn.principal { background: var(--destaque); color: #fff; border-color: transparent; }
 .btn:disabled { opacity: .4; cursor: default; }
@@ -45,7 +46,7 @@ dialog {
   padding: 22px; width: min(92vw, 420px); box-shadow: var(--sombra);
 }
 dialog::backdrop { background: rgba(5,7,18,.6); backdrop-filter: blur(3px); }
-dialog[open] { animation: surgir .22s ease-out; }
+dialog[open] { animation: surgir .22s var(--ease-out); }
 dialog { max-height: 88dvh; overflow-y: auto; }
 dialog h2 { margin: 0 0 10px; font-size: 1.2rem; }
 dialog p, dialog li { color: var(--texto2); }

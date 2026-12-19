@@ -101,11 +101,14 @@
     }
     g.globalAlpha = 1;
   }
+  var ultimo = 0;
   function quadro(t) {
+    if (rodando) requestAnimationFrame(quadro);
+    if (t - ultimo < 32) return; // ~30 quadros/s: metade do esforço, o brilho lento nem percebe
+    ultimo = t;
     px += (alvoX - px) * .06; py += (alvoY - py) * .06;
     rolagem += (rolAlvo - rolagem) * .12;
     desenhar(t);
-    if (rodando) requestAnimationFrame(quadro);
   }
   function ligar() { if (rodando || calmo || document.hidden) return; rodando = true; requestAnimationFrame(quadro); }
   function desligar() { rodando = false; }
