@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1530">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="../../js/suite.js"></script>
+<title>Sport Games</title>
+<link rel="stylesheet" href="sport.css">
+<link rel="stylesheet" href="../../css/calmo.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+
+  <!-- HUD da partida -->
+  <div id="hud" hidden>
+    <div id="hPts"><b id="pts">0</b><span id="comb"></span><i id="combBar"><u></u></i></div>
+    <div id="hOnda"><span id="ondaN">ONDA 1/3</span><i id="prog"><u></u></i></div>
+    <div id="hBot"><button id="bPausa" aria-label="Pausar">II</button><button id="bSom" aria-label="Som">♪</button></div>
+    <div id="hVel"><i><u id="vel"></u></i><span>VELOCIDADE</span></div>
+    <div id="toasts"></div>
+    <div id="aro" hidden><div id="aroSeta"></div><div id="aroZona"></div><span>SETA PRA CIMA = POUSAR</span></div>
+    <div id="aviso"></div>
+    <div id="perigo"></div>
+  </div>
+
+  <!-- HUD do vôlei -->
+  <div id="vhud" hidden>
+    <div id="vplacar"><span class="vt">VOCÊ</span><b id="vA">0</b><i>x</i><b id="vB">0</b><span class="vt">CPU</span></div>
+    <div id="vSets"></div>
+    <div id="vHyper"><i><u id="vhy"></u></i><span>HYPER</span></div>
+    <div id="vbot"><button id="vPausa" aria-label="Pausar">II</button><button id="vSom" aria-label="Som">♪</button></div>
+    <div id="vtoasts"></div><div id="vmsg"></div><div id="vajuda"></div>
+  </div>
+
+  <!-- MENU PRINCIPAL -->
+  <section class="tela" id="menu">
+    <a class="voltar" href="../../index.html" aria-label="Voltar à suíte">◀ SUÍTE</a>
+    <div class="topo"><h1>SPORT <em>GAMES</em></h1><p>O PACOTÃO DE VERÃO</p></div>
+    <div id="esportes"></div>
+    <div class="rodape"><span id="resumo"></span><button class="peq" id="mSom">♪ SOM</button><button class="peq" id="mTela">⛶ TELA CHEIA</button></div>
+  </section>
+
+  <!-- SURF: dificuldade e como jogar -->
+  <section class="tela" id="sel" hidden>
+    <button class="voltar" id="selVoltar">◀ MENU</button>
+    <div class="painel larga">
+      <h2>🏄 SURF</h2>
+      <p class="sub">3 ondas · valem as 2 melhores notas dos juízes</p>
+      <div id="difs"></div>
+      <ul class="como">
+        <li><b>Arraste o dedo à esquerda</b>: ↑ sobe a parede, ↓ desce (ganha velocidade), ← corta de volta, → agacha.</li>
+        <li><b>IMPULSO</b>: aperte quando o anel brilhar, logo depois da curva de baixo.</li>
+        <li><b>SALTO</b>: no topo da onda, subindo. No ar, arraste ←/→ para girar e segure <b>AGARRAR</b>. Pouse com a seta pra cima!</li>
+        <li><b>TUBO</b>: fique baixo, onde a onda se fecha. Alto demais, o lábio engole você. Devagar demais, a espuma pega.</li>
+      </ul>
+      <button class="grande" id="jogar">▶ SURFAR</button>
+    </div>
+  </section>
+
+  <!-- VÔLEI: dificuldade e como jogar -->
+  <section class="tela" id="vsel" hidden>
+    <button class="voltar" id="vselVoltar">◀ MENU</button>
+    <div class="painel larga">
+      <h2>🏐 VÔLEI</h2>
+      <p class="sub">Torneio de 3 partidas 2 x 2 · melhor de 3 sets até 11 pontos</p>
+      <div id="vdifs"></div>
+      <ul class="como">
+        <li><b>Arraste à esquerda</b> para correr. Você controla quem está mais perto da bola (a seta amarela mostra).</li>
+        <li><b>TOQUE</b>: recebe (1º toque), levanta (2º) e, no ar, <b>corta</b>. Longe da bola, mergulha. No saque, toque para lançar e toque de novo no alto.</li>
+        <li><b>SALTO</b>: pula. Junto da rede, na hora da cortada rival, vira <b>bloqueio</b>.</li>
+        <li><b>HYPER</b>: a barra enche com bons toques. Cheia, a próxima cortada no ponto mais alto do pulo vira Hyper Shot. Arraste para frente na cortada para ir fundo e para trás para fazer um toquinho.</li>
+      </ul>
+      <button class="grande" id="vjogar">▶ JOGAR</button>
+    </div>
+  </section>
+
+  <!-- HALF-PIPE: dificuldade e como jogar -->
+  <section class="tela" id="hsel" hidden>
+    <button class="voltar" id="hselVoltar">◀ MENU</button>
+    <div class="painel larga">
+      <h2>🛹 HALF-PIPE</h2>
+      <p class="sub">3 corridas de 45 segundos · valem as 2 melhores notas dos juízes</p>
+      <div id="hdifs"></div>
+      <ul class="como">
+        <li><b>BOMBEAR</b>: toque quando o skatista passar pelo fundo da rampa (a faixa amarela pisca). Quanto mais no centro, mais velocidade. Agachar (arrastar para baixo) ajuda.</li>
+        <li>Com velocidade ele sai da borda e voa. <b>Arraste ←/→ no ar</b> para girar (180, 360, 540...).</li>
+        <li><b>MANOBRA</b>: segure para <b>agarrar</b> a prancha. Toque rápido faz um <b>kickflip</b>. Termine o flip antes de pousar!</li>
+        <li><b>Pouse alinhado</b> (a seta do anel para cima) ou você cai. Manobras seguidas e diferentes fazem combo.</li>
+      </ul>
+      <button class="grande" id="hjogar">▶ ANDAR</button>
+    </div>
+  </section>
+
+  <!-- FOOT BAG: dificuldade e como jogar -->
+  <section class="tela" id="fsel" hidden>
+    <button class="voltar" id="fselVoltar">◀ MENU</button>
+    <div class="painel larga">
+      <h2>⚽ FOOT BAG</h2>
+      <p class="sub">3 rodadas de 60 segundos · valem as 2 melhores notas dos juízes</p>
+      <div id="fdifs"></div>
+      <ul class="como">
+        <li><b>Arraste ←/→</b> para ficar embaixo da bolinha. A faixa clara no chão mostra até onde você alcança.</li>
+        <li><b>CHUTE</b>: toque quando a bola estiver baixa (pé). Arrastando para cima o chute fica mais alto; para baixo vira calcanhar.</li>
+        <li><b>MANOBRA</b>: toque com a bola na altura certa — joelho (média), peito ou cabeça (alta). Com a bola baixa vira pés cruzados. Arraste para o lado junto para dar um giro.</li>
+        <li>Toques seguidos fazem combo (x2 a cada 10). Repetir a mesma parte do corpo vale menos. Se a bola cair, a rodada termina.</li>
+      </ul>
+      <button class="grande" id="fjogar">▶ COMEÇAR</button>
+    </div>
+  </section>
+
+  <!-- BMX: dificuldade e como jogar -->
+  <section class="tela" id="bsel" hidden>
+    <button class="voltar" id="bselVoltar">◀ MENU</button>
+    <div class="painel larga">
+      <h2>🚴 BMX</h2>
+      <p class="sub">3 pistas · chegue ao fim, faça manobras · valem as 2 melhores notas</p>
+      <div id="bdifs"></div>
+      <ul class="como">
+        <li><b>PEDALAR</b>: toque em ritmo (uns 3 por segundo) para manter a velocidade. Sem pedalar a bicicleta vai parando.</li>
+        <li><b>SALTO</b>: toque para dar um pulinho (pedras e poças!). Segure e solte na ponta da rampa para voar mais alto.</li>
+        <li>No ar: <b>arraste ←/→</b> para inclinar a bicicleta (gire tudo para um flip). <b>Segure MANOBRA</b>: parado = no hands, arrastar para cima = superman, para baixo = tabletop.</li>
+        <li><b>Pouse alinhado</b> com o chão (a seta do anel para cima) ou você cai. Manobras seguidas e diferentes fazem combo.</li>
+      </ul>
+      <button class="grande" id="bjogar">▶ LARGAR</button>
+    </div>
+  </section>
+
+  <!-- FLYING DISK: dificuldade e como jogar -->
+  <section class="tela" id="dsel" hidden>
+    <button class="voltar" id="dselVoltar">◀ MENU</button>
+    <div class="painel larga">
+      <h2>🥏 FLYING DISK</h2>
+      <p class="sub">3 rodadas de 60 segundos · valem as 2 melhores notas dos juízes</p>
+      <div id="ddifs"></div>
+      <ul class="como">
+        <li><b>LANÇAR</b>: segure para carregar a força e solte. Arraste para cima/baixo para mudar a altura. Deixe o <b>marcador no chão</b> em cima do parceiro. O vento empurra o disco!</li>
+        <li>O parceiro pega e devolve. Quando o disco descer perto de você, toque <b>PEGAR</b> na altura certa (a marquinha amarela mostra).</li>
+        <li>Altura da pegada: arraste <b>para cima</b> = alta, <b>para baixo</b> = rasteira, parado = média. Se o disco cair longe, arraste <b>para o lado dele</b> e toque PEGAR para <b>mergulhar</b>.</li>
+        <li>Pegadas difíceis valem mais. Seguidos sem errar fazem combo (até x4). Disco no chão zera o combo.</li>
+      </ul>
+      <button class="grande" id="djogar">▶ JOGAR</button>
+    </div>
+  </section>
+
+  <!-- ROLLER: dificuldade e como jogar -->
+  <section class="tela" id="psel" hidden>
+    <button class="voltar" id="pselVoltar">◀ MENU</button>
+    <div class="painel larga">
+      <h2>🛼 ROLLER SKATING</h2>
+      <p class="sub">3 pistas · chegue ao fim e faça manobras · valem as 2 melhores notas</p>
+      <div id="pdifs"></div>
+      <ul class="como">
+        <li><b>IMPULSO</b>: toque em ritmo (uns 3 por segundo) para manter a velocidade.</li>
+        <li><b>PULO</b>: toque para pular cones, latas e buracos. Poça atrasa. Segure e solte na ponta da rampinha para voar mais alto.</li>
+        <li><b>Corrimão</b>: pule e <b>segure MANOBRA</b> quando passar por cima para deslizar (grind). Quanto mais tempo, mais pontos.</li>
+        <li>No ar: <b>arraste ←/→</b> para inclinar (giro completo = flip). <b>Segure MANOBRA</b>: parado = spread eagle, para cima = grab, para baixo = tuck.</li>
+        <li><b>Pouse alinhado</b> (a seta do anel para cima) ou você cai. Manobras diferentes seguidas fazem combo.</li>
+      </ul>
+      <button class="grande" id="pjogar">▶ PATINAR</button>
+    </div>
+  </section>
+
+  <section class="tela" id="pausa" hidden>
+    <div class="painel"><h2>PAUSADO</h2>
+      <button class="grande" id="pCont">▶ CONTINUAR</button>
+      <button class="medio" id="pRef">↻ RECOMEÇAR A ONDA</button>
+      <button class="medio" id="pSai">⌂ SAIR PARA O MENU</button></div>
+  </section>
+
+  <section class="tela fundo" id="res" hidden>
+    <div class="painel larga"><h2 id="resT">ONDA 1</h2><p class="sub" id="resSub"></p>
+      <div id="juizes"></div>
+      <div id="nota">0.0</div>
+      <p class="sub" id="resInfo"></p>
+      <button class="grande" id="resBt">PRÓXIMA ONDA ▶</button></div>
+  </section>
+
+  <section class="tela fundo" id="vfim" hidden>
+    <div class="painel larga"><h2 id="vfimT">VITÓRIA!</h2>
+      <div id="vmedalha"></div><p class="sub" id="vfimInfo"></p>
+      <button class="grande" id="vfimBt">PRÓXIMA PARTIDA ▶</button>
+      <button class="medio" id="vfimMenu">⌂ MENU</button></div>
+  </section>
+
+  <section class="tela fundo" id="fin" hidden>
+    <div class="painel larga"><h2>RESULTADO DA BATERIA</h2>
+      <div id="medalha"></div><div id="finNotas"></div><p class="sub" id="finInfo"></p>
+      <button class="grande" id="finOutra">↻ SURFAR DE NOVO</button>
+      <button class="medio" id="finMenu">⌂ MENU</button></div>
+  </section>
+</div>
+
+<!-- controles de toque -->
+<div id="ctl" hidden>
+  <div id="pad"><div id="base"><div id="pino"></div></div><span id="padDica">ARRASTE</span></div>
+  <button id="btnA" class="bt">IMPULSO</button>
+  <button id="btnB" class="bt b">SALTO</button>
+</div>
+
+<div id="girar"><div class="cel">📱</div><p>GIRE O CELULAR<br>PARA JOGAR DEITADO</p></div>
+<div id="erro" hidden></div>
+
+<script type="module" src="js/nucleo.js"></script>
+<script src="../../js/versao.js" data-v="0"></script>
+</body>
+</html>
