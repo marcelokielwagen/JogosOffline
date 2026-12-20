@@ -1,0 +1,15 @@
+// Fotos e teste do surf 3D: node surf3d.mjs pasta [movel]
+import { abrir, dorme } from '../nascente/nav.mjs';
+const [, , d, movel] = process.argv, p = await abrir({ w: movel ? 844 : 1440, h: movel ? 390 : 810, dpr: movel ? 2 : 1, movel: !!movel, url: `/jogos/sport-games/index.html?q=${movel ? 1 : 2}#manifest` });
+for (let i = 0; i < 80 && !(await p.av('!!window.__surf').catch(() => 0)); i++) await dorme(300);
+if (!(await p.av('!!window.__surf'))) { console.log('NÃO ABRIU', p.erros.join('\n').slice(0, 4000)); p.fim(); await dorme(900); }
+await dorme(1500); await p.foto(`${d}/0menu.png`);
+await p.av(`document.querySelectorAll('.esp')[0].click()`); await dorme(400); await p.foto(`${d}/1sel.png`);
+await p.av(`(async()=>{const{robo}=await import('./js/surf.js');window.robo=robo;document.querySelector('#jogar').click()})()`); await dorme(900); await p.foto(`${d}/2intro.png`); await dorme(2600);
+// robô joga em velocidade de laboratório: fotografa a primeira vez de cada situação
+await p.av(`(()=>{const M=__surf.cena.M,S=__surf.surf;window.rd=M.V.render;window.rp=M.passo.bind(M);M.passo=()=>{};window.anda=(q,max)=>{M.V.render=()=>{};let n=0;const f=new Function('S','return '+q);while(n++<max*60){if(window.mando)Object.assign(S.inp,mando);else if(S.mode==='ride'||S.mode==='air')robo(S,1/60,1);rp(1/60);if(f(S))break}M.V.render=rd;rp(1/240);return S.mode+' n'+n+' a'+S.a.toFixed(1)+' v'+S.v.toFixed(1)+' w'+S.w.toFixed(1)+' t'+S.w_.t.toFixed(1)}})()`);
+for (const [n, q, m] of [['3desce', 'S.dir<-.5&&S.w<2', 9], ['4curva', 'S.om>2.2', 9], ['5alto', 'S.frac>.9', 9], ['6batida', 'S.om<-2.5&&S.frac>.75', 9], ['7ar', "S.air&&S.air.t>.45", 25], ['8tubo', 'S.emTubo&&S.tubo>.5', 25], ['9tubo2', 'S.emTubo&&S.tubo>1.8', 9], ['10saida', 'S.saiu>.25&&S.saiu<9&&!S.emTubo', 12]])  { console.log(n, await p.av(`anda(${JSON.stringify(q)},${m})`).catch(e => 'ERRO ' + e.message.slice(0, 900))); await dorme(150); await p.foto(`${d}/${n}.png`); }
+await p.av(`(()=>{const S=__surf.surf;if(S.mode!=='ride'){S.comecar('facil',0);S.mode='ride'}S.x=S.w_.xb+9;S.P.abre=0;S.secoes=[];S.w=3.4;S.v=13;S.dir=.3;S.emTubo=false;S.flo=null;window.mando={x:-1,y:0}})()`); console.log(await p.av(`anda('Math.abs(S.dir)>2.2',4)`)); await p.foto(`${d}/11cut.png`); console.log(await p.av(`(()=>{mando=null;return anda('S.flo&&S.flo.t>.5',1.2)})()`)); await p.av(`__surf.surf.mode==='ride'&&__surf.surf.cair('espuma')`); for (const [n, s] of [['12cai', .5], ['13caldo', .5]]) { await p.av(`anda('S.wipe&&S.wipe.t>${s}*${n === '12cai' ? 1 : 2.6}',3)`); await p.foto(`${d}/${n}.png`); }
+console.log(await p.av('(()=>{const i=__surf.cena.M.R.info.render;return i.triangles+" triangulos, "+i.calls+" desenhos"})()'));
+await p.av(`(()=>{const M=__surf.cena.M;M.passo=rp;let n=0,t0=performance.now();window.fps=new Promise(r=>{(function q(){n++;performance.now()-t0>3000?r((n/3).toFixed(0)+' fps'):requestAnimationFrame(q)})()})})()`); console.log(await p.av('fps'));
+console.log([...new Set(p.erros)].filter(e => !/X4000/.test(e)).join('\n').slice(0, 5000) || 'sem erros'); p.fim();

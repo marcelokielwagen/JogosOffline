@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#9bc}</style><script src="../../lib/three-novo/three-bundle.js"></script><script>const {THREE,EXTRA}=__T;</script>
+<script type=module>
+import {Atleta} from '../../jogos/sport-games/motor/atleta.js';
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(innerWidth,innerHeight);document.body.append(R.domElement);R.shadowMap.enabled=true;R.toneMapping=THREE.NeutralToneMapping;
+const c=new THREE.Scene();c.background=new THREE.Color('#a9cbe6');c.environment=new THREE.PMREMGenerator(R).fromScene(new EXTRA.RoomEnvironment(),.04).texture;c.environmentIntensity=.45;
+const l=new THREE.DirectionalLight('#fff3e0',2.6);l.position.set(3,6,5);l.castShadow=true;l.shadow.mapSize.set(2048,2048);l.shadow.normalBias=.02;Object.assign(l.shadow.camera,{left:-7,right:7,top:4,bottom:-4});c.add(l);
+const ch=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:'#c9a56e'}));ch.rotation.x=-Math.PI/2;ch.receiveShadow=true;c.add(ch);
+const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.1,100);let as=[];
+window.V={sexo:'ele',roupa:['regata','short','tenis','joelheira'],cabelo:'curto',numero:7,meia:.30};
+window.F={sexo:'ela',roupa:['camisa','short','tenis'],cabelo:'rabo',numero:10,cores:{cabelo:'#c98a3a',pele:'#f0bd98',camisa:'#1fa6e0',short:'#ffffff',olho:'#3a78b8'}};
+window.cena=(lista,cp,al,fov=30)=>{for(const a of as)a.descarta();as=lista.map((o,i)=>{const a=new Atleta(o);a.raiz.position.x=o.x??(i-(lista.length-1)/2)*1.25;a.raiz.rotation.y=o.r||0;c.add(a.raiz);a.ir(o.p||'parado',.001);a.atualiza(.1);a.t=o.t||0;a.atualiza(.016);a.pisca=2;a.u.uPisca.value=0;a.raiz.position.y=o.h||0;return a});cam.fov=fov;cam.position.set(...cp);cam.lookAt(...al);cam.updateProjectionMatrix();R.render(c,cam);return R.info.render.triangles};window.pronto=1;
+</script>

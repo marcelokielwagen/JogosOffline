@@ -1,0 +1,8 @@
+// Partidas inteiras simuladas, sem desenho: vitórias, duração e como saem os pontos. node volei-robo.mjs [partidas]
+import { Volei, robo } from '../../jogos/sport-games/js/volei.js';
+const N = +process.argv[2] || 40; for (const dif of ['facil', 'normal', 'dificil']) for (const hab of [-1, .2, .55, .9]) {
+  let vit = 0, tempo = 0, pts = 0, ral = 0, parado = 0; const c = {}, e = { aces: 0, bloqueios: 0, hypers: 0 }, sets = {}, vn = [0, 0, 0];
+  for (let i = 0; i < N; i++) { const S = new Volei(), m = {}; let r = null, t = 0, ult = 0; S.on.fim = x => r = x; S.ouve.ponto = (g, txt) => { pts++; const k = (g ? 'R ' : 'V ') + txt; c[k] = (c[k] || 0) + 1; ral += S.ralis; ult = t; }; S.comecar(dif, i % 3);
+    while (!r && t < 1500) { if (hab >= 0) robo(S, hab, m); S.passo(1 / 60); t += 1 / 60; if (t - ult > 400) { console.log('PRESO', S.fase, JSON.stringify(S.voo)?.slice(0, 200)); process.exit(1); } for (const p of S.pl) if (!Number.isFinite(p.x + p.z + p.y) || !Number.isFinite(S.bola.x + S.bola.y + S.bola.z)) throw new Error('número inválido'); }
+    if (r?.win) { vit++; vn[i % 3]++; } tempo += t; const k = r ? r.sets.join('x') : 'travou'; sets[k] = (sets[k] || 0) + 1; for (const q in e) e[q] += S.est[q]; }
+  console.log(dif, hab < 0 ? 'SEM TOCAR' : 'hab ' + hab, '| vitórias', (vit / N * 100).toFixed(0) + '%', vn.join('/'), '| min', (tempo / N / 60).toFixed(1), '| pts', (pts / N).toFixed(0), 'rali', (ral / pts).toFixed(1), '|', JSON.stringify(sets), Object.entries(e).map(([a, b]) => a + ' ' + (b / N).toFixed(1)).join(', ')); if (hab === .55) console.log('   ', Object.entries(c).sort((a, b) => b[1] - a[1]).map(([a, b]) => a + ' ' + (b / pts * 100).toFixed(0) + '%').join(' · ')); }

@@ -1,0 +1,12 @@
+// Fotos de qualquer esporte: node cena-foto.mjs pasta esporte dificuldade|rodada "nome=condicao;..." [movel]
+// condicao usa S (as regras). Um robô simples joga sozinho (js/robos.js).
+import { abrir, dorme } from '../nascente/nav.mjs';
+const [, , d, esp, dr = 'facil|0', lista = '', movel] = process.argv, [dif, rod] = dr.split('|'), p = await abrir({ w: movel ? 844 : 1440, h: movel ? 390 : 810, dpr: movel ? 2 : 1, movel: !!movel, url: `/jogos/sport-games/index.html?q=${movel ? 1 : 2}${movel ? '&movel' : ''}#manifest` });
+const erros = () => [...new Set(p.erros)].filter(e => !/X4000/.test(e)).join('\n').slice(0, 4000) || 'sem erros', I = { halfpipe: 2, footbag: 3, bmx: 4, disco: 5, patins: 6 }[esp], L = { halfpipe: 'h', footbag: 'f', bmx: 'b', disco: 'd', patins: 'p' }[esp];
+for (let i = 0; i < 80 && !(await p.av('!!window.__surf').catch(() => 0)); i++) await dorme(300);
+await p.av(`document.querySelectorAll('.esp')[${I}].click()`); await dorme(200); await p.av(`document.querySelectorAll('#${L}difs button')[${['facil', 'normal', 'dificil'].indexOf(dif)}].click()`); await dorme(150); await p.av(`document.querySelector('#${L}jogar').click()`);
+for (let i = 0; i < 80 && !(await p.av(`!!window.__jogo&&__jogo.J.modo==="pronto"`).catch(() => 0)); i++) { await dorme(250); } if (+rod) await p.av(`__jogo.J.comecar('${dif}',${+rod})`); await dorme(900); await p.foto(`${d}/0inicio.png`); console.log(erros());
+await p.av(`(async()=>{const{ROBOS}=await import('./js/robos.js');const S=__jogo.J,M=__jogo.cena.M,rp=M.passo.bind(M);window.rp0=rp;M.passo=()=>{};window.mm={};S.on.fim=()=>{};if(S.modo==='pronto')S.soltar();window.anda=(q,max)=>{const rd=M.V.render;M.V.render=()=>{};let n=0;const f=new Function('S','return '+q);while(n++<max*60){if(S.modo==='parado'){S.comecar(S.dif,S.idx);S.soltar()}ROBOS['${esp}'](S,mm);rp(1/60);if(f(S))break}M.V.render=rd;rp(1/240);return n+' '+S.modo+' pts '+Math.round(S.pts)}})()`);
+for (const k of lista.split(';').filter(Boolean)) { const i = k.indexOf('='), n = k.slice(0, i), q = k.slice(i + 1); console.log(n, await p.av(`anda(${JSON.stringify(q)},60)`)); await dorme(60); await p.foto(`${d}/${n}.png`); }
+console.log(await p.av('(()=>{const M=__jogo.cena.M,i=M.R.info.render;return i.triangles+" triangulos, "+i.calls+" desenhos"})()'));
+await p.av(`(()=>{const M=__jogo.cena.M;M.passo=rp0;let n=0,t0=performance.now();window.fps=new Promise(r=>{(function q(){n++;performance.now()-t0>2500?r((n/2.5).toFixed(0)+' fps'):requestAnimationFrame(q)})()})})()`); console.log(await p.av('fps'), erros()); p.fim();

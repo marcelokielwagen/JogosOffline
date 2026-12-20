@@ -1,0 +1,8 @@
+// Robô do surf: joga muitas ondas sem desenho e mostra pontos, quedas e manobras. node surf-robo.mjs [ondas]
+import { Surf, DIFS, robo } from '../../jogos/sport-games/js/surf.js';
+const N = +process.argv[2] || 60; for (const dif of ['facil', 'normal', 'dificil']) for (const hab of [.25, .6, 1]) {
+  const L = [], q = {}, s = { tubos: 0, tuboTempo: 0, aereos: 0, batidas: 0, cutbacks: 0, floaters: 0, impulsos: 0 }, vs = [], as = []; let tempo = 0;
+  for (let i = 0; i < N; i++) { const S = new Surf(); let r = null; S.on.fim = x => r = x; S.comecar(dif, i % 3); S.soltar(); let t = 0, lat = 0; const ant = { x: 0, y: 0 };
+    while (!r && t < 120) { if (S.mode === 'ride' || S.mode === 'air') { if ((lat -= 1 / 60) <= 0) { robo(S, 1 / 60, hab); lat = (1 - hab) * .16; } } S.passo(1 / 60); t += 1 / 60; if (S.mode === 'ride') { vs.push(S.v); as.push(S.a); } if (![S.x, S.w, S.v, S.dir].every(Number.isFinite)) throw new Error('número inválido'); }
+    tempo += t; L.push(r ? r.pts : 0); const k = r ? r.tipo === 'fim' ? 'completa' : r.motivo : 'TRAVOU'; q[k] = (q[k] || 0) + 1; for (const c in s) s[c] += S.stats[c]; }
+  L.sort((a, b) => a - b); const md = v => v.reduce((a, b) => a + b, 0) / v.length, nota = p => 10 * (1 - Math.exp(-p / DIFS[dif].ref)); console.log(dif.padEnd(8), 'hab', hab, 'pts mediana', L[N >> 1] | 0, 'nota', nota(L[N >> 1]).toFixed(1), 'máx', nota(L[N - 1]).toFixed(1), JSON.stringify(q), 'tempo', (tempo / N).toFixed(0), 'v', md(vs).toFixed(1), Math.max(...vs.slice(0, 1e5)).toFixed(1), 'a', md(as).toFixed(1), Object.entries(s).map(([a, b]) => a + ' ' + (b / N).toFixed(1)).join(', ')); }

@@ -7,6 +7,8 @@ import { BMX, BMD } from './bmx.js';
 import { Disco, DSD } from './disco.js';
 import { Patins, PTD } from './patins.js';
 import { Som } from './audio.js';
+import { Hud } from '../motor/hud.js';
+import { Audio3 } from '../motor/audio.js';
 import { Dados, salvar } from './salvar.js';
 
 const $ = id => document.getElementById(id);
@@ -21,15 +23,34 @@ const ESPORTES = [
   { id: 'disco', nome: 'FLYING DISK', ic: '🥏', sub: 'Frisbee', ok: true },
   { id: 'patins', nome: 'ROLLER', ic: '🛼', sub: 'Patinação', ok: true },
 ];
-let surf;
-try { surf = new Surf($('c')); } catch (e) { const er = $('erro'); er.hidden = false; er.textContent = 'Não consegui abrir o jogo neste aparelho.'; throw e; }
+const surf = new Surf();
+// ---------- parte 3D: carrega depois do menu aparecer; um motor só, uma cena por vez ----------
+const H3 = new Hud($('tres')); let cena3 = null, M3 = null, qual3 = '', erro3 = false;
+const script = src => new Promise((ok, ruim) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ruim(new Error(src)); document.head.appendChild(s); });
+const pronto3 = (async () => {
+  if (!window.__T) await script('../../lib/three-novo/three-bundle.js'); window.THREE ??= window.__T.THREE; window.EXTRA ??= window.__T.EXTRA; if (!window.Visual) await script('../../lib/visual/visual.js');
+  const { Motor } = await import('./../motor/motor.js'), q = new URLSearchParams(location.search); M3 = new Motor($('c3'), { fixar: q.has('q') ? +q.get('q') : null }); if (q.has('movel')) M3.movel = true; await monta3('surf'); $('tres').classList.add('pronto');
+})().catch(e => { console.error(e); erro3 = true; });
+async function monta3(id, dif) {
+  if (qual3 === id && cena3) return; limpa3(); surf.parar(); for (const j of [surf, volei, hp, fb, bm, dc, pt]) if (j) { j.ouve = {}; j.parar(); }
+  const [arq, nome, J] = { surf: ['surf-cena', 'SurfCena', surf], volei: ['volei-cena', 'VoleiCena', volei], halfpipe: ['halfpipe-cena', 'HalfPipeCena', hp], footbag: ['footbag-cena', 'FootBagCena', fb], bmx: ['corrida-cena', 'BMXCena', bm], patins: ['corrida-cena', 'PatinsCena', pt], disco: ['disco-cena', 'DiscoCena', dc] }[id];
+  const Cena = (await import('./' + arq + '.js'))[nome]; cena3 = new Cena(M3, J, H3, dif); qual3 = id; H3.maxNotas = id === 'surf' || id === 'volei' ? 3 : 1; const bv = $('hVel'); bv.style.visibility = id === 'footbag' ? 'hidden' : ''; bv.querySelector('span').textContent = id === 'disco' ? 'FORÇA' : 'VELOCIDADE'; window.__surf = { surf, cena: cena3 }; window.__volei = { volei, cena: cena3 }; window.__jogo = { J, cena: cena3 };
+}
+function limpa3() { $('btnA').classList.remove('longo', 'pronto'); H3.semPlacar(); H3.velocidade(0); H3.n.innerHTML = ''; H3.a.classList.remove('v'); }
+// troca a cena mostrando um aviso no botão; devolve false se o aparelho não conseguir
+async function prepara3(id, b, espera, est, dif) {
+  const outra = dif && cena3 && cena3.chave !== dif + '|0';
+  Som.iniciar(); Audio3.iniciar(); Som.clique(); if (qual3 !== id || outra) { const t = b.textContent; b.disabled = true; b.textContent = espera; await new Promise(k => setTimeout(k, 60)); try { await pronto3; if (!erro3) { await monta3(id, dif); if (dif && cena3.chave !== dif + '|0') { cena3.J.comecar(dif, 0); cena3.J.parar(); } } } catch (e) { console.error(e); erro3 = true; } b.disabled = false; b.textContent = t; if (estado !== est) return false; }
+  if (erro3 || !cena3) { $('erro').hidden = false; $('erro').textContent = 'Este aparelho não conseguiu abrir o jogo em 3D. Feche outras abas e abra o jogo de novo.'; return false; } return true;
+}
+stage.classList.add('tres');
 
-let volei; try { volei = new Volei($('c')); volei.inp = surf.inp; } catch (e) { console.error(e); }
-let hp; try { hp = new HalfPipe($('c')); hp.inp = surf.inp; } catch (e) { console.error(e); }
-let fb; try { fb = new FootBag($('c')); fb.inp = surf.inp; } catch (e) { console.error(e); }
-let bm; try { bm = new BMX($('c')); bm.inp = surf.inp; } catch (e) { console.error(e); }
-let dc; try { dc = new Disco($('c')); dc.inp = surf.inp; } catch (e) { console.error(e); }
-let pt; try { pt = new Patins($('c')); pt.inp = surf.inp; } catch (e) { console.error(e); }
+let volei; try { volei = new Volei(); volei.inp = surf.inp; } catch (e) { console.error(e); }
+let hp; try { hp = new HalfPipe(); hp.inp = surf.inp; } catch (e) { console.error(e); }
+let fb; try { fb = new FootBag(); fb.inp = surf.inp; } catch (e) { console.error(e); }
+let bm; try { bm = new BMX(); bm.inp = surf.inp; } catch (e) { console.error(e); }
+let dc; try { dc = new Disco(); dc.inp = surf.inp; } catch (e) { console.error(e); }
+let pt; try { pt = new Patins(); pt.inp = surf.inp; } catch (e) { console.error(e); }
 let esporte = 'surf', torneio = null, difV = 'normal', difH = 'normal', difF = 'normal', difB = 'normal', difD = 'normal', difP = 'normal';
 const tabela = () => Dados[esporte] || Dados.surf, nomesDif = () => esporte === 'halfpipe' ? HPD : esporte === 'footbag' ? FBD : esporte === 'bmx' ? BMD : esporte === 'disco' ? DSD : esporte === 'patins' ? PTD : DIFS;
 const motor = () => esporte === 'volei' ? volei : esporte === 'halfpipe' ? hp : esporte === 'footbag' ? fb : esporte === 'bmx' ? bm : esporte === 'disco' ? dc : esporte === 'patins' ? pt : surf;
@@ -38,7 +59,7 @@ let estado = 'menu', dif = Dados.surf.normal.heats || Dados.surf.facil.heats ? '
 
 // ---------- escala da interface (1 unidade = 1 pixel do jogo em 480 de largura) ----------
 function ajusta() {
-  const w = stage.getBoundingClientRect().width; document.documentElement.style.setProperty('--u', (w / 480) + 'px');
+  const r = stage.getBoundingClientRect(); document.documentElement.style.setProperty('--u', Math.min(r.width / 480, r.height / 262) + 'px');
   retrato = matchMedia('(orientation: portrait) and (max-aspect-ratio: 4/5)').matches;
 }
 addEventListener('resize', ajusta); ajusta();
@@ -65,9 +86,9 @@ function montaMenu() {
 }
 $('mSom').onclick = () => { Som.iniciar(); alternaSom(); };
 $('bSom').onclick = () => alternaSom(); $('vSom').onclick = () => alternaSom();
-function alternaSom() { const m = !Som.eMudo(); Som.mudo(m); Dados.som = !m; salvar(); $('mSom').textContent = m ? '♪ SOM: NÃO' : '♪ SOM: SIM'; $('bSom').style.opacity = m ? .4 : 1; }
+function alternaSom() { const m = !Som.eMudo(); Som.mudo(m); Audio3.mudo(m); Dados.som = !m; salvar(); $('mSom').textContent = m ? '♪ SOM: NÃO' : '♪ SOM: SIM'; $('bSom').style.opacity = m ? .4 : 1; }
 $('mTela').onclick = () => { const d = document.documentElement; try { (d.requestFullscreen || d.webkitRequestFullscreen).call(d); screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} };
-if (Dados.som === false) { Som.mudo(true); $('mSom').textContent = '♪ SOM: NÃO'; }
+if (Dados.som === false) { Som.mudo(true); Audio3.mudo(true); $('mSom').textContent = '♪ SOM: NÃO'; }
 
 // ---------- escolha de dificuldade ----------
 function abreSel() {
@@ -80,22 +101,24 @@ function abreSel() {
   }
 }
 $('selVoltar').onclick = () => { Som.clique(); voltaMenu(); };
-function voltaMenu() { esporte = 'surf'; if (volei) volei.parar(); if (hp) hp.parar(); if (fb) fb.parar(); if (bm) bm.parar(); if (dc) dc.parar(); if (pt) pt.parar(); $('vhud').hidden = true; surf.parar(); estado = 'menu'; mostrarHud(false); tela('menu'); resumo(); Som.musica(false); Som.calar(); }
-$('jogar').onclick = () => { Som.iniciar(); Som.clique(); heat = { dif, i: 0, notas: [] }; iniciaOnda(); };
+function voltaMenu() { esporte = 'surf'; if (volei) volei.parar(); if (hp) hp.parar(); if (fb) fb.parar(); if (bm) bm.parar(); if (dc) dc.parar(); if (pt) pt.parar(); $('vhud').hidden = true; surf.parar(); estado = 'menu'; mostrarHud(false); tela('menu'); resumo(); Som.musica(false); Som.calar(); Audio3.calar(); Audio3.abafar(0); limpa3(); }
+$('jogar').onclick = async () => {
+  if (!await prepara3('surf', $('jogar'), 'ENCHENDO O MAR…', 'sel')) return;
+  heat = { dif, i: 0, notas: [] }; iniciaOnda();
+};
 
 // ---------- partida ----------
 function iniciaOnda() {
-  esporte = 'surf'; $('btnA').textContent = 'IMPULSO'; $('vhud').hidden = true; tela(''); mostrarHud(true); estado = 'jogo'; limpaToasts();
+  esporte = 'surf'; $('btnA').textContent = 'IMPULSO'; $('vhud').hidden = true; tela(''); mostrarHud(true); estado = 'jogo';
   surf.comecar(heat.dif, heat.i); surf.inp.x = surf.inp.y = 0;
   $('ondaN').textContent = 'ONDA ' + (heat.i + 1) + '/3'; $('aviso').innerHTML = 'ONDA ' + (heat.i + 1) + '<small>' + DIFS[heat.dif].nome.toUpperCase() + ' · fique à frente da espuma!</small>';
   $('pts').textContent = '0'; $('comb').textContent = '';
-  Som.musica(true);
+  Som.musica(false);
   clearTimeout(iniciaOnda.t); iniciaOnda.t = setTimeout(() => { if (estado !== 'jogo') return; $('aviso').innerHTML = 'VAI!'; surf.soltar(); setTimeout(() => { if (estado === 'jogo') $('aviso').innerHTML = ''; }, 900); }, 2100);
 }
-function limpaToasts() { $('toasts').innerHTML = ''; }
 surf.on.evento = (txt, cls, pts, m) => {
-  const t = document.createElement('div'); t.className = 'toast ' + cls; t.innerHTML = txt + (pts ? '<small>+' + pts + (m > 1 ? ' (x' + m + ')' : '') + '</small>' : '');
-  const box = $('toasts'); box.appendChild(t); while (box.children.length > 3) box.removeChild(box.firstChild); setTimeout(() => t.remove(), 1500);
+  if (!txt) return; const s = pts ? '+' + pts.toLocaleString('pt-BR') + (m > 1 ? '  x' + m : '') : '', grande = cls === 'ruim' || txt === 'TUBO!' || (esporte === 'footbag' ? pts >= 200 : pts >= 260) && !/^(IMPULSO|BOTTOM|BATIDA$|CUTBACK)/.test(txt);
+  if (grande) H3.aviso(txt, s, 1.3, cls === 'ruim' ? '#ff8a6a' : cls === 'otimo' ? '#ffe14a' : '#ffffff'); else H3.nota(txt, s, cls === 'otimo' ? '#ffe14a' : '#7dffe0');
 };
 surf.on.fim = info => fimOnda(info);
 
@@ -109,10 +132,10 @@ function fimOnda(info) {
   heat.notas.push(media);
   S.ondas++; S.tubos += info.stats.tubos; S.aereos += info.stats.aereos; S.tuboTempo += info.stats.tuboTempo;
   const rec = S[heat.dif]; if (media > rec.melhorOnda) rec.melhorOnda = media; salvar();
-  mostrarHud(false); estado = 'res'; tela('res');
-  $('resT').textContent = 'ONDA ' + (heat.i + 1) + ' DE 3'; $('resSub').textContent = info.tipo === 'queda' ? 'Caiu! ' + (info.motivo === 'lábio' ? 'O lábio engoliu você.' : info.motivo === 'espuma' ? 'A espuma pegou você.' : 'Pouso ruim.') : 'Onda completa!';
-  const ju = $('juizes'); ju.innerHTML = juizes.map((j, i) => '<div class="juiz" id="j' + i + '"><small>JUIZ ' + (i + 1) + '</small>' + j.toFixed(1) + '</div>').join('');
-  $('nota').textContent = '—'; $('resInfo').textContent = info.pts ? Math.round(info.pts) + ' pontos · ' + info.stats.tubos + ' tubo(s) · ' + info.stats.aereos + ' aéreo(s)' : '';
+  mostrarHud(false); H3.semPlacar(); H3.velocidade(0); H3.n.innerHTML = ''; H3.a.classList.remove('v'); estado = 'res'; tela('res');
+  $('resT').textContent = 'ONDA ' + (heat.i + 1) + ' DE 3'; $('resSub').textContent = info.tipo === 'queda' ? 'Caiu! ' + (info.motivo === 'lábio' ? 'O lábio engoliu você.' : info.motivo === 'espuma' ? 'A espuma pegou você.' : info.motivo === 'ombro' ? 'Você se adiantou demais e perdeu a onda.' : 'Pouso ruim.') : 'Onda completa!';
+  const ju = $('juizes'); ju.innerHTML = juizes.map((j, i) => '<div class="juiz" id="j' + i + '"><small>JUIZ ' + (i + 1) + '</small>' + (j >= 10 ? '10' : j.toFixed(1)) + '</div>').join('');
+  $('nota').textContent = '—'; $('resInfo').textContent = info.pts ? Math.round(info.pts).toLocaleString('pt-BR') + ' pontos · ' + info.stats.tubos + ' tubo(s) · ' + info.stats.aereos + ' aéreo(s)' : '';
   $('resBt').hidden = true; $('resBt').textContent = heat.i < 2 ? 'PRÓXIMA ONDA ▶' : 'VER RESULTADO ▶';
   juizes.forEach((j, i) => setTimeout(() => { if (estado !== 'res') return; $('j' + i).classList.add('v'); Som.ding(i); }, 500 + i * 480));
   setTimeout(() => { if (estado !== 'res') return; $('nota').textContent = media.toFixed(1); Som.aplauso(media / 10); $('resBt').hidden = false; }, 500 + 5 * 480 + 200);
@@ -141,13 +164,13 @@ $('finMenu').onclick = () => { Som.clique(); voltaMenu(); };
 // ---------- pausa ----------
 let antes = 'jogo';
 function pausa(p) {
-  if (p && (estado === 'jogo' || estado === 'vjogo')) { antes = estado; estado = 'pausa'; tela('pausa'); Som.pausar(true); }
-  else if (!p && estado === 'pausa') { estado = antes; tela(''); Som.pausar(false); }
+  if (p && (estado === 'jogo' || estado === 'vjogo')) { antes = estado; estado = 'pausa'; tela('pausa'); $('ctl').hidden = true; solta({ pointerId: padId }); $('pRef').textContent = esporte === 'volei' ? '↻ RECOMEÇAR A PARTIDA' : esporte === 'surf' ? '↻ RECOMEÇAR A ONDA' : '↻ RECOMEÇAR'; Som.pausar(true); Audio3.pausar(true); }
+  else if (!p && estado === 'pausa') { estado = antes; tela(''); $('ctl').hidden = false; Som.pausar(false); Audio3.pausar(false); }
 }
 $('bPausa').onclick = () => pausa(true); $('vPausa').onclick = () => pausa(true);
 $('pCont').onclick = () => pausa(false);
-$('pRef').onclick = () => { Som.pausar(false); esporte === 'volei' ? iniciaPartida(true) : esporte === 'patins' ? iniciaPatins() : esporte === 'disco' ? iniciaDisco() : esporte === 'bmx' ? iniciaPista() : esporte === 'footbag' ? iniciaRodada() : esporte === 'halfpipe' ? iniciaCorrida() : iniciaOnda(); };
-$('pSai').onclick = () => { Som.pausar(false); voltaMenu(); };
+$('pRef').onclick = () => { Som.pausar(false); Audio3.pausar(false); esporte === 'volei' ? iniciaPartida(true) : esporte === 'patins' ? iniciaPatins() : esporte === 'disco' ? iniciaDisco() : esporte === 'bmx' ? iniciaPista() : esporte === 'footbag' ? iniciaRodada() : esporte === 'halfpipe' ? iniciaCorrida() : iniciaOnda(); };
+$('pSai').onclick = () => { Som.pausar(false); Audio3.pausar(false); voltaMenu(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(true); });
 
 // ---------- controles: arrastar à esquerda + 2 botões ----------
@@ -183,8 +206,8 @@ let ult = performance.now(), cache = {};
 const set = (el, k, v, f) => { if (cache[k] !== v) { cache[k] = v; f(el, v); } };
 function quadro(agora) {
   const dt = Math.min(.05, (agora - ult) / 1000); ult = agora;
-  const parado = estado === 'pausa' || retrato, noV = esporte === 'volei' && (estado === 'vjogo' || estado === 'vfim' || estado === 'pausa'), noH = esporte === 'halfpipe' && ['jogo', 'res', 'fin', 'pausa'].includes(estado), noP = esporte === 'patins' && ['jogo', 'res', 'fin', 'pausa'].includes(estado), noD = esporte === 'disco' && ['jogo', 'res', 'fin', 'pausa'].includes(estado), noB = esporte === 'bmx' && ['jogo', 'res', 'fin', 'pausa'].includes(estado), noF = esporte === 'footbag' && ['jogo', 'res', 'fin', 'pausa'].includes(estado);
-  if (!parado) (noV ? volei : noH ? hp : noF ? fb : noB ? bm : noD ? dc : noP ? pt : surf).update(dt); else if (noV) volei.desenha(); else if (noH) hp.desenha(); else if (noF) fb.desenha(); else if (noB) bm.desenha(); else if (noD) dc.desenha(); else if (noP) pt.desenha();
+  const parado = estado === 'pausa' || retrato;
+  if (cena3) { cena3.M.pausado = parado; cena3.M.passo(dt); }
   if (estado === 'jogo') {
     const h = (esporte === 'halfpipe' ? hp : esporte === 'footbag' ? fb : esporte === 'bmx' ? bm : esporte === 'disco' ? dc : esporte === 'patins' ? pt : surf).hud();
     if (h.rotulo) set($('ondaN'), 'rot', h.rotulo, (e, v) => e.textContent = v);
@@ -195,16 +218,16 @@ function quadro(agora) {
     set($('vel'), 'vl', Math.round(h.v * 50), (e, v) => e.style.width = (v * 2) + '%');
     set($('btnA'), 'pp', h.pump, (e, v) => e.classList.toggle('pronto', v));
     set($('perigo'), 'pg', Math.round(h.perigo * 20), (e, v) => e.style.opacity = v / 20);
-    $('aro').hidden = !h.ar; if (h.ar) { $('aroSeta').style.transform = 'rotate(' + (180 + h.giro) + 'deg)'; }
+    if (esporte === 'surf') { if (h.tubo > 0) H3.energia(h.tubo / 6, 'NO TUBO  ' + h.tubo.toFixed(1).replace('.', ',') + ' s'); else if (H3.e) H3.semPlacar(); H3.velocidade(h.v > .62 && !h.tubo ? (h.v - .62) * 2.2 : 0); } else H3.velocidade(esporte === 'bmx' || esporte === 'patins' ? Math.max(0, h.v - .66) * 2 : 0);
+    set($('dicaPump'), 'dp', h.dica || (esporte !== 'surf' ? '' : h.corre ? 'ACELERE  →' : h.pump ? 'IMPULSO!' : ''), (e, v) => { if (v) e.textContent = v; e.classList.toggle('v', !!v); });
+    $('aro').hidden = !h.ar; if (h.ar) { $('aroSeta').style.transform = 'rotate(' + (180 + h.giro * (esporte === 'halfpipe' ? 2 : 1)) + 'deg)'; }
     set($('btnB'), 'bb', h.ar + esporte, (e) => e.textContent = esporte === 'patins' ? (h.ar ? 'MANOBRA' : 'PULO') : esporte === 'disco' ? 'LANÇAR' : esporte === 'bmx' ? (h.ar ? 'MANOBRA' : 'SALTO') : esporte === 'footbag' ? 'MANOBRA' : esporte === 'halfpipe' ? (h.ar ? 'AGARRAR' : 'MANOBRA') : (h.ar ? 'AGARRAR' : 'SALTO'));
   }
   if (estado === 'vjogo') {
     const h = volei.hud();
-    set($('vA'), 'va', h.a, (e, v) => e.textContent = v); set($('vB'), 'vb', h.b, (e, v) => e.textContent = v);
-    set($('vSets'), 'vs', h.sa + '|' + h.sb + '|' + h.set, (e, v) => e.textContent = 'SET ' + h.set + '  ·  SETS ' + h.sa + ' x ' + h.sb);
-    set($('vhy'), 'vh', Math.round(h.hyper * 50), (e, v) => e.style.width = (v * 2) + '%');
-    set($('vHyper'), 'vc', h.hyper >= 1, (e, v) => e.classList.toggle('cheio', v));
-    set($('vmsg'), 'vm', h.msg, (e, v) => e.textContent = v); set($('vajuda'), 'vaj', h.ajuda, (e, v) => e.textContent = v);
+    set($('btnA'), 'vba', h.acao === 'DEIXA!' ? 'DEIXA!' : h.acao || 'ESPERE', (e, v) => { e.textContent = v; e.classList.toggle('longo', v.length > 7); }); set($('btnA'), 'vbp', !!h.agora, (e, v) => e.classList.toggle('pronto', v)); $('btnB').textContent = 'SALTO';
+    set($('vacao'), 'vac', h.acao && h.acao !== 'SACAR' ? h.acao : '', (e, v) => { if (v) e.textContent = v; e.classList.toggle('v', !!v); e.classList.toggle('fora', v === 'DEIXA!'); }); set($('vacao'), 'vag', !!h.agora, (e, v) => e.classList.toggle('agora', v));
+    set($('vbarra'), 'vbv', h.barra != null, (e, v) => e.classList.toggle('v', v)); if (h.barra != null) $('vbarraP').style.left = (h.barra * 100) + '%';
   }
   requestAnimationFrame(quadro);
 }
@@ -212,7 +235,7 @@ montaMenu(); resumo(); tela('menu'); alternaSomIni();
 function alternaSomIni() { $('bSom').style.opacity = Som.eMudo() ? .4 : 1; }
 requestAnimationFrame(quadro);
 // primeira interação libera o áudio no celular
-addEventListener('pointerdown', () => Som.iniciar(), { once: true });
+addEventListener('pointerdown', () => { Som.iniciar(); Audio3.iniciar(); }, { once: true });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') { /* o sw.js da suíte já guarda os arquivos */ }
 
 // ---------- VÔLEI ----------
@@ -225,17 +248,15 @@ function abreVsel() {
   }
 }
 $('vselVoltar').onclick = () => { Som.clique(); voltaMenu(); };
-$('vjogar').onclick = () => { Som.iniciar(); Som.clique(); torneio = { dif: difV, nivel: 0, vit: 0 }; iniciaPartida(); };
+$('vjogar').onclick = async () => { if (!await prepara3('volei', $('vjogar'), 'ABRINDO O GINÁSIO…', 'vsel')) return; torneio = { dif: difV, nivel: 0, vit: 0 }; iniciaPartida(); };
 function iniciaPartida(refaz) {
   esporte = 'volei'; tela(''); $('vhud').hidden = false; $('ctl').hidden = false; $('hud').hidden = true; estado = 'vjogo';
-  $('btnA').textContent = 'TOQUE'; $('btnB').textContent = 'SALTO'; $('vtoasts').innerHTML = '';
-  volei.comecar(torneio.dif, torneio.nivel); volei.mudo = false; Som.musica(true);
-  volei.aviso('PARTIDA ' + (torneio.nivel + 1) + '/3 · ' + TEMAS[torneio.nivel % 3].nome, 2.2);
+  $('btnA').textContent = 'SACAR'; $('btnB').textContent = 'SALTO'; limpa3(); cache = {}; $('btnA').classList.remove('pronto'); Som.musica(false); surf.inp.x = surf.inp.y = 0; volei.comecar(torneio.dif, torneio.nivel);
 }
-volei && (volei.on.evento = (txt, cls) => { if (!txt) return; const t = document.createElement('div'); t.className = 'toast ' + cls; t.textContent = txt; const box = $('vtoasts'); box.appendChild(t); while (box.children.length > 3) box.removeChild(box.firstChild); setTimeout(() => t.remove(), 1500); });
-volei && (volei.on.fim = r => setTimeout(() => fimPartida(r), 1800));
+volei.on.evento = (txt, cls) => { if (txt) H3.nota(txt, '', cls === 'otimo' ? '#ffe14a' : cls === 'bom' ? '#7dffb0' : '#ff9a7a'); };
+volei.on.fim = r => setTimeout(() => fimPartida(r), 2600);
 function fimPartida(r) {
-  if (estado !== 'vjogo') return; const d = Dados.volei[torneio.dif]; estado = 'vfim'; tela('vfim'); $('vhud').hidden = true; $('ctl').hidden = true;
+  if (estado !== 'vjogo') return; const d = Dados.volei[torneio.dif]; estado = 'vfim'; tela('vfim'); limpa3(); $('vhud').hidden = true; $('ctl').hidden = true;
   const sc = r.sets[0] + ' x ' + r.sets[1] + ' em sets';
   if (r.win) torneio.vit++;
   const fim = !r.win || torneio.nivel >= 2;
@@ -258,13 +279,13 @@ function abreHsel() {
   }
 }
 $('hselVoltar').onclick = () => { Som.clique(); voltaMenu(); };
-$('hjogar').onclick = () => { Som.iniciar(); Som.clique(); heat = { dif: difH, i: 0, notas: [] }; iniciaCorrida(); };
+$('hjogar').onclick = async () => { if (!await prepara3('halfpipe', $('hjogar'), 'MONTANDO A RAMPA…', 'hsel', difH)) return; heat = { dif: difH, i: 0, notas: [] }; iniciaCorrida(); };
 function iniciaCorrida() {
-  esporte = 'halfpipe'; $('vhud').hidden = true; tela(''); mostrarHud(true); estado = 'jogo'; limpaToasts();
+  esporte = 'halfpipe'; $('vhud').hidden = true; tela(''); mostrarHud(true); estado = 'jogo'; limpa3(); cache = {};
   $('btnA').textContent = 'BOMBEAR'; $('btnB').textContent = 'MANOBRA';
   hp.comecar(heat.dif, heat.i); hp.inp.x = hp.inp.y = 0; hp.inp.grab = false;
   $('aviso').innerHTML = 'CORRIDA ' + (heat.i + 1) + '<small>' + HPD[heat.dif].nome.toUpperCase() + ' · bombeie no fundo da rampa!</small>';
-  $('pts').textContent = '0'; $('comb').textContent = ''; Som.musica(true);
+  $('pts').textContent = '0'; $('comb').textContent = ''; Som.musica(false);
   clearTimeout(iniciaCorrida.t); iniciaCorrida.t = setTimeout(() => { if (estado !== 'jogo') return; $('aviso').innerHTML = 'VAI!'; hp.soltar(); setTimeout(() => { if (estado === 'jogo') $('aviso').innerHTML = ''; }, 900); }, 2100);
 }
 hp && (hp.on.evento = surf.on.evento);
@@ -295,13 +316,13 @@ function abreFsel() {
   }
 }
 $('fselVoltar').onclick = () => { Som.clique(); voltaMenu(); };
-$('fjogar').onclick = () => { Som.iniciar(); Som.clique(); heat = { dif: difF, i: 0, notas: [] }; iniciaRodada(); };
+$('fjogar').onclick = async () => { if (!await prepara3('footbag', $('fjogar'), 'ABRINDO O PARQUE…', 'fsel', difF)) return; heat = { dif: difF, i: 0, notas: [] }; iniciaRodada(); };
 function iniciaRodada() {
-  esporte = 'footbag'; $('vhud').hidden = true; tela(''); mostrarHud(true); estado = 'jogo'; limpaToasts();
+  esporte = 'footbag'; $('vhud').hidden = true; tela(''); mostrarHud(true); estado = 'jogo'; limpa3(); cache = {};
   $('btnA').textContent = 'CHUTE'; $('btnB').textContent = 'MANOBRA';
   fb.comecar(heat.dif, heat.i); fb.inp.x = fb.inp.y = 0; fb.inp.grab = false;
   $('aviso').innerHTML = 'RODADA ' + (heat.i + 1) + '<small>' + FBD[heat.dif].nome.toUpperCase() + ' · não deixe a bola cair!</small>';
-  $('pts').textContent = '0'; $('comb').textContent = ''; Som.musica(true);
+  $('pts').textContent = '0'; $('comb').textContent = ''; Som.musica(false);
   clearTimeout(iniciaRodada.t); iniciaRodada.t = setTimeout(() => { if (estado !== 'jogo') return; $('aviso').innerHTML = 'VAI!'; fb.soltar(); setTimeout(() => { if (estado === 'jogo') $('aviso').innerHTML = ''; }, 900); }, 2100);
 }
 fb && (fb.on.evento = surf.on.evento);
@@ -332,13 +353,13 @@ function abreBsel() {
   }
 }
 $('bselVoltar').onclick = () => { Som.clique(); voltaMenu(); };
-$('bjogar').onclick = () => { Som.iniciar(); Som.clique(); heat = { dif: difB, i: 0, notas: [] }; iniciaPista(); };
+$('bjogar').onclick = async () => { if (!await prepara3('bmx', $('bjogar'), 'PREPARANDO A PISTA…', 'bsel', difB)) return; heat = { dif: difB, i: 0, notas: [] }; iniciaPista(); };
 function iniciaPista() {
-  esporte = 'bmx'; $('vhud').hidden = true; tela(''); mostrarHud(true); estado = 'jogo'; limpaToasts();
+  esporte = 'bmx'; $('vhud').hidden = true; tela(''); mostrarHud(true); estado = 'jogo'; limpa3(); cache = {};
   $('btnA').textContent = 'PEDALAR'; $('btnB').textContent = 'SALTO';
   bm.comecar(heat.dif, heat.i); bm.inp.x = bm.inp.y = 0; bm.inp.grab = false;
   $('aviso').innerHTML = 'PISTA ' + (heat.i + 1) + '<small>' + BMD[heat.dif].nome.toUpperCase() + ' · toque PEDALAR em ritmo!</small>';
-  $('pts').textContent = '0'; $('comb').textContent = ''; Som.musica(true);
+  $('pts').textContent = '0'; $('comb').textContent = ''; Som.musica(false);
   clearTimeout(iniciaPista.t); iniciaPista.t = setTimeout(() => { if (estado !== 'jogo') return; $('aviso').innerHTML = 'VAI!'; bm.soltar(); setTimeout(() => { if (estado === 'jogo') $('aviso').innerHTML = ''; }, 900); }, 2100);
 }
 bm && (bm.on.evento = surf.on.evento);
@@ -370,13 +391,13 @@ function abreDsel() {
   }
 }
 $('dselVoltar').onclick = () => { Som.clique(); voltaMenu(); };
-$('djogar').onclick = () => { Som.iniciar(); Som.clique(); heat = { dif: difD, i: 0, notas: [] }; iniciaDisco(); };
+$('djogar').onclick = async () => { if (!await prepara3('disco', $('djogar'), 'INDO PARA A PRAIA…', 'dsel', difD)) return; heat = { dif: difD, i: 0, notas: [] }; iniciaDisco(); };
 function iniciaDisco() {
-  esporte = 'disco'; $('vhud').hidden = true; tela(''); mostrarHud(true); estado = 'jogo'; limpaToasts();
+  esporte = 'disco'; $('vhud').hidden = true; tela(''); mostrarHud(true); estado = 'jogo'; limpa3(); cache = {};
   $('btnA').textContent = 'PEGAR'; $('btnB').textContent = 'LANÇAR';
   dc.comecar(heat.dif, heat.i); dc.inp.x = dc.inp.y = 0; dc.inp.grab = false;
   $('aviso').innerHTML = 'RODADA ' + (heat.i + 1) + '<small>' + DSD[heat.dif].nome.toUpperCase() + ' · segure LANÇAR e solte!</small>';
-  $('pts').textContent = '0'; $('comb').textContent = ''; Som.musica(true);
+  $('pts').textContent = '0'; $('comb').textContent = ''; Som.musica(false);
   clearTimeout(iniciaDisco.t); iniciaDisco.t = setTimeout(() => { if (estado !== 'jogo') return; $('aviso').innerHTML = 'VAI!'; dc.soltar(); setTimeout(() => { if (estado === 'jogo') $('aviso').innerHTML = ''; }, 900); }, 2100);
 }
 dc && (dc.on.evento = surf.on.evento);
@@ -407,13 +428,13 @@ function abrePsel() {
   }
 }
 $('pselVoltar').onclick = () => { Som.clique(); voltaMenu(); };
-$('pjogar').onclick = () => { Som.iniciar(); Som.clique(); heat = { dif: difP, i: 0, notas: [] }; iniciaPatins(); };
+$('pjogar').onclick = async () => { if (!await prepara3('patins', $('pjogar'), 'ABRINDO O CALÇADÃO…', 'psel', difP)) return; heat = { dif: difP, i: 0, notas: [] }; iniciaPatins(); };
 function iniciaPatins() {
-  esporte = 'patins'; $('vhud').hidden = true; tela(''); mostrarHud(true); estado = 'jogo'; limpaToasts();
+  esporte = 'patins'; $('vhud').hidden = true; tela(''); mostrarHud(true); estado = 'jogo'; limpa3(); cache = {};
   $('btnA').textContent = 'IMPULSO'; $('btnB').textContent = 'PULO';
   pt.comecar(heat.dif, heat.i); pt.inp.x = pt.inp.y = 0; pt.inp.grab = false;
   $('aviso').innerHTML = 'PISTA ' + (heat.i + 1) + '<small>' + PTD[heat.dif].nome.toUpperCase() + ' · toque IMPULSO em ritmo!</small>';
-  $('pts').textContent = '0'; $('comb').textContent = ''; Som.musica(true);
+  $('pts').textContent = '0'; $('comb').textContent = ''; Som.musica(false);
   clearTimeout(iniciaPatins.t); iniciaPatins.t = setTimeout(() => { if (estado !== 'jogo') return; $('aviso').innerHTML = 'VAI!'; pt.soltar(); setTimeout(() => { if (estado === 'jogo') $('aviso').innerHTML = ''; }, 900); }, 2100);
 }
 pt && (pt.on.evento = surf.on.evento);

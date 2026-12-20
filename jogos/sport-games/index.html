@@ -8,11 +8,12 @@
 <script src="../../js/suite.js"></script>
 <title>Sport Games</title>
 <link rel="stylesheet" href="sport.css">
+<link rel="stylesheet" href="motor/hud.css">
 <link rel="stylesheet" href="../../css/calmo.css">
 </head>
 <body>
 <div id="stage">
-  <canvas id="c"></canvas>
+  <div id="tres"><canvas id="c3"></canvas></div>
 
   <!-- HUD da partida -->
   <div id="hud" hidden>
@@ -20,19 +21,17 @@
     <div id="hOnda"><span id="ondaN">ONDA 1/3</span><i id="prog"><u></u></i></div>
     <div id="hBot"><button id="bPausa" aria-label="Pausar">II</button><button id="bSom" aria-label="Som">♪</button></div>
     <div id="hVel"><i><u id="vel"></u></i><span>VELOCIDADE</span></div>
-    <div id="toasts"></div>
     <div id="aro" hidden><div id="aroSeta"></div><div id="aroZona"></div><span>SETA PRA CIMA = POUSAR</span></div>
     <div id="aviso"></div>
     <div id="perigo"></div>
+    <div id="dicaPump">IMPULSO!</div>
   </div>
 
   <!-- HUD do vôlei -->
   <div id="vhud" hidden>
-    <div id="vplacar"><span class="vt">VOCÊ</span><b id="vA">0</b><i>x</i><b id="vB">0</b><span class="vt">CPU</span></div>
-    <div id="vSets"></div>
-    <div id="vHyper"><i><u id="vhy"></u></i><span>HYPER</span></div>
     <div id="vbot"><button id="vPausa" aria-label="Pausar">II</button><button id="vSom" aria-label="Som">♪</button></div>
-    <div id="vtoasts"></div><div id="vmsg"></div><div id="vajuda"></div>
+    <div id="vacao"></div>
+    <div id="vbarra"><span>FORÇA DO SAQUE</span><i><em></em><b id="vbarraP"></b></i></div>
   </div>
 
   <!-- MENU PRINCIPAL -->
@@ -51,10 +50,10 @@
       <p class="sub">3 ondas · valem as 2 melhores notas dos juízes</p>
       <div id="difs"></div>
       <ul class="como">
-        <li><b>Arraste o dedo à esquerda</b>: ↑ sobe a parede, ↓ desce (ganha velocidade), ← corta de volta, → agacha.</li>
-        <li><b>IMPULSO</b>: aperte quando o anel brilhar, logo depois da curva de baixo.</li>
-        <li><b>SALTO</b>: no topo da onda, subindo. No ar, arraste ←/→ para girar e segure <b>AGARRAR</b>. Pouse com a seta pra cima!</li>
-        <li><b>TUBO</b>: fique baixo, onde a onda se fecha. Alto demais, o lábio engole você. Devagar demais, a espuma pega.</li>
+        <li><b>Direção</b> (dedo à esquerda ou setas): a prancha vai para onde você aponta. ↓ desce e ganha velocidade, ↑ sobe, ← faz a volta em direção à espuma (cutback).</li>
+        <li><b>IMPULSO</b> (ou tecla Z): desça, vire para cima e aperte quando aparecer o aviso. É o que dá mais velocidade.</li>
+        <li><b>SALTO</b> (ou barra de espaço): no alto da onda, subindo. No ar, ←/→ giram e segurar o botão agarra a prancha. Virar no alto dá <b>batida no lábio</b>; ficar em cima da crista, perto da espuma, dá <b>floater</b>.</li>
+        <li><b>TUBO</b>: quando a onda se abrir, segure ← para esperar o lábio cobrir você. Lá dentro, ← freia, → acelera para sair. Fique no meio da parede.</li>
       </ul>
       <button class="grande" id="jogar">▶ SURFAR</button>
     </div>
@@ -65,13 +64,13 @@
     <button class="voltar" id="vselVoltar">◀ MENU</button>
     <div class="painel larga">
       <h2>🏐 VÔLEI</h2>
-      <p class="sub">Torneio de 3 partidas 2 x 2 · melhor de 3 sets até 11 pontos</p>
+      <p class="sub">6 contra 6 no ginásio · torneio de 3 partidas · melhor de 3 sets de 5 pontos</p>
       <div id="vdifs"></div>
       <ul class="como">
-        <li><b>Arraste à esquerda</b> para correr. Você controla quem está mais perto da bola (a seta amarela mostra).</li>
-        <li><b>TOQUE</b>: recebe (1º toque), levanta (2º) e, no ar, <b>corta</b>. Longe da bola, mergulha. No saque, toque para lançar e toque de novo no alto.</li>
-        <li><b>SALTO</b>: pula. Junto da rede, na hora da cortada rival, vira <b>bloqueio</b>.</li>
-        <li><b>HYPER</b>: a barra enche com bons toques. Cheia, a próxima cortada no ponto mais alto do pulo vira Hyper Shot. Arraste para frente na cortada para ir fundo e para trás para fazer um toquinho.</li>
+        <li><b>O botão grande faz tudo</b> (ou tecla Z): recebe, levanta, corta e bloqueia. Um anel fecha em volta da bola: <b>aperte quando ele encostar nela</b>. Quanto mais certo o tempo, melhor o golpe.</li>
+        <li><b>Direção</b> (dedo à esquerda ou setas): ajuda a chegar na bola. No levantamento, ↑ ou ↓ escolhe a ponta e ← manda para trás. Na cortada, escolhe onde a bola cai (← é a largadinha).</li>
+        <li><b>SALTO</b> (ou barra de espaço): pule você mesmo na cortada para bater mais alto, ou na hora do ataque rival para <b>bloquear</b>.</li>
+        <li><b>HYPER SHOT</b>: boas jogadas enchem a barra. Com ela cheia, ou com três toques perfeitos seguidos, a cortada vira Hyper.</li>
       </ul>
       <button class="grande" id="vjogar">▶ JOGAR</button>
     </div>
@@ -85,10 +84,10 @@
       <p class="sub">3 corridas de 45 segundos · valem as 2 melhores notas dos juízes</p>
       <div id="hdifs"></div>
       <ul class="como">
-        <li><b>BOMBEAR</b>: toque quando o skatista passar pelo fundo da rampa (a faixa amarela pisca). Quanto mais no centro, mais velocidade. Agachar (arrastar para baixo) ajuda.</li>
+        <li><b>BOMBEAR</b>: toque quando o skatista passar pelo fundo da rampa (aparece o aviso). Quanto mais no centro, mais velocidade. Agachar (arrastar para baixo) ajuda.</li>
         <li>Com velocidade ele sai da borda e voa. <b>Arraste ←/→ no ar</b> para girar (180, 360, 540...).</li>
-        <li><b>MANOBRA</b>: segure para <b>agarrar</b> a prancha. Toque rápido faz um <b>kickflip</b>. Termine o flip antes de pousar!</li>
-        <li><b>Pouse alinhado</b> (a seta do anel para cima) ou você cai. Manobras seguidas e diferentes fazem combo.</li>
+        <li><b>MANOBRA</b>: segure para <b>agarrar</b> a prancha (parado, para cima e para baixo são três pegadas diferentes). Toque rápido faz um <b>kickflip</b>.</li>
+        <li><b>Parada de mão</b>: chegue devagar na borda segurando MANOBRA e solte em cerca de 1 segundo. <b>Pouse alinhado</b> (seta do anel para cima) ou você cai.</li>
       </ul>
       <button class="grande" id="hjogar">▶ ANDAR</button>
     </div>
@@ -102,10 +101,10 @@
       <p class="sub">3 rodadas de 60 segundos · valem as 2 melhores notas dos juízes</p>
       <div id="fdifs"></div>
       <ul class="como">
-        <li><b>Arraste ←/→</b> para ficar embaixo da bolinha. A faixa clara no chão mostra até onde você alcança.</li>
+        <li><b>Arraste ←/→</b> para ficar embaixo da bolinha. O círculo no chão mostra onde ela vai cair; fica verde quando você alcança.</li>
         <li><b>CHUTE</b>: toque quando a bola estiver baixa (pé). Arrastando para cima o chute fica mais alto; para baixo vira calcanhar.</li>
-        <li><b>MANOBRA</b>: toque com a bola na altura certa — joelho (média), peito ou cabeça (alta). Com a bola baixa vira pés cruzados. Arraste para o lado junto para dar um giro.</li>
-        <li>Toques seguidos fazem combo (x2 a cada 10). Repetir a mesma parte do corpo vale menos. Se a bola cair, a rodada termina.</li>
+        <li><b>MANOBRA</b>: toque com a bola na altura certa — joelho (média), peito ou cabeça (alta). Com a bola baixa vira pés cruzados. Arraste para o lado junto para dar um giro. Segurando para baixo, a bola <b>para no pé</b>: solte em 1 segundo.</li>
+        <li>Toques seguidos fazem combo (x2 a cada 10). Repetir a mesma parte do corpo vale menos. Se a bola cair, entra outra; são poucas por rodada.</li>
       </ul>
       <button class="grande" id="fjogar">▶ COMEÇAR</button>
     </div>
@@ -121,7 +120,7 @@
       <ul class="como">
         <li><b>PEDALAR</b>: toque em ritmo (uns 3 por segundo) para manter a velocidade. Sem pedalar a bicicleta vai parando.</li>
         <li><b>SALTO</b>: toque para dar um pulinho (pedras e poças!). Segure e solte na ponta da rampa para voar mais alto.</li>
-        <li>No ar: <b>arraste ←/→</b> para inclinar a bicicleta (gire tudo para um flip). <b>Segure MANOBRA</b>: parado = no hands, arrastar para cima = superman, para baixo = tabletop.</li>
+        <li>No ar: <b>arraste ←/→</b> para inclinar a bicicleta (gire tudo para um flip). <b>Segure MANOBRA</b>: parado = no hands, arrastar para cima = superman, para baixo = tabletop. <b>Toque rápido</b> = tailwhip (a bicicleta gira).</li>
         <li><b>Pouse alinhado</b> com o chão (a seta do anel para cima) ou você cai. Manobras seguidas e diferentes fazem combo.</li>
       </ul>
       <button class="grande" id="bjogar">▶ LARGAR</button>
@@ -136,8 +135,8 @@
       <p class="sub">3 rodadas de 60 segundos · valem as 2 melhores notas dos juízes</p>
       <div id="ddifs"></div>
       <ul class="como">
-        <li><b>LANÇAR</b>: segure para carregar a força e solte. Arraste para cima/baixo para mudar a altura. Deixe o <b>marcador no chão</b> em cima do parceiro. O vento empurra o disco!</li>
-        <li>O parceiro pega e devolve. Quando o disco descer perto de você, toque <b>PEGAR</b> na altura certa (a marquinha amarela mostra).</li>
+        <li><b>LANÇAR</b>: segure para carregar a força e solte. Arraste para cima/baixo para mudar a altura. Deixe o <b>círculo no chão</b> em cima do parceiro (fica verde). Soltar arrastando para o lado faz <b>curva</b>, que vale mais. As bandeiras mostram o vento.</li>
+        <li>O parceiro pega e devolve. Quando o disco descer perto de você, toque <b>PEGAR</b> na altura certa (o aviso mostra a hora).</li>
         <li>Altura da pegada: arraste <b>para cima</b> = alta, <b>para baixo</b> = rasteira, parado = média. Se o disco cair longe, arraste <b>para o lado dele</b> e toque PEGAR para <b>mergulhar</b>.</li>
         <li>Pegadas difíceis valem mais. Seguidos sem errar fazem combo (até x4). Disco no chão zera o combo.</li>
       </ul>
@@ -156,7 +155,7 @@
         <li><b>IMPULSO</b>: toque em ritmo (uns 3 por segundo) para manter a velocidade.</li>
         <li><b>PULO</b>: toque para pular cones, latas e buracos. Poça atrasa. Segure e solte na ponta da rampinha para voar mais alto.</li>
         <li><b>Corrimão</b>: pule e <b>segure MANOBRA</b> quando passar por cima para deslizar (grind). Quanto mais tempo, mais pontos.</li>
-        <li>No ar: <b>arraste ←/→</b> para inclinar (giro completo = flip). <b>Segure MANOBRA</b>: parado = spread eagle, para cima = grab, para baixo = tuck.</li>
+        <li>No ar: <b>arraste ←/→</b> para inclinar (giro completo = flip). <b>Segure MANOBRA</b>: parado = spread eagle, para cima = grab, para baixo = tuck. <b>Toque rápido</b> = giro 360.</li>
         <li><b>Pouse alinhado</b> (a seta do anel para cima) ou você cai. Manobras diferentes seguidas fazem combo.</li>
       </ul>
       <button class="grande" id="pjogar">▶ PATINAR</button>
@@ -204,6 +203,6 @@
 <div id="erro" hidden></div>
 
 <script type="module" src="js/nucleo.js"></script>
-<script src="../../js/versao.js" data-v="0"></script>
+<script src="../../js/versao.js" data-v="1"></script>
 </body>
 </html>
