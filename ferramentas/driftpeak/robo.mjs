@@ -1,0 +1,7 @@
+// Robô que joga sozinho, acelerado e sem desenhar: prova que sempre existe caminho.   node robo.mjs [descidas] [metros]
+import { abrir, dorme } from '../nascente/nav.mjs';
+const N = +process.argv[2] || 8, M = +process.argv[3] || 7000, p = await abrir({ url: '/manifest.webmanifest' });
+await p.cmd('Page.navigate', { url: p.base + '/jogos/driftpeak/index.html' }); for (let i = 0; i < 80 && !(await p.av('!!window.__driftpeak').catch(() => 0)); i++) await dorme(250);
+await p.av('__driftpeak.laco.para=true;__driftpeak.Vis.render=()=>{};__driftpeak.S.viu=true;0'); let ruins = 0;
+for (let i = 0; i < N; i++) { const r = JSON.parse(await p.av(`(()=>{const D=__driftpeak,J=D.J;D.comecar();D.robo(true);let n=0,nan=0,t0=performance.now(),pior=0;while(J.estado==='jogo'&&J.d<${M}&&n++<60000){const a=performance.now();D.quadro(1/60);pior=Math.max(pior,performance.now()-a);if(!isFinite(J.y+J.u+J.d))nan++;}return JSON.stringify({d:J.d|0,estado:J.estado,causa:J.estado==='jogo'?'':J.causa,av:J.av|0,u:+J.u.toFixed(1),pac:J.pac,st:J.st,pts:J.pts|0,nan,ms:+((performance.now()-t0)/n).toFixed(2),pior:pior|0,perto:J.estado==='jogo'?'':D.linhas().filter(l=>Math.abs(l.d-J.d)<60).map(l=>l.t+'@'+(l.d-J.d|0)+','+l.u.toFixed(1))})})()`)); if (r.d < M) ruins++; console.log(JSON.stringify(r)); }
+console.log('erros', p.erros.filter(e => !/X4000/.test(e)).slice(0, 4).join('\n'), '| descidas interrompidas:', ruins, 'de', N); p.fim();
