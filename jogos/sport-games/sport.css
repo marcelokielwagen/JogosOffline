@@ -132,3 +132,12 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 #vbarra i { display: block; position: relative; height: calc(var(--u)*9); margin-top: calc(var(--u)*2); transform: skewX(-20deg); border: calc(var(--u)*1) solid #fff; background: linear-gradient(90deg, #2a7cff 0, #35d0ff 55%, #ffd21f 70%, #2fe07a 74% 86%, #ffd21f 90%, #ff3d2e 94%); } #vbarra em { display: none; }
 #vbarra b { position: absolute; top: calc(var(--u)*-3); bottom: calc(var(--u)*-3); width: calc(var(--u)*3.4); margin-left: calc(var(--u)*-1.7); background: #fff; border: calc(var(--u)*.8) solid #0b1530; }
 .bt.longo { font-size: clamp(9px, 2.45vh, 14px); letter-spacing: -.02em; }
+/* vôlei: escolha entre 2D e 3D */
+.modos { display: flex; justify-content: center; gap: calc(var(--u)*6); margin: calc(var(--u)*3) 0; }
+.modo { flex: 1 1 0; max-width: calc(var(--u)*112); padding: calc(var(--u)*4) calc(var(--u)*6); background: #1c2c5c; border: calc(var(--u)*1.4) solid #6f86c8; border-radius: calc(var(--u)*4); font-size: calc(var(--u)*11); }
+.modo small { display: block; margin-top: calc(var(--u)*1); font-family: "Trebuchet MS", sans-serif; font-size: calc(var(--u)*4.8); color: #b9cdf6; }
+.modo.on { background: linear-gradient(180deg, #7dffb0, #12c4a0); color: var(--tinta); border-color: #fff; box-shadow: 0 0 0 calc(var(--u)*1.4) var(--tinta); }
+.modo.on small { color: #06382c; }
+.painel.mostra .modos { display: none; }
+#vhud.d2 #vacao { bottom: calc(var(--u)*25); font-size: calc(var(--u)*11); }
+@media (pointer: coarse) { #vhud.d2 #vacao { display: none; } }

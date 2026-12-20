@@ -65,10 +65,18 @@
     <div class="painel larga">
       <h2>🏐 VÔLEI</h2>
       <p class="sub">6 contra 6 no ginásio · torneio de 3 partidas · melhor de 3 sets de 5 pontos</p>
+      <div class="modos"><button class="modo" data-modo="2d">2D<small>de lado, frente e trás</small></button><button class="modo" data-modo="3d">3D<small>a quadra toda, com câmera viva</small></button></div>
       <div id="vdifs"></div>
-      <ul class="como">
+      <ul class="como" id="vcomo2">
+        <li><b>← →</b> (dedo à esquerda ou setas): corre com <b>o seu jogador</b>, o da seta amarela, para frente e para trás. Chegue no círculo do chão antes da bola. Longe demais? Aperte mesmo assim: ele mergulha.</li>
+        <li><b>O botão grande</b> (ou tecla Z) recebe, levanta, corta e bloqueia. <b>Aperte quando o anel encostar na bola.</b></li>
+        <li><b>No levantamento</b>: → bola rápida no meio, ← ataque do fundo, solto = bola alta na rede.</li>
+        <li><b>Na cortada</b>: → funda, ↓ cravada, ↑ por cima do bloqueio, ← largadinha. <b>SALTO</b> no tempo certo bate mais forte.</li>
+        <li><b>HYPER SHOT</b>: boas jogadas enchem a barra. Cheia, a próxima cortada vira Hyper.</li>
+      </ul>
+      <ul class="como" id="vcomo3" hidden>
         <li><b>O botão grande faz tudo</b> (ou tecla Z): recebe, levanta, corta e bloqueia. Um anel fecha em volta da bola: <b>aperte quando ele encostar nela</b>. Quanto mais certo o tempo, melhor o golpe.</li>
-        <li><b>Direção</b> (dedo à esquerda ou setas): ajuda a chegar na bola. No levantamento, ↑ ou ↓ escolhe a ponta e ← manda para trás. Na cortada, escolhe onde a bola cai (← é a largadinha).</li>
+        <li><b>Direção</b> (dedo à esquerda ou setas): corre para qualquer lado para chegar na bola. No levantamento, ↑ ou ↓ escolhe a ponta e ← manda para trás. Na cortada, escolhe onde a bola cai (← é a largadinha).</li>
         <li><b>SALTO</b> (ou barra de espaço): pule você mesmo na cortada para bater mais alto, ou na hora do ataque rival para <b>bloquear</b>.</li>
         <li><b>HYPER SHOT</b>: boas jogadas enchem a barra. Com ela cheia, ou com três toques perfeitos seguidos, a cortada vira Hyper.</li>
       </ul>
@@ -203,6 +211,6 @@
 <div id="erro" hidden></div>
 
 <script type="module" src="js/nucleo.js"></script>
-<script src="../../js/versao.js" data-v="1"></script>
+<script src="../../js/versao.js" data-v="2"></script>
 </body>
 </html>

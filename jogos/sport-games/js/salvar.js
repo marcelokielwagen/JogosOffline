@@ -2,7 +2,7 @@
 const K = 'sportgames.v1';
 const dif = () => ({ melhorOnda: 0, melhorHeat: 0, medalha: 0, heats: 0 });
 const dv = () => ({ torneios: 0, melhor: 0, medalha: 0, vitorias: 0, derrotas: 0 });
-const padrao = () => ({ som: true, volei: { facil: dv(), normal: dv(), dificil: dv() }, halfpipe: { facil: dif(), normal: dif(), dificil: dif(), manobras: 0, quedas: 0 }, footbag: { facil: dif(), normal: dif(), dificil: dif(), toques: 0, maxSeq: 0 }, bmx: { facil: dif(), normal: dif(), dificil: dif(), manobras: 0, quedas: 0 }, disco: { facil: dif(), normal: dif(), dificil: dif(), pegadas: 0, maxSeq: 0 }, patins: { facil: dif(), normal: dif(), dificil: dif(), manobras: 0, quedas: 0 }, surf: { facil: dif(), normal: dif(), dificil: dif(), tubos: 0, aereos: 0, ondas: 0, tuboTempo: 0 } });
+const padrao = () => ({ som: true, modoVolei: '2d', volei: { facil: dv(), normal: dv(), dificil: dv() }, halfpipe: { facil: dif(), normal: dif(), dificil: dif(), manobras: 0, quedas: 0 }, footbag: { facil: dif(), normal: dif(), dificil: dif(), toques: 0, maxSeq: 0 }, bmx: { facil: dif(), normal: dif(), dificil: dif(), manobras: 0, quedas: 0 }, disco: { facil: dif(), normal: dif(), dificil: dif(), pegadas: 0, maxSeq: 0 }, patins: { facil: dif(), normal: dif(), dificil: dif(), manobras: 0, quedas: 0 }, surf: { facil: dif(), normal: dif(), dificil: dif(), tubos: 0, aereos: 0, ondas: 0, tuboTempo: 0 } });
 let dados = padrao();
 try {
   const l = JSON.parse(localStorage.getItem(K));

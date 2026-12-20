@@ -51,7 +51,7 @@ let fb; try { fb = new FootBag(); fb.inp = surf.inp; } catch (e) { console.error
 let bm; try { bm = new BMX(); bm.inp = surf.inp; } catch (e) { console.error(e); }
 let dc; try { dc = new Disco(); dc.inp = surf.inp; } catch (e) { console.error(e); }
 let pt; try { pt = new Patins(); pt.inp = surf.inp; } catch (e) { console.error(e); }
-let esporte = 'surf', torneio = null, difV = 'normal', difH = 'normal', difF = 'normal', difB = 'normal', difD = 'normal', difP = 'normal';
+let modoV = Dados.modoVolei === '3d' ? '3d' : '2d', esporte = 'surf', torneio = null, difV = 'normal', difH = 'normal', difF = 'normal', difB = 'normal', difD = 'normal', difP = 'normal';
 const tabela = () => Dados[esporte] || Dados.surf, nomesDif = () => esporte === 'halfpipe' ? HPD : esporte === 'footbag' ? FBD : esporte === 'bmx' ? BMD : esporte === 'disco' ? DSD : esporte === 'patins' ? PTD : DIFS;
 const motor = () => esporte === 'volei' ? volei : esporte === 'halfpipe' ? hp : esporte === 'footbag' ? fb : esporte === 'bmx' ? bm : esporte === 'disco' ? dc : esporte === 'patins' ? pt : surf;
 const acaoA = () => esporte === 'surf' ? surf.aperta('pump') : motor().aperta('A'), acaoB = () => esporte === 'surf' ? surf.aperta('jump') : motor().aperta('B');
@@ -241,6 +241,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') { /* o sw.js 
 // ---------- VÔLEI ----------
 function abreVsel() {
   estado = 'vsel'; esporte = 'volei'; tela('vsel'); const med = ['—', '🥉', '🥈', '🥇'], box = $('vdifs'); box.innerHTML = '';
+  for (const b of document.querySelectorAll('[data-modo]')) { const on = b.dataset.modo === modoV; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.onclick = () => { modoV = Dados.modoVolei = b.dataset.modo; salvar(); Som.clique(); abreVsel(); }; }
+  $('vcomo2').hidden = modoV !== '2d'; $('vcomo3').hidden = modoV !== '3d';
   for (const k of ['facil', 'normal', 'dificil']) {
     const d = Dados.volei[k], b = document.createElement('button'); b.className = 'dif' + (difV === k ? ' on' : '');
     b.innerHTML = DIFS[k].nome.toUpperCase() + '<small>' + (d.torneios ? med[d.medalha] + ' · ' + d.vitorias + 'V ' + d.derrotas + 'D' : 'sem torneio') + '</small>';
@@ -248,10 +250,10 @@ function abreVsel() {
   }
 }
 $('vselVoltar').onclick = () => { Som.clique(); voltaMenu(); };
-$('vjogar').onclick = async () => { if (!await prepara3('volei', $('vjogar'), 'ABRINDO O GINÁSIO…', 'vsel')) return; torneio = { dif: difV, nivel: 0, vit: 0 }; iniciaPartida(); };
+$('vjogar').onclick = async () => { if (!await prepara3('volei', $('vjogar'), 'ABRINDO O GINÁSIO…', 'vsel')) return; torneio = { dif: difV, nivel: 0, vit: 0, modo: modoV }; iniciaPartida(); };
 function iniciaPartida(refaz) {
-  esporte = 'volei'; tela(''); $('vhud').hidden = false; $('ctl').hidden = false; $('hud').hidden = true; estado = 'vjogo';
-  $('btnA').textContent = 'SACAR'; $('btnB').textContent = 'SALTO'; limpa3(); cache = {}; $('btnA').classList.remove('pronto'); Som.musica(false); surf.inp.x = surf.inp.y = 0; volei.comecar(torneio.dif, torneio.nivel);
+  esporte = 'volei'; tela(''); $('vhud').hidden = false; $('vhud').classList.toggle('d2', torneio.modo === '2d'); $('ctl').hidden = false; $('hud').hidden = true; estado = 'vjogo';
+  $('btnA').textContent = 'SACAR'; $('btnB').textContent = 'SALTO'; limpa3(); cache = {}; $('btnA').classList.remove('pronto'); Som.musica(false); surf.inp.x = surf.inp.y = 0; volei.comecar(torneio.dif, torneio.nivel, torneio.modo);
 }
 volei.on.evento = (txt, cls) => { if (txt) H3.nota(txt, '', cls === 'otimo' ? '#ffe14a' : cls === 'bom' ? '#7dffb0' : '#ff9a7a'); };
 volei.on.fim = r => setTimeout(() => fimPartida(r), 2600);
@@ -264,7 +266,7 @@ function fimPartida(r) {
   else if (r.win) { d.vitorias++; salvar(); }
   const med = ['😓', '🥉', '🥈', '🥇'];
   if (!fim) { $('vfimT').textContent = 'VITÓRIA!'; $('vmedalha').innerHTML = '🏐<small>' + sc + '</small>'; $('vfimInfo').textContent = 'Próxima: ' + TEMAS[(torneio.nivel + 1) % 3].nome + ' (adversário mais forte)'; $('vfimBt').textContent = 'PRÓXIMA PARTIDA ▶'; $('vfimBt').onclick = () => { Som.clique(); torneio.nivel++; iniciaPartida(); }; }
-  else { $('vfimT').textContent = r.win ? 'CAMPEÃO!' : 'ELIMINADO'; $('vmedalha').innerHTML = med[torneio.vit] + '<small>' + sc + '</small>'; $('vfimInfo').textContent = (r.win ? 'Torneio vencido!' : 'Você caiu na partida ' + (torneio.nivel + 1) + '.') + ' Medalha: ' + ['nenhuma', 'bronze', 'prata', 'ouro'][torneio.vit] + ' (' + DIFS[torneio.dif].nome + ')'; $('vfimBt').textContent = '↻ NOVO TORNEIO'; $('vfimBt').onclick = () => { Som.clique(); torneio = { dif: torneio.dif, nivel: 0, vit: 0 }; iniciaPartida(); }; Som.musica(false); }
+  else { $('vfimT').textContent = r.win ? 'CAMPEÃO!' : 'ELIMINADO'; $('vmedalha').innerHTML = med[torneio.vit] + '<small>' + sc + '</small>'; $('vfimInfo').textContent = (r.win ? 'Torneio vencido!' : 'Você caiu na partida ' + (torneio.nivel + 1) + '.') + ' Medalha: ' + ['nenhuma', 'bronze', 'prata', 'ouro'][torneio.vit] + ' (' + DIFS[torneio.dif].nome + ')'; $('vfimBt').textContent = '↻ NOVO TORNEIO'; $('vfimBt').onclick = () => { Som.clique(); torneio = { dif: torneio.dif, nivel: 0, vit: 0, modo: torneio.modo }; iniciaPartida(); }; Som.musica(false); }
 }
 $('vfimMenu').onclick = () => { Som.clique(); voltaMenu(); };
 
@@ -459,6 +461,6 @@ function fimPatins(info) {
 document.querySelectorAll('.painel').forEach(p => {
   const lista = p.querySelector('.como'), ir = p.querySelector('.grande'); if (!lista || !ir) return;
   const b = document.createElement('button'); b.className = 'medio ajuda'; b.textContent = '? COMO JOGAR';
-  b.onclick = () => { Som.clique(); const v = p.classList.toggle('mostra'); lista.classList.toggle('ver', v); b.textContent = v ? '◀ VOLTAR' : '? COMO JOGAR'; };
+  b.onclick = () => { Som.clique(); const v = p.classList.toggle('mostra'); for (const l of p.querySelectorAll('.como')) l.classList.toggle('ver', v); b.textContent = v ? '◀ VOLTAR' : '? COMO JOGAR'; };
   ir.parentNode.insertBefore(b, ir);
 });

@@ -6,8 +6,8 @@ const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * 
 
 export const DIFS = {
   facil:   { nome: 'Fácil',   H: 3.3, wp: 7.0, tol: 75, assist: 1,   folga: 1.6, grav: 8.2, deriva: .25, lab: 200, dur: 50, ref: 11000 },
-  normal:  { nome: 'Normal',  H: 3.9, wp: 8.0, tol: 52, assist: .45, folga: .8,  grav: 9.2, deriva: .6,  lab: 138, dur: 55, ref: 19000 },
-  dificil: { nome: 'Difícil', H: 4.7, wp: 9.0, tol: 36, assist: 0,   folga: .2,  grav: 9.8, deriva: 1,   lab: 128, dur: 60, ref: 27000 },
+  normal:  { nome: 'Normal',  H: 3.9, wp: 8.0, tol: 52, assist: .45, folga: .8,  grav: 9.2, deriva: .6,  lab: 145, dur: 55, ref: 19000 },
+  dificil: { nome: 'Difícil', H: 4.7, wp: 9.0, tol: 36, assist: 0,   folga: .2,  grav: 9.8, deriva: 1,   lab: 137, dur: 60, ref: 27000 },
 };
 
 export class Surf {
@@ -24,7 +24,7 @@ export class Surf {
     this.curva = null; this.flo = null; this.air = null; this.wipe = null; this.tubo = 0; this.emTubo = false; this.saiu = 9; this.fimT = 0; this.perigo = 0; this.freia = 0; this.agacha = 0; this.maxDir = 0; this.topo = 0; this.repete = {}; this.rob = { sobe: false, t: 0 }; this.avisado = -1;
     this.stats = { tubos: 0, tuboTempo: 0, tuboMax: 0, aereos: 0, quedas: 0, impulsos: 0, giroMax: 0, batidas: 0, cutbacks: 0, floaters: 0 };
   }
-  comecar(dif, idx) { this.novaOnda(dif, idx); this.mode = 'pronto'; this.avisa('inicio'); }
+  comecar(dif, idx) { this.novaOnda(dif, idx); const f = forma(this.a, this.P); this.w = .66 * Math.min(f.ang, 150 * G) * f.r; this.dir = -.5; this.mode = 'pronto'; this.tPronto = 0; this.avisa('inicio'); }
   soltar() { this.mode = 'ride'; this.avisa('solta'); }
   parar() { this.novaOnda('normal', 0); this.mode = 'demo'; this.avisa('inicio'); }
   get a() { return this.x - this.w_.xb; }
@@ -47,7 +47,7 @@ export class Surf {
     if (sec && this.avisado !== sec[0]) { this.avisado = sec[0]; if (m === 'ride') this.avisa('abrindo'); }
     if (m === 'demo') { robo(this, dt, .8); this.ride(dt); if (W.t > this.d.dur - 4 || this.mode !== 'demo') { if (this.mode === 'air') return this.noAr(dt); this.novaOnda('normal', 0); this.mode = 'demo'; this.avisa('inicio'); } }
     else if (m === 'ride') this.ride(dt); else if (m === 'air') this.noAr(dt);
-    else if (m === 'wipe') { const k = this.wipe; k.t += dt; if (k.t > 2.3 && !k.fim) { k.fim = true; this.mode = 'parado'; this.on.fim({ tipo: 'queda', motivo: k.motivo, pts: this.pts, stats: this.stats }); } }
+    else if (m === 'wipe') { const k = this.wipe; k.t += dt; if (k.t > 3.3 && !k.fim) { k.fim = true; this.mode = 'parado'; this.on.fim({ tipo: 'queda', motivo: k.motivo, pts: this.pts, stats: this.stats }); } }
     else if (m === 'fim') { this.fimT += dt; this.P.vida = Math.max(.12, this.P.vida - dt * .25); this.x += this.v * .7 * dt; this.w = lerp(this.w, .6, dt); this.dir = lerp(this.dir, -.1, 3 * dt); this.om = 0; if (this.fimT > 2) { this.mode = 'parado'; this.on.fim({ tipo: 'fim', pts: this.pts, stats: this.stats }); } }
     if (this.comboT > 0 && (this.comboT -= dt) <= 0) { this.chain = 0; this.combo = 1; }
   }
@@ -64,7 +64,7 @@ export class Surf {
       const est = hypot(I.x, I.y), trava = a < 3.6 + 2.4 * this.P.abre && I.x < -.3 && abs(this.dir) < .9; let alvo;
       if (trava) alvo = I.y * .5; else if (est > .25) alvo = I.x >= -.35 ? Math.atan2(I.y * 1.3, .5 + .75 * d.assist + Math.max(I.x, 0) * .9) : Math.atan2(I.y * .8, I.x); else alvo = clamp((alt * .45 - this.w) * .14, -.28, .28);
       let dif = volta(alvo - this.dir); if (abs(dif) > 2.6) dif = this.frac > .45 ? -abs(dif) : abs(dif);        // meia-volta: do alto vira descendo, de baixo vira subindo
-      const giro = (2.5 + .10 * this.v) * (1 + .25 * d.assist), om = clamp(dif * 6, -giro, giro); this.om = lerp(this.om, om, 1 - Math.exp(-11 * dt)); const antes = this.dir; this.dir = volta(this.dir + this.om * dt);
+      const giro = (2.5 + .10 * this.v) * (1 + .25 * d.assist), om = clamp(dif * 4.8, -giro, giro); this.om = lerp(this.om, om, 1 - Math.exp(-(abs(om) > abs(this.om) ? 6.5 : 9) * dt)); const antes = this.dir; this.dir = volta(this.dir + this.om * dt);
       const s = sin(this.dir), inc = sin(Math.min(ang, PI / 2)), forca = a < 4 ? 1 : Math.exp(-(((a - 4) / 9) ** 2)), v = this.v;
       let dv = -d.grav * inc * s * (s < 0 ? .95 : .42) + (4.6 * forca * Math.min(1, ang / .8) + .5) * (1 + .22 * this.agacha) - (.013 * v * v + .22 * v) - abs(this.om) * .55; if (trava) { dv -= 8 * -I.x; this.freia = 1; } if (v < W.wp * 1.08 && !trava) dv += 3.2 * d.assist * forca; if (this.w <= .05) dv -= 1.6;
       this.v = clamp(v + dv * dt, 2.6, 19); this.x += this.v * cos(this.dir) * dt; this.w += this.v * s * .82 * dt; if (this.w < -.6) { this.w = -.6; if (this.dir < 0) this.dir *= 1 - 5 * dt; }

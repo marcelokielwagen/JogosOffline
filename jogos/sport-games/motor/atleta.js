@@ -156,6 +156,9 @@ export const ciclos = {
     p.cE = [.05, ...E.c]; p.nE = [.02, ...E.n]; p.tE = E.t; p.cD = [-.05, ...D.c]; p.nD = [-.02, ...D.n]; p.tD = D.t;
     const br = q => [[.26, -.86, -q * .85], [.10 - Math.max(0, -q) * .28, .05 - q * .45, .92]], be = br(s), bd = br(-s); p.bE = be[0]; p.aE = be[1]; p.bD = [-bd[0][0], bd[0][1], bd[0][2]]; p.aD = [-bd[1][0], bd[1][1], bd[1][2]]; return p;
   },
+  // esperando a bola: peso passando de um pé para o outro, joelhos molejando
+  pronto(t, v = 1, f = 0) { const s = Math.sin(f * 3.1), c = Math.sin(f * 6.2 + .6) * .5 + .5, P = POSTURAS.pronto; return { ...P, x: s * .035, qd: [.20 + c * .05, s * .05, s * .05], lo: [.17 + c * .04, 0, -s * .05], pe: [.06, -s * .07, 0], bE: [.34, -.78 + c * .06, .42 + s * .07], bD: [-.34, -.78 + c * .06, .42 - s * .07], cE: [.30 - s * .05, -.86 + c * .06, .40 + c * .12], nE: [.06 - s * .05, -.92, -.32 - c * .10], cD: [-.30 - s * .05, -.86 + c * .06, .40 + c * .12], nD: [-.06 - s * .05, -.92, -.32 - c * .10] }; },
+  parado(t, v = 1, f = 0) { const s = Math.sin(f * .9), q = Math.sin(f * 1.8); return { ...P0, qd: [0, s * .05, s * .035], lo: [.03, 0, -s * .04], pe: [-.01 + q * .01, -s * .06, 0], bE: [.28, -.95, .02 + s * .05], bD: [-.28, -.95, .02 - s * .05], aE: [.12, -.95, .28 + s * .06], aD: [-.12, -.95, .28 - s * .06], cE: [.10 - s * .02, -1, .03 + .03 * s], cD: [-.10 - s * .02, -1, .03 - .03 * s] }; },
   lateral(t, v = 1) { const s = Math.sin(t * 13 * v), c = Math.cos(t * 13 * v); return { ...POSTURAS.pronto, sobe: Math.abs(c) * .05, cE: [.42 + s * .22, -.82, .40], nE: [.10, -.92, -.34], cD: [-.42 + s * .22, -.82, .40], nD: [-.10, -.92, -.34] }; },
   festeja(t) { const q = Math.sin(t * 6.5), s = Math.abs(q); return { ...POSTURAS.vibra, sobe: s * .34, b: [.48, .84, .12 + q * .12], a: [.12 + q * .1, .92, .25], c: [.14, -.95, .10 + (1 - s) * .42], n: [.02, -.96, -.10 - (1 - s) * .42], t: [s * .6, .15] }; },
   aplaude(t) { const s = Math.sin(t * 15) * .5 + .5; return { ca: [-.1, 0, 0], b: [.34, -.72, .52], a: [-.28 - .22 * s, .12, .94], m: [-.1, .3, .9] }; },
@@ -164,6 +167,18 @@ export const ciclos = {
 const lado = (p, k, l) => { const d = p[k + 'ED'[l]]; if (d) return d; const s = p[k] || P0[k]; return l ? [-s[0], s[1], s[2]] : s; };
 const e1 = new THREE.Euler(), v1 = V(), v2 = V(), v3 = V(), q1 = Q(), q2 = Q(), q3 = Q(), m1 = new THREE.Matrix4(), BRACO = [V(DA[0], DA[1], 0), V(-DA[0], DA[1], 0)], CAMPOS = ['y', 'x', 'z', 'solo', 'sobe'];
 const giro = (q, e, k = 1) => q.setFromEuler(e1.set(e[0] * k, e[1] * k, e[2] * k, 'XYZ'));
+
+// ---------- corpo com peso ----------
+// Cada osso persegue a postura como uma mola: o quadril puxa, o tronco acompanha e a mão chega por último, passando um pouco do ponto.
+// RAP = rapidez de cada osso; AMO = amortecimento (1 = para seco, menos = balança antes de parar)
+const RAP = [1.15, 1.02, .95, .88, .80, .95, .92, .80, .70, .95, .92, .80, .70, 1.25, 1.25, 1.2, 1.25, 1.25, 1.2], AMO = [.92, .84, .80, .78, .74, .85, .74, .68, .62, .85, .74, .68, .62, .95, .95, .95, .95, .95, .95];
+// balanço miúdo que nunca para: [osso, eixo, tamanho, velocidade]
+const VIDA = [[1, 2, .022, 1.1], [2, 1, .030, .8], [2, 0, .018, 1.7], [4, 1, .040, .55], [4, 0, .022, .9], [6, 2, .045, 1.25], [10, 2, .045, 1.05], [7, 0, .060, 1.6], [11, 0, .060, 1.4], [8, 2, .07, 1.9], [12, 2, .07, 2.1]];
+// q persegue alvo com velocidade w (vetor), frequência om e amortecimento z
+function mola(q, alvo, w, om, z, dt) {
+  q3.copy(q).invert().premultiply(alvo); if (q3.w < 0) q3.set(-q3.x, -q3.y, -q3.z, -q3.w); const sn = Math.sqrt(Math.max(0, 1 - q3.w * q3.w)), g = sn > 1e-4 ? 2 * Math.acos(Math.min(1, q3.w)) / sn : 2, a = om * om * dt, b = 1 / (1 + 2 * z * om * dt);
+  w.x = (w.x + q3.x * g * a) * b; w.y = (w.y + q3.y * g * a) * b; w.z = (w.z + q3.z * g * a) * b; const L = Math.hypot(w.x, w.y, w.z); if (L < 1e-6) return; const h = L * dt / 2, k = Math.sin(h) / L; q3.set(w.x * k, w.y * k, w.z * k, Math.cos(h)); q.premultiply(q3).normalize();
+}
 
 export class Atleta {
   constructor(o = {}) {
@@ -176,17 +191,21 @@ export class Atleta {
     this.mat = material(o); this.u = this.mat.userData.u; this.malha = new THREE.SkinnedMesh(geometria(o.sexo, pecas, o.leve ? 'b' : 'a'), this.mat);
     this.malha.castShadow = true; this.malha.receiveShadow = true; this.malha.frustumCulled = false; this.corpo.add(this.malha);
     this.esq = new THREE.Skeleton(this.ossos, B.map(p => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z))); this.malha.bind(this.esq, new THREE.Matrix4());
-    this.alvo = this.novo(); this.de = this.novo(); this.atual = this.novo(); this.clipe = 'parado'; this.t = 0; this.mist = 1; this.dur = .2; this.vel = 1; this.fase = Math.random() * 9;
+    this.alvo = this.novo(); this.atual = this.novo(); this.clipe = 'parado'; this.t = 0; this.mist = 1; this.dur = .2; this.vel = 1; this.fase = Math.random() * 9;
     this.pisca = 2 + Math.random() * 3; this.olhar = null; this.ol = [0, 0]; this.rb = [0, 0, 0, 0]; this.ant = V(); this.ik = { E: null, D: null }; this.extra = null;
+    this.w = Array.from({ length: 19 }, () => V()); this.sc = { y: .97, x: 0, z: 0, solo: 1, sobe: 0, vy: 0, vx: 0, vz: 0 }; this.viva = 1; this.peso = { on: false, vy: 0, v: V(), a: V(), lx: 0, lz: 0, wx: 0, wz: 0, b: 0, vb: 0 };
     this.calcula(POSTURAS.parado, this.atual); this.aplica(0);
   }
   novo() { return { q: Array.from({ length: N }, Q), y: .97, x: 0, z: 0, solo: 1, sobe: 0 }; }
   // troca de movimento: sempre parte da posição em que o corpo está, então pode ser interrompida a qualquer momento
   ir(nome, dur = .18, vel = 1) {
     if (this.clipe === nome) { this.vel = vel; return this; }
-    for (let i = 0; i < N; i++) this.de.q[i].copy(this.atual.q[i]); for (const k of CAMPOS) this.de[k] = this.atual[k];
-    this.clipe = nome; this.t = 0; this.mist = 0; this.dur = dur; this.vel = vel; return this;
+    this.clipe = nome; this.t = 0; this.mist = 0; this.dur = dur; this.vel = vel; if (!(dur > 0)) this.ja(); return this;
   }
+  // assume a postura na hora, sem transição
+  ja() { const c = ciclos[this.clipe], a = this.calcula(c ? c(this.t, this.vel, this.fase) : (POSTURAS[this.clipe] || P0), this.atual), s = this.sc; this.mist = 1; for (const k of CAMPOS) s[k] = a[k]; s.vx = s.vy = s.vz = 0; for (const w of this.w) w.set(0, 0, 0); return this; }
+  // flexão de impacto: positivo afunda nos joelhos, negativo estica o corpo
+  quica(f) { this.peso.vb += f * 9; return this; }
   // lista de [movimento, tempo de mistura, duração]
   sequencia(lista) { this.seq = lista.slice(); const [n, d, e] = this.seq.shift(); this.ir(n, d); this.seqT = e; return this; }
   calcula(p, s) {
@@ -216,8 +235,13 @@ export class Atleta {
     const s = this.atual, o = this.ossos; for (let i = 0; i < 19; i++) o[i].quaternion.copy(s.q[i]);
     o[2].quaternion.multiply(q1.setFromEuler(e1.set(-Math.sin(this.fase * 1.7) * .012, 0, 0, 'XYZ')));   // respiração
     for (const i of [3, 4]) o[i].quaternion.premultiply(q1.setFromEuler(e1.set(this.ol[1] * .5, this.ol[0] * .5, 0, 'XYZ')));
+    if (this.viva > 0) for (let i = 0; i < VIDA.length; i++) { const [b, e, g, f] = VIDA[i], k = (Math.sin(this.fase * f * 1.9 + i * 2.3) + .5 * Math.sin(this.fase * f * 4.3 + i)) * g * this.viva * .5; o[b].quaternion.multiply(q1.set(e === 0 ? k : 0, e === 1 ? k : 0, e === 2 ? k : 0, 1).normalize()); }
+    const mole = this.viva > 0 && !ciclos[this.clipe] && s.solo > .9 && !this.ik.E ? .08 + .075 * Math.sin(this.fase * 3.6) : 0, bb = clamp(this.peso.b + mole, -.35, .85); if (Math.abs(bb) > .004) { // joelhos, tronco e braços absorvem o impacto
+      if (!this.ik.E && s.solo > .5 && bb > 0) for (const J of [13, 16]) { o[J].quaternion.premultiply(q1.setFromAxisAngle(v1.set(1, 0, 0), -bb)); o[J + 1].quaternion.multiply(q1.setFromAxisAngle(v1, bb * 1.9)); o[J + 2].quaternion.multiply(q1.setFromAxisAngle(v1, -bb * .9)); }
+      o[1].quaternion.multiply(q1.setFromAxisAngle(v1.set(1, 0, 0), bb * .38)); o[2].quaternion.multiply(q1.setFromAxisAngle(v1, bb * .20)); o[4].quaternion.multiply(q1.setFromAxisAngle(v1, -bb * .45)); o[6].quaternion.premultiply(q1.setFromAxisAngle(v1.set(0, 0, 1), bb * .45)); o[10].quaternion.premultiply(q1.setFromAxisAngle(v1, -bb * .45));
+    }
     if (this.extra) this.extra(o);
-    o[0].position.set(s.x, s.y, s.z);
+    o[0].position.set(s.x, s.y - (this.ik.E ? bb * .28 : 0), s.z);
     if (s.solo > .001 && !this.ik.E) { // encosta o pé mais baixo no chão
       o[0].updateMatrix(); let mn = 9;
       for (const J of [13, 16]) { m1.copy(o[0].matrix); for (let k = J; k < J + 3; k++) { o[k].updateMatrix(); m1.multiply(o[k].matrix); } for (const z of [-.07, .16]) mn = Math.min(mn, v1.set(0, -.085, z).applyMatrix4(m1).y); }
@@ -225,17 +249,29 @@ export class Atleta {
     }
     if (this.ik.E) this.resolvePe(0, this.ik.E, this.ik.jE); if (this.ik.D) this.resolvePe(1, this.ik.D, this.ik.jD);
     if (dt > 0) { // rabo de cavalo com peso e balanço
-      this.raiz.getWorldPosition(v1); v2.copy(v1).sub(this.ant); this.ant.copy(v1); if (v2.lengthSq() > 4) v2.set(0, 0, 0); this.raiz.getWorldQuaternion(q1).invert(); v2.applyQuaternion(q1).divideScalar(dt);
+      this.raiz.getWorldPosition(v1); v2.copy(v1).sub(this.ant); this.ant.copy(v1); if (v2.lengthSq() > 4) v2.set(0, 0, 0); this.raiz.getWorldQuaternion(q1).invert(); v2.applyQuaternion(q1).divideScalar(dt); this.pesa(v2, dt);
       const r = this.rb, inc = 2 * (s.q[0].x + s.q[1].x + s.q[2].x + s.q[3].x), f1 = clamp(v2.z * .10 + Math.max(0, -v2.y) * .22 - inc * .7, -.6, 1.6), f2 = clamp(-v2.x * .12, -.9, .9), k = Math.min(dt, .033);
       r[2] += ((f1 - r[0]) * 90 - r[2] * 9) * k; r[0] += r[2] * k; r[3] += ((f2 - r[1]) * 90 - r[3] * 9) * k; r[1] += r[3] * k;
     }
     o[19].quaternion.setFromEuler(e1.set(this.rb[0] * .7, 0, this.rb[1] * .7, 'XYZ')); o[20].quaternion.setFromEuler(e1.set(this.rb[0] * .5 + this.rb[2] * .03, 0, this.rb[1] * .5, 'XYZ'));
   }
+  // inclina o corpo conforme a velocidade e a arrancada, e afunda ao cair de um salto. v = velocidade no espaço do atleta
+  pesa(v, dt) {
+    const P = this.peso, pe = this.sc.y > .6 && !this.ik.E ? 1 : 0, f = 1 - Math.exp(-14 * dt); const ax = P.v.x, az = P.v.z; P.v.lerp(v, f); P.a.x += ((P.v.x - ax) / dt - P.a.x) * f; P.a.z += ((P.v.z - az) / dt - P.a.z) * f;
+    if (!this.ik.E) { if (P.vy < -1.6 && v.y > P.vy * .35) P.vb += clamp(-P.vy * .85, 0, 6); P.vy = v.y; }
+    const ar = this.sc.solo < .5 ? .25 : 1, lx = ar * pe * clamp(P.v.z * .018 + P.a.z * .011, -.20, .26), lz = ar * pe * clamp(-P.v.x * .016 - P.a.x * .011, -.22, .22), n = Math.ceil(dt * 125), h = dt / n;
+    for (let i = 0; i < n; i++) { P.wx += ((lx - P.lx) * 130 - P.wx * 15) * h; P.lx += P.wx * h; P.wz += ((lz - P.lz) * 130 - P.wz * 15) * h; P.lz += P.wz * h; P.vb += (-P.b * 150 - P.vb * 15) * h; P.b += P.vb * h; }
+    this.corpo.rotation.set(P.lx, 0, P.lz);
+  }
   atualiza(dt) {
     if (this.seq && (this.seqT -= dt) <= 0) { if (this.seq.length) { const [n, d, e] = this.seq.shift(); this.ir(n, d); this.seqT = e; } else this.seq = null; }
-    this.t += dt; this.fase += dt; const c = ciclos[this.clipe], a = this.atual, A = this.alvo, D = this.de; this.calcula(c ? c(this.t, this.vel) : (POSTURAS[this.clipe] || P0), A);
-    if (this.mist < 1) this.mist = Math.min(1, this.mist + dt / this.dur); const k = 1 - (1 - this.mist) ** 3;
-    for (let i = 0; i < 19; i++) k >= 1 ? a.q[i].copy(A.q[i]) : a.q[i].slerpQuaternions(D.q[i], A.q[i], k); for (const p of CAMPOS) a[p] = lerp(D[p], A[p], k);
+    this.t += dt; this.fase += dt; const c = ciclos[this.clipe], a = this.atual, A = this.alvo, D = this.de; this.calcula(c ? c(this.t, this.vel, this.fase) : (POSTURAS[this.clipe] || P0), A);
+    if (dt > 0) { // mola: rápida durante a troca de movimento, firme depois (para o passo da corrida não atrasar)
+      this.mist = Math.min(1, this.mist + dt / Math.max(this.dur, .01)); const tr = clamp(5.6 / Math.max(this.dur, .01), 14, 62), om = lerp(tr, Math.max(tr, c ? 44 : 24), this.mist), n = Math.ceil(dt * 125), h = dt / n, w = this.sc;
+      for (let k = 0; k < n; k++) { for (let i = 0; i < 19; i++) mola(a.q[i], A.q[i], this.w[i], om * RAP[i], AMO[i], h); for (const p of ['x', 'y', 'z']) { const v = 'v' + p; w[v] = (w[v] + (A[p] - w[p]) * om * om * h) / (1 + 1.75 * om * h); w[p] += w[v] * h; } }
+      const g = 1 - Math.exp(-om * .75 * dt); w.solo += (A.solo - w.solo) * g; w.sobe += (A.sobe - w.sobe) * (c ? 1 - Math.exp(-40 * dt) : g);
+    }
+    for (const p of CAMPOS) a[p] = this.sc[p];
     let yw = 0, pt = 0;
     if (this.olhar) { // a cabeça segue um ponto (a bola, por exemplo)
       v1.copy(this.olhar); this.raiz.worldToLocal(v1); v1.y -= 1.6; let ix = 0, iy = 0; for (let i = 0; i < 5; i++) { ix += 2 * a.q[i].x; iy += 2 * a.q[i].y; }

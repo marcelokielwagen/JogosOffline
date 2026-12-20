@@ -47,3 +47,10 @@ Pedido do dono em 19/12/2026. Regra: entregar uma fase, parar e esperar o "OK".
 - Mecânicas novas: parada de mão e 3 pegadas (half-pipe), tailwhip (BMX), giro 360 (roller), parada no pé e várias bolinhas (foot bag), lançamento com curva (disk).
 - Testes: `cinco-robo.mjs [esporte]` (equilíbrio), `cinco-toque.mjs pasta [P] [esporte]` (botões de verdade até a medalha), `cena-foto.mjs pasta esporte "dif|rodada" "nome=condicao;..." [movel]`.
 - Falta: teste num celular de verdade. Ao publicar: no `sw.js` incluir `motor/`, `modelos/`, `js/cena-base.js`, `js/*-cena.js`, `lib/visual/visual.js` e three-novo; subir cache (v135) e `data-v`. `js/robos.js` e `vitrine.html` são só de teste.
+
+## [CHECKPOINT DE SESSÃO] 20/12/2026: surfista, movimento e vôlei 2D (v1.2)
+- **Surfista sumia:** jogo aberto com o celular em pé = cena pausada (dt 0) e `ir(nome, 0)` dividia 0 por 0 (posição NaN para sempre). Corrigido em `Atleta.ir/ja`. Teste: `surf-empe.mjs`.
+- **Movimento:** `motor/atleta.js` usa uma mola por osso (`RAP`, `AMO`), balanço miúdo (`VIDA`), inclinação e amortecimento de queda (`pesa`), `quica(f)` = flexão. `atual` é só a saída (pode ser mexida em `extra`); o estado da mola fica em `sc` e `w`.
+- **Surf:** rema e sobe na prancha (`pe` 0 a 1), corpo torce antes da prancha (`tw`), cai de verdade (`caldo`) e volta à tona (`boiar`).
+- **Vôlei:** `comecar(dif, nivel, modo)` com '2d' ou '3d'. No 2D a pessoa controla `meu` (só frente e trás), profundidade achatada por `ZK`, formações `DEFESA2`/`RECEBE2`, `socorro()` = companheiro salva. Câmera lateral em `VoleiCena.camera`.
+- Testes novos: `tira.mjs` (quadros seguidos do movimento; `MODO=2d` para o vôlei), `volei2d.mjs`, `volei2d-teclas.mjs`, `volei-robo.mjs N 2d`.

@@ -1,0 +1,11 @@
+// Confere com teclas e toque de verdade se o jogador do 2D anda para frente e para trás: node volei2d-teclas.mjs
+import { abrir, dorme } from '../nascente/nav.mjs';
+for (const movel of [false, true]) {
+  const p = await abrir({ w: 844, h: 390, dpr: 1, movel, url: '/jogos/sport-games/index.html?q=0#manifest' }); for (let i = 0; i < 80 && !(await p.av('!!window.__surf').catch(() => 0)); i++) await dorme(300);
+  await p.av(`document.querySelectorAll('.esp')[1].click()`); await dorme(200); await p.av(`document.querySelector('[data-modo="2d"]').click();document.querySelector('#vjogar').click()`); for (let i = 0; i < 60 && !(await p.av('!!window.__volei&&__volei.volei.fase==="saque"')); i++) await dorme(200);
+  await p.av(`(()=>{const S=__volei.volei;S.saca=1;S.novoSaque();S.ponto=()=>{};})()`); for (let i = 0; i < 80 && !(await p.av('__volei.volei.fase==="rali"&&__volei.volei.ativo===__volei.volei.meu')); i++) await dorme(50);
+  const x = () => p.av('__volei.volei.meu.x'), tecla = (t, k) => p.cmd('Input.dispatchKeyEvent', { type: t, key: k, code: k }), toque = (type, X) => p.cmd('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: X, y: 250 }] });
+  const est = () => p.av('JSON.stringify([__volei.volei.inp.x,__volei.volei.fase,__volei.volei.voo&&__volei.volei.voo.tipo,__volei.volei.voo&&__volei.volei.voo.lado,__volei.volei.meu.vx.toFixed(1),__volei.volei.meu.preso.toFixed(2),!!__volei.volei.meu.mergulho,__volei.cena.M.gelo.toFixed(2)])'); const a = await x(); if (movel) { await toque('touchStart', 200); await toque('touchMove', 140); } else await tecla('keyDown', 'ArrowLeft'); for (let i = 0; i < 4; i++) { await dorme(75); if (process.argv[2]) console.log(await est()); } const b = await x(); if (movel) await toque('touchMove', 270); else { await tecla('keyUp', 'ArrowLeft'); await tecla('keyDown', 'ArrowRight'); } await dorme(450); const c = await x(); if (movel) await toque('touchEnd'); else await tecla('keyUp', 'ArrowRight');
+  console.log(movel ? 'toque  ' : 'teclado', 'trás', (b - a).toFixed(2), 'm | frente', (c - b).toFixed(2), 'm', b < a - .2 && c > b + .2 ? 'OK' : 'FALHOU'); await new Promise(r => { const e = process.exit; process.exit = () => { process.exit = e; r(); }; p.fim(); });
+}
+process.exit(0);
