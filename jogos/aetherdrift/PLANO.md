@@ -57,3 +57,9 @@ Sem relógio e sem queda: o vento de baixo nunca deixa o planador encostar no ch
 ## Próximos passos possíveis (só com o OK do Marcelo)
 - Testar no celular (desempenho: 300 segmentos de relevo e ~9.000 tentativas de árvore no toque).
 - Mais vales; hora do dia mudando devagar; modo foto.
+
+## Visual realista (22/12/2026, v1.6)
+- `fonte/natureza.js`: textura de ruído, erosão das montanhas, sombra do vale calculada ao abrir, serras ao longe, árvores com folhas, pedras e texturas das casas/aquedutos.
+- `fonte/mundo.js`: ar (perspectiva azulada/dourada), céu com nuvens altas, água com reflexo das montanhas, chão pintado ponto a ponto, nuvens iluminadas.
+- Folhas detalhadas só perto da câmera (`Q.folhas`); chão e céu são desenhados por último para poupar o celular.
+- Conferir: `node ferramentas/aetherdrift/voar.mjs [celular]` (voo guiado nos 4 vales) e `node ferramentas/aetherdrift/fotos.mjs <pasta> [celular] [vales]`.

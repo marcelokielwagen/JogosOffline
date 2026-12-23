@@ -8,7 +8,7 @@
    ===================================================================== */
 
 // ---------------- peças ----------------
-const matPedra = cor => new THREE.MeshLambertMaterial({ color: cor, flatShading: true });
+const matPedra = cor => comNeblina(new THREE.MeshLambertMaterial({ color: cor }), { pedra: 1 });
 
 // arco de luz (opcional): passa por dentro para ouvir a nota
 class ArcoLuz {
@@ -77,7 +77,7 @@ class Cume {
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       uniforms: { uTempo: U.uTempo },
       vertexShader: 'varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: 'uniform float uTempo; varying vec2 vUv; varying vec3 vN, vV; void main(){ float a = pow(1. - vUv.y, 2.2) * pow(abs(dot(vN, vV)), 2.) * (.13 + .03 * sin(uTempo * 1.5 + vUv.y * 20.)); gl_FragColor = vec4(vec3(1., .78, .45) * a, 1.); }',
+      fragmentShader: 'uniform float uTempo; varying vec2 vUv; varying vec3 vN, vV; void main(){ float a = pow(max(1. - vUv.y, 0.), 2.2) * pow(abs(dot(vN, vV)), 2.) * (.13 + .03 * sin(uTempo * 1.5 + vUv.y * 20.)); gl_FragColor = vec4(vec3(1., .78, .45) * a, 1.); }',
     }));
     this.coluna.position.set(cu.x, cu.h + 350, cu.z); raiz.add(this.coluna);
     this.coluna.visible = false; this.coroa.visible = false;
@@ -119,7 +119,7 @@ function criarArcoPedra(raiz, def, r) {
   const R = r.w + 26, geo = new THREE.TorusGeometry(R, 7, 9, 30, Math.PI), p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.16 * perlin(x / 6, y / 6 + z / 6); p.setXYZ(i, x * (1 + 0.04 * perlin(y / 9, z)), y * 1.25 * k, z * k); }
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, comNeblina(matPedra(def.cores.rocha[1]))); m.castShadow = m.receiveShadow = true;
+  const m = new THREE.Mesh(geo, matPedra(def.cores.rocha[1])); m.castShadow = m.receiveShadow = true;
   m.position.set(r.x, r.L - 6, r.z); m.rotation.y = Math.atan2(r.tx, r.tz); raiz.add(m);
   return { topo: r.L - 6 + R * 1.25, R };
 }
@@ -128,7 +128,7 @@ function criarArcoPedra(raiz, def, r) {
 function criarArvoreAnciao(raiz, def, x, z) {
   const y = alturaTerreno(x, z), g = new THREE.Group(); g.position.set(x, y - 1, z); raiz.add(g);
   const tronco = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 3.2, 22, 9), comNeblina(new THREE.MeshLambertMaterial({ color: def.cores.tronco }))); tronco.position.y = 11; tronco.castShadow = true; g.add(tronco);
-  const copa = geoCopa(), mat = comNeblina(new THREE.MeshLambertMaterial({ color: def.anciao }));
+  const copa = geoFolhagem(60), mat = comNeblina(new THREE.MeshLambertMaterial({ color: def.anciao, vertexColors: true, map: texturaFolhas(), alphaTest: 0.5, side: THREE.DoubleSide }), { folha: 1, variar: 1 });
   for (let k = 0; k < 9; k++) {
     const a = k / 9 * TAU, d = k ? entre(7, 13) : 0, s = k ? entre(8, 11) : 13, b = new THREE.Mesh(copa, mat);
     b.position.set(Math.cos(a) * d, 24 + entre(-3, 5) - d * 0.25, Math.sin(a) * d); b.scale.set(s, s * 0.75, s); b.castShadow = true; g.add(b);
@@ -155,7 +155,8 @@ function criarAqueduto(raiz, def, r) {
     return sh;
   });
   const pedra = comNeblina(new THREE.MeshLambertMaterial({ color: def.cores.aqueduto || '#e8dcc4' }), 1);
-  const corpo = new THREE.Mesh(new THREE.ExtrudeGeometry(formas, { depth: FUNDO, bevelEnabled: false, curveSegments: 12 }).translate(0, 0, -FUNDO / 2), pedra);
+  const blocos = comNeblina(new THREE.MeshLambertMaterial({ color: def.cores.aqueduto || '#e8dcc4', map: texturaObra('bloco') }), 1);
+  const corpo = new THREE.Mesh(new THREE.ExtrudeGeometry(formas, { depth: FUNDO, bevelEnabled: false, curveSegments: 12 }).translate(0, 0, -FUNDO / 2), blocos);
   corpo.castShadow = corpo.receiveShadow = true; g.add(corpo);
   const comp = e1 + e2 + 8, meio = (e1 - e2) / 2;
   const cornija = new THREE.Mesh(new THREE.BoxGeometry(comp, 0.7, FUNDO + 1), pedra); cornija.position.set(meio, deck + 0.1, 0); cornija.castShadow = true; g.add(cornija);
@@ -220,9 +221,9 @@ function criarCascatas(raiz, def) {
       void main(){ float q = smoothstep(.45, 1.5, vS);
         float n = vnoise(vec2(vU * 6., vV * .1 - uTempo * mix(.9, 3.6, q))), n2 = vnoise(vec2(vU * 17., vV * .28 - uTempo * mix(1.6, 6., q)));
         float esp = smoothstep(.35, .8, n * .6 + n2 * .4);
-        vec3 c = mix(uCor, vec3(1.), clamp(q * .72 + esp * (.25 + .45 * q), 0., 1.));
+        vec3 c = mix(uCor * vec3(.42, .47, .45), vec3(.95), clamp(q * .72 + esp * (.25 + .45 * q), 0., 1.));
         float borda = smoothstep(0., .2, vU) * smoothstep(1., .8, vU) * mix(1., .75 + .25 * smoothstep(.2, .6, n), q);
-        c = neblinaVale(c, vMundo); c = nevoaLonge(c, vMundo); gl_FragColor = vec4(c, borda * mix(.9, .62 + .35 * esp, q));
+        c = neblinaVale(c, vMundo); c = nevoaLonge(c, vMundo); gl_FragColor = vec4(c, borda * mix(.62, .62 + .35 * esp, q));
         #include <colorspace_fragment>
       }`,
   });
@@ -233,7 +234,7 @@ function criarCascatas(raiz, def) {
     P.forEach((p, k) => {
       const b = P[Math.min(k + 1, P.length - 1)], a = P[Math.max(k - 1, 0)], tx0 = b.x - a.x, tz0 = b.z - a.z, tl = Math.hypot(tx0, tz0) || 1, tx = tx0 / tl, tz = tz0 / tl;
       if (k) acc += Math.hypot(p.x - P[k - 1].x, p.y - P[k - 1].y, p.z - P[k - 1].z);
-      const q = suave(0.5, 1.6, p.s), fora = 1.6 * q, W = (2.8 + 4.6 * q) * suave(0, 18, acc) + 0.6, cx = p.x + tx * fora, cz = p.z + tz * fora, cy = p.y + 0.45;
+      const q = suave(0.5, 1.6, p.s), fora = 1.6 * q, W = (2.1 + 5.3 * q) * suave(0, 18, acc) + 0.6, cx = p.x + tx * fora, cz = p.z + tz * fora, cy = p.y + 0.45;
       for (const l of [-1, 1]) {
         const ex = cx - tz * l * W / 2, ez = cz + tx * l * W / 2;
         pos.push(ex, Math.max(cy, alturaTerreno(ex, ez) + 0.35), ez); uv.push(l < 0 ? 0 : 1, 0); aV.push(acc); aS.push(p.s);
@@ -262,7 +263,7 @@ function criarVilarejo(raiz, def, aquedutos) {
   const tel = new THREE.Shape(); tel.moveTo(-5.2, 0); tel.lineTo(0, 3.6); tel.lineTo(5.2, 0); tel.lineTo(-5.2, 0);
   const geoT = new THREE.ExtrudeGeometry(tel, { depth: 7.4, bevelEnabled: false }).translate(0, 4.9, -3.7);
   const geoB = new THREE.BoxGeometry(8.2, 1.6, 6.2).translate(0, 0.8, 0);
-  const mC = comNeblina(new THREE.MeshLambertMaterial({ color: '#fff' })), mT = comNeblina(new THREE.MeshLambertMaterial({ color: '#fff' })), mB = comNeblina(new THREE.MeshLambertMaterial({ color: vila.base || '#e9e2d4' }));
+  const mC = comNeblina(new THREE.MeshLambertMaterial({ map: texturaObra('parede') })), mT = comNeblina(new THREE.MeshLambertMaterial({ map: texturaObra('telha') })), mB = comNeblina(new THREE.MeshLambertMaterial({ color: vila.base || '#e9e2d4' }));
   const iC = new THREE.InstancedMesh(geoC, mC, chales.length), iT = new THREE.InstancedMesh(geoT, mT, chales.length), iB = new THREE.InstancedMesh(geoB, mB, chales.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color(), cima = new THREE.Vector3(0, 1, 0);
   chales.forEach((h, i) => {
@@ -338,7 +339,7 @@ function criarQuintais(raiz, chales) {
   hortas.forEach(([x, y, z, r], i) => iHo.setMatrixAt(i, m4.compose(p.set(x, y, z), q.setFromAxisAngle(cima, r), s.set(1, 1, 1))));
   const iFi = new THREE.InstancedMesh(new THREE.BoxGeometry(5, 0.45, 0.7).translate(0, 0.35, 0), comNeblina(new THREE.MeshLambertMaterial({ color: '#fff' })), fileiras.length);
   fileiras.forEach(([x, y, z, r], i) => { iFi.setMatrixAt(i, m4.compose(p.set(x, y, z), q.setFromAxisAngle(cima, r), s.set(1, 1, 1))); iFi.setColorAt(i, c.set(['#8cc06a', '#a6cc72', '#7fb565', '#e3c46a'][i % 4])); });
-  const copa = geoCopa(), iAr = new THREE.InstancedMesh(copa, comNeblina(new THREE.MeshLambertMaterial({ color: '#fff' })), arvores.length);
+  const copa = geoFolhagem(26), iAr = new THREE.InstancedMesh(copa, comNeblina(new THREE.MeshLambertMaterial({ vertexColors: true, map: texturaFolhas(), alphaTest: 0.5, side: THREE.DoubleSide }), { folha: 1, vento: 2 }), arvores.length);
   const iTr2 = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.15, 0.22, 1, 6).translate(0, 0.5, 0), comNeblina(new THREE.MeshLambertMaterial({ color: '#8a6e58' })), arvores.length);
   arvores.forEach(([x, y, z], i) => {
     const r = entre(1.8, 2.4); iAr.setMatrixAt(i, m4.compose(p.set(x, y + 2.2 + r * 0.6, z), q.setFromAxisAngle(cima, rnd() * TAU), s.set(r, r * 0.9, r)));
@@ -356,8 +357,8 @@ function criarBarcos(raiz, def) {
   const casco = new THREE.BoxGeometry(1.5, 0.6, 4.4).translate(0, 0.3, 0), pc = casco.attributes.position;
   for (let i = 0; i < pc.count; i++) if (pc.getZ(i) > 0) pc.setX(i, pc.getX(i) * 0.35);   // proa fina
   casco.computeVertexNormals();
-  const gV = new THREE.BufferGeometry(); gV.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.8, -1.4, 0, 5.4, 0.2, 0, 0.8, 1.3], 3)); gV.computeVertexNormals();
-  const mC = comNeblina(new THREE.MeshLambertMaterial({ color: '#b48a6a' })), mV = comNeblina(new THREE.MeshLambertMaterial({ color: '#fffaf0', side: THREE.DoubleSide }));
+  const gV = new THREE.BufferGeometry(); gV.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, -1.7, 0, 6.2, 0.1, 0, 1, 0, 0, 0.9, 0.2, 0, 5.2, 0.2, 0, 0.9, 2.1], 3)); gV.computeVertexNormals();
+  const mC = comNeblina(new THREE.MeshLambertMaterial({ color: '#b48a6a' })), mV = comNeblina(new THREE.MeshLambertMaterial({ color: '#fffaf0', emissive: '#fff4e2', emissiveIntensity: 0.32, side: THREE.DoubleSide }));
   for (const [a, b, W] of def.rio.lagos || []) {
     if (W < 38) continue;
     const ia = Math.round((a + 0.03) * (rio.length - 1)), ib = Math.min(Math.round((b - 0.02) * (rio.length - 1)), rio.length - 2); if (ib - ia < 8) continue;

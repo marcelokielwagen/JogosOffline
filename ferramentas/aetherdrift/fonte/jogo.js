@@ -8,15 +8,16 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: false, powerPreference: 'high-performance' }); }
 catch (e) { $('#semgl').hidden = false; $('#abertura').hidden = true; return; }
 const ehToque = matchMedia('(pointer: coarse)').matches;
-const Q = ehToque ? { seg: 300, arvores: 9000, pedras: 1600, flores: 16000, sombra: 1024, px: 1.5 } : { seg: 400, arvores: 19000, pedras: 3200, flores: 40000, sombra: 2048, px: 1.75 };
+const Q = ehToque ? { seg: 300, arvores: 9000, pedras: 1600, flores: 16000, sombra: 1024, px: 1.5, folhas: 90, reflexo: 9 } : { seg: 400, arvores: 19000, pedras: 3200, flores: 40000, sombra: 2048, px: 1.75, folhas: 230, reflexo: 18 };
 renderer.setPixelRatio(Math.min(devicePixelRatio, Q.px));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 0.96;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.12;
+renderer.debug.checkShaderErrors = /[?&]teste/.test(location.search);   // conferir cada desenho atrasa a abertura; só nos testes
 
 const cena = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 1.5, 6500);
 // pacote visual (lib/visual): bordas suaves, brilho leve do sol, cor quente, vinheta e grão
-const V = Visual.montar({ R: renderer, cena, cam: camera, movel: ehToque, pr: Math.min(devicePixelRatio, Q.px), cantos: false, brilho: { forca: .22, raio: .6, limiar: 1.1 }, grade: { vinheta: .22, cor: 1.07, contraste: 1.04, tinta: [1.02, 1, .97], grao: .01 } });
+const V = Visual.montar({ R: renderer, cena, cam: camera, movel: ehToque, pr: Math.min(devicePixelRatio, Q.px), cantos: false, brilho: { forca: .22, raio: .6, limiar: 1.1 }, grade: { vinheta: .08, cor: 1.04, contraste: 1.07, tinta: [1.01, 1, .985], grao: .008 } });
 cena.fog = new THREE.Fog('#f3e8d8', 380, 2300);
 const hemi = new THREE.HemisphereLight('#ffffff', '#ffffff', 1.5); cena.add(hemi);
 const sol = new THREE.DirectionalLight('#ffffff', 2.6); sol.castShadow = true;
@@ -28,7 +29,7 @@ const solDir = new THREE.Vector3(0.5, 0.6, 0.4).normalize();
 const ceu = criarCeu(); cena.add(ceu);
 const plan = new Planador(cena);
 
-let raiz = null, voo = null, iVoo = -1, nuvens = null, passaros = null, agua = null, modoTela = 'abertura', tempo = 0;
+let raiz = null, voo = null, iVoo = -1, nuvens = null, passaros = null, agua = null, mata = null, tDetalhe = 0, modoTela = 'abertura', tempo = 0;
 const estado = { cume: 1, arcos: 0, lugares: 0, concluido: false, piloto: false, kRota: 0, saltou: false };
 let progresso = {};
 try { progresso = JSON.parse(localStorage.getItem('aetherdrift-voos')) || {}; } catch (e) {}
@@ -36,9 +37,8 @@ const salvar = () => { try { localStorage.setItem('aetherdrift-voos', JSON.strin
 
 // ---------- carregar um voo ----------
 function aplicarClima(d) {
-  const u = ceu.material.uniforms;
-  u.topo.value.set(d.ceu.topo); u.horiz.value.set(d.ceu.horiz); u.baixo.value.set(d.ceu.baixo); u.solCor.value.set(d.ceu.solCor);
-  solDir.set(...d.ceu.sol).normalize(); u.solDir.value.copy(solDir);
+  U.uCTopo.value.set(d.ceu.topo); U.uCHoriz.value.set(d.ceu.horiz); U.uCBaixo.value.set(d.ceu.baixo); U.uSolC.value.set(d.ceu.solCor); U.uCirro.value = d.ceu.cirros ?? 0.6;
+  solDir.set(...d.ceu.sol).normalize(); U.uSolD.value.copy(solDir);
   cena.fog.color.set(d.fog.cor); cena.fog.near = d.fog.perto; cena.fog.far = d.fog.longe; renderer.setClearColor(d.fog.cor);
   U.uFogCor.value.set(d.fog.cor); U.uFogPerto.value = d.fog.perto; U.uFogLonge.value = d.fog.longe;
   U.uNevCor.value.set(d.neblina.cor); U.uNevTopo.value = d.neblina.topo; U.uNevEsp.value = d.neblina.esp; U.uNevForca.value = d.neblina.forca;
@@ -49,12 +49,12 @@ function carregarVoo(i) {
   if (raiz) { cena.remove(raiz); descartar(raiz); }
   raiz = new THREE.Group(); cena.add(raiz);
   const def = VOOS[i]; iVoo = i; aplicarClima(def);
-  semear(def.semente); situarCumes(def); construirRelevo(def, Q.seg);
+  semear(def.semente); situarCumes(def); construirRelevo(def, Q.seg); calcularLuz(def);
   semear(def.semente + 5); tracarCascatas(def);
-  raiz.add(malhaTerreno(def)); agua = malhaAgua(def); agua.material.uniforms.uSolDir.value.copy(solDir); raiz.add(agua);
-  semear(def.semente + 1); plantarVegetacao(raiz, def, Q.arvores);
+  const terreno = malhaTerreno(def); raiz.add(terreno); agua = malhaAgua(def); raiz.add(agua);
+  semear(def.semente + 1); mata = plantarVegetacao(raiz, def, Q.arvores); publicarLuz(def, terreno.geometry);
   espalharPedras(raiz, def, Q.pedras); espalharFlores(raiz, def, Q.flores);
-  nuvens = criarNuvens(raiz, def); criarCordilheiras(raiz, def); passaros = criarPassaros(raiz, def);
+  nuvens = criarNuvens(raiz, def); criarSerras(raiz, def, terreno.material); passaros = criarPassaros(raiz, def);
   voo = construirVoo(def, { raiz }); passaros.nasTermicas(voo.rota.filter(p => p.termica).map(p => p.termica));
   Object.assign(estado, { cume: 1, arcos: 0, lugares: 0, concluido: false, piloto: false, kRota: 1, saltou: false });
   plan.pousar(voo.inicio.x, voo.inicio.y, voo.inicio.z, voo.inicio.yaw);
@@ -341,6 +341,7 @@ function passo(dt) {
     Som.cachoeira(modoTela === 'jogo' ? 1 - suave(40, 320, dm) : 0);
   }
   if (window.__vista) { camera.position.copy(window.__vista.p); camera.lookAt(window.__vista.a); } else atualizarCamera(dt);   // __vista: só para fotos de teste
+  if ((tDetalhe -= dt) <= 0) { tDetalhe = 0.4; mata.atualizar(camera.position, Q.folhas * [0.4, 0.75, 1][V.nivel]); nuvens.userData.ordenar(camera.position); }
   ceu.position.copy(camera.position);
   sol.target.position.copy(plan.pos); sol.position.copy(plan.pos).addScaledVector(solDir, 700);
   Som.atualizar(plan.estado === 'voando' && modoTela === 'jogo' ? plan.v : 0, plan.sopro, plan.rasante);
@@ -358,7 +359,7 @@ carregarVoo(0);
 requestAnimationFrame(laco);
 
 // ganchos para testes automáticos
-window.__ad = { plan, mundo, voo: () => voo, estado, VOOS, TER, jogar, saltar, alternarPiloto, camera, get modoTela() { return modoTela; }, passo, cena, renderer, orb: v => { orbYaw = v; } };
+window.__ad = { V, plan, mundo, voo: () => voo, estado, VOOS, TER, jogar, saltar, alternarPiloto, camera, get modoTela() { return modoTela; }, passo, cena, renderer, orb: v => { orbYaw = v; } };
 window.sim = (seg, e = { x: 0, y: 0, sopro: false }) => {
   const n = Math.round(seg * 30);
   for (let i = 0; i < n; i++) {
