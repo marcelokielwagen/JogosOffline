@@ -2,8 +2,8 @@
 // Modo 1: tabuleiro de joias 3D (match-3). Regras, quedas, especiais, combos e obstáculos.
 const cenaTab = new THREE.Scene(); cenaTab.environment = ENV;
 const camTab = new THREE.PerspectiveCamera(30, 1, .1, 100);
-cenaTab.add(new THREE.HemisphereLight(0xffffff, 0x4a2a7a, 1.0));
-{ const a = new THREE.DirectionalLight(0xffffff, 2.2); a.position.set(-3, 5, 9); cenaTab.add(a); const b = new THREE.DirectionalLight(0xffc0f0, .9); b.position.set(4, -3, 6); cenaTab.add(b); }
+cenaTab.add(new THREE.HemisphereLight(0xffffff, 0x4a2a7a, .9));
+{ const a = new THREE.DirectionalLight(0xffffff, 1.7); a.position.set(-3, 5, 9); cenaTab.add(a); const b = new THREE.DirectionalLight(0xffc0f0, .6); b.position.set(4, -3, 6); cenaTab.add(b); }
 const tabG = new THREE.Group(); cenaTab.add(tabG);
 const fundoG = new THREE.Group(), pecasG = new THREE.Group(); tabG.add(fundoG, pecasG);
 const fxTab = new Particulas(cenaTab, 1600, TEX_PONTO), fxBr = new Particulas(cenaTab, 500, TEX_BRILHO), fxCaco = new Particulas(cenaTab, 700, TEX_CACO, false);
@@ -13,6 +13,8 @@ const T = { Nr: 8, Nc: 8, cel: [], cores: 5, jogadas: 0, metas: [], pontos: 0, o
   mov: { removidas: 0, especiais: 0 }, ocioso: 0, dica: null, dicaT: 0, tremor: 0, nivel: 1, tempo: 0 };
 
 const MAT_CASA = [0x17206e, 0x1f2b88].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .45, metalness: .15, envMapIntensity: .7 }));
+// as casas e a moldura pegam a cor do lugar do nível
+function corDoTabuleiro(T3) { const b = hexMix(hexMix(T3.ceuT, 0x2a1a8a, .45), 0x0c0638, .52); MAT_CASA[0].color.setHex(b); MAT_CASA[1].color.setHex(hexMix(b, 0xffffff, .11)); MAT_BASE.color.setHex(hexMix(b, 0, .35)); }
 const GEO_CASA = extrudar(retRedondo(.95, .95, .13), .06, .025);
 const MAT_BASE = new THREE.MeshStandardMaterial({ color: 0x1a0c52, roughness: .5 });
 const posCel = (r, c) => ({ x: c - (T.Nc - 1) / 2, y: (T.Nr - 1) / 2 - r });
@@ -52,13 +54,14 @@ function carregarNivel(nv) {
       const ch = nv.mapa[r][c], k = { r, c, existe: ch !== '#', gema: null, gelo: 0, gMesh: null, bloco: null, corrente: 0, cMesh: null };
       if (ch === 'i' || ch === 'K') k.gelo = 1; if (ch === 'I') k.gelo = 2;
       if (ch === 'c' || ch === 'C') k.bloco = { tipo: 'caixa', hp: ch === 'C' ? 2 : 1 };
+      if (ch === 'g') k.bloco = { tipo: 'gosma', hp: 1 };
       if (ch === 'v') k.bloco = { tipo: 'cofre', hp: 3 };
       if (ch === 'E') k.bloco = { tipo: 'entulho', hp: 1 };
       if (ch === 'L' || ch === 'P') k.bloco = { tipo: 'cadeado', hp: ch === 'P' ? 2 : 1 };
       if (ch === 'k' || ch === 'K') k.corrente = 1;
       const p = posCel(r, c);
       if (k.gelo) { k.gMesh = meshGelo(k.gelo); k.gMesh.position.set(p.x, p.y, -.27); pecasG.add(k.gMesh); }
-      if (k.bloco && k.bloco.tipo !== 'entulho') { k.bloco.mesh = k.bloco.tipo === 'caixa' ? meshCaixa(k.bloco.hp) : k.bloco.tipo === 'cadeado' ? meshCadeado(k.bloco.hp) : meshCofre(3); k.bloco.mesh.position.set(p.x, p.y, 0); pecasG.add(k.bloco.mesh); }
+      if (k.bloco && k.bloco.tipo !== 'entulho') { k.bloco.mesh = k.bloco.tipo === 'caixa' ? meshCaixa(k.bloco.hp) : k.bloco.tipo === 'gosma' ? meshGosma() : k.bloco.tipo === 'cadeado' ? meshCadeado(k.bloco.hp) : meshCofre(3); k.bloco.mesh.position.set(p.x, p.y, 0); pecasG.add(k.bloco.mesh); }
       if (k.corrente) { k.cMesh = meshCorrente(); k.cMesh.position.set(p.x, p.y, 0); pecasG.add(k.cMesh); }
       linha.push(k);
     }
@@ -69,9 +72,9 @@ function carregarNivel(nv) {
     if (existeJogada()) break;
   }
   Resgate.preparar(nv);
-  const conta = { entulho: Resgate.total, gelo: todas().filter(k => k.gelo).length, caixa: todas().filter(k => k.bloco && k.bloco.tipo === 'caixa').length, cofre: todas().filter(k => k.bloco && k.bloco.tipo === 'cofre').length, corrente: todas().filter(k => k.corrente).length, cadeado: todas().filter(k => k.bloco && k.bloco.tipo === 'cadeado').length };
+  const conta = { gosma: todas().filter(k => k.bloco && k.bloco.tipo === 'gosma').length, entulho: Resgate.total, gelo: todas().filter(k => k.gelo).length, caixa: todas().filter(k => k.bloco && k.bloco.tipo === 'caixa').length, cofre: todas().filter(k => k.bloco && k.bloco.tipo === 'cofre').length, corrente: todas().filter(k => k.corrente).length, cadeado: todas().filter(k => k.bloco && k.bloco.tipo === 'cadeado').length };
   T.metas = nv.metas.map(m => ({ ...m, n: m.n || conta[m.t], falta: m.n || conta[m.t] }));
-  T.jogadas = nv.jogadas; T.pontos = 0; T.jogadasIni = nv.jogadas;
+  T.avisoGosma = false; T.jogadas = nv.jogadas; T.pontos = 0; T.jogadasIni = nv.jogadas;
   montarFundo(); enquadrarTab();
 }
 async function entradaPecas() {
@@ -87,7 +90,7 @@ async function entradaPecas() {
 // ---------- câmera e tela ----------
 function enquadrarTab() {
   const a = L.tab.w / L.tab.h, f = Math.tan(THREE.MathUtils.degToRad(camTab.fov / 2));
-  const topo = Resgate.ativo ? Resgate.alturaTopo : 0, hw = T.Nc / 2 + .55, hh = (T.Nr + 1.1 + topo) / 2, d = Math.max(hh / f, hw / (f * a)) * (topo ? 1.03 : 1.08), tilt = topo ? .07 : .2, cy = topo / 2;
+  const topo = Resgate.ativo ? Resgate.alturaTopo : 0, hw = T.Nc / 2 + .55, hh = (T.Nr + 1.1 + topo) / 2, d = Math.max(hh / f, hw / (f * a)) * (topo ? 1.03 : 1.015), tilt = topo ? .07 : .11, cy = topo / 2;
   camTab.aspect = a; camTab.position.set(0, cy - d * Math.sin(tilt) - .2, d * Math.cos(tilt)); camTab.lookAt(0, cy - .12, 0); camTab.updateProjectionMatrix();
   camTab.userData.base = camTab.position.clone();
 }
@@ -136,6 +139,7 @@ function danificarBloco(k) {
   const b = k.bloco; if (!b) return; if (b.tipo === 'entulho') { Resgate.atingirEntulho(k); return; } b.hp--; pontuar(100);
   const p = posCel(k.r, k.c), m = b.mesh;
   if (b.tipo === 'caixa') { Som.madeira(); fxCaco.explosao(p.x, p.y, .3, 12, { cor: [.78, .52, .26], tam: .2, tamF: .06, v0: 1.5, v1: 4.5, grav: 9, vida0: .4, vida1: .85 }); }
+  else if (b.tipo === 'gosma') { Som.queda(); Som.encaixe(1); T.mov.gosma = (T.mov.gosma || 0) + 1; fxCaco.explosao(p.x, p.y, .3, 16, { cor: [.45, 1, .3], tam: .24, tamF: .04, v0: 1.5, v1: 4, grav: 9, vida0: .4, vida1: .9 }); }
   else if (b.tipo === 'cadeado') { Som.cadeado(); fxTab.explosao(p.x, p.y, .35, 14, { cor: [1, .8, .35], tam: .16, v0: 1.5, v1: 4.5, grav: 5, vida0: .25, vida1: .55 }); const c = m.userData.c; Anim.add(.3, t => c.rotation.z = Math.sin(t * 25) * .3 * (1 - t)); }
   else { Som.metal(); fxTab.explosao(p.x, p.y, .35, 16, { cor: [1, .85, .4], tam: .14, v0: 2, v1: 5.5, grav: 5, vida0: .2, vida1: .5 }); const d = m.userData.dial; const r0 = d.rotation.z; Anim.add(.35, t => d.rotation.z = r0 + t * 2.1, Ease.out); }
   if (b.hp <= 0) {
@@ -385,7 +389,16 @@ async function tocarEspecial(k) {
   T.ocupado = true; desselecionar(); inicioJogada(); gastar();
   k.gema.ativando = true; T.fila.push(k); await resolver(); await fimJogada();
 }
+// gosma: se nenhuma foi limpa nesta jogada, ela engole uma joia vizinha
+async function espalharGosma() {
+  const gs = todas().filter(k => k.bloco && k.bloco.tipo === 'gosma'); if (!gs.length || T.mov.gosma || gs.length >= 16) return;
+  const alvos = [...new Set(gs.flatMap(vizinhos))].filter(k => movel(k) && k.gema.tipo === 'n' && !k.gelo); if (!alvos.length) return;
+  const k = pega(alvos), p = posCel(k.r, k.c), g = k.gema; k.gema = null; Anim.add(.2, t => g.mesh.scale.setScalar(Math.max(.01, 1 - t))).then(() => pecasG.remove(g.mesh));
+  k.bloco = { tipo: 'gosma', hp: 1, mesh: meshGosma() }; k.bloco.mesh.position.set(p.x, p.y, 0); pecasG.add(k.bloco.mesh); Som.queda();
+  const m = T.metas.find(m => m.t === 'gosma'); if (m) { m.falta++; HUD.meta(m); } await surgir(k.bloco.mesh, .4); if (!T.avisoGosma) { T.avisoGosma = true; Jogo.balao('A gosma cresceu! Junte joias ao lado dela.', 2.4); }
+}
 async function fimJogada() {
+  if (!metasFeitas() && T.jogadas > 0) await espalharGosma();
   Jogo.reagirJogada();
   if (metasFeitas()) { await Jogo.vencer(); return; }
   if (T.jogadas <= 0) { Jogo.perder(); return; }
@@ -458,6 +471,7 @@ function tickTabuleiro(dt) {
   }
   if (T.tremor > 0 && camTab.userData.base) { T.tremor = Math.max(0, T.tremor - dt * .9); const a = T.tremor * .5; camTab.position.copy(camTab.userData.base).add(new V3(rnd(-a, a), rnd(-a, a), 0)); }
   else if (camTab.userData.base) camTab.position.copy(camTab.userData.base);
+  for (const k of todas()) if (k.bloco && k.bloco.tipo === 'gosma' && k.bloco.mesh) { const q = k.bloco.mesh.userData.corpo, s = Math.sin(t * 3 + k.c * 1.7 + k.r); q.scale.set(1 + s * .05, 1 - s * .05, 1); }
   MAT.disco.emissiveIntensity = .12 + Math.sin(t * 4) * .06;
   fxTab.tick(dt); fxBr.tick(dt); fxCaco.tick(dt);
 }

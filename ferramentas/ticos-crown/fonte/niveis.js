@@ -101,7 +101,7 @@ const NIVEIS = [
     mapa: ['#############', '#GGG#MMM#WWW#', '#MMM#LLL#...#', '#111#222#333#', '#GGG#MMM#LLL#', '#...#GGG#...#', '#444#555#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
   { modo: 'saida', tema: 'vulcao', n: 10, otimo: 13, toques: 16, dica: 'Pátio do Vulcão: enorme! Pense antes de cada toque.',
     veic: [['real',1,5,2,'h',1],['dragao',0,4,3,'v',-1],['carroca',5,4,2,'h',1],['dragao',7,8,3,'h',1],['carroca',6,7,2,'v',-1],['carroca',1,7,2,'h',1],['dragao',2,0,3,'h',1],['dragao',7,2,3,'v',-1],['cavalo',2,6,2,'h',1],['cavalo',9,4,2,'v',-1],['dragao',4,5,3,'v',-1],['carroca',4,9,2,'h',-1],['dragao',4,3,3,'h',-1],['carroca',5,1,2,'h',1],['carroca',6,9,3,'h',1],['cavalo',3,2,2,'h',1],['dragao',0,1,3,'v',-1],['cavalo',2,8,2,'v',-1],['carroca',3,1,2,'h',1],['carroca',7,5,2,'v',-1],['dragao',7,1,3,'h',1],['cavalo',0,8,2,'v',-1],['cavalo',2,3,2,'h',-1],['cavalo',5,7,2,'v',-1],['carroca',1,4,3,'h',1]] },
-  { modo: 'buraco', tema: 'pantano', tempo: 58, semente: 81, dica: 'Pântano Sombrio: guarde fôlego para os castelos do final.',
+  { modo: 'buraco', tema: 'pantano', tempo: 58, semente: 81, dica: 'Pântano Sombrio: guarde fôlego para os castelos da chegada!',
     itens: [['moeda', 90], ['gema', 36], ['espada', 20], ['barril', 20], ['caixote', 18], ['bau', 10], ['estatua', 7], ['arvore', 24], ['torre', 5], ['casa', 14], ['moinho', 4], ['castelo', 2], ['relogio', 3]], chefe: { frac: 0.88 } },
   { modo: 'portoes', tema: 'deserto', reserva: 34, dica: 'Deserto: duas lâminas ao mesmo tempo. Olhe antes de soltar!',
     trilha: [{ z: -6, g: ['x3', '-6', '-6'] }, { z: -9.5, lam: -2, mov: .8 }, { z: -13, lam: 2, mov: .8 }, { z: -16, g: ['+12', 'x2', '-8'] }, { z: -26, g: ['x2', '-10', '-8'] }, { z: -31, inim: 16 }, { z: -36, g: ['x2', '-8', '+14'] }, { z: -46, g: ['-10', 'x3', '-8'] }, { z: -51, lam: 1.8, mov: 1.2 }, { z: -56, g: ['x2', '+14'] }, { z: -66, muro: 14 }, { z: -71, g: ['x2', '-8'] }], chefe: { z: -100, hp: 45, golpe: true } },
@@ -114,8 +114,8 @@ const NIVEIS = [
     veic: [['real',2,5,2,'h',1],['cavalo',5,4,2,'h',1],['carroca',0,4,2,'h',1],['carroca',0,1,2,'h',-1],['dragao',4,3,3,'v',-1],['carroca',2,9,2,'h',1],['cavalo',6,5,2,'v',1],['cavalo',2,4,2,'h',1],['cavalo',5,2,2,'v',-1],['cavalo',9,6,2,'v',1],['dragao',3,1,3,'h',-1],['dragao',4,7,3,'h',1],['dragao',6,0,3,'h',-1],['carroca',8,6,3,'v',-1],['carroca',0,5,3,'v',1],['cavalo',8,3,2,'v',-1],['dragao',1,6,3,'h',-1],['dragao',6,1,3,'v',1],['carroca',5,9,3,'h',1],['cavalo',0,8,2,'h',1],['carroca',2,2,2,'h',1],['dragao',9,1,3,'v',1],['cavalo',1,3,2,'h',-1],['cavalo',1,7,2,'h',1],['cavalo',0,0,2,'h',-1],['carroca',7,5,3,'h',1],['cavalo',9,8,2,'v',1],['carroca',0,2,2,'h',1]] },
   { modo: 'buraco', tema: 'cristal', tempo: 60, semente: 91, dica: 'Cidade de Cristal: gemas por todo lado!',
     itens: [['moeda', 100], ['gema', 60], ['espada', 20], ['barril', 20], ['caixote', 18], ['bau', 12], ['estatua', 8], ['arvore', 18], ['torre', 6], ['casa', 14], ['moinho', 4], ['castelo', 3], ['relogio', 3]], chefe: { frac: 0.9 } },
-  { modo: 'portoes', tema: 'dragao', reserva: 40, dica: 'Covil do Dragão! O desafio final: tropa enorme contra o chefe gigante.',
-    trilha: [{ z: -6, g: ['x2', 'x3', '-8'] }, { z: -11, inim: 20 }, { z: -16, g: ['+14', 'x2', '-8'] }, { z: -26, g: ['x3', '-8'] }, { z: -31, lam: -1.8, mov: 1.2 }, { z: -36, g: ['x2', '-10', '-8'] }, { z: -46, g: ['x2', '-8', '+16'] }, { z: -51, inim: 36 }, { z: -56, g: ['x3', '-10', '-8'] }, { z: -66, muro: 36 }, { z: -71, g: ['x2', '-8'] }, { z: -76, lam: 1.8, mov: 1.2 }, { z: -86, g: ['x3', '+16', '-8'] }], chefe: { z: -110, hp: 120, golpe: true } },
+  { modo: 'portoes', tema: 'dragao', reserva: 40, dica: 'Covil do Dragão! Tropa enorme contra um chefe gigante!',
+    trilha: [{ z: -6, g: ['x2', 'x3', '-8'] }, { z: -11, inim: 20 }, { z: -16, g: ['+14', 'x2', '-8'] }, { z: -26, g: ['x3', '-8'] }, { z: -31, lam: -1.8, mov: 1.2 }, { z: -36, g: ['x2', '-10', '-8'] }, { z: -46, g: ['x2', '-8', '+16'] }, { z: -51, inim: 26 }, { z: -56, g: ['x3', '-10', '-8'] }, { z: -66, muro: 24 }, { z: -71, g: ['x2', '-8'] }, { z: -76, lam: 1.8, mov: 1.2 }, { z: -86, g: ['x3', '+16', '-8'] }], chefe: { z: -110, hp: 60, golpe: true } },
   { modo: 'torre', tema: 'vulcao', aneis: 26, vidas: 3, semente: 33, buracos: [1, 2], armadilhas: 0.6, armTam: 3, gira: [.4, .8], dica: 'Torre do Vulcão: anéis giram rápido. Três seguidos viram fogo!' },
   { modo: 'pino', tema: 'vulcao', otimo: 4, dica: 'Forja do Dragão: monstros demais. Deixe a lava trabalhar por você!',
     mapa: ['#############', '#GGG#LLL#LLL#', '#MMM#...#WWW#', '#111#222#333#', '#GGG#GGG#MMM#', '#MMM#GGG#GGG#', '#444#555#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
@@ -123,16 +123,16 @@ const NIVEIS = [
     mapa: ['#......#', '.IIIIII.', '.I.kk.I.', '.IkvvkI.', '.IkvvkI.', '.I.kk.I.', '.IIIIII.', '#......#'] },
   { modo: 'saida', tema: 'neve', n: 10, otimo: 15, toques: 18, dica: 'Neve Profunda: quase lá! Respire e siga a cadeia.',
     veic: [['real',1,4,2,'h',1],['dragao',6,6,3,'h',1],['carroca',9,4,2,'v',-1],['dragao',0,5,3,'h',1],['dragao',7,1,3,'v',-1],['carroca',4,4,2,'h',1],['carroca',6,4,2,'h',1],['cavalo',2,2,2,'h',-1],['carroca',3,3,2,'v',-1],['dragao',4,7,3,'v',-1],['carroca',3,7,3,'v',1],['carroca',5,1,2,'v',-1],['carroca',3,0,2,'h',1],['cavalo',6,2,2,'v',-1],['dragao',9,1,3,'v',-1],['cavalo',0,3,2,'h',-1],['cavalo',2,6,2,'v',-1],['cavalo',1,1,2,'v',-1],['dragao',0,8,3,'h',-1],['dragao',9,6,3,'v',1],['dragao',5,0,3,'h',1],['carroca',5,7,2,'h',1],['cavalo',7,8,2,'v',1],['dragao',3,6,3,'h',1],['dragao',6,5,3,'h',1],['cavalo',0,0,2,'h',1],['carroca',6,8,2,'v',-1],['cavalo',3,1,2,'h',1],['carroca',0,7,2,'h',1],['dragao',8,2,3,'v',-1]] },
-  { modo: 'buraco', tema: 'dragao', tempo: 62, semente: 101, dica: 'Covil do Dragão! O desafio final: engula o reino inteiro!',
+  { modo: 'buraco', tema: 'dragao', tempo: 62, semente: 101, dica: 'Covil do Dragão! Engula o reino inteiro!',
     itens: [['moeda', 110], ['gema', 50], ['espada', 24], ['barril', 22], ['caixote', 20], ['bau', 14], ['estatua', 9], ['arvore', 20], ['torre', 7], ['casa', 16], ['moinho', 5], ['castelo', 4], ['relogio', 4]], chefe: { frac: 0.92 } },
   { modo: 'torre', tema: 'espaco', aneis: 30, vidas: 3, semente: 37, buracos: [1, 2], armadilhas: 0.65, armTam: 4, gira: [.45, .9], dica: 'Torre das Estrelas: quase tudo gira. Use o fogo para passar pelo preto!' },
-  { modo: 'pino', tema: 'masmorra', otimo: 5, dica: 'Masmorra Profunda: o desafio final dos pinos. Pense antes de puxar!',
+  { modo: 'pino', tema: 'masmorra', otimo: 5, dica: 'Masmorra Profunda: pense bem antes de puxar!',
     mapa: ['#############', '#LLL#GGG#GGG#', '#WWW#GGG#WWW#', '#111#222#333#', '#...#GGG#MMM#', '#GGG#...#LLL#', '#444#555#666#', '#...........#', '#.....K.....#', '#.....K.....#', '#############'] },
   { resgate: { perigo: 'espinhos', material: 'pedras', reserva: 2 }, jogadas: 29, cores: 5, metas: [{ t: 'entulho' }],
     mapa: ['....EEEE', '....EEEE', '.....EE.', '.....EE.', '.....EE.', '.....EE.', 'cc......', 'cc......'] },
-  { modo: 'saida', tema: 'noite', n: 10, otimo: 15, toques: 18, dica: 'Grande Pátio Real: o último! Leve o Rei para fora com calma.',
+  { modo: 'saida', tema: 'noite', n: 10, otimo: 15, toques: 18, dica: 'Grande Pátio Real: leve o Rei para fora com calma.',
     veic: [['real',1,7,2,'h',1],['carroca',2,0,2,'h',1],['dragao',6,2,3,'v',-1],['carroca',1,2,2,'h',-1],['dragao',0,4,3,'h',1],['cavalo',0,6,2,'h',1],['carroca',7,5,2,'v',1],['dragao',6,7,3,'v',-1],['dragao',9,3,3,'v',-1],['cavalo',1,8,2,'h',-1],['cavalo',2,5,2,'v',1],['carroca',4,3,2,'v',1],['cavalo',3,6,2,'v',-1],['dragao',5,4,3,'v',-1],['carroca',7,7,2,'h',1],['dragao',9,0,3,'v',-1],['dragao',9,7,3,'v',-1],['carroca',3,9,3,'h',-1],['dragao',7,2,3,'v',-1],['carroca',5,2,2,'v',-1],['dragao',0,1,3,'h',1],['carroca',5,1,2,'h',1],['cavalo',0,0,2,'h',-1],['dragao',8,0,3,'v',-1],['cavalo',3,2,2,'h',-1],['dragao',8,3,3,'v',1],['carroca',7,0,2,'v',-1],['carroca',7,9,2,'h',1],['dragao',0,9,3,'h',-1],['cavalo',1,3,2,'h',1],['carroca',0,5,2,'h',-1],['carroca',3,3,3,'v',-1]] },
-  { modo: 'torre', tema: 'poente', aneis: 34, vidas: 3, semente: 41, buracos: [1, 2], armadilhas: 0.7, armTam: 4, gira: [.5, 1], dica: 'Torre do Poente: a última e mais alta. Respire e desça com calma!' },
+  { modo: 'torre', tema: 'poente', aneis: 34, vidas: 3, semente: 41, buracos: [1, 2], armadilhas: 0.7, armTam: 4, gira: [.5, 1], dica: 'Torre do Poente: bem alta! Respire e desça com calma!' },
 ];
 
 // Salvamento: a ordem do mapa mudou duas vezes. v3 -> v4 (modos virais intercalados) e v4 -> v5 (Arremesso saiu, 30 níveis novos
@@ -142,5 +142,11 @@ const NOVO_N = [1, 2, 3, 4, 6, 7, 9, 10, 12, 13, 15, 17, 19, 21, 23, 26, 30, 33]
 const RENUMERAR_V4 = n => NOVO_N[Math.min(Math.max(Math.floor(n) || 1, 1), 18) - 1], RENUMERAR_V4_BAU = RENUMERAR_V4;
 const V4_V5 = [1, 2, 3, 4, 5, 6, 0, 7, 10, 16, 9, 23, 30, 11, 0, 14, 36, 8, 42, 12, 51, 15, 0, 17, 20, 57, 13, 18, 21, 62, 22, 26, 0, 19, 24, 27, 28, 32, 29, 35, 41, 47, 53, 59, 25, 31, 37, 43, 48, 54, 33, 39, 45, 50, 56, 61, 38, 44, 49, 55, 60, 64, 34, 40, 46, 52, 58, 63];
 // nível v4 -> v5; quem era do Arremesso (0) vai para o próximo nível que continua existindo
-const RENUMERAR_V5 = n => { n = Math.min(Math.max(Math.floor(n) || 1, 1), V4_V5.length); while (n <= V4_V5.length && !V4_V5[n - 1]) n++; return n > V4_V5.length ? NIVEIS.length : V4_V5[n - 1]; };
-const BAUS_V4 = [6, 13, 23, 33], BAUS = [8, 20, 34, 48, 62]; // baús ficam depois destes níveis (ordem atual)
+const RENUMERAR_V5 = n => { n = Math.min(Math.max(Math.floor(n) || 1, 1), V4_V5.length); while (n <= V4_V5.length && !V4_V5[n - 1]) n++; return n > V4_V5.length ? 64 : V4_V5[n - 1]; };
+const BAUS_V4 = [6, 13, 23, 33], BAUS = [8, 20, 34, 48, 62, ...Array.from({ length: 24 }, (_, i) => 70 + i * 10)]; // baús ficam depois destes níveis (ordem atual)
+
+// 15 mundos de 20 desafios = 300. O primeiro desafio de cada mundo fica sempre aberto; o último é o desafio grande.
+const POR_MUNDO = 20, MUNDOS = ['vila', 'floresta', 'neve', 'praia', 'cerejeira', 'oceano', 'outono', 'cogumelo', 'deserto', 'doces', 'aurora', 'cristal', 'nuvens', 'lua', 'dragao'];
+NIVEIS.push(...NIVEIS_NOVOS); // 65 a 300 (niveis-novos.js, feito por gera-300.mjs)
+const mundoDe = n => Math.min(MUNDOS.length - 1, Math.floor((n - 1) / POR_MUNDO));
+const temaDe = n => { const nv = NIVEIS[n - 1] || {}; return cenario(nv.tema || MUNDOS[mundoDe(n)], nv.hora || (nv.tema ? undefined : ['dia', 'tarde', 'dia', 'noite'][n % 4])); };

@@ -1,4 +1,4 @@
-// Teste da migração do progresso antigo (v3 com 18 níveis e v4 com 68, com Arremesso) para a ordem atual de 64 níveis.   node migra.mjs
+// Teste da migração do progresso antigo (v3 com 18 níveis e v4 com 68, com Arremesso) para a ordem atual (os 64 primeiros continuam no mesmo lugar; depois vieram os 236 novos).   node migra.mjs
 import { abrir, dorme } from '../nascente/nav.mjs';
 const p = await abrir({ w: 390, h: 844, movel: true, dpr: 1, url: '/jogos/ticos-crown/index.html#manifest' }), av = p.av;
 await dorme(1200);
@@ -14,4 +14,8 @@ const b4 = { ...base, v: 4 };
 await caso('v4 parou no 16 (arremesso 15 vencido, 7 vencido):', { ...b4, nivel: 16, estrelas: { 1: 3, 7: 2, 8: 3, 15: 1, 14: 3 }, baus: { 6: true, 13: true } });
 await caso('v4 parou no arremesso 23 (vira o próximo):', { ...b4, nivel: 23, estrelas: { 22: 2 }, baus: { 6: true } });
 await caso('v4 fim (68):', { ...b4, nivel: 68, estrelas: { 68: 3, 33: 3 }, baus: { 6: true, 13: true, 23: true, 33: true } });
+const b5 = { ...base, v: 5 }, cheio = Object.fromEntries(Array.from({ length: 64 }, (_, i) => [i + 1, 1 + i % 3]));
+await caso('v5 parou no 30:', { ...b5, nivel: 30, estrelas: { 1: 3, 29: 2 }, baus: { 8: true } });
+await caso('v5 venceu os 64 (deve abrir o 65):', { ...b5, nivel: 64, estrelas: cheio, baus: { 8: true, 62: true } });
+await caso('v5 no 64 sem vencer (fica no 64):', { ...b5, nivel: 64, estrelas: { 63: 1 }, baus: {} });
 console.log('erros:', [...new Set(p.erros)].join('\n') || 'nenhum'); p.fim();

@@ -130,3 +130,13 @@ cenários amplos; (3) Buraco do Mago lento e "não acompanha o dedo": corrigir p
 - O Arremesso (canhão) saiu do jogo: código, níveis, estilo e música ficaram em guardados/ticos-crown-arremesso (nada apagado). O reforço "canhão" das joias continua.
 - 64 níveis: Joias/Resgate (14) espaçados e 5 modos virais com 10 níveis cada, intercalados em dificuldade crescente (primeira aparição: Portões 5, Buraco 7, Pino 9, Saída 11, Torre 14). Baús depois dos níveis 8, 20, 34, 48 e 62.
 - Salvamento v5: V4_V5 e RENUMERAR_V5 (niveis.js) levam estrelas, baús e progresso de v3 e v4 para a ordem nova; níveis do Arremesso perdem as estrelas e o progresso passa ao próximo nível; quem venceu um nível tem o seguinte aberto. Teste: node migra.mjs.
+
+## 23/12/2026 — v1.8: 300 desafios em 15 mundos e visual novo (pedido do Marcelo)
+- **Mundos** (`fonte/cenarios.js` + `MUNDOS` em niveis.js): 15 mundos de 20 desafios (Vila Real, Floresta, Vale Nevado, Praia, Cerejeiras, Fundo do Mar, Outono, Cogumelos, Deserto, Doces,
+  Aurora, Cristal, Nuvens, Lua, Dragão) e lugares de visita (feira, festa, vulcão…); dia, tarde e noite; céu, clima, água e sombras iguais em todos os modos.
+- **Novidades de jogo:** gosma que cresce (joias), lava e cristais (resgate), portão que corre (portões), ovelhas e bombas (buraco), anel de ferro (torre), dragão dormindo (saída), barril de pólvora (pino).
+- **Mapa novo** pintado por mundo, tela "Mundos", cartão do nível com a paisagem, baús até o 300.
+- **Níveis 65–300** em `fonte/niveis-novos.js`, feitos por `gera-300.mjs`; força dos chefes e jogadas medidas por robô (`calibra-300.mjs medir`, valores em `calibra.json`). `gera-300.mjs aplicar` refaz só os
+  sem medida; `gera-300.mjs` sem nada refaz TUDO. Conferir: `calibra-300.mjs conferir 1 150` e `151 300` ao mesmo tempo (~1 min cada).
+- Salvamento v6: os 64 primeiros continuam no lugar; quem tinha vencido o 64 segue no 65 (`migra.mjs`). Nível 54 suavizado.
+- Testes: `vitrine.mjs` (fotos e quadros por segundo), `fluxo.mjs` (mapa, Mundos, jogar, vencer, baú, com toques reais). Falta: OK para publicar (commit só deste jogo + cache do sw.js).

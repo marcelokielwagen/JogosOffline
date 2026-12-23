@@ -19,6 +19,7 @@ const Resgate = (() => {
   const mPorta = new THREE.MeshStandardMaterial({ map: TEX_CAIXA[0], roughness: .7 });
   const mFogo = new THREE.MeshBasicMaterial({ color: 0xffb030, toneMapped: false });
   const PECAS = {
+    cristais: { n: 5, geo: new THREE.OctahedronGeometry(.27).scale(.75, 1.25, .75), mat: new THREE.MeshPhysicalMaterial({ roughness: .08, clearcoat: 1, flatShading: true, envMap: ENV, envMapIntensity: 1 }), cores: [0x40e0e0, 0xff5ab8, 0x8a6aff, 0x5affb0] },
     pedras: { geo: new THREE.DodecahedronGeometry(.25, 0), mat: new THREE.MeshStandardMaterial({ roughness: .9, flatShading: true }), cores: [0x9a7a5a, 0x7d6450, 0xb08d68, 0x6e5c4e, 0xa89070], n: 11 },
     bolas: { geo: new THREE.SphereGeometry(.16, 14, 10), mat: new THREE.MeshStandardMaterial({ metalness: 1, roughness: .22, envMapIntensity: 1.5 }), cores: [0xdfe5ee, 0xb8c0cc, 0xeef1f6, 0xa8b0bc], n: 13 },
     cubos: { geo: extrudar(retRedondo(.3, .3, .07), .22, .03), mat: new THREE.MeshPhysicalMaterial({ roughness: .3, clearcoat: .8 }), cores: [0xff7ab8, 0x6aa8ff, 0xb48cff, 0x8fd6ff, 0xffa8d8], n: 9 },
@@ -28,6 +29,7 @@ const Resgate = (() => {
   const FALAS = {
     espinhos: ['Uma parede de espinhos vem chegando!', 'Rápido, tire o entulho!', 'Socorro! Os espinhos estão nas minhas costas!'],
     teto: ['O teto de espinhos está descendo!', 'Abaixa a cabeça, Minhoca!', 'Socorro! Já está na minha coroa!'],
+    lava: ['A lava está subindo!', 'Que calor! Está chegando na minha pedra!', 'Socorro! Meus pés estão fritando!'],
     agua: ['A sala está enchendo de água!', 'A água chegou na barriga!', 'Glub... glub... depressa!'],
   };
   const tamCanal = col => col.slots.filter(s => s.r !== null).length;
@@ -74,10 +76,11 @@ const Resgate = (() => {
       perigoG.add(new THREE.Mesh(new THREE.BoxGeometry(wC - .1, .35, 1.6), mParede)); perigoG.position.x = (xE + xP) / 2;
       const n = Math.floor((wC - .3) / .45); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const e = new THREE.Mesh(geoE, MAT.prata); e.rotation.z = Math.PI; e.position.set(-(n - 1) * .225 + i * .45, -.4, -.55 + c * .55); perigoG.add(e); }
     } else {
-      const mA = new THREE.MeshPhysicalMaterial({ color: 0x1e9bff, transparent: true, opacity: .45, roughness: .1, emissive: 0x0a3a80, emissiveIntensity: .35, depthWrite: false });
+      const lava = st.perigo === 'lava'; if (lava) { const pd = caixa(1.05, 1.16, 1.3, mParede, xP - .72, y0 + .58, 0); pd.name = 'pedra'; }
+      const mA = lava ? new THREE.MeshStandardMaterial({ color: 0x7a1000, emissive: 0xff4a00, emissiveIntensity: .8, roughness: .5 }) : new THREE.MeshPhysicalMaterial({ color: 0x1e9bff, transparent: true, opacity: .45, roughness: .1, emissive: 0x0a3a80, emissiveIntensity: .35, depthWrite: false });
       const corpo = new THREE.Mesh(new THREE.BoxGeometry(wC - .04, 1, 1.75).translate(0, .5, 0), mA); corpo.renderOrder = 5; corpo.position.set((xE + xP) / 2, y0 + .03, 0); perigoG.add(corpo);
       const sg = new THREE.PlaneGeometry(wC - .04, 1.75, 16, 10).rotateX(-Math.PI / 2), orig = sg.attributes.position.array.slice();
-      const sup = new THREE.Mesh(sg, new THREE.MeshPhysicalMaterial({ color: 0x9fe4ff, transparent: true, opacity: .6, roughness: .05, clearcoat: 1, emissive: 0x2a7ac0, emissiveIntensity: .35, depthWrite: false, side: THREE.DoubleSide }));
+      const sup = new THREE.Mesh(sg, lava ? new THREE.MeshStandardMaterial({ color: 0x902000, emissive: 0xff8a10, emissiveIntensity: .9, roughness: .4, side: THREE.DoubleSide }) : new THREE.MeshPhysicalMaterial({ color: 0x9fe4ff, transparent: true, opacity: .6, roughness: .05, clearcoat: 1, emissive: 0x2a7ac0, emissiveIntensity: .35, depthWrite: false, side: THREE.DoubleSide }));
       sup.renderOrder = 6; sup.position.x = (xE + xP) / 2; perigoG.add(sup); agua = { corpo, sup, sg, orig };
     }
     // entulho (peças instanciadas)
@@ -93,8 +96,9 @@ const Resgate = (() => {
       const ini = y0 + ALTO - .55, fim = y0 + 2.85, tip = p <= 1 ? lerp(ini, fim, p) : lerp(fim, fim - .9, clamp((p - 1) / .12, 0, 1));
       perigoG.position.y = tip + .625; ex.sy = st.livre ? 1 : clamp(1 - Math.max(0, fim - tip) / 1.8, .55, 1);
     } else if (agua) {
-      const nivel = lerp(.02, ALTO - .45, clamp(p, 0, 1.1)); agua.corpo.scale.y = nivel; agua.corpo.visible = agua.sup.visible = nivel > .05; agua.sup.position.y = y0 + .03 + nivel;
+      const lava = st.perigo === 'lava', nivel = lava ? lerp(.12, 1.12, clamp(p, 0, 1.12)) : lerp(.02, ALTO - .45, clamp(p, 0, 1.1)); agua.corpo.scale.y = nivel; agua.corpo.visible = agua.sup.visible = nivel > .05; agua.sup.position.y = y0 + .03 + nivel;
       const a = agua.sg.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, Math.sin(agua.orig[i * 3] * 4 + t * 3) * .03 + Math.cos(agua.orig[i * 3 + 2] * 5 + t * 2.2) * .03); a.needsUpdate = true;
+      if (lava) { ex.y = 1.16 + (st.fim ? Math.abs(Math.sin(t * 9)) * .3 : 0); if (Math.random() < dt * 14) fxTab.emitir(rnd(st.xEsq + .3, st.xPorta - .3), y0 + nivel, rnd(-.5, .7), { vx: rnd(-.3, .3), vy: rnd(.8, 2), vida: .8, tam: .16, cor: [1, .5, .1], arr: .5 }); return; }
       if (nivel > .25 && Math.random() < dt * 10) { const yb = y0 + rnd(.1, nivel * .7), vy = rnd(.5, .9); fxTab.emitir(rnd(st.xEsq + .3, st.xPorta - .3), yb, rnd(-.5, .6), { vy, vida: (y0 + nivel - yb) / vy, tam: rnd(.08, .15), cor: [.55, .8, 1], arr: 0 }); }
       ex.y = st.livre ? 0 : clamp((nivel - 1.2) * .5, 0, .55) + (nivel > 1.2 ? Math.sin(t * 2.2) * .035 : 0);
     }
@@ -123,9 +127,10 @@ const Resgate = (() => {
         for (let v = 1; v <= R.reserva; v++) slots.push({ r: null, y: st.y0 + v - .5 });
         return { c, x: posCel(0, c).x, slots, units: slots.map(s => novaUnidade(s.y)) };
       });
+      { const T3 = temaDe(T.nivel); mParede.color.setHex(hexMix(T3.muro, 0xffffff, .25)); mFundo.color.setHex(hexMix(T3.muro, 0x3a2a6a, .45)); mFundo2.color.setHex(hexMix(T3.muro, 0x1a1040, .65)); }
       st.total = restante(); construir(); st.cols.forEach(aplicar); tickEntulho(0);
       Rei.moverPara(G, st.xRei, st.y0, .95); zerarExtra(); ex.ry = .75; Rei.palcoVisivel(false);
-      G.visible = true; Som.ambiente(st.perigo === 'agua' ? 'agua' : 'espinhos');
+      G.visible = true; Som.ambiente(/agua|lava/.test(st.perigo) ? 'agua' : 'espinhos');
     },
     sair() {
       if (!st.ativo) return; st.ativo = false; G.visible = false; Rei.moverPara(null, 0, 0, 1); Rei.palcoVisivel(true); zerarExtra(); ex.ry = 0; Som.ambiente(null);
@@ -133,7 +138,7 @@ const Resgate = (() => {
     fala(i) { return FALAS[st.perigo][i]; },
     jogada() {
       if (!st.ativo || st.livre) return;
-      st.alvo = clamp(1 - T.jogadas / T.jogadasIni, 0, 1); Som.perigo(st.perigo === 'agua' ? 'agua' : 'espinhos');
+      st.alvo = clamp(1 - T.jogadas / T.jogadasIni, 0, 1); Som.perigo(/agua|lava/.test(st.perigo) ? 'agua' : 'espinhos');
       const nv = st.alvo >= .8 ? 2 : st.alvo >= .5 ? 1 : 0;
       if (nv > st.aviso) { st.aviso = nv; Jogo.balao(FALAS[st.perigo][nv], 2.6); if (nv === 2) Rei.reagir('susto'); }
     },
@@ -154,7 +159,7 @@ const Resgate = (() => {
       zerarExtra(); Jogo.balao('Livre! Obrigado!', 2.5); Rei.reagir('combo'); await espera(1.1);
     },
     async final() {
-      if (!st.ativo) return; st.fim = true; st.alvo = 1.12; Som.perigo(st.perigo === 'agua' ? 'agua' : 'espinhos'); Rei.reagir('susto');
+      if (!st.ativo) return; st.fim = true; st.alvo = 1.12; Som.perigo(/agua|lava/.test(st.perigo) ? 'agua' : 'espinhos'); Rei.reagir('susto');
       await espera(1.3); if (st.perigo === 'agua') Jogo.balao('Glub... me salve!', 3);
     },
     recuar() { if (!st.ativo) return; st.fim = false; zerarExtra(); st.alvo = clamp(1 - T.jogadas / T.jogadasIni, 0, 1); st.aviso = st.alvo >= .5 ? 1 : 0; },

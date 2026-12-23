@@ -3,7 +3,7 @@
 const SAVE = 'tico:v1', VIDA_MAX = 5, VIDA_MIN = 10;
 // progresso salvo no aparelho (localStorage); versão 2 completa campos que faltarem e corrige valores fora do lugar
 const S = (() => {
-  const novo = { v: 5, nivel: 1, estrelas: {}, moedas: 500, vidas: VIDA_MAX, vidaT: 0, baus: {}, reforcos: { martelo: 0, flecha: 0, canhao: 0 } };
+  const novo = { v: 6, nivel: 1, estrelas: {}, moedas: 500, vidas: VIDA_MAX, vidaT: 0, baus: {}, reforcos: { martelo: 0, flecha: 0, canhao: 0 } };
   let s = null; try { s = JSON.parse(localStorage.getItem(SAVE)); } catch (e) {}
   if (!s || typeof s !== 'object' || !s.nivel) return novo;
   if ((s.v || 1) < 3) { // a pintura saiu: renumera níveis e estrelas da lista antiga de 22
@@ -22,7 +22,8 @@ const S = (() => {
     for (const k in s.baus || {}) { const i = BAUS_V4.indexOf(+k); if (i >= 0 && s.baus[k]) bau[BAUS[i]] = true; }
     s.estrelas = est; s.baus = bau; s.nivel = Math.max(RENUMERAR_V5(+s.nivel || 1), ...Object.keys(est).map(k => +k + 1)); // quem venceu um nível tem o seguinte aberto
   }
-  s = Object.assign({}, novo, s); s.v = 5; s.reforcos = Object.assign({ martelo: 0, flecha: 0, canhao: 0 }, s.reforcos || {});
+  if ((s.v || 1) < 6) { s.estrelas = s.estrelas || {}; while (s.estrelas[s.nivel] && s.nivel < NIVEIS.length) s.nivel++; } // v6: 300 desafios; quem tinha terminado os 64 segue no 65
+  s = Object.assign({}, novo, s); s.v = 6; s.reforcos = Object.assign({ martelo: 0, flecha: 0, canhao: 0 }, s.reforcos || {});
   s.nivel = clamp(Math.floor(+s.nivel) || 1, 1, NIVEIS.length); s.moedas = Math.max(0, Math.floor(+s.moedas) || 0); s.vidas = clamp(Math.floor(+s.vidas), 0, VIDA_MAX);
   for (const k in s.estrelas) if (+k > NIVEIS.length) delete s.estrelas[k];
   return s;
@@ -34,6 +35,9 @@ function regenerarVidas() {
   const agora = Date.now(); if (!S.vidaT) S.vidaT = agora;
   const n = Math.floor((agora - S.vidaT) / (VIDA_MIN * 60000)); if (n > 0) { S.vidas = Math.min(VIDA_MAX, S.vidas + n); S.vidaT = S.vidas >= VIDA_MAX ? 0 : S.vidaT + n * VIDA_MIN * 60000; salvar(); }
 }
+const estrelasMundo = w => { let t = 0; for (let i = 1; i <= POR_MUNDO; i++) t += S.estrelas[w * POR_MUNDO + i] || 0; return t; };
+const aberto = n => n <= S.nivel || (n - 1) % POR_MUNDO === 0 || !!S.estrelas[n - 1];
+const proximo = () => { const u = (S.ultimoVenceu || 0) + 1; return u > 1 && u <= NIVEIS.length && !S.estrelas[u] ? u : Math.min(S.nivel, NIVEIS.length); }; // segue de onde a pessoa parou
 const totalEstrelas = () => Object.values(S.estrelas).reduce((a, b) => a + b, 0);
 
 // ---------- painel ----------
@@ -89,7 +93,7 @@ const Jogo = {
     const sobra = T.jogadas; await espera(.4); if (Resgate.ativo) await Resgate.libertar(); if (MA()) await MA().mod.festa(); else await festaReal();
     const ini = T.jogadasIni, est = sobra >= ini * .3 ? 3 : sobra >= ini * .15 ? 2 : 1;
     const ant = S.estrelas[T.nivel] || 0, ganhoM = 20 + est * 10 + (ant ? 0 : 30);
-    S.estrelas[T.nivel] = Math.max(ant, est); S.moedas += ganhoM; if (T.nivel >= S.nivel) S.nivel = Math.min(NIVEIS.length, T.nivel + 1); S.ultimoVenceu = T.nivel; salvar(); HUD.topo();
+    S.estrelas[T.nivel] = Math.max(ant, est); S.moedas += ganhoM; while (S.estrelas[S.nivel] && S.nivel < NIVEIS.length) S.nivel++; S.ultimoVenceu = T.nivel; salvar(); HUD.topo();
     Rei.reagir('vitoria'); Jogo.balao(pega(FALAS.vitoria), 4); Som.musica(null); Som.vitoria();
     Confete.chuva(L.W, L.H, 160); Confete.explodir(0, -L.H / 2, 90, 900);
     await espera(.8);
@@ -109,8 +113,8 @@ function posicionarBalao() {
 }
 
 // ---------- telas ----------
-const telas = ['#telaInicio', '#telaNivel', '#telaFim', '#telaPausa', '#telaBau'];
-function mostrar(id) { telas.forEach(t => $(t).hidden = t !== id); }
+const telas = ['#telaInicio', '#telaNivel', '#telaFim', '#telaPausa', '#telaBau', '#telaMundos'];
+function mostrar(id) { document.body.classList.toggle('noMapa', id === '#telaInicio' || id === '#telaMundos'); telas.forEach(t => $(t).hidden = t !== id); }
 // Modos "à parte" (sem tabuleiro de joias). Para entrar um modo novo: criar fonte/modo-xxx.js com a mesma forma de Torre
 // e acrescentar uma linha aqui (e o nome do arquivo em montar.mjs). Cada módulo oferece: carregar(nv), entrada(), festa(),
 // sair(), update(dt), enquadrar(), cena, cam, fx[], ativo; e, se quiser, toque(tipo, e) e recarregar(n).
@@ -135,33 +139,73 @@ const MA = () => MODOS[T.modo] || null; // modo à parte em andamento (ou null: 
 const modoDe = nv => { const k = chaveModo(nv); return k !== 'joias' ? MODOS[k].nivel : nv.resgate ? 'resgate' : 'joias'; };
 const SVG_BAU = '<svg viewBox="0 0 60 52"><path d="M6 22h48v26H6z" fill="#b8642a" stroke="#5a2a08" stroke-width="2.5"/><path d="M6 22c0-14 48-14 48 0z" fill="#d07a34" stroke="#5a2a08" stroke-width="2.5"/><path d="M4 21h52v5H4z" fill="#ffc83a" stroke="#8a5a00" stroke-width="2"/><path d="M26 24h8v10h-8z" fill="#ffc83a" stroke="#8a5a00" stroke-width="2"/><path d="M14 22v26M46 22v26" stroke="#ffc83a" stroke-width="3"/></svg>';
 const SVG_COROA = '<svg viewBox="0 0 46 40"><path d="M4 32L2 10l11 9 10-15 10 15 11-9-2 22z" fill="#ffd34d" stroke="#8a5a00" stroke-width="2.5" stroke-linejoin="round"/><rect x="4" y="31" width="38" height="6" rx="2" fill="#f0a20b" stroke="#8a5a00" stroke-width="2"/><circle cx="23" cy="21" r="3.5" fill="#ff2f55"/></svg>';
+const ICONE = { joias: { t: 'cor', cor: 0 }, resgate: { t: 'entulho' }, portoes: { t: 'portao' }, buraco: { t: 'portal' }, pino: { t: 'pino' }, torre: { t: 'torre' }, saida: { t: 'carruagem' } };
+const NOME_MODO = nv => ({ joias: 'Joias', resgate: 'Resgate' })[modoDe(nv)] || MODOS[chaveModo(nv)].rotulo;
+const CADEADO = '<svg viewBox="0 0 40 40"><path d="M12 19v-6a8 8 0 0 1 16 0v6" fill="none" stroke="#e8edf4" stroke-width="4.5"/><rect x="7" y="18" width="26" height="18" rx="4" fill="#ffc83a" stroke="#8a5a00" stroke-width="2"/><circle cx="20" cy="27" r="3" fill="#5a3a00"/></svg>';
+// Mapa: um trecho pintado para cada mundo (de baixo para cima). As pinturas só existem enquanto estão perto da tela.
+const Mapa = { PASSO: 92, BASE: 190, TOPO: 260, olho: null };
+Mapa.SH = Mapa.PASSO * POR_MUNDO + 130;
+Mapa.H = Mapa.BASE + Mapa.SH * MUNDOS.length + Mapa.TOPO;
+Mapa.x = y => 50 + Math.sin((Mapa.H - y) / Mapa.PASSO * .85) * 27;
+Mapa.y = n => { const w = mundoDe(n); return Mapa.H - Mapa.BASE - w * Mapa.SH - 95 - (n - 1 - w * POR_MUNDO) * Mapa.PASSO; };
+Mapa.pintar = el => {
+  const w = +el.dataset.w, cv = el.querySelector('canvas'), lar = el.clientWidth, alt = el.clientHeight, k = Math.min(devicePixelRatio || 1, 1.5), y0 = el.offsetTop; if (cv.width === Math.round(lar * k)) return;
+  cv.width = Math.round(lar * k); cv.height = Math.round(alt * k); const T3 = cenario(MUNDOS[w]), g = cv.getContext('2d'), tx = y => Mapa.x(y0 + y / k) / 100 * cv.width;
+  const linha = (l, cor, tr) => { g.beginPath(); for (let y = -10; y <= cv.height + 10; y += 8) y < 0 ? g.moveTo(tx(y), y) : g.lineTo(tx(y), y); g.lineWidth = l * k; g.strokeStyle = cor; g.setLineDash(tr || []); g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); g.setLineDash([]); };
+  pintarTrecho(cv, T3, w + 3, tx);
+  linha(44, 'rgba(20,10,50,.25)'); linha(38, cssH(hexMix(T3.rua, 0x2a1040, .45))); linha(31, cssH(T3.rua)); linha(23, cssH(hexMix(T3.rua, 0xffffff, .22))); linha(4, cssH(hexMix(T3.rua, 0x3a2050, .35)), [2 * k, 17 * k]);
+};
+Mapa.soltar = el => { const cv = el.querySelector('canvas'); cv.width = cv.height = 1; };
+Mapa.ir = (n, suave) => { const t = $('#telaInicio'); t.scrollTo({ top: Mapa.y(n) - t.clientHeight * .52, behavior: suave ? 'smooth' : 'instant' }); };
 function montarMapa() {
-  const mapa = $('#mapa'), nos = $('#mapaNos'), N = NIVEIS.length, PASSO = 96, H = N * PASSO + 230;
-  mapa.style.height = H + 'px'; nos.innerHTML = '';
-  const pos = i => ({ x: 50 + Math.sin(i * .85) * 28, y: H - 70 - i * PASSO }), pts = [];
+  const mapa = $('#mapa'), nos = $('#mapaNos'), N = NIVEIS.length, prox = proximo(); mapa.style.height = Mapa.H + 'px';
+  if (!Mapa.olho) {
+    Mapa.olho = new IntersectionObserver(l => l.forEach(e => e.isIntersecting ? Mapa.pintar(e.target) : Mapa.soltar(e.target)), { root: $('#telaInicio'), rootMargin: '500px 0px' });
+    MUNDOS.forEach((m, w) => {
+      const s = document.createElement('div'), ini = w ? 0 : Mapa.BASE, fim = w === MUNDOS.length - 1 ? Mapa.TOPO : 0; s.className = 'trecho'; s.dataset.w = w; s.innerHTML = '<canvas width="1" height="1"></canvas>';
+      s.style.top = Mapa.H - Mapa.BASE - (w + 1) * Mapa.SH - fim + 'px'; s.style.height = Mapa.SH + ini + fim + 'px'; s.style.background = cssH(CEN[m].chao); $('#mapaTrechos').appendChild(s); Mapa.olho.observe(s);
+      const d = document.createElement('div'); d.className = 'divisa'; d.style.top = Mapa.H - Mapa.BASE - w * Mapa.SH + 'px'; d.innerHTML = `<div><small>Mundo ${w + 1}</small><b>${CEN[m].nome}</b><span></span></div>`; $('#mapaTrechos').appendChild(d);
+    });
+    let y0 = null; $('#telaInicio').addEventListener('scroll', e => { const y = e.target.scrollTop; if (y0 === null || !Mapa.pronto) y0 = y; $('#logo').classList.toggle('some', Math.abs(y - y0) > 60); }, { passive: true });
+  }
+  Mapa.pronto = false; $('#logo').classList.remove('some');
+  document.querySelectorAll('.divisa span').forEach((s, w) => s.textContent = `★ ${estrelasMundo(w)}/${POR_MUNDO * 3}`);
+  const f = document.createDocumentFragment();
   NIVEIS.forEach((nv, i) => {
-    const n = i + 1, p = pos(i), e = S.estrelas[n] || 0, tranc = n > S.nivel, modo = modoDe(nv); pts.push(p);
-    const b = document.createElement('button'); b.className = `no ${modo}` + (tranc ? ' trancado' : n === S.nivel ? ' atual' : ' feito');
-    b.style.left = p.x + '%'; b.style.top = p.y + 'px'; b.title = { joias: 'Joias', resgate: 'Resgate' }[modo] || MODOS[chaveModo(nv)].rotulo;
-    b.innerHTML = tranc ? '&#128274;' : `<span>${n}</span><small>${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></small>`;
-    b.onclick = () => { Som.init(); Som.clique(); if (!tranc) abrirNivel(n); else Jogo.balao('Vença os níveis anteriores primeiro!'); };
-    nos.appendChild(b);
-    if (n === Math.min(S.nivel, N)) { const r = document.createElement('div'); r.className = 'reiMarca'; r.innerHTML = SVG_COROA; r.style.left = p.x + '%'; r.style.top = (p.y - 42) + 'px'; nos.appendChild(r); }
+    const n = i + 1, y = Mapa.y(n), x = Mapa.x(y), e = S.estrelas[n] || 0, tranc = !aberto(n), modo = modoDe(nv);
+    const b = document.createElement('button'); b.className = `no ${modo}` + (tranc ? ' trancado' : n === prox ? ' atual' : ' feito') + (n % POR_MUNDO === 0 ? ' grande' : '');
+    b.style.left = x + '%'; b.style.top = y + 'px'; b.title = b.ariaLabel = `Desafio ${n}: ${NOME_MODO(nv)}`;
+    b.innerHTML = `<span>${n}</span><em>${tranc ? CADEADO : svgMeta(ICONE[modo])}</em>` + (tranc ? '' : `<small>${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></small>`);
+    b.onclick = () => { Som.init(); Som.clique(); if (!tranc) abrirNivel(n); else { Som.nao(); Jogo.balao('Vença o desafio anterior primeiro!'); } };
+    f.appendChild(b);
+    if (n === prox) { const r = document.createElement('div'); r.className = 'reiMarca'; r.innerHTML = SVG_COROA; r.style.left = x + '%'; r.style.top = (y - 44) + 'px'; f.appendChild(r); }
     if (BAUS.includes(n)) {
-      const q = pos(i + .5), estado = S.baus && S.baus[n] ? 'aberto' : S.nivel > n ? 'pronto' : 'fechado';
+      const yb = y - Mapa.PASSO / 2, xb = Mapa.x(yb), estado = S.baus && S.baus[n] ? 'aberto' : S.estrelas[n] || S.nivel > n ? 'pronto' : 'fechado';
       const c = document.createElement('button'); c.className = 'bauNo ' + estado; c.innerHTML = SVG_BAU; c.title = 'Baú Real';
-      c.style.left = (q.x > 50 ? q.x - 30 : q.x + 30) + '%'; c.style.top = q.y + 'px';
-      c.onclick = () => { Som.init(); if (estado === 'pronto') abrirBau(n); else if (estado === 'fechado') { Som.nao(); Jogo.balao(`Vença o nível ${n} para abrir este baú!`); } else Jogo.balao('Esse baú já foi aberto.'); };
-      nos.appendChild(c);
+      c.style.left = (xb > 50 ? xb - 33 : xb + 33) + '%'; c.style.top = yb + 'px';
+      c.onclick = () => { Som.init(); if (estado === 'pronto') abrirBau(n); else if (estado === 'fechado') { Som.nao(); Jogo.balao(`Vença o desafio ${n} para abrir este baú!`); } else Jogo.balao('Esse baú já foi aberto.'); };
+      f.appendChild(c);
     }
   });
-  $('#mapaLinha').setAttribute('viewBox', `0 0 100 ${H}`);
-  $('#mapaLinha').innerHTML = `<polyline points="${pts.map(p => p.x + ',' + p.y).join(' ')}" fill="none" stroke="#7a3d00" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".6"/><polyline points="${pts.map(p => p.x + ',' + p.y).join(' ')}" fill="none" stroke="#ffd34d" stroke-width="7" stroke-dasharray="2 14" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-  const prox = Math.min(S.nivel, N); $('#bJogar').textContent = `Jogar nível ${prox}`; $('#bJogar').onclick = () => { Som.init(); Som.clique(); abrirNivel(prox); };
-  const t = $('#telaInicio'), alvo = pos(prox - 1); requestAnimationFrame(() => { t.scrollTop = mapa.offsetTop + alvo.y - t.clientHeight * .5; });
+  nos.replaceChildren(f);
+  $('#bJogar').textContent = `Jogar ${prox}`; $('#bJogar').onclick = () => { Som.init(); Som.clique(); abrirNivel(prox); };
+  requestAnimationFrame(() => { Mapa.ir(prox); setTimeout(() => Mapa.pronto = true, 300); });
 }
+// tela com os 15 mundos
+function abrirMundos() {
+  const l = $('#listaMundos'); l.innerHTML = '';
+  MUNDOS.forEach((m, w) => {
+    const b = document.createElement('button'), T3 = cenario(m), cv = document.createElement('canvas'); cv.width = 260; cv.height = 150; pintarPaisagem(cv, T3, { hz: .5, sem: w + 2 }); b.appendChild(cv);
+    const feitos = Array.from({ length: POR_MUNDO }, (_, i) => S.estrelas[w * POR_MUNDO + i + 1] ? 1 : 0).reduce((a, c) => a + c, 0);
+    b.insertAdjacentHTML('beforeend', `<b>${T3.nome}</b><small>${w * POR_MUNDO + 1} a ${(w + 1) * POR_MUNDO}<i>★ ${estrelasMundo(w)}/${POR_MUNDO * 3}</i></small><u style="width:${feitos / POR_MUNDO * 100}%"></u>`);
+    b.onclick = () => { Som.clique(); mostrar('#telaInicio'); let n = w * POR_MUNDO + 1; while (n < (w + 1) * POR_MUNDO && S.estrelas[n]) n++; Mapa.ir(n); };
+    l.appendChild(b);
+  });
+  mostrar('#telaMundos');
+}
+$('#bMundos').onclick = () => { Som.init(); Som.clique(); abrirMundos(); }; $('#bFecharMundos').onclick = () => { Som.clique(); mostrar('#telaInicio'); };
 async function abrirBau(n) {
-  const i = BAUS.indexOf(n), premio = { moedas: 150 + i * 75, martelo: 1 + (i % 2), flecha: 1, canhao: i >= 1 ? 1 : 0 };
+  const i = BAUS.indexOf(n), premio = { moedas: 150 + Math.min(i, 10) * 75, martelo: 1 + (i % 2), flecha: 1, canhao: i >= 1 ? 1 : 0 };
   S.baus = S.baus || {}; S.baus[n] = true; S.moedas += premio.moedas; S.reforcos = S.reforcos || { martelo: 0, flecha: 0, canhao: 0 };
   for (const k of ['martelo', 'flecha', 'canhao']) S.reforcos[k] = (S.reforcos[k] || 0) + premio[k];
   salvar(); mostrar('#telaBau'); $('#bauPremios').innerHTML = ''; $('#bPegar').hidden = true; $('.bauCartao').style.visibility = 'hidden'; balaoT = 0; $('#balao').classList.remove('ver');
@@ -193,33 +237,22 @@ async function usarReforco(k) {
   } else { Som.foguete(); await linhaFoguete(k.r, k.c, r === 'flecha' ? 'h' : 'v', true); }
   Som.uau(); await resolver(); await fimJogada();
 }
-function montarListaNiveis() {
-  const l = $('#listaNiveis'); l.innerHTML = '';
-  NIVEIS.forEach((_, i) => {
-    const n = i + 1, b = document.createElement('button'), e = S.estrelas[n] || 0, tranc = n > S.nivel;
-    b.className = (tranc ? 'trancado' : n === S.nivel && !S.estrelas[n] ? 'atual' : '') + (!tranc && modoDe(NIVEIS[i]) !== 'joias' ? ' ' + modoDe(NIVEIS[i]) : '');
-    b.innerHTML = tranc ? '&#128274;' : `${n}<small>${'★'.repeat(e)}<i>${'★'.repeat(3 - e)}</i></small>`;
-    b.onclick = () => { Som.init(); Som.clique(); if (!tranc) abrirNivel(n); else Jogo.balao('Vença os níveis anteriores primeiro!'); };
-    l.appendChild(b);
-  });
-  const prox = Math.min(S.nivel, NIVEIS.length); $('#bJogar').textContent = `Jogar nível ${prox}`; $('#bJogar').onclick = () => { Som.init(); Som.clique(); abrirNivel(prox); };
-}
 function irInicio() {
   T.ativo = false; T.emNivel = false; Resgate.sair(); sairModos(); T.modo = 'joias'; T.reforco = null; $('#painel').hidden = true; $('#bPausa').hidden = true; Rei.base('normal'); Rei.parar();
-  mostrar('#telaInicio'); dispor(); montarMapa(); Som.musica('mapa'); HUD.topo(); setTimeout(() => { Rei.reagir('aceno'); Jogo.balao(pega(FALAS.inicio)); }, 300);
+  mostrar('#telaInicio'); fundoDe(temaDe(proximo())); dispor(); montarMapa(); Som.musica('mapa'); HUD.topo(); setTimeout(() => { Rei.reagir('aceno'); Jogo.balao(pega(FALAS.inicio)); }, 300);
 }
 function abrirNivel(n) {
   regenerarVidas();
   if (S.vidas <= 0) { HUD.topo(); Jogo.balao('Sem vidas! Espere um pouquinho que elas voltam.', 3); Rei.reagir('susto'); return; }
-  const nv = NIVEIS[n - 1]; T.nivel = n; const ck = chaveModo(nv), M = MODOS[ck] || null; T.modo = ck; T.reforco = null; T.dicas = 3; T.ofereceu = false;
-  $('#nNum').textContent = n; $('#nJog').nextSibling.textContent = ' ' + (M ? M.unidade : 'jogadas');
+  const nv = NIVEIS[n - 1], T3 = temaDe(n); T.nivel = n; corDoTabuleiro(T3); fundoDe(T3); const ck = chaveModo(nv), M = MODOS[ck] || null; T.modo = ck; T.reforco = null; T.dicas = 3; T.ofereceu = false;
+  $('#nNum').textContent = n; { const cv = $('#nFoto'); pintarPaisagem(cv, T3, { hz: .62, sem: n }); $('#nLugar').textContent = T3.nome + ({ tarde: ' ao entardecer', noite: ' à noite' }[T3.hora] || '') + ` · ${n} de ${NIVEIS.length}`; } $('#nJog').nextSibling.textContent = ' ' + (M ? M.unidade : 'jogadas');
   sairModos(M); if (M) { Resgate.sair(); M.mod.carregar(nv); } else { carregarNivel(nv); for (const o of pecasG.children) o.visible = false; }
   $('#nJog').textContent = T.jogadas;
   $('#nFaixa').classList.toggle('resgate', !!nv.resgate); $('#nFaixa').firstChild.textContent = nv.resgate ? 'Resgate! Nível ' : M ? M.faixa : 'Nível ';
   for (const k in MODOS) $('#nFaixa').classList.toggle(MODOS[k].nivel, k === ck);
   document.querySelector('#painel .jogadas span').textContent = M ? M.painel : 'Jogadas';
   $('#nResgate').hidden = !M && !nv.resgate; if (M) $('#nResgate').textContent = M.intro;
-  if (nv.resgate) $('#nResgate').textContent = { agua: 'A sala do rei está enchendo de água!', teto: 'O teto de espinhos está descendo!', espinhos: 'Uma parede de espinhos vem chegando!' }[nv.resgate.perigo] + ' Quebre o entulho do canal para a pilha descer e soltar o Rei Minhoca.';
+  if (nv.resgate) $('#nResgate').textContent = { lava: 'A lava está subindo na sala do rei!', agua: 'A sala do rei está enchendo de água!', teto: 'O teto de espinhos está descendo!', espinhos: 'Uma parede de espinhos vem chegando!' }[nv.resgate.perigo] + ' Quebre o entulho do canal para a pilha descer e soltar o Rei Minhoca.';
   $('#nMetas').innerHTML = T.metas.map(m => `<div class="meta">${svgMeta(m)}<b>${m.n}</b></div>`).join('');
   T.emNivel = true; atualizarReforcos(); $('#painel').hidden = false; HUD.montarMetas(); HUD.jogadas(); HUD.pontos(); $('#hNivel').textContent = n;
   dispor(); mostrar('#telaNivel');
@@ -239,10 +272,10 @@ function mostrarFim(venceu, est, moedas) {
   $('#fGanho').innerHTML = venceu ? `<span><i class="ico moeda"></i>+${moedas}</span><span>${T.pontos.toLocaleString('pt-BR')} pts</span>` : '';
   const b1 = $('#bFim1'), b2 = $('#bFim2');
   if (venceu) {
-    $('#fTexto').textContent = T.nivel >= NIVEIS.length ? 'Você venceu todos os níveis desta fase do jogo!' : 'O reino agradece!';
+    $('#fTexto').textContent = T.nivel >= NIVEIS.length ? `Você venceu os ${NIVEIS.length} desafios do reino!` : T.nivel % POR_MUNDO === 0 ? `Mundo ${mundoDe(T.nivel) + 1} concluído! Próxima parada: ${CEN[MUNDOS[mundoDe(T.nivel + 1)]].nome}!` : 'O reino agradece!';
     b1.textContent = T.nivel >= NIVEIS.length ? 'Jogar de novo' : 'Próximo nível'; b1.className = 'botao verde grande'; b1.disabled = false;
     b1.onclick = () => { Som.clique(); abrirNivel(Math.min(NIVEIS.length, T.nivel + 1)); };
-    b2.textContent = 'Níveis'; b2.onclick = () => { Som.clique(); irInicio(); };
+    b2.textContent = 'Mapa'; b2.onclick = () => { Som.clique(); irInicio(); };
     estr.forEach((e, i) => { if (i < est) setTimeout(() => { e.className = 'on'; Som.estrela(i); }, 450 + i * 420); });
     setTimeout(() => Som.moeda(), 450 + est * 420);
   } else {
@@ -304,12 +337,18 @@ tela.addEventListener('pointerup', e => {
 tela.addEventListener('pointercancel', () => { toque = null; });
 
 // ---------- disposição na tela ----------
+// paisagem pintada atrás de tudo (joias, resgate, telas); muda com o lugar do nível
+const Fundo = { T: null, k: '' };
+function fundoDe(T3) { Fundo.T = T3; }
+function pintarFundo() {
+  const T3 = Fundo.T; if (!T3) return; const hz = T.emNivel && !L.paisagem ? .3 : .56, k = [T3.id, T3.hora, L.W, L.H, hz].join(); if (k === Fundo.k) return; Fundo.k = k;
+  const cv = $('#fundo'), q = Math.min(1.5, Math.max(1, 900 / Math.max(L.W, L.H)) * Math.min(devicePixelRatio || 1, 1.5)); cv.width = Math.round(L.W * q); cv.height = Math.round(L.H * q); pintarPaisagem(cv, T3, { hz, sem: 7 });
+}
 function dispor() {
   const W = innerWidth, H = innerHeight; L.W = W; L.H = H; R.setSize(W, H, false);
   camOver.left = -W / 2; camOver.right = W / 2; camOver.top = H / 2; camOver.bottom = -H / 2; camOver.updateProjectionMatrix();
   const topoB = $('#topo').getBoundingClientRect().bottom + 4, pn = $('#painel'), naTela = T.emNivel, m = 8;
   L.paisagem = W > H * 1.15;
-  const ladoTela = $('#telaInicio').hidden ? null : $('#telaInicio');
   if (L.paisagem) {
     const cw = Math.min(W * .36, 440);
     let y = topoB;
@@ -323,33 +362,39 @@ function dispor() {
     L.rei = { x: m, y, w: W - m * 2, h: rh };
     L.tab = { x: 0, y: y + rh + 6, w: W, h: H - (y + rh + 6) - m };
   }
+  if (!naTela) { L.tab = { x: 0, y: 0, w: W, h: H }; const h = L.paisagem ? Math.min(H * .5, 400) : Math.min(H * .25, 215); L.rei = L.paisagem ? { x: m, y: H - h - m, w: Math.min(W * .25, 320), h } : { x: 0, y: H - h - 4, w: Math.min(W * .42, 200), h }; }
   if (Resgate.ativo) { L.rei = { x: 0, y: 0, w: 0, h: 0 }; if (L.paisagem) { const cw = Math.min(W * .3, 360); Object.assign(pn.style, { left: m + 'px', top: topoB + 'px', width: (cw - m * 2) + 'px', flexWrap: 'wrap' }); L.tab = { x: cw, y: topoB, w: W - cw - m, h: H - topoB - m }; } else { const y = topoB + pn.offsetHeight + 8, hNec = W * (T.Nr + 1.1 + Resgate.alturaTopo) / (T.Nc + 1.1) * 1.05; L.tab = { x: 0, y, w: W, h: Math.min(H - y - m, hNec) }; } }
   if (MA() && MA().cheia && MA().mod.ativo) { L.rei = { x: 0, y: 0, w: 0, h: 0 }; if (L.paisagem) { Object.assign(pn.style, { left: m + 'px', top: topoB + 'px', width: Math.min(W * .3, 360) - m * 2 + 'px', flexWrap: 'wrap' }); L.tab = { x: 0, y: 0, w: W, h: H }; L.rei = { x: m, y: H - Math.min(H * .42, 320) - m, w: Math.min(W * .22, 260), h: Math.min(H * .42, 320) }; } else { const y = topoB + pn.offsetHeight + 4; L.tab = { x: 0, y, w: W, h: H - y }; L.rei = { x: 0, y: H - Math.min(H * .24, 230), w: Math.min(W * .4, 220), h: Math.min(H * .24, 230) }; } }
-  $('#palco').style.display = Resgate.ativo || (MA() && MA().cheia && MA().mod.ativo) ? 'none' : '';
-  Object.assign($('#palco').style, { left: L.rei.x + 'px', top: L.rei.y + 'px', width: L.rei.w + 'px', height: L.rei.h + 'px' });
+  pintarFundo();
   for (const id of ['#telaInicio']) Object.assign($(id).style, { left: L.tab.x + 'px', top: L.tab.y + 'px', width: L.tab.w + 'px', height: L.tab.h + 'px' });
   const barra = T.emNivel ? (MA() ? (MA().barra ? $('#' + MA().barra) : null) : T.modo === 'joias' ? $('#reforcos') : null) : null;
   $('#reforcos').hidden = !(barra && barra.id === 'reforcos');
   if (barra) { const hb = barra.id === 'potes' ? 88 : 62; L.tab.h -= hb; Object.assign(barra.style, { left: L.tab.x + 'px', top: (L.tab.y + L.tab.h + 2) + 'px', width: L.tab.w + 'px', height: (hb - 6) + 'px' }); }
   if (MA() && MA().mod.ativo) MA().mod.enquadrar();
-  if (MA() && MA().cheia && MA().mod.ativo) Rei.enquadrar(L.rei, false); else if (!Resgate.ativo) Rei.enquadrar(L.rei, !L.paisagem && L.rei.w / L.rei.h > 1.7); enquadrarTab(); posicionarBalao();
+  if (MA() && MA().cheia && MA().mod.ativo) Rei.enquadrar(L.rei, false); else if (!Resgate.ativo) Rei.enquadrar(L.rei, naTela && !L.paisagem && L.rei.w / L.rei.h > 1.7); enquadrarTab(); posicionarBalao();
 }
 addEventListener('resize', dispor);
 
 // ---------- laço ----------
-// pacote visual só no tabuleiro de joias: brilho, cor e contraste (a imagem tem fundo transparente, então o acabamento mantém a transparência)
-let visTab = null, tamVis = '';
-function visualTab(r) {
-  visTab ??= Visual.montar({ R, cena: cenaTab, cam: camTab, movel: matchMedia('(pointer: coarse)').matches, pr: Math.min(devicePixelRatio || 1, 2), cantos: false, brilho: { forca: .32, raio: .5, limiar: .95 }, grade: { vinheta: 0, grao: 0, cor: 1.08, contraste: 1.04 } });
-  const k = r.w + 'x' + r.h; if (k !== tamVis) { tamVis = k; visTab.ajustar(r.w, r.h); }
-  return visTab;
+// pacote visual (brilho, cor e contraste) para todos os modos: uma cadeia só, trocando a cena. Em aparelho fraco ela baixa
+// a qualidade sozinha e desliga as sombras.
+let vis = null, tamVis = '', nivelVis = 2;
+function visual(w, h, cena, cam, aberta) {
+  if (!vis) { vis = Visual.montar({ R, cena, cam, movel: CELULAR, pr: Math.min(devicePixelRatio || 1, CELULAR ? 1.75 : 2), cantos: false, suaviza: 4, brilho: { forca: .16, raio: .5, limiar: 2.2 }, grade: { vinheta: 0, grao: 0, cor: 1.06, contraste: 1.03 } }); vis.passo = vis.composer.passes[0]; }
+  const k = w + 'x' + h; if (k !== tamVis) { tamVis = k; vis.ajustar(w, h); }
+  if (vis.nivel !== nivelVis) { nivelVis = vis.nivel; for (const s of SOIS) if (s.castShadow !== nivelVis > 0) s.castShadow = nivelVis > 0; }
+  vis.passo.scene = cena; vis.passo.camera = cam; vis.acabamento.uniforms.uVig.value = aberta ? .16 : 0; return vis;
 }
-function desenharArea(r, cena, cam, fxs, vis) {
-  const pr = R.getPixelRatio(), y = L.H - r.y - r.h;
-  R.setViewport(r.x, y, r.w, r.h); R.setScissor(r.x, y, r.w, r.h);
+// "sobe": quanto a imagem continua para cima, por trás do painel (o enquadramento do jogo não muda)
+function desenharArea(r, cena, cam, fxs, sobe = 0, bonito = false) {
+  const pr = R.getPixelRatio(), h = r.h + sobe, y = L.H - r.y - r.h;
+  R.setViewport(r.x, y, r.w, h); R.setScissor(r.x, y, r.w, h);
   const esc = r.h * pr / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
   for (const f of fxs) f.mat.uniforms.escala.value = esc;
-  R.clearDepth(); if (vis) visualTab(r).render(); else R.render(cena, cam);
+  const v = cam.view && cam.view.enabled ? { ...cam.view } : null; // o Puxe o Pino já usa um deslocamento próprio: some e depois devolva
+  if (sobe) cam.setViewOffset(r.w, r.h, 0, (v ? v.offsetY : 0) - sobe, r.w, h);
+  R.clearDepth(); if (bonito) visual(r.w, h, cena, cam, true).render(); else R.render(cena, cam);
+  if (sobe) v ? cam.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX, v.offsetY, v.width, v.height) : cam.clearViewOffset();
 }
 let ultimo = performance.now(), relogio = 0;
 function quadro(agora) {
@@ -359,13 +404,13 @@ function quadro(agora) {
   if (balaoT > 0) { balaoT -= dt; posicionarBalao(); if (balaoT <= 0) $('#balao').classList.remove('ver'); }
   relogio += dt; if (relogio > 1) { relogio = 0; HUD.topo(); }
   R.setScissorTest(false); R.setViewport(0, 0, L.W, L.H); R.clear(); R.setScissorTest(true);
-  if (T.emNivel && MA() && MA().cheia) desenharArea(L.tab, MA().mod.cena, MA().mod.cam, MA().mod.fx);
+  if (T.emNivel && MA() && MA().cheia) desenharArea(L.tab, MA().mod.cena, MA().mod.cam, MA().mod.fx, L.tab.y, true);
   if (L.rei.w > 2) desenharArea(L.rei, Rei.cena, Rei.cam, [Rei.fx]);
   if (T.emNivel && MA() && !MA().cheia) desenharArea(L.tab, MA().mod.cena, MA().mod.cam, MA().mod.fx);
-  if (T.emNivel && (T.modo || 'joias') === 'joias') desenharArea(L.tab, cenaTab, camTab, [fxTab, fxBr, fxCaco], true);
+  if (T.emNivel && (T.modo || 'joias') === 'joias') desenharArea(L.tab, cenaTab, camTab, [fxTab, fxBr, fxCaco]);
   R.setScissorTest(false); Bau.desenhar();
   R.setScissorTest(false); R.setViewport(0, 0, L.W, L.H); R.clearDepth(); R.render(cenaOver, camOver);
 }
-window.__tico = { melhorJogada, VEL, L, dispor, enquadrarTab, processarFila, Som, T, S, Rei, Resgate, Pintura, Portoes, Buraco, Pino, Torre, Saida, MODOS, Bau, abrirBau, usarReforco, montarMapa, atingir, todas, Anim, VEL, R, celula, tentarTroca, tocarEspecial, abrirNivel, comecarNivel, irInicio, existeJogada, telaDe, posCel, NIVEIS, Jogo, novaGema };
+window.__tico = { melhorJogada, VEL, L, dispor, enquadrarTab, processarFila, Som, T, S, Rei, Resgate, Pintura, Portoes, Buraco, Pino, Torre, Saida, MODOS, Bau, abrirBau, aberto, proximo, abrirMundos, cenario, CEN, MUNDOS, Mapa, PinoNucleo, NucleoSaida, vis: () => vis, usarReforco, montarMapa, atingir, todas, Anim, VEL, R, celula, tentarTroca, tocarEspecial, abrirNivel, comecarNivel, irInicio, existeJogada, telaDe, posCel, NIVEIS, Jogo, novaGema };
 try { R.compile(Rei.cena, Rei.cam); R.compile(cenaTab, camTab); } catch (e) {}
 irInicio(); requestAnimationFrame(quadro);

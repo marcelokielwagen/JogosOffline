@@ -28,8 +28,8 @@ GEO.gema = [
 ];
 const MAT = {};
 MAT.gema = COR_HEX.map((h, i) => i === 3
-  ? new THREE.MeshStandardMaterial({ color: 0xffcc22, metalness: .65, roughness: .22, flatShading: true, envMapIntensity: 1.6, emissive: 0xc07800, emissiveIntensity: .45 })
-  : new THREE.MeshPhysicalMaterial({ color: h, roughness: .1, metalness: .15, clearcoat: 1, clearcoatRoughness: .04, flatShading: true, envMapIntensity: 1.7, emissive: h, emissiveIntensity: .16 }));
+  ? new THREE.MeshStandardMaterial({ color: 0xffcc22, metalness: .65, roughness: .22, flatShading: true, envMap: ENV, envMapIntensity: 1.1, emissive: 0xc07800, emissiveIntensity: .35 })
+  : new THREE.MeshPhysicalMaterial({ color: h, roughness: .1, metalness: .15, clearcoat: 1, clearcoatRoughness: .04, flatShading: true, envMap: ENV, envMapIntensity: .95, emissive: h, emissiveIntensity: .12 }));
 MAT.ouro = new THREE.MeshStandardMaterial({ color: 0xffc83a, metalness: 1, roughness: .22, envMapIntensity: 1.5, emissive: 0x7a4a00, emissiveIntensity: .35 });
 MAT.ouroEsc = new THREE.MeshStandardMaterial({ color: 0xd8941a, metalness: 1, roughness: .32 });
 MAT.branco = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .25, clearcoat: 1 });
@@ -149,6 +149,16 @@ function meshCofre(hp) {
 }
 function atualizarCofre(o, hp) { o.userData.luzes.forEach((l, i) => l.material = i < hp ? MAT.luzOn : MAT.luzOff); }
 
+// gosma: bolota verde de olhos arregalados
+MAT.gosma = new THREE.MeshPhysicalMaterial({ color: 0x4fd02a, roughness: .12, clearcoat: 1, emissive: 0x1a6a08, emissiveIntensity: .4 });
+GEO.gosma = (() => { const g = new THREE.SphereGeometry(.47, 22, 16), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), k = 1 + .07 * Math.sin(Math.atan2(y, x) * 6); p.setXYZ(i, x * k, y * k, p.getZ(i) * .62); } g.computeVertexNormals(); return g; })();
+GEO.olhoG = new THREE.SphereGeometry(.12, 12, 10);
+function meshGosma() {
+  const g = new THREE.Group(), c = new THREE.Group(); g.add(c); c.add(new THREE.Mesh(GEO.gosma, MAT.gosma));
+  for (const x of [-.14, .14]) { const o = new THREE.Mesh(GEO.olhoG, MAT.branco); o.position.set(x, .1, .25); const u = new THREE.Mesh(GEO.olhoG, MAT.escuro); u.scale.setScalar(.5); u.position.set(x * .9, .08, .345); c.add(o, u); }
+  const b = new THREE.Mesh(GEO.olhoG, MAT.escuro); b.scale.set(.9, .35, .3); b.position.set(0, -.14, .28); c.add(b); g.userData.corpo = c; return g;
+}
+
 GEO.gelo = extrudar(retRedondo(.9, .9, .14), .08, .04);
 MAT.gelo = [
   new THREE.MeshPhysicalMaterial({ color: 0xaee4ff, map: TEX_GELO, transparent: true, opacity: .72, roughness: .08, clearcoat: 1, emissive: 0x4aa0d8, emissiveIntensity: .55, depthWrite: false }),
@@ -206,6 +216,10 @@ function svgMeta(m) {
     ][m.cor];
     return S(forma + brilho);
   }
+  if (m.t === 'gosma') return S('<path d="M6 30c-4-8 2-22 14-23 12 1 18 15 14 23-3 5-6 1-9 4-3 2-7 2-10 0-3-3-6 1-9-4z" fill="#5fd83a" stroke="#1f7a10" stroke-width="2.5"/><circle cx="14" cy="18" r="4.5" fill="#fff"/><circle cx="26" cy="18" r="4.5" fill="#fff"/><circle cx="15" cy="19" r="2" fill="#222"/><circle cx="25" cy="19" r="2" fill="#222"/><path d="M15 26c3 3 7 3 10 0" stroke="#1f5a10" stroke-width="2.5" fill="none"/>');
+  if (m.t === 'portal') return S('<circle cx="20" cy="20" r="16" fill="#4a1f90" stroke="#ffc83a" stroke-width="3"/><path d="M20 9a11 11 0 1 1-10 14c4 5 11 5 14 1 3-5-1-10-5-8" fill="none" stroke="#d8a6ff" stroke-width="3.5"/><circle cx="20" cy="20" r="3" fill="#1a0540"/>');
+  if (m.t === 'pino') return S('<circle cx="9" cy="20" r="6" fill="none" stroke="#e09a10" stroke-width="4.5"/><rect x="14" y="17" width="23" height="6" rx="3" fill="#ffc83a" stroke="#8a5a00" stroke-width="1.5"/>');
+  if (m.t === 'portao') return S('<path d="M5 36V8h5v28M30 36V8h5v28" fill="#ffc83a" stroke="#8a5a00" stroke-width="1.5"/><rect x="10" y="11" width="20" height="21" fill="#3a8aff" opacity=".85"/><path d="M14 17l8 9m0-9l-8 9" stroke="#fff" stroke-width="3"/><text x="23" y="27" font-size="13" font-weight="900" fill="#fff">2</text>');
   if (m.t === 'gelo') return S('<rect x="4" y="4" width="32" height="32" rx="7" fill="#bfe9ff" stroke="#5fb4ea" stroke-width="2.5"/><path d="M20 20l-8-9M20 20l9-6M20 20l2 12M20 20l-10 5" stroke="#fff" stroke-width="2.4" fill="none"/>');
   if (m.t === 'caixa') return S('<rect x="4" y="4" width="32" height="32" rx="3" fill="#d6995a" stroke="#7a461c" stroke-width="3"/><path d="M8 32L32 8" stroke="#7a461c" stroke-width="4"/><path d="M13 4v32M20 4v32M27 4v32" stroke="#8a5526" stroke-width="1.2" opacity=".6"/>');
   if (m.t === 'cofre') return S('<rect x="4" y="4" width="32" height="32" rx="4" fill="#9aa4b4" stroke="#4b5463" stroke-width="3"/><circle cx="20" cy="21" r="8" fill="#ffc83a" stroke="#a46a00" stroke-width="2"/><path d="M20 15v12M14 21h12" stroke="#a46a00" stroke-width="2"/><circle cx="11" cy="9" r="2" fill="#33ff77"/><circle cx="20" cy="9" r="2" fill="#33ff77"/><circle cx="29" cy="9" r="2" fill="#33ff77"/>');

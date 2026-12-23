@@ -2,10 +2,11 @@
 // Motor do modo Puxe o Pino (sem gráficos, para o jogo e para o verificador de fases). O castelo é uma grade; a cada passo o que
 // pode cai: ouro empilha e escorrega na diagonal, lava e água também escorrem para os lados, monstro só cai. Lava + água = obsidiana
 // (parede); lava queima ouro e mata monstro; lava ou monstro ao lado do Rei = derrota; ouro ao lado do Rei = coletado.
+// Barril de pólvora (B): cai como o monstro; se a lava encosta, explode e limpa tudo em volta (3x3), até parede de dentro.
 // Mapa em texto: # parede, . vazio, G ouro, L lava, W água, M monstro, K rei (2 casas de altura), 1-9/a-f = pino (todas as casas com o mesmo caractere).
 const PinoNucleo = (() => {
-  const VAZIO = 0, PAREDE = 1, PINO = 2, OURO = 3, LAVA = 4, AGUA = 5, MONSTRO = 6, REI = 7, OBS = 8;
-  const CH = { '#': PAREDE, '.': VAZIO, G: OURO, L: LAVA, W: AGUA, M: MONSTRO, K: REI };
+  const VAZIO = 0, PAREDE = 1, PINO = 2, OURO = 3, LAVA = 4, AGUA = 5, MONSTRO = 6, REI = 7, OBS = 8, BARRIL = 9;
+  const CH = { '#': PAREDE, '.': VAZIO, G: OURO, L: LAVA, W: AGUA, M: MONSTRO, K: REI, B: BARRIL };
   function criar(mapa, meta) {
     const H = mapa.length, W = mapa[0].length, g = new Uint8Array(W * H), pid = new Int16Array(W * H).fill(-1), pinos = {}, rei = [];
     let ouro0 = 0;
@@ -19,12 +20,18 @@ const PinoNucleo = (() => {
   }
   const copia = e => ({ ...e, ev: null, g: e.g.slice(), pid: e.pid.slice(), feito: new Uint8Array(e.W * e.H), pinos: Object.fromEntries(Object.entries(e.pinos).map(([k, p]) => [k, { ...p }])), ordem: [...e.ordem] });
   function puxar(e, id) { const p = e.pinos[id]; if (!p) return false; for (const i of p.cel) { e.g[i] = VAZIO; e.pid[i] = -1; } delete e.pinos[id]; e.puxados++; e.passos = 0; /* o desempate da queda usa o contador de passos: zerar a cada puxão deixa o resultado igual no jogo e no verificador */ e.ordem.push(+id); return true; }
+  function explodir(e, i0) { // cadeia: um barril acende o outro; a moldura do castelo e os pinos não quebram
+    const { W, H, g } = e, fila = [i0]; g[i0] = VAZIO;
+    while (fila.length) { const i = fila.pop(), cx = i % W, cy = (i / W) | 0; if (e.ev) e.ev.push(['bum', i]);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = cx + dx, y = cy + dy, n = y * W + x; if (x < 1 || y < 1 || x > W - 2 || y > H - 2) continue; const t = g[n]; if (t === BARRIL) { g[n] = VAZIO; fila.push(n); } else if (t === OURO) { g[n] = VAZIO; e.queimado++; } else if (t === REI) { e.perdeu = true; e.causa = 'bum'; } else if (t !== PINO) g[n] = VAZIO; } }
+  }
   function reagir(e) {
     const { W, H, g } = e; let mexeu = false; const viz = i => { const x = i % W, r = []; if (i >= W) r.push(i - W); if (i < W * (H - 1)) r.push(i + W); if (x > 0) r.push(i - 1); if (x < W - 1) r.push(i + 1); return r; };
     for (let i = 0; i < W * H; i++) if (g[i] === LAVA) for (const n of viz(i)) {
       if (g[n] === AGUA) { g[i] = OBS; g[n] = VAZIO; mexeu = true; if (e.ev) e.ev.push(['obs', i]); break; }
       if (g[n] === OURO) { g[n] = VAZIO; e.queimado++; mexeu = true; if (e.ev) e.ev.push(['queima', n]); }
       else if (g[n] === MONSTRO) { g[n] = VAZIO; mexeu = true; if (e.ev) e.ev.push(['mata', n]); }
+      else if (g[n] === BARRIL) { explodir(e, n); mexeu = true; break; }
     }
     for (const r of e.rei) for (const n of viz(r)) {
       if (g[n] === OURO) { g[n] = VAZIO; e.ouro++; mexeu = true; e.coletou = (e.coletou || 0) + 1; }
@@ -35,10 +42,10 @@ const PinoNucleo = (() => {
   function passo(e) {
     const { W, H, g, feito } = e; feito.fill(0); let mexeu = false; const par = e.passos++ & 1;
     for (let y = H - 2; y >= 0; y--) for (let k = 0; k < W; k++) {
-      const x = par ? W - 1 - k : k, i = y * W + x, t = g[i]; if (t < OURO || t > MONSTRO || t === REI || feito[i]) continue;
+      const x = par ? W - 1 - k : k, i = y * W + x, t = g[i]; if ((t < OURO || t > MONSTRO) && t !== BARRIL || feito[i]) continue;
       const b = i + W;
       if (g[b] === VAZIO) { g[b] = t; g[i] = VAZIO; feito[b] = 1; mexeu = true; continue; }
-      if (t === MONSTRO) continue;
+      if (t === MONSTRO || t === BARRIL) continue;
       const dl = x > 0 && g[i - 1] === VAZIO && g[b - 1] === VAZIO, dr = x < W - 1 && g[i + 1] === VAZIO && g[b + 1] === VAZIO;
       if (dl || dr) { const d = dl && dr ? (((x + y + e.passos) & 1) ? -1 : 1) : dl ? -1 : 1; g[b + d] = t; g[i] = VAZIO; feito[b + d] = 1; mexeu = true; continue; }
       if (t === OURO) { // o ouro rola em direção ao Rei
@@ -79,5 +86,5 @@ const PinoNucleo = (() => {
     }
     return null;
   }
-  return { VAZIO, PAREDE, PINO, OURO, LAVA, AGUA, MONSTRO, REI, OBS, criar, copia, puxar, passo, simular, ganhou, impossivel, resolver, proximo };
+  return { VAZIO, PAREDE, PINO, OURO, LAVA, AGUA, MONSTRO, REI, OBS, BARRIL, criar, copia, puxar, passo, simular, ganhou, impossivel, resolver, proximo };
 })();

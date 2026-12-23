@@ -21,7 +21,7 @@ let R;
 try { R = new THREE.WebGLRenderer({ canvas: $('#tela'), antialias: true, alpha: true, powerPreference: 'high-performance' }); }
 catch (e) { $('#semgl').hidden = false; throw e; }
 R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.08;
+R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1;
 R.autoClear = false; R.setClearColor(0x000000, 0);
 
 // reflexos: uma "sala" de luzes coloridas vira o mapa de ambiente que faz as joias e o ouro brilharem

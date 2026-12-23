@@ -12,8 +12,7 @@
 </style>
 </head>
 <body>
-<div id="fundo"></div>
-<div id="palco"><i class="nuvem n1"></i><i class="nuvem n2"></i><i class="torres"></i></div>
+<canvas id="fundo" aria-hidden="true"></canvas>
 <canvas id="tela" aria-label="Tabuleiro de joias em 3D"></canvas>
 
 <header id="topo">
@@ -35,13 +34,21 @@
 <div id="grito"></div>
 
 <section id="telaInicio" class="tela">
-  <div id="mapa"><svg id="mapaLinha" preserveAspectRatio="none"></svg><div class="logo"><h1>Crown &amp;<b>Chaos</b></h1><p>as joias do reino</p></div><div id="mapaNos"></div></div>
+  <div id="mapa"><div id="mapaTrechos"></div><div id="mapaNos"></div></div>
+  <div class="logo" id="logo"><h1>Crown &amp;<b>Chaos</b></h1><p>300 desafios do reino</p></div>
+  <button id="bMundos" class="botao dourado">Mundos</button>
   <button id="bJogar" class="botao verde grande">Jogar</button>
+</section>
+
+<section id="telaMundos" class="tela modal" hidden>
+  <div class="mundosCaixa"><div class="faixa">Mundos do Reino</div><div id="listaMundos"></div><button id="bFecharMundos" class="botao azul">Voltar</button></div>
 </section>
 
 <section id="telaNivel" class="tela modal" hidden>
   <div class="cartao">
     <div class="faixa" id="nFaixa">Nível <span id="nNum">1</span></div>
+    <canvas id="nFoto" width="520" height="190"></canvas>
+    <p id="nLugar" class="sub"></p>
     <p id="nResgate" class="sub resgateTxt" hidden></p>
     <p class="sub">Objetivos</p>
     <div id="nMetas" class="metasGrandes"></div>
@@ -89,6 +96,6 @@
 /*THREE*/
 /*JOGO*/
 </script>
-<script src="../../js/versao.js" data-v="7"></script>
+<script src="../../js/versao.js" data-v="8"></script>
 </body>
 </html>
