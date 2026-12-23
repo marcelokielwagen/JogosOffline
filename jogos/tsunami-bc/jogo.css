@@ -53,3 +53,6 @@ h1{font-size:clamp(34px,7vw,64px);line-height:1.02;font-weight:800;letter-spacin
 .volta2{color:#fff;text-decoration:none;font-weight:650;padding:15px 22px;border-radius:12px;background:#08222dcc;border:2px solid #ffffff70}
 @media (orientation:portrait){#dica{max-width:calc(100vw - 148px)}.fugindo #dica{max-width:calc(100vw - 148px)}}
 @media (max-height:500px){#hud.fugindo~#bSom{top:calc(86px + env(safe-area-inset-top))}#hud.fugindo~#sair{top:calc(90px + env(safe-area-inset-top))}.volta2{padding:9px 18px}}
+#setaJet{position:absolute;right:calc(12px + env(safe-area-inset-right));top:42%;margin:0;padding:9px 14px;border-radius:12px;background:#ffdf1a;color:#16191c;font-size:17px;font-weight:800}
+#setaJet.esq{right:auto;left:calc(12px + env(safe-area-inset-left))}
+#setaJet[hidden]{display:none}

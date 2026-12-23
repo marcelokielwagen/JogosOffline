@@ -5,7 +5,7 @@ Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $as=([System.WindowsRuntimeSystemExtensions].GetMethods()|?{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]
 function Esp($op,$t){$k=$as.MakeGenericMethod($t).Invoke($null,@($op));$k.Wait();$k.Result}
 $sy=New-Object Windows.Media.SpeechSynthesis.SpeechSynthesizer
-$fr=@{socorro=@('Socorro!');page=@(('Ai, pag'+[char]0xE9+'!'));maes=@(('Eu n'+[char]0xE3+'o tenho m'+[char]0xE3+'es!'));ele=@(('Faz o '+[char]0xE9+'le!'))}
+$fr=@{socorro=@('Socorro!');page=@(('Ai, pag'+[char]0xE9+'!'));maes=@(('Eu n'+[char]0xE3+'o tenho m'+[char]0xE3+'es!'));ele=@(('Faz o '+[char]0xE9+'le!'));cocada=@('Olha! A cocada!')}
 foreach($v in [Windows.Media.SpeechSynthesis.SpeechSynthesizer]::AllVoices|?{$_.Language -eq 'pt-BR'}){
  $sy.Voice=$v; $n=($v.DisplayName -split ' ')[1]
  foreach($k in $fr.Keys){

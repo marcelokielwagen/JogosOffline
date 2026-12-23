@@ -46,7 +46,7 @@ Sobrevivência 3D em primeira pessoa. Quatro fases, com OK do Marcelo entre elas
 - Testes novos: `som.mjs` (volume por segundo), `botao.mjs`, `culpado.mjs` (o que rodava no quadro lento), `alarme.mjs`, `lento.mjs`, `compara.mjs` (liga/desliga cada parte na mesma página; é a medição confiável com a máquina ocupada).
 - Ao publicar: cartão em "Ação", capa, lista do sw.js (incluir `som/`, `abrigos/`), conferir os arquivos do commit.
 
-## v1.5 (feita em 23/12/2026, sem publicar)
+## v1.5 (publicada em 23/12/2026)
 Pedidos dele: botão de voltar, latinha virada certo com líquido, tontura, gritos em português, onda mais lenta com mais abrigos perto, torres gêmeas (Yachthouse), craque da embaixadinha e jet ski.
 - **Onda**: `CHEGA = 56` em `cena/onda.js` (segundo em que toca a areia) manda em tudo: som, finais, multidão e testes contam a partir dele. Substitui os 38/48 s das fases 2 e 3.
 - **Abrigos**: 15 (novos `flat`, `escadaH`, `anexo`), 7 com `perto`. O sorteio salva 4 a 6, sempre 3 ou mais perto.
@@ -58,3 +58,11 @@ Pedidos dele: botão de voltar, latinha virada certo com líquido, tontura, grit
 - **Vários dedos**: o navegador só gera `click` para um dedo sozinho. Todo botão usado durante a partida passa por `botao()` de `jogador/controles.js` (age no toque; som, recomeço, pular e voltar agem ao soltar). NÃO usar `onclick` direto em botão novo. `C.zera()` solta o direcional no recomeço, na troca de aplicativo e no toque cancelado. Teste: `multitoque.mjs celular|deitado`.
 - Testes novos: `gole.mjs`, `jetski.mjs` (acelerado), `jettoque.mjs` (tempo real com toques), `voltar.mjs` (botão pelo menu e direto), `ab.mjs` (custo por quadro contra uma cópia da versão antiga; vale com a máquina ocupada), `programas.mjs` (algo compila no meio da partida?). Com o computador ocupado, usar `LIMITE=280` e no máximo 3 testes juntos.
 - **Ao publicar**: pôr no `sw.js` `jogador/jetski.js`, `som/vozes.js` e `som/vozes.bin`, e subir o cache.
+
+## v1.6 (publicada em 23/12/2026)
+- **Tia da cocada** (`gente/tia.js`): pedido dele com foto de uma vendedora real. Só a roupa e o jeito foram usados (avental branco, blusa azul, rodilha e bacia); o rosto é inventado e o cartaz "COCADA da tia" também. Saia, bacia e cocadas entram na malha do corpo tipo `tia`; `osso.w` diz o que pintar. Anda por `CAMINHO`, para na frente da cadeira por volta dos 15 s, grita a cada ~7 s e foge segurando a bacia. É a última pessoa criada, para não mudar os sorteios.
+- Grito "olhaaaa a cocadaaaaaaa": `grita.py junta <vozes.bin> cocada` acrescenta ao arquivo sem refazer as outras frases.
+- **Som da onda**: ele achou o chiado muito ruim e pediu mais pânico. Saiu o ruído branco; entrou `pavor` (multidão montada com as quatro frases dele), `cordas` (sobem de tom com a onda) e ronco/tombos de água sem chiado. `grava.mjs` grava em WAV o que se ouve.
+- **Jet ski fácil de ver**: amarelo e laranja, bandeira, placa "JET SKI" sempre do mesmo tamanho (`K.sinaliza`) e aviso na borda (`#setaJet`) quando está fora da tela.
+- Corrigido: as raquetes do frescobol iam para a mão da última pessoa desenhada.
+- Testes: `tia.mjs`, `verjet.mjs`, `grava.mjs`.
