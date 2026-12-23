@@ -14,7 +14,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .topo h1 { font-size: calc(var(--u)*30); line-height: 1; letter-spacing: .05em; color: var(--amarelo); text-shadow: 0 calc(var(--u)*2) 0 var(--laranja), 0 calc(var(--u)*4) 0 #b3361a, 0 calc(var(--u)*7) 0 var(--tinta), calc(var(--u)*1.5) 0 0 var(--tinta), calc(var(--u)*-1.5) 0 0 var(--tinta); }
 .topo h1 em { font-style: normal; color: #fff; text-shadow: 0 calc(var(--u)*2) 0 var(--ciano), 0 calc(var(--u)*4) 0 #1a8fb0, 0 calc(var(--u)*7) 0 var(--tinta), calc(var(--u)*1.5) 0 0 var(--tinta), calc(var(--u)*-1.5) 0 0 var(--tinta); }
 .topo p { margin-top: calc(var(--u)*5); font-size: calc(var(--u)*7); letter-spacing: .4em; color: #fff; text-shadow: 0 calc(var(--u)*1) 0 var(--tinta); }
-#esportes { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u)*5); width: 94%; }
+#esportes { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u)*9); width: 82%; }
 .esp { position: relative; padding: calc(var(--u)*6) calc(var(--u)*3); background: linear-gradient(180deg, #ffd93a, #ff9d2e); border-radius: calc(var(--u)*5); border: calc(var(--u)*1.6) solid var(--tinta); box-shadow: 0 calc(var(--u)*3) 0 #b3501a, 0 calc(var(--u)*3) 0 calc(var(--u)*1.6) var(--tinta); color: var(--tinta); text-align: center; transition: transform .1s; }
 .esp:active { transform: translateY(calc(var(--u)*2)); }
 .esp .ic { font-size: calc(var(--u)*17); line-height: 1.1; display: block; }
@@ -93,16 +93,11 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .ajuda { display: none; margin: calc(var(--u)*2) 0; }
 @media (max-height: 420px) { .como { display: none; font-size: calc(var(--u)*5.2); line-height: 1.25; gap: calc(var(--u)*1.6); } .como.ver { display: grid; } .painel.mostra .sub, .painel.mostra [id$="difs"], .painel.mostra .grande { display: none !important; } .ajuda { display: inline-block; } }
 
-/* vôlei */
-#vhud { position: absolute; inset: 0; pointer-events: none; } #vhud button { pointer-events: auto; }
-#vbot { position: absolute; right: calc(var(--u)*7); top: calc(var(--u)*6); display: flex; gap: calc(var(--u)*4); }
-#vbot button { width: calc(var(--u)*17); height: calc(var(--u)*17); border-radius: 50%; background: rgba(8,16,40,.7); border: calc(var(--u)*1.3) solid #fff; font-size: calc(var(--u)*8); }
-#vdifs { display: flex; gap: calc(var(--u)*5); } #vmedalha { font-size: calc(var(--u)*30); line-height: 1.1; } #vmedalha small { display: block; font-size: calc(var(--u)*9); color: var(--amarelo); }
-#hdifs { display: flex; gap: calc(var(--u)*5); }
-#fdifs { display: flex; gap: calc(var(--u)*5); }
-#bdifs { display: flex; gap: calc(var(--u)*5); }
-#ddifs { display: flex; gap: calc(var(--u)*5); }
-#pdifs { display: flex; gap: calc(var(--u)*5); }
+#hdifs, #bdifs { display: flex; gap: calc(var(--u)*5); }
+/* segurar a prancha: só no surf, ao alcance do polegar, à esquerda do IMPULSO */
+#btnC { right: calc(24px + clamp(80px, 17vh, 118px)*2 + 32px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); background: radial-gradient(circle at 35% 30%, #ffc4e0, #ff4f9a 70%); box-shadow: 0 6px 0 #a01c5c, 0 6px 0 4px var(--tinta); }
+#ctl:not([data-esporte="surf"]) #btnC { display: none; }
+#btnC.pronto { animation: brilho .35s ease-in-out infinite alternate; } .bt.press { filter: brightness(1.18); }
 
 /* ---------- palco 3D ---------- */
 #tres { position: absolute !important; inset: 0; visibility: hidden; background: linear-gradient(180deg, #4aa6f2, #d6f0ff 45%, #17b9c6 60%, #0d93bd); }
@@ -122,22 +117,3 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 #stage.tres .h3 .aviso { top: 11%; font-size: calc(8.4*var(--h)); -webkit-text-stroke-width: calc(1.2*var(--h)); }
 #stage.tres #aro { right: calc(var(--u)*26); }
 @media (pointer: coarse) { #stage.tres #aro { top: 33%; right: calc(var(--u)*14); } .bt { font-size: clamp(11px, 2.9vh, 16px); letter-spacing: 0; } #stage.tres + #ctl #padDica { left: 22%; } }
-
-/* vôlei 3D: o que fazer agora e a barra do saque */
-#stage.tres #vhud { font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-weight: 800; font-style: italic; z-index: 6; }
-#stage.tres #vbot { right: calc(var(--u)*9 + env(safe-area-inset-right)); } #stage.tres #vbot button { min-width: 40px; min-height: 40px; }
-#vacao { position: absolute; left: 50%; bottom: calc(var(--u)*36); transform: translateX(-50%) scale(.8); opacity: 0; font-size: calc(var(--u)*13); font-weight: 900; color: #fff; -webkit-text-stroke: calc(var(--u)*2.4) #0b1530; paint-order: stroke fill; transition: opacity .1s, transform .14s cubic-bezier(.2,.9,.3,1.3); white-space: nowrap; }
-#vacao.v { opacity: 1; transform: translateX(-50%); } #vacao.agora { color: #4dff8a; transform: translateX(-50%) scale(1.22); } #vacao.fora { color: #ff8a6a; }
-#vbarra { position: absolute; left: 50%; bottom: calc(var(--u)*36); width: calc(var(--u)*150); transform: translateX(-50%); opacity: 0; text-align: center; font-size: calc(var(--u)*6.4); letter-spacing: .08em; text-shadow: 0 1px 4px rgba(4,12,34,.8); transition: opacity .12s; } #vbarra.v { opacity: 1; }
-#vbarra i { display: block; position: relative; height: calc(var(--u)*9); margin-top: calc(var(--u)*2); transform: skewX(-20deg); border: calc(var(--u)*1) solid #fff; background: linear-gradient(90deg, #2a7cff 0, #35d0ff 55%, #ffd21f 70%, #2fe07a 74% 86%, #ffd21f 90%, #ff3d2e 94%); } #vbarra em { display: none; }
-#vbarra b { position: absolute; top: calc(var(--u)*-3); bottom: calc(var(--u)*-3); width: calc(var(--u)*3.4); margin-left: calc(var(--u)*-1.7); background: #fff; border: calc(var(--u)*.8) solid #0b1530; }
-.bt.longo { font-size: clamp(9px, 2.45vh, 14px); letter-spacing: -.02em; }
-/* vôlei: escolha entre 2D e 3D */
-.modos { display: flex; justify-content: center; gap: calc(var(--u)*6); margin: calc(var(--u)*3) 0; }
-.modo { flex: 1 1 0; max-width: calc(var(--u)*112); padding: calc(var(--u)*4) calc(var(--u)*6); background: #1c2c5c; border: calc(var(--u)*1.4) solid #6f86c8; border-radius: calc(var(--u)*4); font-size: calc(var(--u)*11); }
-.modo small { display: block; margin-top: calc(var(--u)*1); font-family: "Trebuchet MS", sans-serif; font-size: calc(var(--u)*4.8); color: #b9cdf6; }
-.modo.on { background: linear-gradient(180deg, #7dffb0, #12c4a0); color: var(--tinta); border-color: #fff; box-shadow: 0 0 0 calc(var(--u)*1.4) var(--tinta); }
-.modo.on small { color: #06382c; }
-.painel.mostra .modos { display: none; }
-#vhud.d2 #vacao { bottom: calc(var(--u)*25); font-size: calc(var(--u)*11); }
-@media (pointer: coarse) { #vhud.d2 #vacao { display: none; } }
