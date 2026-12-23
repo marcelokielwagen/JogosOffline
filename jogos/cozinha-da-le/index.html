@@ -18,7 +18,8 @@ html,body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; po
   user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; color:#4a3226; }
 #palco { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); overflow:hidden; touch-action:none;
   box-shadow:0 0 40px rgba(90,50,40,.25); --u:1px; }
-#cv { position:absolute; inset:0; width:100%; height:100%; display:block; filter:saturate(1.15); }
+#cv { position:absolute; inset:0; width:100%; height:100%; display:block; filter:saturate(1.06); }
+.espera { position:absolute; inset:0; margin:0; display:grid; place-items:center; font-size:calc(var(--u)*24); font-weight:800; color:#5a3a2a; }
 .voltar { position:absolute; left:2.2%; top:6.5%; width:calc(var(--u)*40); height:calc(var(--u)*40); border-radius:50%;
   background:#fff; border:calc(var(--u)*3) solid #7a4a36; display:grid; place-items:center; text-decoration:none; }
 .voltar svg { width:60%; height:60%; fill:none; stroke:#7a4a36; stroke-width:3.4; stroke-linecap:round; stroke-linejoin:round; }
@@ -27,6 +28,7 @@ html,body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; po
 </head>
 <body>
 <div id="palco">
+  <p class="espera">Preparando a cozinha...</p>
   <canvas id="cv" role="img" aria-label="Balcão da Cozinha da Le com três personagens fantasiados"></canvas>
   <a class="voltar jo-sair" href="../../index.html" aria-label="Voltar ao menu"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
 </div>
@@ -37,25 +39,27 @@ html,body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; po
    Tudo desenhado em Canvas 2D (sem imagens), tamanho lógico 540 x 960.
    ===================================================================== */
 const W = 540, H = 960, YB = 410, ESC = 1.12, TAU = Math.PI * 2, OUT = '#4a3226';
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const cv = document.getElementById('cv'), cache = new Map(); let ctx = cv.getContext('2d');
 const palco = document.getElementById('palco');
 let esc = 1, dpr = 1, T = 0;
 
 function medir() {
   const w = Math.min(innerWidth, innerHeight * W / H), h = w * H / W;
   palco.style.width = w + 'px'; palco.style.height = h + 'px';
-  dpr = Math.min(2.5, devicePixelRatio || 1);
+  const antesK = esc * dpr; dpr = Math.min(2.5, devicePixelRatio || 1);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  esc = w / W; palco.style.setProperty('--u', esc + 'px');
+  esc = w / W; if (Math.abs(esc * dpr - antesK) > .02) cache.clear(); palco.style.setProperty('--u', esc + 'px');
 }
 addEventListener('resize', medir); medir();
 
 /* ------------------------------------------------------------ ajudantes de desenho */
 function rnd(seed) { let x = seed; return () => { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; }
 function el(x, y, rx, ry, c, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), rot, 0, TAU); if (c) { ctx.fillStyle = c; ctx.fill(); } }
-function linha(c, w) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); }
-// silhueta: contorno escuro por fora + preenchimento (peças de várias partes ficam com um contorno só)
-function sil(path, fill, w = 3, cor = OUT) { ctx.beginPath(); path(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = w * 2; ctx.strokeStyle = cor; ctx.stroke(); ctx.fillStyle = fill; ctx.fill(); }
+/* contorno marrom grosso de desenho virou uma sombra fina na borda (22/12/2026) */
+const ESC_C = new Map();
+function escuro(c) { let r = ESC_C.get(c); if (r) return r; r = 'rgba(58,32,20,.6)'; const m = /^#([0-9a-f]{6})$/i.exec(c); if (m) { const v = parseInt(m[1], 16); r = `rgba(${[v >> 16, v >> 8 & 255, v & 255].map((q, i) => Math.round(q * .48 + [14, 6, 4][i])).join(',')},.85)`; } ESC_C.set(c, r); return r; }
+function linha(c, w) { if (c === OUT) { if (w > 9) w -= 4; else w *= .62; c = 'rgba(54,32,24,.82)'; } ctx.strokeStyle = c; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); }
+function sil(path, fill, w = 3, cor = OUT) { ctx.beginPath(); path(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.lineWidth = w * .85; ctx.strokeStyle = cor === OUT ? escuro(fill) : cor; ctx.stroke(); ctx.fillStyle = fill; ctx.fill(); }
 const easeIn = u => u * u * u, easeOut = u => 1 - Math.pow(1 - u, 3);
 const back = u => { const c = 1.6; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
 function brilho4(x, y, r, c) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fillStyle = c; ctx.fill(); }
@@ -63,6 +67,91 @@ function estrela5(x, y, r, c, rot = 0) { ctx.beginPath(); for (let i = 0; i < 10
 function coracao(x, y, s, c) { ctx.save(); ctx.translate(x, y); ctx.scale(s / 10, s / 10); ctx.beginPath(); ctx.moveTo(0, 5); ctx.bezierCurveTo(-11, -3, -7, -13, 0, -6); ctx.bezierCurveTo(7, -13, 11, -3, 0, 5); ctx.fillStyle = c; ctx.fill(); linha(OUT, 1.5); ctx.restore(); }
 function flor(x, y, r, cp, cc) { for (let i = 0; i < 5; i++) { const a = i * TAU / 5; el(x + Math.cos(a) * r * .55, y + Math.sin(a) * r * .55, r * .55, r * .4, cp, a); } el(x, y, r * .32, r * .32, cc); }
 function pontos(n, seed, fx, fy) { const r = rnd(seed), a = []; for (let i = 0; i < n; i++) a.push([fx(r()), fy(r()), r(), .7 + r() * 1.1]); return a; }
+
+/* ------------------------------------------------------------ REALISMO (pedido de 22/12/2026)
+   Cada peça parada (comida, prato, cabeça, tronco, chapéu) é pintada uma vez numa imagem guardada e
+   recebe luz de verdade ponto a ponto (volume, brilho, textura). Depois só se cola a imagem: fica mais
+   bonito e mais leve do que redesenhar tudo a cada quadro. */
+let SP = null;                                   // imagem que está sendo pintada agora
+function novaTela(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
+function sprite(chave, x0, y0, w, h, desenhe, op = {}) {
+  let c = cache.get(chave);
+  if (!c) {
+    const k = Math.max(1.3, Math.min(2.6, esc * dpr)) * (op.z || 1), o = ctx, sp = SP;
+    c = novaTela(w * k, h * k); ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); SP = { c, g: ctx, k, x0, y0 };
+    try { desenhe(); if (op.luz !== 0) iluminar(SP, op); } finally { ctx = o; SP = sp; }
+    { const f = novaTela(c.width, c.height); f.getContext('2d').drawImage(c, 0, 0); c = f; }   // cópia na placa de vídeo: colar fica rápido
+    if (cache.size > 150) cache.delete(cache.keys().next().value);
+    cache.set(chave, c);
+  }
+  ctx.drawImage(c, x0, y0, w, h);
+}
+function borra(src, w, h, r) {                   // desfoque de caixa, 2 passadas
+  r = Math.max(1, Math.round(r)); let a = src, b = new Float32Array(w * h);
+  for (let vez = 0; vez < 2; vez++) {
+    for (let y = 0; y < h; y++) { let s = 0; const o = y * w; for (let x = -r; x < w; x++) { if (x + r < w) s += a[o + x + r]; if (x - r - 1 >= 0) s -= a[o + x - r - 1]; if (x >= 0) b[o + x] = s / (2 * r + 1); } }
+    const c = new Float32Array(w * h);
+    for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y < h; y++) { if (y + r < h) s += b[(y + r) * w + x]; if (y - r - 1 >= 0) s -= b[(y - r - 1) * w + x]; if (y >= 0) c[y * w + x] = s / (2 * r + 1); } }
+    a = c;
+  }
+  return a;
+}
+/* luz vinda de cima à esquerda: volume pela distância até a borda + relevo pelos tons do desenho */
+function iluminar(sp, { raio = 12, forca = 1, brilho = .3, relevo = 1, mancha = .1, grao = .03, duro = 22 } = {}) {
+  const { c, g, k } = sp, w = c.width, h = c.height, im = g.getImageData(0, 0, w, h), d = im.data, n = w * h;
+  const A = new Float32Array(n), L = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const a = d[i * 4 + 3] / 255; A[i] = a; L[i] = a ? (d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11) / 255 * a + .5 * (1 - a) : .5; }
+  const R = raio * k, B1 = borra(A, w, h, R), B2 = borra(A, w, h, R * .35), D = borra(L, w, h, Math.max(1, k * .7));
+  const H = new Float32Array(n); for (let i = 0; i < n; i++) H[i] = (B1[i] * R * 1.5 + B2[i] * R * .55) * forca + D[i] * 2.6 * k * relevo;
+  const lx = -.42, ly = -.62, lz = .66, hx = -.23, hy = -.34, hz = .91;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, q = i * 4; if (!d[q + 3]) continue;
+    let nx = (H[x ? i - 1 : i] - H[x < w - 1 ? i + 1 : i]) * .5, ny = (H[y ? i - w : i] - H[y < h - 1 ? i + w : i]) * .5;
+    const m = 1 / Math.sqrt(nx * nx + ny * ny + 1); nx *= m; ny *= m; const nz = m;
+    let s = .42 + .58 * Math.max(0, nx * lx + ny * ly + nz * lz) / lz;
+    s *= 1 - mancha * .5 + mancha * fbm(x / k * .09, y / k * .09, 2) + (Math.random() - .5) * grao;
+    const e = Math.pow(Math.max(0, nx * hx + ny * hy + nz * hz), duro), base = Math.pow(hz, duro), esp = Math.max(0, e - base) / (1 - base) * brilho * 255;
+    const sub = Math.max(0, ny) * 26;                 // luz quente que volta da mesa
+    for (let j = 0; j < 3; j++) { let v = d[q + j]; v = s <= 1 ? v * (s + (1 - s) * (j === 0 ? .16 : j === 1 ? .05 : .04)) : v + (255 - v) * (s - 1) * .55; d[q + j] = v + esp + sub * (j === 0 ? 1 : j === 1 ? .6 : .3) * (v / 255); }
+  }
+  g.putImageData(im, 0, 0);
+}
+/* pelo/cabelo: milhares de fiozinhos na cor do lugar onde nascem; passam da borda e a deixam fofa */
+function pelagem(n, comp, dir, { v = .32, larg = .9, semente = 5, zona = null, dentro = false } = {}) {
+  const { c, g, k, x0, y0 } = SP, w = c.width, h = c.height, d = g.getImageData(0, 0, w, h).data, r = rnd(semente);
+  g.save(); g.lineCap = 'round'; if (dentro) g.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < n; i++) {
+    const px = Math.floor(r() * w), py = Math.floor(r() * h), q = (py * w + px) * 4; if (d[q + 3] < 200) { r(); r(); continue; }
+    const x = px / k + x0, y = py / k + y0; if (zona && !zona(x, y)) { r(); r(); continue; }
+    const a = dir(x, y) + (r() - .5) * .7, l = comp * (.6 + r() * .8), f = 1 + (r() - .5) * 2 * v, s = (f - 1) * 46;
+    g.strokeStyle = `rgba(${Math.max(0, Math.min(255, d[q] * f + s))},${Math.max(0, Math.min(255, d[q + 1] * f + s))},${Math.max(0, Math.min(255, d[q + 2] * f + s))},.8)`;
+    g.lineWidth = larg * (.6 + r() * .7); g.beginPath(); g.moveTo(x, y); const cv2 = (r() - .5) * .8;
+    g.quadraticCurveTo(x + Math.cos(a) * l * .5, y + Math.sin(a) * l * .5, x + Math.cos(a + cv2) * l, y + Math.sin(a + cv2) * l); g.stroke();
+  }
+  g.restore();
+}
+/* braço/perna roliço: três traços, do escuro ao claro */
+function membro(caminho, w, cor) {
+  ctx.beginPath(); caminho(); linha(escuro(cor), w + 1.4);
+  ctx.beginPath(); caminho(); linha(cor, w - .6);
+  ctx.save(); ctx.translate(w * .2, w * .12); ctx.beginPath(); caminho(); linha('rgba(60,25,10,.13)', w * .45); ctx.restore();
+  ctx.save(); ctx.translate(-w * .16, -w * .08); ctx.beginPath(); caminho(); linha('rgba(255,255,255,.2)', w * .4); ctx.beginPath(); caminho(); linha('rgba(255,255,255,.16)', w * .18); ctx.restore();
+}
+function esfera(x, y, rx, ry, f = 1) {           // sombreado redondo por cima de uma forma
+  const g = ctx.createRadialGradient(x - rx * .35, y - ry * .45, rx * .05, x, y, rx * 1.05);
+  g.addColorStop(0, `rgba(255,255,255,${.34 * f})`); g.addColorStop(.42, 'rgba(255,255,255,0)'); g.addColorStop(.7, `rgba(60,25,10,${.07 * f})`); g.addColorStop(1, `rgba(50,20,10,${.4 * f})`);
+  ctx.save(); ctx.translate(0, y); ctx.scale(1, ry / rx); ctx.translate(0, -y); ctx.beginPath(); ctx.arc(x, y, rx, 0, TAU); ctx.fillStyle = g; ctx.fill(); ctx.restore();
+}
+function sombra(x, y, rx, ry, a = .4) {          // sombra macia (imagem guardada)
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(x, y); ctx.scale(rx / 50, ry / 50);
+  sprite('sombra', -50, -50, 100, 100, () => { const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 50); g.addColorStop(0, 'rgba(38,16,6,1)'); g.addColorStop(.55, 'rgba(38,16,6,.62)'); g.addColorStop(1, 'rgba(38,16,6,0)'); ctx.fillStyle = g; ctx.fillRect(-50, -50, 100, 100); }, { luz: 0, z: .5 });
+  ctx.restore();
+}
+/* ruído suave para texturas (madeira, montanha, nuvem, mar) */
+const PERM = (() => { const r = rnd(4242), a = new Float32Array(65536); for (let i = 0; i < 65536; i++) a[i] = r(); return a; })();
+function rv(x, y) { const xi = Math.floor(x), yi = Math.floor(y); let u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = (xi & 255) | (yi & 255) << 8, b = (xi + 1 & 255) | (yi & 255) << 8, c = (xi & 255) | (yi + 1 & 255) << 8, d = (xi + 1 & 255) | (yi + 1 & 255) << 8; return (PERM[a] * (1 - u) + PERM[b] * u) * (1 - v) + (PERM[c] * (1 - u) + PERM[d] * u) * v; }
+function fbm(x, y, o = 4) { let s = 0, a = .5, t = 0; for (let i = 0; i < o; i++) { s += rv(x, y) * a; t += a; a *= .5; x = x * 2.03 + 17.3; y = y * 2.03 + 9.1; } return s / t; }
 
 /* ------------------------------------------------------------ PRATOS (pedido do dono, 26/11/2026)
    Salmão com tarê, macarrão com camarão, risoto com calabresa, yakissoba, lasanha, feijoada e
@@ -438,7 +527,12 @@ function padrao(x, y, c, rx, ry) {
 /* ordem em que as comidas aparecem: as 7 primeiras desde o começo, as outras vão sendo liberadas */
 const ORDEM = ['salmao', 'macarrao', 'risoto', 'yakissoba', 'lasanha', 'feijoada', 'strogonoff', 'pizza', 'hamburguer', 'sushi', 'hotdog', 'coxinha', 'churrasco', 'acai',
   'pastel', 'ramen', 'frango', 'panqueca', 'bolo', 'paoqueijo', 'sorvete'];
-function comida(nome, x, y, r, vap) { ctx.save(); ctx.translate(x, y); COMIDAS[nome].d(r); if (vap) vapor(r); ctx.restore(); }
+const FRIAS = ['sushi', 'acai', 'sorvete', 'bolo'];
+function comida(nome, x, y, r, vap) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(r / 50, r / 50);
+  sprite('c_' + nome, -72, -78, 144, 116, () => COMIDAS[nome].d(50), { raio: 7, brilho: .42, relevo: 1.25, mancha: .2, grao: .05, duro: 18 });
+  ctx.restore(); if (vap && !FRIAS.includes(nome)) { ctx.save(); ctx.translate(x, y); vapor(r, x); ctx.restore(); }
+}
 /* enfeites dos pratos (pedido de 28/11/2026: mais detalhes) */
 function pimenta(pts, r) { for (const [x, y] of pts) el(x * r, y * r, r * .024, r * .024, '#2a1a12'); }
 function queijo(pts, r) { for (const [x, y, a] of pts) { ctx.save(); ctx.translate(x * r, y * r); ctx.rotate(a || 0); ctx.beginPath(); ctx.roundRect(-r * .08, -r * .028, r * .16, r * .056, r * .02); ctx.fillStyle = '#fff6b8'; ctx.fill(); linha('rgba(200,150,30,.75)', .8); ctx.restore(); } }
@@ -460,11 +554,11 @@ function limao(x, y, rr, rot) {
   ctx.strokeStyle = '#ffd400'; ctx.lineWidth = rr * .08; for (let k = 1; k < 4; k++) { const a = Math.PI + k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * rr * .75, Math.sin(a) * rr * .75); ctx.stroke(); }
   ctx.restore();
 }
-function vapor(r) {
-  ctx.save(); ctx.lineCap = 'round';
-  for (let k = 0; k < 3; k++) { const ph = (T * .7 + k / 3) % 1, x = (k - 1) * r * .38, y0 = -r * .7 - ph * r * .6; ctx.globalAlpha = Math.sin(ph * Math.PI) * .6;
-    ctx.beginPath(); ctx.moveTo(x, y0); ctx.bezierCurveTo(x + r * .14, y0 - r * .12, x - r * .14, y0 - r * .24, x, y0 - r * .36); ctx.strokeStyle = '#fff'; ctx.lineWidth = r * .07; ctx.stroke(); }
-  ctx.restore();
+function vapor(r, s = 0) {
+  for (let k = 0; k < 5; k++) { const ph = (T * .34 + k / 5 + s * .013) % 1, x = Math.sin(ph * 5 + k * 2.1 + s) * r * .2 + (k % 3 - 1) * r * .26, y = -r * .45 - ph * r * 1.25, t = r * (.22 + ph * .5);
+    ctx.globalAlpha = Math.sin(ph * Math.PI) * .34; ctx.save(); ctx.translate(x, y); ctx.scale(t / 50, t * 1.35 / 50);
+    sprite('vapor', -50, -50, 100, 100, () => { const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 50); g.addColorStop(0, 'rgba(255,255,255,.8)'); g.addColorStop(.5, 'rgba(255,255,255,.3)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(-50, -50, 100, 100); }, { luz: 0, z: .5 }); ctx.restore(); }
+  ctx.globalAlpha = 1;
 }
 
 /* ------------------------------------------------------------ OS 3 PERSONAGENS
@@ -500,6 +594,7 @@ function olho(x, y, rx, ry, e, cfg) {
     ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip();
     el(ix, iy, rx * .72, ry * .82, cfg.iris); el(ix, iy, rx * .36, ry * .42, '#1c120c');
   } else { ctx.fillStyle = cfg.iris; ctx.fill(); ctx.clip(); el(ix, iy + ry * .1, rx * .6, ry * .62, cfg.pupila || '#140c08'); }
+  { const g = ctx.createLinearGradient(0, y - ry, 0, y + ry); g.addColorStop(0, 'rgba(20,8,4,.55)'); g.addColorStop(.45, 'rgba(20,8,4,0)'); g.addColorStop(1, 'rgba(255,190,120,.3)'); ctx.fillStyle = g; ctx.fillRect(x - rx, y - ry, rx * 2, ry * 2); }
   if (e.brilho) { brilho4(ix - rx * .2, iy - ry * .25, rx * .62, '#fff'); el(ix + rx * .32, iy + ry * .32, rx * .16, rx * .16, '#fff'); }
   else { el(ix - rx * .28, iy - ry * .3, rx * .3, rx * .3, '#fff'); el(ix + rx * .28, iy + ry * .28, rx * .13, rx * .13, 'rgba(255,255,255,.8)'); }
   if (e.pisca > 0) {
@@ -520,7 +615,8 @@ function sobrancelha(sd, x, y, len, w, cor, e) {
    boné verde com "Brooklyn" bordado em amarelo, camiseta branca e correntinha dourada.
    Fantasia com chapéu tira o boné (aparece o cabelo castanho-claro curto); fantasia com óculos ou máscara
    própria tira os óculos escuros (aparecem os olhos). */
-function bone(A) {
+function bone(A) { sprite('bone', -66, -96, 132, 92, () => { boneD(A); pelagem(2600, 2.2, (x, y) => (x + y) % 2 ? .7 : 2.4, { v: .14, larg: .6 }); }, { raio: 15, brilho: .1 }); }
+function boneD(A) {
   const t = A.top, w = A.rx;
   sil(() => { ctx.moveTo(-w * 1.04, t + 27); ctx.bezierCurveTo(-w * 1.07, t - 32, w * 1.07, t - 32, w * 1.04, t + 27); ctx.closePath(); }, '#5f8f5b', 2.6);
   ctx.beginPath(); ctx.moveTo(0, t - 17); ctx.quadraticCurveTo(-w * .5, t - 6, -w * .62, t + 25); ctx.moveTo(0, t - 17); ctx.quadraticCurveTo(w * .5, t - 6, w * .62, t + 25); linha('rgba(40,80,40,.45)', 1.6);
@@ -550,6 +646,7 @@ function oculosEscuros(A, e) {
 }
 function cabecaHumano(e, p) {
   const A = ANC.humano, R = ROUPAS[p.roupa];
+  sprite('hum1', -66, -62, 132, 128, () => {
   for (const sd of [-1, 1]) { el(sd * 50, 6, 9, 13, PELE); linha(OUT, 3); el(sd * 50, 6, 4, 7, PELE2); }
   ctx.beginPath(); ctx.ellipse(0, 2, 50, 54, 0, 0, TAU); ctx.fillStyle = PELE; ctx.fill(); linha(OUT, 3);
   el(-30, 15, 11, 7, 'rgba(232,105,95,.38)'); el(30, 15, 11, 7, 'rgba(232,105,95,.38)');   // bochechas coradas de sol
@@ -559,15 +656,19 @@ function cabecaHumano(e, p) {
   ctx.save(); ctx.beginPath(); ctx.ellipse(0, 2, 50, 54, 0, 0, TAU); ctx.clip();
   ctx.beginPath(); barba(); ctx.fillStyle = 'rgba(190,124,78,.82)'; ctx.fill(); ctx.clip();
   el(0, 51, 19, 11, 'rgba(240,232,220,.9)'); el(0, 42, 7, 5, 'rgba(206,150,100,.8)');
-  for (const [x, y, k, r] of BARBA) el(x, y + 3, r * .55, r * .55, k < .45 ? 'rgba(240,215,180,.75)' : y > 42 ? 'rgba(250,246,238,.8)' : 'rgba(130,78,44,.55)');
+  pelagem(2600, 4.6, (x, y) => Math.atan2(y - 6, x * .7), { v: .38, larg: .7, zona: (x, y) => y > 30 || (y > 8 && Math.abs(x) > 40 - Math.max(0, y - 8) * .45) });
+  for (const [x, y, k, r] of BARBA) if (k < .3) el(x, y + 3, r * .55, r * .55, k < .45 ? 'rgba(240,215,180,.75)' : y > 42 ? 'rgba(250,246,238,.8)' : 'rgba(130,78,44,.55)');
   ctx.restore();
   // nariz arredondado
   el(0, 15, 11, 8, '#eeaf94'); el(-6, 18, 3, 2, '#b16d55'); el(6, 18, 3, 2, '#b16d55'); el(-2, 11, 4, 2.2, 'rgba(255,255,255,.55)');
-  ctx.beginPath(); ctx.ellipse(0, 15, 11, 8, 0, .15, Math.PI - .15); linha('#bd7a5e', 1.6);
+  ctx.beginPath(); ctx.ellipse(0, 15, 11, 8, 0, .15, Math.PI - .15); linha('#bd7a5e', 1.2);
+  }, { raio: 20, brilho: .22, mancha: .09, grao: .045, duro: 12 });
   bocaHumano(e, 18);
   // bigode ruivo
+  sprite('bigode', -28, 16, 56, 22, () => {
   sil(() => { ctx.moveTo(-22, 30); ctx.quadraticCurveTo(-13, 21, 0, 24); ctx.quadraticCurveTo(13, 21, 22, 30); ctx.quadraticCurveTo(11, 27, 0, 29); ctx.quadraticCurveTo(-11, 27, -22, 30); }, '#b0703f', 1, '#8a5530');
-  for (let i = -18; i <= 18; i += 4) el(i, 26.5 + Math.abs(i) * .08, .9, .9, 'rgba(240,205,160,.9)');
+  for (let i = -18; i <= 18; i += 4) el(i, 26.5 + Math.abs(i) * .08, .7, .7, 'rgba(240,205,160,.7)');
+  pelagem(900, 5, (x) => x < 0 ? 2.6 : .5, { v: .4, larg: .7 }); }, { raio: 4, brilho: .1 });
   // sobrancelhas claras, quase escondidas pelo boné
   for (const sd of [-1, 1]) sobrancelha(sd, sd * 19, -17, 20, 4.5, '#a8774f', e);
   // olhos: óculos escuros (marca dele) ou olhos castanho-esverdeados quando a fantasia tem óculos/máscara própria
@@ -577,7 +678,7 @@ function cabecaHumano(e, p) {
   if (!R.chapeu) bone(A);
   else {
     const cabelo = () => { ctx.moveTo(-50, -6); ctx.bezierCurveTo(-55, -44, -30, -60, 0, -59); ctx.bezierCurveTo(30, -60, 55, -44, 50, -6); ctx.lineTo(46, -8); ctx.quadraticCurveTo(42, -32, 22, -40); ctx.quadraticCurveTo(0, -36, -22, -40); ctx.quadraticCurveTo(-42, -32, -46, -8); ctx.closePath(); };
-    sil(cabelo, '#8d6c4f', 2.2);
+    sprite('cabHum', -62, -68, 124, 70, () => { sil(cabelo, '#8d6c4f', 2.2); pelagem(3000, 9, (x) => 1.57 + (x < 0 ? .7 : -.7), { v: .35 }); }, { raio: 9, brilho: .25 });
   }
   for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 48, -14); ctx.lineTo(sd * 48, 2); linha('#9a7454', 5); }
   if (p.humor === 'fome') suor(A);
@@ -669,11 +770,11 @@ function mfBoca(e) {
 function cabecaMafalda(e, p) {
   const A = ANC.mafalda, R = ROUPAS[p.roupa];
   ctx.save(); ctx.scale(MF_K, MF_K);
+  sprite('maf1', -66, -70, 132, 146, () => {
   for (const sd of [-1, 1]) { sil(() => ctx.ellipse(sd * 50, 6, 8, 13, 0, 0, TAU), MF_PELE); el(sd * 51, 6, 3.5, 7, MF_PELE2); }
   sil(mfRosto, MF_PELE);
   ctx.save(); ctx.beginPath(); mfRosto(); ctx.clip();
   el(-31, 16, 13, 9, 'rgba(236,110,115,.34)'); el(31, 16, 13, 9, 'rgba(236,110,115,.34)'); el(-12, -44, 6, 2, 'rgba(255,255,255,.5)');
-  if (e.birra > 0) el(0, 20, 52, 44, 'rgba(255,40,30,' + (.18 * e.birra) + ')');
   ctx.restore();
   // só as marquinhas de riso (mais jovem: sem rugas na testa e no queixo)
   for (const sd of [-1, 1]) {
@@ -686,18 +787,23 @@ function cabecaMafalda(e, p) {
   el(0, 13, 9, 7.5, '#f0bba3'); el(-2, 10, 3.5, 2, 'rgba(255,255,255,.6)');
   for (const sd of [-1, 1]) { el(sd * 9, 16, 4.5, 4, '#eab09a'); el(sd * 5, 18.5, 2.6, 1.7, '#9a5848'); }
   ctx.beginPath(); ctx.ellipse(0, 14, 13, 7, 0, .2, Math.PI - .2); linha('rgba(150,85,65,.5)', 1.3);
+  }, { raio: 20, brilho: .22, mancha: .08, grao: .035, duro: 12 });
+  if (e.birra > 0) { ctx.save(); ctx.beginPath(); mfRosto(); ctx.clip(); el(0, 20, 52, 44, 'rgba(255,40,30,' + (.18 * e.birra) + ')'); ctx.restore(); }
   mfBoca(e);
   for (const sd of [-1, 1]) { mfOlho(sd * 23, -5, e); sobrancelha(sd, sd * 23, -27, 28, 3.6, '#5e4a42', e); }
   if (!R.semOculos) mfOculos(e);
   // cabelo (com chapéu, o volume de cima fica escondido)
   ctx.save();
   if (R.chapeu) { ctx.beginPath(); ctx.rect(-80, (A.top + 6) / MF_K, 160, 140); ctx.clip(); }
+  sprite('cabMaf', -74, -104, 148, 132, () => {
   sil(mfCabelo, MF_CAB);
   ctx.save(); ctx.beginPath(); mfCabelo(); ctx.clip();
   [[-34, -74, 10, -88, 52, -40], [-28, -60, 14, -76, 48, -26], [-36, -52, 6, -62, 42, -14], [-24, -78, 20, -90, 58, -30], [-40, -40, -14, -52, 26, -40], [-48, -20, -50, -50, -30, -74], [50, -30, 56, -10, 52, 12]]
     .forEach((f, i) => mfCurva(...f, i % 2 ? MF_CAB_E : MF_CAB_C, 2.6));
   ctx.restore();
   ctx.beginPath(); ctx.moveTo(-30, -80); ctx.quadraticCurveTo(-34, -64, -30, -48); linha(MF_CAB_E, 1.6);
+  pelagem(5200, 13, (x, y) => y > -30 ? 1.5 : x > 20 ? .9 : -.15 + (x + 30) * .012, { v: .34, larg: .8 });
+  }, { raio: 9, brilho: .3, relevo: 1.5 });
   ctx.restore();
   ctx.restore();
   if (p.humor === 'fome') suor(A);
@@ -718,6 +824,11 @@ function cabecaMafalda(e, p) {
    cor de cobre, focinho branco, nariz marrom-fígado grande, olhos castanhos grandes e caídos (ar pidão). */
 function orelha(sd, ang, cor, cor2, fofa) {
   ctx.save(); ctx.translate(sd * (fofa ? 36 : 34), -26); ctx.rotate(sd * ang);
+  sprite('or' + sd + cor, -44, -22, 88, 108, () => { orelhaD(sd, cor, cor2, fofa); pelagem(4200, 9, (x, y) => 1.57 + Math.sin(y * .16 + x * .1) * .75, { v: fofa ? .5 : .34, larg: 1 }); }, { raio: 9, brilho: fofa ? .3 : .16, relevo: 1.4 });
+  ctx.restore();
+}
+function orelhaD(sd, cor, cor2, fofa) {
+  ctx.save();
   const L = fofa ? 66 : 70, Wd = fofa ? 26 : 22;
   sil(() => {
     ctx.moveTo(0, -8); ctx.bezierCurveTo(sd * Wd, -12, sd * (Wd + 4), L * .45, sd * (Wd - 2), L * .85);
@@ -729,6 +840,7 @@ function orelha(sd, ang, cor, cor2, fofa) {
 }
 function cabecaCocker(e, p) {
   const A = ANC.cocker;
+  sprite('ck1', -58, -58, 116, 116, () => {
   ctx.beginPath(); ctx.ellipse(0, 0, 44, 46, 0, 0, TAU); ctx.fillStyle = CK.branco; ctx.fill();
   ctx.save(); ctx.clip();
   el(-24, -12, 21, 20, CK.laranja2); el(24, -12, 21, 20, CK.laranja2);
@@ -738,6 +850,8 @@ function cabecaCocker(e, p) {
   ctx.beginPath(); ctx.ellipse(0, 0, 44, 46, 0, 0, TAU); linha(OUT, 3);
   el(0, 20, 27, 20, CK.branco); ctx.beginPath(); ctx.ellipse(0, 20, 27, 20, 0, .3, Math.PI - .3); linha('rgba(74,50,38,.3)', 1.8);
   for (const [x, y] of [[-12, 22], [-16, 27], [-9, 28], [12, 22], [16, 27], [9, 28]]) el(x, y, 1.2, 1.2, 'rgba(160,110,80,.6)');
+  pelagem(6500, 7, (x, y) => Math.atan2(y - 6, x) + (Math.abs(x) < 8 && y < 0 ? (x < 0 ? -.3 : .3) : 0), { v: .16, larg: .8 });
+  sombra(0, 38, 24, 7, .3); }, { raio: 17, brilho: .08 });
   const m = 1 + .5 * (e.birra || 0);
   for (const sd of [-1, 1]) {
     olho(sd * 19, -6, 9 * m, 10 * m, e, { iris: '#3b2417', pupila: '#1a0e08', palp: CK.laranja2 });
@@ -748,8 +862,9 @@ function cabecaCocker(e, p) {
   }
   if (e.birra > 0) { const k = .7 + .3 * Math.sin(T * 6); const path = () => { ctx.moveTo(-7, 24); ctx.quadraticCurveTo(0, 22, 7, 24); ctx.quadraticCurveTo(6, 30 + 8 * k, 0, 31 + 8 * k); ctx.quadraticCurveTo(-6, 30 + 8 * k, -7, 24); }; ctx.beginPath(); path(); ctx.fillStyle = '#8a3a3a'; ctx.fill(); ctx.beginPath(); path(); linha(OUT, 2.2); }
   else bocaCocker(e);
+  sprite('nzc', -16, 0, 32, 22, () => {
   sil(() => { ctx.moveTo(-12, 6); ctx.quadraticCurveTo(0, 1, 12, 6); ctx.quadraticCurveTo(13, 15, 0, 19); ctx.quadraticCurveTo(-13, 15, -12, 6); }, '#7a4f3e', 1.4);
-  el(-4, 7, 4, 2.3, 'rgba(255,255,255,.55)'); el(-5, 13, 2.3, 1.6, '#4a2c22'); el(5, 13, 2.3, 1.6, '#4a2c22');
+  el(-4, 7, 4, 2.3, 'rgba(255,255,255,.55)'); el(-5, 13, 2.3, 1.6, '#4a2c22'); el(5, 13, 2.3, 1.6, '#4a2c22'); }, { raio: 5, brilho: .5 });
   if (e.boca === 'lambe') { const lx = Math.sin(T * 6) * 7; el(lx, 21, 6, 6.5, '#ef8a95'); linha(OUT, 1.5); }
   const a = orelhaAng(p);
   orelha(-1, a.e, CK.laranja, '#f3b670', false); orelha(1, a.d, CK.laranja, '#f3b670', false);
@@ -772,7 +887,8 @@ function bocaCocker(e) {
    onduladas, sobrancelhas cinza, pintinhas grisalhas na cabeça e no peito. */
 function cabecaPreto(e, p) {
   const A = ANC.preto;
-  ctx.beginPath(); ctx.ellipse(0, 0, 46, 45, 0, 0, TAU); ctx.fillStyle = PT.preto; ctx.fill();
+  sprite('pt1', -60, -60, 120, 124, () => {
+  ctx.beginPath(); ctx.ellipse(0, 0, 46, 45, 0, 0, TAU); ctx.fillStyle = '#34363b'; ctx.fill();
   ctx.save(); ctx.clip();
   for (const [x, y, k, r] of SAL_PT) if (k < .6) el(x, y, r * 1.1, r * 1.1, 'rgba(160,162,165,.7)');
   el(-19, -12, 14, 11, 'rgba(120,122,125,.45)'); el(19, -12, 14, 11, 'rgba(120,122,125,.45)');
@@ -782,14 +898,16 @@ function cabecaPreto(e, p) {
   const foc = () => { ctx.ellipse(0, 22, 30, 22, 0, 0, TAU); ctx.moveTo(-22, 38); ctx.lineTo(-14, 50); ctx.lineTo(-7, 42); ctx.lineTo(0, 52); ctx.lineTo(7, 42); ctx.lineTo(14, 50); ctx.lineTo(22, 38); ctx.closePath(); };
   ctx.beginPath(); foc(); ctx.fillStyle = PT.foc; ctx.fill();
   ctx.save(); ctx.clip(); for (const [x, y, k, r] of SAL_FOC) el(x, y, r * .6, r * .6, k < .5 ? 'rgba(130,127,121,.7)' : '#efece6'); ctx.restore();
+  pelagem(7000, 8, (x, y) => Math.atan2(y - 6, x), { v: .42, larg: .85 }); }, { raio: 17, brilho: .2, relevo: 1.3 });
   for (const sd of [-1, 1]) {
     olho(sd * 19, -9, 7.5, 8.5, e, { iris: '#2a1c14', pupila: '#0d0806', palp: PT.preto });
     ctx.beginPath(); ctx.ellipse(sd * 19, -9, 9.5, 10.5, 0, 0, TAU); linha('rgba(150,150,150,.5)', 1.5);
     sobrancelha(sd, sd * 18, -24, 14, 6, '#a9abac', e);
   }
   bocaPreto(e);
+  sprite('nzp', -19, -1, 38, 25, () => {
   sil(() => { ctx.moveTo(-15, 6); ctx.quadraticCurveTo(0, 0, 15, 6); ctx.quadraticCurveTo(16, 17, 0, 21); ctx.quadraticCurveTo(-16, 17, -15, 6); }, '#141416', 1.2);
-  el(-5, 6, 5, 2.6, 'rgba(255,255,255,.45)'); el(-6, 14, 2.6, 1.8, '#000'); el(6, 14, 2.6, 1.8, '#000');
+  el(-5, 6, 5, 2.6, 'rgba(255,255,255,.45)'); el(-6, 14, 2.6, 1.8, '#000'); el(6, 14, 2.6, 1.8, '#000'); }, { raio: 6, brilho: .6 });
   for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 18, 24); ctx.quadraticCurveTo(sd * 36, 20, sd * 52, 24); ctx.moveTo(sd * 18, 29); ctx.quadraticCurveTo(sd * 34, 30, sd * 50, 36); linha('rgba(236,234,229,.9)', 1.2); }
   if (e.birra > 0) tigela(e.birra);
   const a = orelhaAng(p);
@@ -825,7 +943,8 @@ function orelhaAng(p) {
   if (p.humor === 'animado') amp = Math.sin(T * 18) * .12;
   if (p.fase === 'festa') amp = Math.sin(T * 14) * .2;
   if (p.humor === 'fome') base += .12;
-  return { e: base + amp + (p.flickLado < 0 ? p.flick * .35 : 0), d: base - amp * .7 + (p.flickLado > 0 ? p.flick * .35 : 0) };
+  base += (p.orA || 0);
+  return { e: base + amp - (p.orL || 0) + (p.flickLado < 0 ? p.flick * .35 : 0), d: base - amp * .7 + (p.orL || 0) + (p.flickLado > 0 ? p.flick * .35 : 0) };
 }
 
 /* ---------- TRONCOS (sem fantasia: camiseta vinho / pelagem com coleira) */
@@ -847,6 +966,15 @@ function colarBase(tipo, A) {
   el(0, A.neck + 22, 6, 6, '#f2c544'); linha(OUT, 1.6);
 }
 function tronco(p, R, A) {
+  const pelo = !gente(p.tipo) && !R.camisa;
+  sprite('tr' + p.tipo + p.roupa, -76, -96, 152, 246, () => {
+    troncoD(p, R, A);
+    ctx.globalCompositeOperation = 'source-atop'; sombra(0, A.neck + 4, 56, 24, .55); ctx.globalCompositeOperation = 'source-over';
+    if (pelo) pelagem(9000, 10, (x, y) => 1.57 + Math.sin(x * .12 + y * .07) * .5, { v: p.tipo === 'cocker' ? .15 : .42, larg: .95, zona: (x, y) => y > A.neck + 24 });
+    else if (!R.camisa || R.id !== 'astronauta') pelagem(6000, 2, (x, y) => (Math.floor(x) + Math.floor(y)) % 2 ? 0 : 1.57, { v: .07, larg: .5 });
+  }, { raio: 19, brilho: .07, mancha: .13 });
+}
+function troncoD(p, R, A) {
   const cor = R.camisa || BASE[p.tipo].corpo;
   sil(() => caminhoTronco(p.tipo), cor, 3);
   ctx.save(); ctx.beginPath(); caminhoTronco(p.tipo); ctx.clip();
@@ -860,10 +988,12 @@ function rabo(p) {
   const vel = { calmo: 3, animado: 13, festa: 17, fome: 1.2 }[p.fase === 'festa' ? 'festa' : p.humor] || 3;
   const caido = p.humor === 'fome' ? .55 : 0, amp = p.humor === 'fome' ? .08 : .42;
   ctx.save(); ctx.translate(sd * 38, 28); ctx.rotate(sd * (.5 + caido) + Math.sin(T * vel + p.ph) * amp);
+  sprite('rabo' + p.tipo, -28, -98, 56, 106, () => {
   const cor = p.tipo === 'cocker' ? CK.laranja2 : PT.preto, ponta = p.tipo === 'cocker' ? CK.branco : '#a0a2a4';
   sil(() => { ctx.moveTo(-8, 0); ctx.quadraticCurveTo(-14, -42, -3, -80); ctx.quadraticCurveTo(10, -86, 13, -72); ctx.quadraticCurveTo(10, -36, 8, 0); ctx.closePath(); }, cor, 3);
   el(3, -74, 8, 10, ponta);
   for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-9, -20 - i * 18); ctx.lineTo(-15, -26 - i * 18); linha(cor, 4); }
+  pelagem(3000, 13, (x) => -1.57 + (x < 0 ? -.8 : .8), { v: .35 }); }, { raio: 7, brilho: .1 });
   ctx.restore();
 }
 /* barriga redonda depois de comer (pedido de 28/11/2026) */
@@ -871,14 +1001,14 @@ function barriga(p, R, A) {
   if (p.barriga <= 0) return;
   const s = back(p.barriga), jig = 1 + Math.sin(T * 18) * .07 * p.pum + Math.sin(T * 5) * .025;
   const cor = R.camisa || BASE[p.tipo].corpo, cy = -36, rx = (A.bw * .58 + 18) * s * jig, ry = (A.bw * .46 + 12) * s / jig;
-  sil(() => ctx.ellipse(0, cy, rx, ry, 0, 0, TAU), cor, 3);
+  sil(() => ctx.ellipse(0, cy, rx, ry, 0, 0, TAU), cor, .8);
   ctx.save(); ctx.beginPath(); ctx.ellipse(0, cy, rx, ry, 0, 0, TAU); ctx.clip();
   if (!R.camisa && p.tipo === 'cocker') { el(-rx * .7, cy - ry * .2, rx * .35, ry * .5, CK.laranja2); }
   if (!R.camisa && p.tipo === 'preto') { el(0, cy, rx * .55, ry * .7, 'rgba(150,150,150,.4)'); }
   if (R.estampa && R.camisa) { ctx.translate(0, cy + 40); ctx.scale(.8, .8); R.estampa(A, p.tipo); }
   ctx.restore();
-  el(-rx * .38, cy - ry * .42, rx * .3, ry * .16, 'rgba(255,255,255,.5)', -.5);
-  if (gente(p.tipo)) { for (const k of [-.45, .05]) { el(0, cy + ry * k, 3, 3, 'rgba(0,0,0,.22)'); } }
+  esfera(0, cy, rx, ry, p.tipo === 'preto' && !R.camisa ? 1.1 : .75);
+  if (gente(p.tipo)) { ctx.beginPath(); ctx.moveTo(-rx * .5, cy + ry * .5); ctx.quadraticCurveTo(0, cy + ry * .75, rx * .5, cy + ry * .5); linha('rgba(0,0,0,.1)', 1.6); }
   else { ctx.beginPath(); ctx.arc(0, cy + ry * .25, 3.2, .3, Math.PI - .3); linha('rgba(0,0,0,.35)', 1.6); }
   // risquinhos de "esticado" dos lados
   for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * rx * 1.05, cy - 8); ctx.lineTo(sd * (rx + 10), cy - 12); ctx.moveTo(sd * rx * 1.06, cy + 2); ctx.lineTo(sd * (rx + 12), cy + 2); linha('rgba(74,50,38,' + (.6 * p.barriga) + ')', 2.2); }
@@ -893,28 +1023,44 @@ function bracos(p, R) {
     if (bk && gente(p.tipo)) dy = -Math.abs(Math.sin(T * 9 + (sd > 0 ? Math.PI / 2 : 0))) * 18 * bk;
     // alisando a barriga: as duas mãos fazem círculos juntas
     const pat = Math.sin(T * 6.5) * 7, rub = Math.cos(T * 6.5) * 11 * mb;
+    const md = mordida(p), come = md && sd > 0 ? md.leva : 0;
     if (gente(p.tipo)) {
-      const pele = R.camisa || (p.tipo === 'mafalda' ? MF_BLUSA : PELE), PL = p.tipo === 'mafalda' ? MF_PELE : PELE;
-      const hx = sd * (50 + (bx - 50) * mb) + rub, hy = 12 + dy + (-30 + pat - 24) * mb, cx = sd * (62 + 8 * mb), cyy = -10 - 6 * mb;
-      ctx.beginPath(); ctx.moveTo(sd * 54, -38); ctx.quadraticCurveTo(cx, cyy, hx + sd * 2, hy - 4); linha(OUT, 22); ctx.beginPath(); ctx.moveTo(sd * 54, -38); ctx.quadraticCurveTo(cx, cyy, hx + sd * 2, hy - 4); linha(pele, 16);
-      sil(() => ctx.ellipse(sd * 55, -44, 13, 15, 0, 0, TAU), R.camisa || BASE[p.tipo].corpo, 2.2);
+      const pele = R.camisa || (p.tipo === 'mafalda' ? MF_BLUSA : PELE);
+      let hx = sd * (50 + (bx - 50) * mb) + rub, hy = 12 + dy + (-30 + pat - 24) * mb, cx = sd * (62 + 8 * mb), cyy = -10 - 6 * mb;
+      if (md && sd > 0) { hx = mist(36, 27, come); hy = mist(6, A.hy + 74, come); cx = mist(74, 78, come); cyy = mist(-14, -20, come); }   // garfada
+      membro(() => { ctx.moveTo(sd * 54, -38); ctx.quadraticCurveTo(cx, cyy, hx + sd * 2, hy - 4); }, 18, pele);
+      ctx.save(); ctx.translate(sd * 55, -44); sprite('omb' + sd + pele + p.tipo, -18, -20, 36, 40, () => sil(() => ctx.ellipse(0, 1, 13.5, 18, sd * -.12, 0, TAU), R.camisa || BASE[p.tipo].corpo, .4), { raio: 13, brilho: .02 }); ctx.restore();
       if (bk) talher(sd, hx, hy, bk);
-      sil(() => ctx.ellipse(hx, hy, 14, 10, 0, 0, TAU), PL, 2.2);
-      ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(hx + k * 5, hy + 4); ctx.lineTo(hx + k * 5, hy + 8); } linha('#c48c6c', 1.4);
+      if (md && sd > 0) { ctx.save(); ctx.translate(hx, hy); ctx.rotate(mist(-2.2, -.6, come)); ctx.scale(.72, .72); talher(-1, 0, 0, 1); if (md.leva > .05 && md.f < .5) comida(p.pedido, 0, -66, 13); ctx.restore(); }
+      ctx.save(); ctx.translate(hx, hy); if (md && sd > 0) ctx.rotate(-.5 * come); mao(p.tipo); ctx.restore();
       if (bk && hy > 6) { for (const a of [-2.4, -1.6, -.8]) { ctx.beginPath(); ctx.moveTo(hx + sd * 18 + Math.cos(a) * 6, hy - 22 + Math.sin(a) * 6); ctx.lineTo(hx + sd * 18 + Math.cos(a) * 14, hy - 22 + Math.sin(a) * 14); linha('#ffd23a', 2.4); } }
     } else {
-      const pelo = p.tipo === 'cocker' ? CK.branco : PT.preto, dedo = p.tipo === 'cocker' ? '#e6d2bb' : '#9a9c9e';
       const hx = sd * (38 + (bx - 6 - 38) * mb) + rub, hy = 6 + dy + (-32 + pat - 18) * mb;
-      ctx.beginPath(); ctx.moveTo(sd * 28, -34); ctx.lineTo(hx, hy); linha(OUT, 26); ctx.beginPath(); ctx.moveTo(sd * 28, -34); ctx.lineTo(hx, hy); linha(pelo, 20);
-      if (p.tipo === 'cocker' && mb < .5) { ctx.beginPath(); ctx.moveTo(sd * 36, -20); ctx.lineTo(sd * 44, -8); linha(CK.laranja2, 4); }
-      sil(() => ctx.ellipse(hx + sd, hy + 4, 15, 10, 0, 0, TAU), pelo, 2.2);
-      ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(hx + sd + k * 5, hy + 7); ctx.lineTo(hx + sd + k * 5, hy + 12); } linha(dedo, 1.6);
+      perna(p.tipo, sd * 29, -36, hx, hy, 1);
+      ctx.save(); ctx.translate(hx + sd, hy + 4); pata(p.tipo); ctx.restore();
     }
     if (mb > .5 && sd > 0) { ctx.beginPath(); ctx.arc(0, -40, bx + 22, -.5 + Math.sin(T * 6.5) * .3, .3 + Math.sin(T * 6.5) * .3); linha('rgba(255,255,255,.85)', 2.6); ctx.beginPath(); ctx.arc(0, -40, bx + 22, Math.PI - .3 + Math.sin(T * 6.5) * .3, Math.PI + .5 + Math.sin(T * 6.5) * .3); linha('rgba(255,255,255,.85)', 2.6); }
     if (fome && sd === bate && Math.abs(Math.sin(T * 7)) < .18) { ctx.beginPath(); ctx.moveTo(sd * 45 - 16, 20); ctx.lineTo(sd * 45 - 22, 24); ctx.moveTo(sd * 45 + 16, 20); ctx.lineTo(sd * 45 + 22, 24); linha('#b57a2c', 2); }
   }
 }
 
+function mao(tipo) {
+  sprite('mao' + tipo, -20, -16, 40, 32, () => { const PL = tipo === 'mafalda' ? MF_PELE : PELE; sil(() => ctx.ellipse(0, -1, 13, 9, 0, 0, TAU), PL, 1.4); for (let k = -1.5; k <= 1.5; k++) sil(() => ctx.roundRect(k * 6.2 - 3.2, 0, 6.4, 11 - Math.abs(k) * 1.4, 3.2), PL, .9, 'rgba(170,100,76,.7)'); for (let k = -1.5; k <= 1.5; k++) el(k * 6.2, 8 - Math.abs(k) * 1.2, 1.9, 1.5, tipo === 'mafalda' ? '#d8606a' : '#ffe0d2'); }, { raio: 5, brilho: .15 });
+}
+/* perna peluda do cachorro, do ombro (x1,y1) até a pata (x2,y2) */
+function perna(tipo, x1, y1, x2, y2, g) {
+  const c = tipo === 'cocker'; ctx.save(); ctx.translate(x1, y1); ctx.rotate(Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2); ctx.scale(g, Math.hypot(x2 - x1, y2 - y1) / 44);
+  sprite('perna' + tipo, -22, -16, 44, 72, () => { sil(() => { ctx.moveTo(-13, -4); ctx.quadraticCurveTo(-12, -12, 0, -12); ctx.quadraticCurveTo(12, -12, 13, -4); ctx.lineTo(10, 46); ctx.lineTo(-10, 46); ctx.closePath(); }, c ? CK.branco : '#303237', .6); if (c) { ctx.globalCompositeOperation = 'source-atop'; el(9, 2, 7, 12, CK.laranja2); ctx.globalCompositeOperation = 'source-over'; } pelagem(2600, 9, (x, y) => 1.57 + Math.sin(y * .2 + x * .2) * .5 - x * .03, { v: c ? .17 : .45, larg: .9 }); }, { raio: 8, brilho: .08 });
+  ctx.restore();
+}
+function pata(tipo) {
+  sprite('pata' + tipo, -24, -18, 48, 36, () => { const c = tipo === 'cocker'; sil(() => ctx.ellipse(0, 0, 15, 10, 0, 0, TAU), c ? CK.branco : '#303237', 1.4); ctx.beginPath(); for (let k = -1; k <= 1; k++) { ctx.moveTo(k * 5.4, 2); ctx.lineTo(k * 5.8, 9); } linha(c ? '#b89a80' : '#0e0e10', 1.6); pelagem(1100, 5, (x) => 1.57 - x * .05, { v: c ? .16 : .45, larg: .8 }); }, { raio: 7, brilho: .1 });
+}
+/* cada mordida: f = tempo dentro da mordida (0..1); leva = quanto a mão/cabeça chegou perto */
+function mordida(p) {
+  if (p.fase !== 'festa' || p.faseT < .55 || p.faseT > COME) return null;
+  const c = (p.faseT - .55) / ((COME - .55) / 4), f = c % 1; return { i: Math.floor(c), f, leva: f < .34 ? suave(0, .34, f) : f < .48 ? 1 : 1 - suave(.48, .9, f) };
+}
 /* garfo (mão esquerda) e faca (mão direita) do Chef batendo no balcão */
 function talher(sd, x, y, k) {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -1031,12 +1177,12 @@ const ROUPAS = [
 /* ------------------------------------------------------------ ESTADO DOS PERSONAGENS */
 const NOMES = ['Olivia', 'Marcelo', 'Pipico', 'Mafalda'];
 const LUGAR_X = [95, 270, 445];
-const st = { pedidos: 0, vistas: [0], dif: 0, nova: null, extras: [] };
+const st = { pedidos: 0, vistas: [0], dif: 0, lib: 0, cena: 0, feitos: 0, finais: 0, nova: null, extras: [] };
 /* DIFICULDADE (pedido de 28/11/2026): sobe um ponto cada vez que alguém come, sai e volta.
    Mais comidas liberadas, mais tipos misturados na mesa, pedidos maiores, pilhas mais bagunçadas
    e menos paciência antes de bater a fome (com fome, o pedido paga só metade). */
 const Dif = {
-  comidas: () => ORDEM.slice(0, Math.min(ORDEM.length, 7 + Math.floor(st.dif / 2))),
+  comidas: () => ORDEM.slice(0, Math.min(ORDEM.length, 7 + Math.floor(st.lib / 2))),
   tipos: () => Math.min(7, 5 + Math.floor(st.dif / 4)),
   meta: () => Math.min(15, 10 + Math.floor(st.dif / 3)),
   paciencia: () => Math.max(10, 24 - st.dif),
@@ -1081,7 +1227,7 @@ const Acao = {
 };
 
 const BIRRA0 = .6, BIRRA_CICLO = 5.5, BIRRA_DUR = 3.2;
-const INI_FALA = 2.65, FIM_FALA = 4.15, FIM_FESTA = 4.45;   // linha do tempo da comemoração (segundos)
+const COME = 2.6, INI_FALA = 3.85, FIM_FALA = 5.35, FIM_FESTA = 5.65;   // linha do tempo da comemoração (segundos)
 function birraK(p) {
   if (p.humor !== 'fome' || p.fase !== 'balcao' || p.birraT < BIRRA0) return 0;
   const c = (p.birraT - BIRRA0) % BIRRA_CICLO;
@@ -1098,7 +1244,7 @@ function pos(p) {
   if (p.fase === 'festa') {
     if (p.faseT < .55) j = -Math.abs(Math.sin(T * 7)) * 26;
     else if (p.faseT > FIM_FALA) j = -Math.abs(Math.sin((p.faseT - FIM_FALA) * 11)) * 20;
-    else if (p.faseT > 1.4) j = Math.sin(T * 4) * 2 - p.pum * Math.sin(p.pum * Math.PI) * 14;
+    else if (p.faseT > COME) j = Math.sin(T * 4) * 2 - p.pum * Math.sin(p.pum * Math.PI) * 14;
   }
   else if (birraK(p) > 0 && p.tipo === 'preto') j = -Math.abs(Math.sin(T * 9)) * 12 * birraK(p);
   else if (p.humor === 'animado' && p.fase === 'balcao') j = -Math.abs(Math.sin(T * 9 + p.ph)) * 9;
@@ -1113,7 +1259,7 @@ function expressao(p) {
   e.birra = birraK(p);
   if (e.birra > 0) { e.bravo = gente(p.tipo); if (p.tipo === 'cocker') { e.brilho = true; e.sobr = .6; } }
   if (p.fase === 'festa') { e.brilho = false; e.feliz = true; e.sobr = 1;
-    e.boca = p.faseT < .55 ? 'aberta' : p.faseT < 1.4 ? 'mastiga' : (p.pum > .6 || p.faseT > INI_FALA) ? 'aberta' : 'base'; }
+    e.boca = p.faseT < .55 ? 'aberta' : p.faseT < COME ? (mordida(p) && mordida(p).f > .2 && mordida(p).f < .46 ? 'aberta' : 'mastiga') : (p.pum > .6 || p.faseT > INI_FALA) ? 'aberta' : 'base'; }
   if (p.toque > .2) { e.feliz = true; e.boca = 'aberta'; }
   if (p.fase === 'saindo' || p.fase === 'voltando') { e.boca = 'aberta'; e.brilho = true; }
   return e;
@@ -1124,41 +1270,47 @@ function inclina(p) {
   if (p.humor === 'fome') a += (p.s === 2 ? -1 : 1) * .07;
   const bk = birraK(p);
   if (bk) { if (p.tipo === 'cocker') a += -.2 * bk + Math.sin(T * 3) * .04 * bk; else if (gente(p.tipo)) a += Math.sin(T * 10) * .04 * bk; else a += Math.sin(T * 14) * .08 * bk; }
-  if (p.fase === 'festa' && p.faseT > 1.4 && p.faseT < FIM_FALA) a += Math.sin(T * 3) * .05;
-  if (p.fase === 'festa' && (p.faseT < 1.4 || p.faseT > FIM_FALA)) a += Math.sin(T * 8) * .06;
+  if (p.fase === 'festa' && p.faseT > COME && p.faseT < FIM_FALA) a += Math.sin(T * 3) * .05;
+  if (p.fase === 'festa' && (p.faseT < .55 || p.faseT > FIM_FALA)) a += Math.sin(T * 8) * .06;
   return a;
 }
 
 /* ------------------------------------------------------------ ATUALIZAÇÃO */
 let demo = false, demoT = 0;
 function atualiza(dt) {
+  if (!fim && st.feitos >= META_CENA && !troca && !pers.some(p => p.fase === 'festa') && !voandoCli.length) comecaFim();
   for (const p of pers) {
     if (p.piscaDur > 0) { p.piscaDur -= dt; const u = Math.max(0, p.piscaDur / .15); p.pisca = 1 - Math.abs(2 * u - 1); if (p.piscaDur <= 0) p.pisca = 0; }
     else { p.piscaT -= dt; if (p.piscaT <= 0) { p.piscaDur = .15; p.piscaT = Math.random() < .2 ? .25 : 1.8 + Math.random() * 3.5; } }
     p.olharT -= dt; if (p.olharT <= 0) { p.olharT = 1.2 + Math.random() * 2.8; p.ax = Math.random() * 2 - 1; p.ay = Math.random() * .8 - .3; }
-    let tx = p.ax, ty = p.ay; if (p.humor === 'animado' || p.humor === 'fome') { tx = 0; ty = 1; }
+    let tx = p.ax, ty = p.ay; const vivo = p.fase === 'balcao', P0 = pos(p);
+    { const vy = lim((P0.y - (p.uy ?? P0.y)) / Math.max(dt, .008), -400, 400), vx = lim((P0.x - (p.ux ?? P0.x)) / Math.max(dt, .008), -900, 900), ac = lim((vy - (p.uvy || 0)) * .02, -6, 6); p.uy = P0.y; p.ux = P0.x; p.uvy = vy;
+      const alvoA = inclina(p) - vx * .00035, mola = (n, v, al, k, d) => { p[v] = ((p[v] || 0) + (al - (p[n] || 0)) * k * dt) * Math.exp(-d * dt); p[n] = lim((p[n] || 0) + p[v] * dt, -40, 40); };
+      mola('cabA', 'cabAv', alvoA, 170, 11); mola('cabY', 'cabYv', -ac * 1.6, 240, 13); mola('cabX', 'cabXv', -vx * .012, 160, 10); mola('amassa', 'amv', lim(-vy * .00022, -.06, .06), 260, 14);
+      mola('orA', 'orAv', lim(vy * .0024, -.5, .6), 95, 5.5); mola('orL', 'orLv', lim((p.cabAv || 0) * .22 + vx * .0008, -.6, .6), 95, 5.5); } if (p.humor === 'animado' || p.humor === 'fome') { tx = 0; ty = 1; }
+    { const o = arrasto && arrasto.ativo ? arrasto : voando.length && voando[0].t > 0 ? voando[0].v : null; if (o && vivo) { tx = lim((o.x - p.x) / 170, -1, 1); ty = 1; } }   // acompanha a comida com os olhos
     p.ox += (tx - p.ox) * Math.min(1, dt * 8); p.oy += (ty - p.oy) * Math.min(1, dt * 8);
     if (p.humorT > 0) { p.humorT -= dt; if (p.humorT <= 0 && p.humor !== 'fome') p.humor = 'calmo'; }
     p.flickT -= dt; if (p.flickT <= 0) { p.flick = 1; p.flickLado = Math.random() < .5 ? -1 : 1; p.flickT = 3 + Math.random() * 5; } p.flick = Math.max(0, p.flick - dt * 3);
     p.toque = Math.max(0, p.toque - dt * 1.7); p.tagT = Math.max(0, p.tagT - dt);
     p.bolhaK = p.fase === 'balcao' ? Math.min(1, p.bolhaK + dt * 3) : 0;
-    if (p.fase === 'balcao') { p.espera += dt; if (p.espera > Dif.paciencia() && p.humor === 'calmo') { p.humor = 'fome'; p.teveFome = true; Som.fome(p.tipo); } }
+    if (p.fase === 'balcao' && !fim) { p.espera += dt; if (p.espera > Dif.paciencia() && p.humor === 'calmo') { p.humor = 'fome'; p.teveFome = true; Som.fome(p.tipo); } }
     // birra de fome (pedido de 28/11/2026): ciclos de "ronc" + manha própria de cada um
     if (p.humor === 'fome' && p.fase === 'balcao') { const a0 = p.birraT; p.birraT += dt; if (p.birraT > BIRRA0 && (a0 <= BIRRA0 || (p.birraT - BIRRA0) % BIRRA_CICLO < (a0 - BIRRA0) % BIRRA_CICLO)) Som.birra(p.tipo); }
     else p.birraT = 0;
     // barriga cheia
-    if (p.fase === 'festa' && p.faseT > 1.4) p.barriga = Math.min(1, p.barriga + dt * 2.2);
+    if (p.fase === 'festa' && p.faseT > COME) p.barriga = Math.min(1, p.barriga + dt * 2.2);
     // satisfeito (pedido de 28/11/2026): barriga cheia, alisa a barriga, solta um pum e agradece do seu jeito
-    const querMaos = p.fase === 'festa' && p.faseT > 1.5 && p.faseT < FIM_FALA ? 1 : 0;
+    const querMaos = p.fase === 'festa' && p.faseT > COME + .1 && p.faseT < FIM_FALA ? 1 : 0;
     p.maos += (querMaos - p.maos) * Math.min(1, dt * 10);
     p.pum = Math.max(0, p.pum - dt * .9);
     p.faseT += dt;
     if (p.fase === 'festa') {
       p.humor = 'animado';
-      if (p.faseT > .55 && !p.comeu) { p.comeu = true; p.pratos = 0; }
-      if (p.faseT > .55 && p.faseT < 1.4) { p.partT -= dt; if (p.partT <= 0) { p.partT = .1; solta(cabecaXY(p), 2, Math.random() < .5 ? 'coracao' : 'estrela'); } }
-      if (p.faseT > 1.4 && !p.inflou) { p.inflou = true; Som.incha(); }
-      if (p.faseT > 2.2 && !p.peidou) { p.peidou = true; p.pum = 1; Som.pum(p.tipo); }
+      if (p.faseT > COME && !p.comeu) { p.comeu = true; p.pratos = 0; }
+      const md = mordida(p); if (md && md.f > .45 && p.mordeu !== md.i) { p.mordeu = md.i; Som.mastiga(p.tipo); const c = gente(p.tipo) ? cabecaXY(p) : { x: p.x, y: YB - 20 }; for (let k = 0; k < 7; k++) parts.push({ x: c.x + (Math.random() - .5) * 20, y: c.y + 40, vx: (Math.random() - .5) * 120, vy: -30 - Math.random() * 60, g: 420, vida: 0, max: .55, tipo: 'migalha', tam: 1.4 + Math.random() * 1.8, rot: 0, vr: 0, cor: ['#e8b45a', '#b8702c', '#f6dfa8'][k % 3] }); }
+      if (p.faseT > COME && !p.inflou) { p.inflou = true; p.mordeu = -1; Som.incha(); Som.delicia(p.tipo); }
+      if (p.faseT > COME + .75 && !p.peidou) { p.peidou = true; p.pum = 1; Som.pum(p.tipo); }
       if (p.faseT > FIM_FALA - .4 && p.faseT < FIM_FALA) { p.partT -= dt; if (p.partT <= 0) { p.partT = .12; solta(cabecaXY(p), 1, 'coracao'); } }
       if (p.faseT >= FIM_FESTA) setFase(p, 'saindo');
     } else if (p.fase === 'saindo' && p.faseT >= .65) {
@@ -1167,6 +1319,7 @@ function atualiza(dt) {
       q.s = s0; q.x = LUGAR_X[s0]; pers[s0] = q;
       setFase(q, 'camarim'); q.barriga = 0; q.maos = 0; q.pum = 0; q.toque = 0; q.bolhaK = 0; q.birraT = 0; q.roupa = novaRoupa(q); q.pedido = novoPedido(q); q.pratos = 0; q.aCaminho = 0; q.metaAnt = q.meta; q.meta = Dif.meta(); q.teveFome = false; q.humor = 'calmo';
     } else if (p.fase === 'camarim' && p.faseT >= 1.3) setFase(p, 'voltando');
+    else if (p.fase === 'camarim') { const k = Math.floor(p.faseT / .25); if (p.aquec !== k && k > 0 && k < 5) { p.aquec = k; aquece(p, k); } }
     else if (p.fase === 'voltando' && p.faseT >= .85) {
       setFase(p, 'balcao'); p.humor = 'animado'; p.humorT = 1.3; p.tagT = 2.4; p.espera = 0; brilhoCabeca(p, 10); Som.tada(); marcaFantasia(p.roupa);
       if (p.meta > p.metaAnt) texto(p.x, YB + 8, 'quer ' + p.meta + '!', '#ffe48a', 2.2);
@@ -1175,7 +1328,6 @@ function atualiza(dt) {
   if (demo) { demoT -= dt; if (demoT <= 0) { demoT = 1.1; const livres = pers.filter(p => p.fase === 'balcao'); if (livres.length) { const p = livres[Math.floor(Math.random() * livres.length)], r = Math.random(); if (r < .62) Acao.prato(p); else if (r < .75) Acao.certo(p); else if (r < .85) Acao.demora(p); else if (r < .93) Acao.carinho(p); else Acao.roupa(p); } } }
   for (let k = parts.length - 1; k >= 0; k--) { const q = parts[k]; q.vida += dt; if (q.vida >= q.max) { parts.splice(k, 1); continue; }
     if (q.alvo) { if (q.vida < 0) continue; const u = easeIn(q.vida / q.max); q.x = q.x0 + (q.alvo.x - q.x0) * u + Math.sin(u * Math.PI) * q.curva; q.y = q.y0 + (q.alvo.y - q.y0) * u; continue; } q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; }
-  nuvens.forEach(n => { n.x += n.v * dt; if (n.x > W + 90) n.x = -90; });
 }
 
 /* ------------------------------------------------------------ PARTÍCULAS */
@@ -1193,7 +1345,8 @@ function brilhoCabeca(p, n) { solta(cabecaXY(p), n, 'brilho'); }
 function desenhaParticulas() {
   for (const q of parts) {
     if (q.vida < 0) continue;
-    if (q.tipo === 'moeda') { el(q.x, q.y, 7, 7, '#f6c343'); linha('#b57f1c', 1.6); continue; }
+    if (q.tipo === 'migalha') { el(q.x, q.y, q.tam, q.tam * .8, q.cor); continue; }
+    if (q.tipo === 'moeda') { const g = Math.abs(Math.cos(q.vida * 11 + q.curva)); el(q.x, q.y, 1.5 + 6 * g, 7.5, '#e0a020'); linha('#94640e', 1.2); el(q.x - 1, q.y - 1, .8 + 3.6 * g, 5, '#ffd968'); el(q.x - 2 * g, q.y - 3, 1.4, 1.1, '#fffbe0'); continue; }
     if (q.tipo === 'botao') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); el(0, 0, 6, 6, '#f2f2f2'); linha(OUT, 1.6); for (const [a, b] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) el(a, b, .9, .9, OUT); ctx.restore(); continue; }
     if (q.tipo === 'confete') { ctx.globalAlpha = Math.min(1, (q.max - q.vida) / .3); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.fillStyle = q.cor; ctx.fillRect(-4, -2.5, 8, 5); ctx.restore(); continue; }
     ctx.globalAlpha = Math.min(1, (q.max - q.vida) / .3);
@@ -1204,26 +1357,188 @@ function desenhaParticulas() {
   ctx.globalAlpha = 1;
 }
 
-/* ------------------------------------------------------------ CENÁRIO */
-const nuvens = [{ x: 60, y: 150, s: 1.1, v: 6 }, { x: 300, y: 115, s: .8, v: 4 }, { x: 470, y: 205, s: 1.3, v: 7 }, { x: 180, y: 260, s: .9, v: 5 }, { x: 420, y: 320, s: .7, v: 3 }];
-function ceu() {
-  const g = ctx.createLinearGradient(0, 0, 0, YB + 20); g.addColorStop(0, '#ffb8d2'); g.addColorStop(.45, '#dcc4ff'); g.addColorStop(1, '#b4ecfa');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, YB + 30);
-  ctx.fillStyle = 'rgba(255,240,180,.75)'; for (const [x, y, r] of [[40, 120, 5], [500, 140, 4], [250, 230, 3.5], [110, 330, 3], [380, 260, 4], [520, 380, 3]]) brilho4(x, y, r * 1.6, 'rgba(255,236,170,.8)');
-  for (const n of nuvens) { ctx.save(); ctx.translate(n.x, n.y); ctx.scale(n.s, n.s); ctx.fillStyle = 'rgba(255,255,255,.88)';
-    ctx.beginPath(); for (const [x, y, r] of [[-40, 6, 22], [-14, -8, 30], [18, -4, 26], [44, 8, 20], [0, 12, 26]]) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU); } ctx.fill(); ctx.restore(); }
+/* ------------------------------------------------------------ CENÁRIOS (22/12/2026): cozinha → praia → Alpes chilenos
+   Cada um é pintado ponto a ponto uma vez (fundo, balcão e mesa) e só o que se mexe é desenhado a cada quadro. */
+const CENAS = [
+  { id: 'cozinha', nome: 'Cozinha', ir: 'Voltar para a cozinha', toldo: ['#d8432c', '#fbf3e4'], balcao: [[236, 178, 104], [176, 112, 52]], mesa: [[196, 122, 66], [128, 70, 34]], barra: [[118, 62, 32], [72, 36, 18]] },
+  { id: 'praia', nome: 'Praia', ir: 'Ir para a praia', toldo: ['#1f8fc4', '#fbfaf2'], balcao: [[240, 222, 186], [196, 166, 122]], mesa: [[222, 188, 138], [170, 128, 80]], barra: [[134, 92, 54], [92, 60, 34]] },
+  { id: 'alpes', nome: 'Alpes chilenos', ir: 'Subir os Alpes chilenos', toldo: ['#7a2f2a', '#efe6d6'], balcao: [[176, 124, 80], [108, 68, 40]], mesa: [[138, 92, 60], [82, 50, 32]], barra: [[74, 46, 30], [46, 28, 18]] },
+];
+const FH = YB + 20, META_CENA = 10;               // altura do fundo; pedidos até o final de cada cenário
+const mist = (a, b, t) => a + (b - a) * t, lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const suave = (a, b, x) => { const t = lim((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+function pintar(w, h, fn) {
+  const c = novaTela(w, h), g = c.getContext('2d'), im = g.createImageData(c.width, c.height), d = im.data, o = [0, 0, 0];
+  for (let y = 0, q = 0; y < c.height; y++) for (let x = 0; x < c.width; x++, q += 4) { fn(x, y, o); d[q] = o[0]; d[q + 1] = o[1]; d[q + 2] = o[2]; d[q + 3] = 255; }
+  g.putImageData(im, 0, 0); return c;
 }
+function cor3(o, r, g, b) { o[0] = r; o[1] = g; o[2] = b; }
+function mescla(o, r, g, b, t) { o[0] += (r - o[0]) * t; o[1] += (g - o[1]) * t; o[2] += (b - o[2]) * t; }
+function madeira(x, y, c, tab, o) {
+  const p = Math.floor(y / tab), s = p * 37.7, yy = y - p * tab, v = fbm(x * .006 + s, y * .045 + s, 3);
+  const anel = .5 + .5 * Math.sin((v * 7 + yy * .02) * 6.28), fibra = rv(x * .035 + s, y * 1.7), t = lim(.4 * anel + .32 * fibra + .5 * rv(x * .004 + s, p * 3.1) - .08);
+  let f = 1; if (yy < 1.6) f = .5; else if (yy < 3) f = 1.12; const jx = (p * 211 + 130) % 540; if (Math.abs(x - jx) < .9) f = .6;
+  for (let j = 0; j < 3; j++) o[j] = mist(c[1][j], c[0][j], t) * f;
+}
+/* desfoca um pouco (fundo fora de foco, como numa foto) */
+function foco(c, f) { const p = novaTela(c.width / f, c.height / f), a = p.getContext('2d'); a.imageSmoothingQuality = 'high'; a.drawImage(c, 0, 0, p.width, p.height); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(p, 0, 0, c.width, c.height); }
+function comTela(c, k, f) { const o = ctx, sp = SP; ctx = c.getContext('2d'); ctx.save(); ctx.setTransform(k, 0, 0, k, 0, 0); SP = null; try { f(); } finally { ctx.restore(); ctx = o; SP = sp; } }
+function rampa(x0, y0, x1, y1, ...p) { const g = ctx.createLinearGradient(x0, y0, x1, y1); p.forEach((c, i) => g.addColorStop(i / (p.length - 1), c)); return g; }
+
+/* ---------- 1. cozinha: azulejo, janela com jardim, panelas de cobre e prateleira */
+function fundoCozinha() {
+  const c = pintar(W, FH, (x, y, o) => {
+    const l = Math.floor(y / 26), xx = x + (l % 2) * 27, a = Math.floor(xx / 54), u = xx - a * 54, v = y - l * 26, t = PERM[(a * 71 + l * 13) & 65535];
+    const luz = 1.04 - Math.hypot(x - 270, y - 170) / 900, b = (u < 2 || v < 2 ? .8 : v < 5 || u < 5 ? 1.05 : v > 23 ? .94 : 1) * luz * (.95 + t * .07) * (.98 + .04 * fbm(x * .05, y * .05, 2));
+    cor3(o, 252 * b, 240 * b, 218 * b);
+    if (x > 142 && x < 398 && y > 74 && y < 330) {          // jardim lá fora
+      const n = fbm(x * .03, y * .035, 4), cop = fbm(x * .07 + 9, y * .07, 3), hor = 215 + 18 * fbm(x * .02, 1, 2);
+      cor3(o, 188 + y * .16, 222 + y * .06, 246); mescla(o, 255, 255, 255, suave(.5, .75, n) * .8);
+      const arv = suave(hor - 74 * fbm(x * .022 + 4, 7, 3), hor - 64 * fbm(x * .022 + 4, 7, 3) + 8, y); mescla(o, 70 + cop * 110, 118 + cop * 100, 48 + cop * 40, arv);
+      if (y > hor + 20) mescla(o, 140 + cop * 60, 180 + cop * 40, 80, .8);
+      mescla(o, 255, 246, 214, .22);
+    }
+  });
+  foco(c, 2.4);
+  comTela(c, 1, () => {
+    // caixilho da janela + cortina
+    ctx.lineJoin = 'miter'; ctx.strokeStyle = 'rgba(60,30,10,.35)'; ctx.lineWidth = 16; ctx.strokeRect(141, 77, 262, 260);
+    ctx.strokeStyle = rampa(130, 70, 410, 330, '#fffdf6', '#efe4d0', '#d8c8ae'); ctx.lineWidth = 13; ctx.strokeRect(138, 72, 264, 262);
+    ctx.fillStyle = '#f6eddc'; ctx.fillRect(266, 78, 8, 252); ctx.fillRect(144, 196, 252, 7); ctx.fillStyle = 'rgba(90,60,30,.25)'; ctx.fillRect(273, 78, 2, 252); ctx.fillRect(144, 202, 252, 2);
+    for (const sd of [0, 1]) for (let i = 0; i < 6; i++) { const x = sd ? 402 - i * 9 : 132 + i * 9; ctx.beginPath(); ctx.moveTo(x, 72); ctx.quadraticCurveTo(x + (sd ? 5 : -5) + (sd ? -1 : 1) * i * 1.5, 200, x + (sd ? 8 : -8), 335); ctx.lineWidth = 11; ctx.strokeStyle = i % 2 ? 'rgba(236,120,92,.9)' : 'rgba(250,160,128,.92)'; ctx.stroke(); }
+  });
+  comTela(c, 1, () => {
+    ctx.beginPath(); ctx.moveTo(4, 122); ctx.lineTo(120, 122); linha('#4a4038', 5); ctx.beginPath(); ctx.moveTo(4, 120.6); ctx.lineTo(120, 120.6); linha('rgba(255,255,255,.45)', 1.4);
+  });
+  const deco = (x0, y0, w, h, f, op) => comTela(c, 1, () => { sombra(x0 + w / 2 + 6, y0 + h / 2 + 8, w * .55, h * .5, .22); sprite('deco' + x0 + y0, x0, y0, w, h, f, op); });
+  const panela = (x, y, r, cor, cor2) => () => { ctx.beginPath(); ctx.moveTo(x, y - r * 2.1); ctx.lineTo(x, y - r * .8); linha('#6a4a30', 5); el(x, y - r * 2.2, 4, 5, '#6a4a30'); el(x, y, r, r, cor); el(x + 1, y + 1, r * .8, r * .8, cor2); };
+  deco(0, 122, 62, 110, panela(30, 188, 27, '#c8703a', '#a8522a'), { raio: 12, brilho: .8, duro: 14 });
+  deco(64, 122, 58, 96, panela(92, 178, 21, '#5a5f66', '#3c4046'), { raio: 10, brilho: .8, duro: 14 });
+  deco(412, 246, 128, 22, () => { ctx.fillStyle = '#a8683a'; ctx.fillRect(416, 250, 124, 12); }, { raio: 4 });
+  const pote = (x, a, cor) => { ctx.beginPath(); ctx.roundRect(x, 250 - a, 26, a, 6); ctx.fillStyle = '#e6eef0'; ctx.fill(); ctx.beginPath(); ctx.roundRect(x + 2, 250 - a * .72, 22, a * .72 - 2, 5); ctx.fillStyle = cor; ctx.fill(); ctx.fillStyle = '#b07a44'; ctx.fillRect(x - 1, 246 - a, 28, 8); };
+  deco(412, 190, 128, 62, () => { pote(420, 40, '#d8a03a'); pote(452, 48, '#b03a22'); pote(484, 36, '#6a8a3a'); pote(512, 46, '#e8dcc0'); }, { raio: 7, brilho: .7 });
+  comTela(c, 1, () => { ctx.fillStyle = rampa(0, 0, 0, FH, 'rgba(90,50,20,.12)', 'rgba(255,236,190,.1)', 'rgba(90,50,20,.12)'); ctx.fillRect(0, 0, W, FH); });
+  return c;
+}
+/* ---------- 2. praia: mar em perspectiva, nuvens, morro e areia */
+function fundoPraia() {
+  const hz = 238, c = pintar(W, FH, (x, y, o) => {
+    const orla = 338 + 9 * Math.sin(x * .013 + .6) + 5 * fbm(x * .03, 3, 2);
+    if (y < hz) {
+      const t = y / hz; cor3(o, mist(62, 200, t), mist(148, 232, t), mist(222, 246, t));
+      const n = fbm(x * .008 + 3, y * .022, 5), m = suave(.5, .72, n + .06 * t); mescla(o, 255, 252, 246, m * .95); mescla(o, 206, 214, 228, m * suave(.62, .8, fbm(x * .008 + 3, y * .022 + .12, 4)) * .55);
+      const s = Math.exp(-Math.hypot(x - 420, y - 120) / 70); mescla(o, 255, 246, 210, s * .8);
+      const m2 = hz - 46 * suave(230, 20, x) * (.6 + .8 * fbm(x * .02, 5, 3)) - 4; if (y > m2 && x < 250) { const q = fbm(x * .06, y * .08, 3), lu = fbm(x * .06 - .25, y * .08 - .25, 3) - q; cor3(o, 74 + q * 60 - lu * 160, 112 + q * 60 - lu * 160, 92 + q * 34 - lu * 120); mescla(o, 176, 214, 232, .4); }
+    } else if (y < orla) {
+      const t = (y - hz) / (orla - hz), pz = 1 / (t * .9 + .06), n = fbm(x * .02 * pz * .5 + 40, pz * 9 + y * .12, 4), r = fbm(x * .05 * pz * .35, y * .5, 3);
+      cor3(o, mist(16, 126, t * t), mist(96, 214, Math.sqrt(t) * .95), mist(164, 206, t));
+      const f = (n - .5) * 90; o[0] += f * .7; o[1] += f; o[2] += f; mescla(o, 255, 255, 255, suave(.66, .8, r) * .5);
+      mescla(o, 255, 255, 255, Math.exp(-Math.abs(x - 420) / 60) * suave(.56, .7, r) * (1 - t) * .9);
+      const esp = suave(.93, 1, t) + suave(.62, .66, t + (fbm(x * .02, 8, 3) - .5) * .12) * suave(.74, .67, t + (fbm(x * .02, 8, 3) - .5) * .12); mescla(o, 250, 253, 252, lim(esp) * (.5 + .5 * suave(.35, .6, fbm(x * .1, y * .2, 3))));
+    } else {
+      const u = (y - orla) / 60, n = fbm(x * .04, y * .1, 4), g = Math.random(); cor3(o, 236, 208, 160); const f = (n - .5) * 44 + (g - .5) * 22; o[0] += f; o[1] += f; o[2] += f * .9; mescla(o, 176, 140, 96, suave(.3, 0, u) * .75);
+    }
+  });
+  foco(c, 1.7); return c;
+}
+/* ---------- 3. Alpes chilenos: torres de granito com neve, lago turquesa e campo */
+function fundoAlpes() {
+  const torre = (x, cx, l, a) => { const d = Math.abs(x - cx) / l; return d > 1 ? 0 : a * Math.pow(1 - d, .42); };
+  const camada = [
+    { b: 218, s: .008, a: 88, k: 11, hz: .52, neve: .34, t: () => 0 },
+    { b: 250, s: .012, a: 92, k: 31, hz: .2, neve: .3, t: x => torre(x, 262 + 7 * fbm(x * .1, 1, 2), 30, 96) + torre(x, 322, 25, 118) + torre(x, 208, 24, 74) + torre(x, 372, 22, 52) + torre(x, 60, 60, 46) + torre(x, 486, 62, 58) },
+    { b: 300, s: .02, a: 62, k: 71, hz: .06, neve: -.2, t: () => 0 },
+  ];
+  const topo = camada.map(m => { const v = new Float32Array(W); for (let x = 0; x < W; x++) v[x] = m.b - m.a * (fbm(x * m.s + m.k, m.k, 5) - .28) - m.t(x) * (.86 + .28 * fbm(x * .09, m.k, 3)); return v; });
+  const c = pintar(W, FH, (x, y, o) => {
+    const t = lim(y / 260); cor3(o, mist(40, 178, t), mist(98, 212, t), mist(178, 238, t));
+    const n = fbm(x * .006 + 1, y * .03 + 20, 5); mescla(o, 255, 255, 255, suave(.52, .74, n) * .8);
+    for (let i = 0; i < 3; i++) if (y > topo[i][x]) {
+      const m = camada[i], p = y - topo[i][x], f = i === 1 ? .021 : .018, A = (a, b) => { const s1 = a * f + (b - topo[i][x]) * f * .35, r1 = 1 - Math.abs(2 * fbm(a * f + b * f * .4 + m.k, b * f * .8 + m.k, 4) - 1), r2 = 1 - Math.abs(2 * fbm(s1 * 2.6 + 9, b * f * 1.5, 3) - 1); return r1 * 1.1 + r2 * .4 + .05 * rv(a * .5, b * .5); };
+      const h0 = A(x, y), dx = A(x + 1.5, y) - h0, dy = A(x, y + 1.5) - h0, luz = lim(.66 - dx * 9 - dy * 4.5, .16, 1.2);
+      if (i < 2) { cor3(o, 128 * luz, 116 * luz, 116 * luz); const neve = suave(.0, .16, m.neve - .02 + (h0 - .95) * .55 - p * .0024 - Math.max(0, dx) * 3.4 - (i === 1 && m.t(x) > 26 ? .2 * suave(70, 10, p) : 0) + (i === 0 ? .1 : 0)); mescla(o, 244 * (.62 + luz * .4), 249 * (.68 + luz * .34), 255 * (.8 + luz * .22), neve); }
+      else { const q = fbm(x * .16, y * .2, 3); cor3(o, (58 + q * 66) * luz + 12, (84 + q * 66) * luz + 12, (48 + q * 34) * luz + 12); }
+      mescla(o, 168, 200, 228, m.hz + (i < 2 ? .16 * lim(p / 110) : 0));
+    }
+    const mg = 356 + 8 * fbm(x * .02, 2, 3);
+    if (y > 306 && y < mg) { const u = (y - 306) / (mg - 306), yy = Math.floor(306 - (y - 306) * 2.2), on = fbm(x * .02, y * .55, 3); cor3(o, mist(66, 34, u), mist(176, 150, u), mist(190, 172, u)); const re = lim((topo[1][Math.floor(lim(x + (on - .5) * 12, 0, W - 1))] < yy ? 1 : 0)); mescla(o, 200, 224, 232, re * .22); const w = (on - .5) * 70; o[0] += w; o[1] += w; o[2] += w; }
+    else if (y >= mg) { const q = fbm(x * .12, y * .3, 4), nv = suave(.5, .62, fbm(x * .02 + 6, y * .05, 4)); cor3(o, 96 + q * 90, 112 + q * 84, 48 + q * 44); mescla(o, 240, 246, 252, nv * .92); }
+  });
+  foco(c, 1.4);
+  // pinheiros e tremoços nas bordas
+  const pinheiro = (x, y, a) => { ctx.fillStyle = '#4a3424'; ctx.fillRect(x - 3, y - 12, 6, 14); for (let i = 0; i < 7; i++) { const yy = y - 10 - i * a * .13, l = a * .27 * (1 - i / 7.6); ctx.beginPath(); ctx.moveTo(x, yy - a * .22); for (let j = 0; j <= 6; j++) ctx.lineTo(x + l - j * l / 3, yy + (j % 2 ? -4 : 3)); ctx.closePath(); ctx.fillStyle = i % 2 ? '#25503a' : '#2f6246'; ctx.fill(); ctx.beginPath(); ctx.moveTo(x - l * .5, yy - 5); ctx.quadraticCurveTo(x, yy - a * .2, x + l * .35, yy - 7); linha('rgba(246,250,255,.9)', 3.4); } };
+  comTela(c, 1, () => { sprite('pinos1', 0, 180, 120, 236, () => { pinheiro(18, 404, 190); pinheiro(72, 402, 130); pelagem(3500, 5, () => 1.5, { v: .4 }); }, { raio: 8, brilho: .05, relevo: 1.6 }); sprite('pinos2', 430, 170, 110, 246, () => { pinheiro(524, 406, 205); pinheiro(462, 402, 120); pelagem(3500, 5, () => 1.5, { v: .4 }); }, { raio: 8, brilho: .05, relevo: 1.6 }); });
+  comTela(c, 1, () => { const r = rnd(77); for (let i = 0; i < 46; i++) { const x = r() * W, y = 384 + r() * 26, a = 14 + r() * 14, cr = ['#8a5ac8', '#c86ab0', '#5a6ad8', '#e08ac0'][i % 4]; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - a * .5); linha('#3a6a2a', 1.6); for (let j = 0; j < 8; j++) el(x + (r() - .5) * 5 * (1 - j / 9), y - a * .4 - j * a * .1, 2.4 * (1 - j / 11), 1.8, cr); } });
+  return c;
+}
+let cenaPronta = null;
+function montaCena(i) {
+  if (cenaPronta && cenaPronta.i === i) return cenaPronta;
+  const C = CENAS[i], fundo = [fundoCozinha, fundoPraia, fundoAlpes][i]();
+  const balc = pintar(W, 92, (x, y, o) => {
+    if (y < 60) { madeira(x + 90, y + 200, C.balcao, 64, o); const l = y < 5 ? 1.28 : 1.06 - y * .0032 + .12 * Math.exp(-Math.pow((y - 16) / 9, 2)); for (let j = 0; j < 3; j++) o[j] *= l; }
+    else { madeira(x + 300, y + 900, C.balcao, 90, o); const l = .74 - (y - 60) * .008; for (let j = 0; j < 3; j++) o[j] *= l; }
+  });
+  const mh = H - (YB + 76), mesaC = pintar(W, mh, (x, y, o) => {
+    madeira(x, y + 12, C.mesa, 80, o); let l = 1.14 - Math.hypot(x - 210, (y - 150) * .8) / 900;
+    if (i === 0) { const jx = x + y * .45, d = (jx > 150 && jx < 285) || (jx > 305 && jx < 440) ? suave(40, 70, y) * suave(330, 270, y) : 0; l += d * .1; }   // luz da janela batendo na mesa
+    if (i === 1) { l += .1 * suave(.52, .62, fbm(x * .012 + 5, y * .012, 3)); if (fbm(x * .05, y * .05, 3) > .7 && Math.random() < .25) l *= 1.16; }          // sol entre folhas e grãos de areia
+    if (i === 2) l *= .97 + .06 * rv(x * .3, y * .3);
+    l *= .72 + .28 * suave(0, 26, y); if (y > 392) { madeira(x + 40, y * 1.02, C.barra, 120, o); l = y < 397 ? 1.5 : 1.12 - (y - 392) * .003; } else l *= 1 - .25 * suave(378, 392, y);
+    for (let j = 0; j < 3; j++) o[j] *= l;
+  });
+  return cenaPronta = { i, fundo, balc, mesa: mesaC };
+}
+function folhaCoqueiro(x, y, a, l) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(l / 130, l / 130);
+  sprite('folha', -8, -34, 150, 76, () => { for (let i = 0; i < 34; i++) { const u = i / 33, px = u * 128, py = u * u * 26, c = 34 * Math.sin(Math.PI * (.15 + u * .8)); for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(px + 9, py + s * c * .5, px + 17, py + s * c * .72 + 9); linha(['#2f7a34', '#469a40', '#24642c'][i % 3], 3.4); } } ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(70, 2, 128, 26); linha('#8ab04a', 2.6); }, { raio: 5, brilho: .25, relevo: 1.6 });
+  ctx.restore();
+}
+function coqueiro(x, y, x2, y2, l) {
+  const v = Math.sin(T * .8 + x) * 5; x2 += v;
+  sprite('tronco' + x, Math.min(x, x2 - v) - 20, y2, Math.abs(x2 - v - x) + 40, y - y2 + 10, () => { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x, (y + y2) / 2, x2 - v, y2 + 8); linha('#8a6a48', 15); for (let i = 0; i < 24; i++) { const u = i / 24, px = (1 - u) * (1 - u) * x + 2 * (1 - u) * u * x + u * u * (x2 - v), py = (1 - u) * (1 - u) * y + (1 - u) * u * (y + y2) + u * u * (y2 + 8); ctx.beginPath(); ctx.moveTo(px - 8, py); ctx.quadraticCurveTo(px, py + 4, px + 8, py - 1); linha('rgba(60,40,24,.6)', 1.8); } }, { raio: 5 });
+  [-2.9, -2.35, -1.7, -1.1, -.5, .1, .65, 2.6, 3.1].forEach((a, i) => folhaCoqueiro(x2, y2 + 8, a + Math.sin(T * 1.1 + i * 1.7 + x) * .05, l * (.86 + (i % 3) * .09)));
+}
+function ave(x, y, s, cor, bate) { const b = bate * 6; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.beginPath(); ctx.moveTo(-16, -b); ctx.quadraticCurveTo(-7, -5 - b * .3, 0, 0); ctx.quadraticCurveTo(7, -5 - b * .3, 16, -b); ctx.quadraticCurveTo(7, -1 - b * .2, 0, 3); ctx.quadraticCurveTo(-7, -1 - b * .2, -16, -b); ctx.fillStyle = cor; ctx.fill(); ctx.restore(); }
+/* fundo + o que se mexe; z = zoom usado na cena final */
+function ceu() {
+  const c = montaCena(st.cena); ctx.drawImage(c.fundo, 0, 0, W, FH);
+  if (st.cena === 0) {                              // fumacinha de panela e poeira na luz da janela
+    for (let i = 0; i < 12; i++) { const u = (T * .018 + i * .083) % 1, x = 150 + (i * 67) % 250 + Math.sin(T * .4 + i) * 14; el(x, 90 + u * 230, 1.1, 1.1, 'rgba(255,250,220,' + .55 * Math.sin(u * Math.PI) + ')'); }
+  } else if (st.cena === 1) {
+    for (let i = 0; i < 3; i++) { const u = (T * .07 + i / 3) % 1, y = 262 + u * u * 72; ctx.globalAlpha = Math.sin(u * Math.PI) * .6; ctx.beginPath(); for (let x = -10; x <= W + 10; x += 18) ctx.lineTo(x, y + Math.sin(x * .02 + i * 2 + T * .5) * 3 * (u + .3) + Math.sin(x * .07 + i) * 1.4); linha('#fff', .8 + u * 3.4); }
+    for (let i = 0; i < 26; i++) { const k = Math.sin(T * 2.6 + i * 2.4); if (k > .3) { ctx.globalAlpha = (k - .3); el(420 + Math.sin(i * 12.9) * (20 + i * 3), 241 + i * 2.6, 3 + i * .1, .8, '#fffbe6'); } }
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 3; i++) ave((T * (14 + i * 4) + i * 210) % 640 - 50, 130 + i * 22 + Math.sin(T * .7 + i) * 8, .62 - i * .1, i ? 'rgba(250,250,250,.95)' : '#fff', Math.sin(T * 5 + i * 2) * (Math.sin(T * .6 + i) > 0 ? 1 : .15));
+    coqueiro(28, 420, 66, 122, 108); coqueiro(528, 420, 486, 176, 88);
+  } else {
+    ave((T * 9) % 700 - 80, 118 + Math.sin(T * .3) * 14, 1.25, '#1e1c20', Math.sin(T * 1.2) * .25);
+    ave((T * 7 + 300) % 700 - 80, 150 + Math.sin(T * .4 + 2) * 10, .7, '#2c2a30', Math.sin(T * 1.4) * .25);
+    for (let i = 0; i < 9; i++) { const k = .5 + .5 * Math.sin(T * 1.7 + i * 1.9); ctx.globalAlpha = k * .5; el(150 + (i * 83) % 250, 316 + (i * 13) % 34, 9, .8, '#fff'); } ctx.globalAlpha = 1;
+  }
+}
+/* neve leve na frente (só nos Alpes) */
+function neveFrente(h) { if (st.cena !== 2) return; for (let i = 0; i < 34; i++) { const v = 22 + (i % 5) * 9, y = (T * v + i * 71) % (h - 60) + 60, x = ((i * 97 + T * (10 + i % 7 * 3) + Math.sin(T + i) * 14) % (W + 20)) - 10, r = 1.1 + (i % 4) * .55; el(x, y, r, r, 'rgba(255,255,255,.85)'); } }
 function toldo() {
-  const lw = 45, h = 44;
-  for (let i = 0; i * lw < W; i++) { ctx.fillStyle = i % 2 ? '#fff8ea' : '#ff6a4a'; ctx.fillRect(i * lw, 0, lw, h); ctx.beginPath(); ctx.arc(i * lw + lw / 2, h, lw / 2, 0, Math.PI); ctx.fill(); }
-  ctx.beginPath(); for (let i = 0; i * lw < W; i++) ctx.arc(i * lw + lw / 2, h, lw / 2, 0, Math.PI); linha('rgba(150,80,50,.35)', 2);
-  ctx.fillStyle = 'rgba(150,80,50,.12)'; ctx.fillRect(0, 0, W, 8);
+  const [a, b] = CENAS[st.cena].toldo;
+  sprite('toldo' + st.cena, 0, 0, W, 84, () => {
+    const lw = 45, h = 44; for (let i = 0; i * lw < W; i++) { ctx.fillStyle = i % 2 ? b : a; ctx.fillRect(i * lw, 0, lw + .5, h); ctx.beginPath(); ctx.arc(i * lw + lw / 2, h, lw / 2, 0, Math.PI); ctx.fill(); }
+    ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = rampa(0, 0, 0, 68, 'rgba(40,10,0,.5)', 'rgba(255,255,255,.22)', 'rgba(40,10,0,.05)', 'rgba(40,10,0,.3)'); ctx.fillRect(0, 0, W, 84);
+    for (let i = 0; i <= 12; i++) { ctx.fillStyle = 'rgba(40,10,0,.16)'; ctx.fillRect(i * lw - 2, 0, 4, 84); } ctx.globalCompositeOperation = 'source-over';
+    if (st.cena === 2) { ctx.fillStyle = '#f4f8fd'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); for (let x = W; x >= 0; x -= 12) ctx.lineTo(x, 9 + 13 * fbm(x * .02, 4, 3)); ctx.closePath(); ctx.fill(); }
+  }, { raio: 6, brilho: .12, relevo: .5 });
+}
+function balcao() {
+  ctx.drawImage(montaCena(st.cena).balc, 0, YB - 6, W, 92);
 }
 function hud() {
+  // quantos pedidos faltam para o final deste cenário
+  sil(() => ctx.roundRect(12, 108, 92, 30, 15), '#fffaf0', 2.4, '#7a4a36'); el(28, 123, 11, 11, '#e9edf0'); linha('#8a929a', 1.4); el(28, 123, 6.5, 6.5, '#fff'); linha('#c2c8ce', 1);
+  ctx.font = '800 19px "Trebuchet MS",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#5a3a2a'; ctx.fillText(Math.min(st.feitos, META_CENA) + '/' + META_CENA, 45, 124);
   const y = 64, pill = (x, w) => { ctx.beginPath(); ctx.roundRect(x, y, w, 30, 15); ctx.fillStyle = '#fff'; ctx.fill(); linha('#7a4a36', 2.5); };
   ctx.font = '800 22px "Trebuchet MS",system-ui,sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#5a3a2a';
   pill(64, 136); el(79, y + 15, 14, 14, '#f6c343'); linha('#b57f1c', 2.4); estrela5(79, y + 15, 7, '#ffe48a');
-  ctx.fillStyle = '#5a3a2a'; ctx.fillText(moedas.toLocaleString('pt-BR'), 97, y + 16);
+  ctx.fillStyle = '#5a3a2a'; if (moedas > 99999) ctx.font = '800 ' + (moedas > 999999 ? 15 : 18) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.fillText(moedas.toLocaleString('pt-BR'), 97, y + 16);
   el(186, y + 15, 10, 10, '#ffb347'); linha('#b5701c', 2); ctx.fillStyle = '#fff'; ctx.save(); ctx.font = '800 17px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.fillText('+', 186, y + 16); ctx.restore(); ctx.font = '800 22px "Trebuchet MS",system-ui,sans-serif';
   pill(206, 104); ctx.beginPath(); ctx.moveTo(214, y + 11); ctx.lineTo(220, y + 4); ctx.lineTo(234, y + 4); ctx.lineTo(240, y + 11); ctx.lineTo(227, y + 27); ctx.closePath(); ctx.fillStyle = '#4fd1a8'; ctx.fill(); linha('#2a8a6a', 2);
   ctx.fillStyle = '#5a3a2a'; ctx.fillText(String(gemas), 248, y + 16);
@@ -1231,24 +1546,14 @@ function hud() {
   ctx.beginPath(); ctx.roundRect(343, y + 9, Math.max(12, 160 * Math.min(1, xp / xpPara())), 12, 6); ctx.fillStyle = '#5fe03a'; ctx.fill();
   for (const [x, n] of [[334, nivel], [512, nivel + 1]]) { el(x, y + 15, 19, 19, n === nivel ? '#a8d98a' : '#f4e2c4'); linha('#7a4a36', 2.5); ctx.fillStyle = '#5a3a2a'; ctx.textAlign = 'center'; ctx.font = '800 ' + (n > 99 ? 16 : n > 9 ? 19 : 22) + 'px "Trebuchet MS",sans-serif'; ctx.fillText(n, x, y + 16); ctx.textAlign = 'left'; }
 }
-function balcao() {
-  const y = YB - 6;
-  ctx.fillStyle = '#ffd23f'; ctx.fillRect(0, y, W, 58);
-  ctx.strokeStyle = 'rgba(214,160,60,.35)'; ctx.lineWidth = 1.2; ctx.beginPath();
-  for (let x = 18; x < W; x += 36) { ctx.moveTo(x, y + 6); ctx.lineTo(x - (x - W / 2) * .06, y + 58); } ctx.moveTo(0, y + 30); ctx.lineTo(W, y + 30); ctx.stroke();
-  ctx.fillStyle = '#fff08a'; ctx.fillRect(0, y, W, 6);
-  ctx.fillStyle = '#ffa02a'; ctx.fillRect(0, y + 58, W, 24);
-  ctx.fillStyle = 'rgba(120,70,20,.25)'; ctx.fillRect(0, y + 82, W, 7);
-  ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.moveTo(0, y + 58); ctx.lineTo(W, y + 58); linha('#b57a2c', 2);
-}
 function pratoServico(p) {
   const x = p.x, y0 = YB + 30, cf = COMIDAS[p.pedido];
   brilhoCliente(p);
-  el(x, y0 + 3, 61, 19, 'rgba(120,60,10,.28)');
-  sil(() => ctx.ellipse(x, y0, 59, 18, 0, 0, TAU), '#fffaf2', 1.4, '#9a6a3a'); el(x, y0, 42, 12, '#f6ecdc');
-  const n = p.fase === 'festa' && !p.comeu ? p.meta : p.pratos;
-  for (let k = 0; k < n; k++) { const yy = y0 - 3 - k * 4; el(x, yy + 2, 51, 16, cf.esc); el(x, yy, 51, 16, cf.cor); ctx.beginPath(); ctx.ellipse(x, yy, 51, 16, 0, 0, TAU); linha('rgba(90,50,20,.4)', 1); padrao(x, yy, cf, 51, 16); }
-  if (n > 0) comida(p.pedido, x, y0 - 3 - (n - 1) * 4 - 15, 38, true);
+  sombra(x + 5, y0 + 7, 72, 22, .6); ctx.save(); ctx.translate(x, y0); sprite('pbranco', -66, -24, 132, 52, () => pratoD('#fbf8f1', '#cfc6b8', null, true), { luz: 0 }); ctx.restore();
+  const com = p.fase === 'festa' && !p.comeu ? lim((p.faseT - .55) / (COME - .55)) : 0;      // vai comendo: a pilha desce
+  const n = p.fase === 'festa' && !p.comeu ? Math.max(1, Math.ceil(p.meta * (1 - com))) : p.pratos;
+  for (let k = 0; k < n; k++) { ctx.save(); ctx.translate(x + Math.sin(k * 2.7) * 1.1, y0 - 3 - k * 4); ctx.scale(.88, .84); pratoImg(p.pedido, k === n - 1); ctx.restore(); }
+  if (n > 0) { const parte = com ? 1 - .45 * ((com * p.meta) % 1) : 1; sombra(x, y0 - 3 - (n - 1) * 4, 40, 11, .55); comida(p.pedido, x, y0 - 3 - (n - 1) * 4 - 15 * parte, 38 * parte, true); }
   // plaquinha com o nome + medidor de pratos (um tracinho por prato do pedido)
   const ty = YB + 65, cheio = p.fase === 'festa' && !p.comeu;
   sil(() => ctx.roundRect(x - 78, ty - 10, 156, 21, 10.5), 'rgba(255,248,232,.96)', 1.1, '#a0602a');
@@ -1317,7 +1622,9 @@ function texto(x, y, txt, cor, dur = 1.2) { textos.push({ x, y, txt, cor, t: 0, 
 
 function atualizaMesa(dt) {
   cestaK = Math.max(0, cestaK - dt * 4);
+  if (arrasto) { const vx = (arrasto.x - (arrasto.ux ?? arrasto.x)) / Math.max(dt, .008); arrasto.ux = arrasto.x; arrasto.bv = ((arrasto.bv || 0) + (vx - (arrasto.bx || 0)) * 160 * dt) * Math.exp(-dt * 9); arrasto.bx = (arrasto.bx || 0) + arrasto.bv * dt; }   // pilha na mão inclina com o movimento
   for (const v of vagas) {
+    v.vel = ((v.vel || 0) - (v.inc || 0) * 210 * dt) * Math.exp(-dt * 5.5); v.inc = (v.inc || 0) + v.vel * dt;   // mola: a pilha balança e assenta
     v.pulo = Math.max(0, v.pulo - dt * 5); v.treme = Math.max(0, v.treme - dt * 2.5);
     if (v.pronto > 0) {
       v.pronto += dt;
@@ -1328,7 +1635,7 @@ function atualizaMesa(dt) {
   }
   for (let k = voando.length - 1; k >= 0; k--) {
     const q = voando[k]; q.t += dt;
-    if (q.t >= q.dur) { voando.splice(k, 1); q.v.escondidos--; q.v.pulo = 1; Som.clack(q.idx); if (!q.v.escondidos) confere(q.v); }
+    if (q.t >= q.dur) { voando.splice(k, 1); q.v.escondidos--; q.v.pulo = 1; q.v.vel = (q.v.vel || 0) + Math.sign(q.v.x - q.de.x || 1) * 3.2 + (Math.random() - .5) * 2; Som.clack(q.idx); if (!q.v.escondidos) confere(q.v); }
   }
   for (let k = textos.length - 1; k >= 0; k--) { textos[k].t += dt; if (textos[k].t > textos[k].dur) textos.splice(k, 1); }
 }
@@ -1337,13 +1644,20 @@ function atualizaMesa(dt) {
 function confere(v) {}
 
 /* ---------- desenho */
+/* prato de louça: borda com brilho, fundo mais fundo e reflexo da janela */
+function pratoD(cor, esc2, pad, branco) {
+  const G = (x0, x1, ...c) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); c.forEach((q, i) => g.addColorStop(i / (c.length - 1), q)); return g; };
+  el(0, 4.6, 58, 19, esc2); el(0, 4.6, 58, 19, G(-58, 58, 'rgba(255,255,255,.28)', 'rgba(255,255,255,.32)', 'rgba(0,0,0,.05)', 'rgba(20,5,0,.42)'));
+  el(0, 0, 58, 19, cor); const g = ctx.createLinearGradient(-40, -19, 40, 19); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(.45, 'rgba(255,255,255,.05)'); g.addColorStop(1, 'rgba(40,10,0,.26)'); el(0, 0, 58, 19, g);
+  if (pad) padrao(0, 0, pad, 58, 19);
+  ctx.beginPath(); ctx.ellipse(0, .4, 57, 18.2, 0, .1, Math.PI - .1); linha('rgba(255,255,255,.5)', .9);
+  const w = ctx.createLinearGradient(0, -13, 0, 14); w.addColorStop(0, branco ? '#d9cfbf' : '#ddd2c0'); w.addColorStop(.5, '#fbf6ec'); w.addColorStop(1, '#ffffff'); el(0, 1, 44, 13, w); ctx.beginPath(); ctx.ellipse(0, 1, 44, 13, 0, Math.PI, TAU); linha('rgba(70,40,20,.35)', 1); ctx.beginPath(); ctx.ellipse(0, 1, 44, 13, 0, 0, Math.PI); linha('rgba(255,255,255,.9)', 1);
+  ctx.beginPath(); ctx.ellipse(0, 0, 51.5, 16, 0, Math.PI * 1.08, Math.PI * 1.42); linha('rgba(255,255,255,.85)', 2.6); ctx.beginPath(); ctx.ellipse(0, 0, 51.5, 16, 0, Math.PI * .18, Math.PI * .3); linha('rgba(255,255,255,.55)', 1.8);
+}
+function pratoImg(f) { const c = COMIDAS[f]; sprite('p_' + f, -66, -24, 132, 52, () => pratoD(c.cor, c.esc, c), { luz: 0 }); }
 function prato(x, y, f, comComida) {
-  const c = COMIDAS[f];
-  el(x, y + 4, 58, 19, c.esc); ctx.beginPath(); ctx.ellipse(x, y + 4, 58, 19, 0, 0, Math.PI); linha('rgba(80,40,10,.4)', 1.3);
-  el(x, y, 58, 19, c.cor); ctx.beginPath(); ctx.ellipse(x, y, 58, 19, 0, 0, TAU); linha('rgba(80,40,10,.45)', 1.3);
-  padrao(x, y, c, 58, 19);
-  ctx.beginPath(); ctx.ellipse(x, y, 54, 17, 0, Math.PI * 1.1, Math.PI * 1.6); linha('rgba(255,255,255,.6)', 2);
-  if (comComida) { el(x, y + 1, 44, 13, '#fffaf0'); ctx.beginPath(); ctx.ellipse(x, y + 1, 44, 13, 0, 0, TAU); linha('rgba(80,40,10,.25)', 1); comida(f, x, y - 16, 45); }
+  ctx.save(); ctx.translate(x, y); pratoImg(f); ctx.restore();
+  if (comComida) { sombra(x + 2, y + 1, 44, 13, .6); comida(f, x, y - 16, 45); }
 }
 function desenhaPilha(v) {
   const tp = topo(v), tx = v.treme > 0 ? Math.sin(T * 60) * 4 * v.treme : 0, sq = Math.sin(v.pulo * Math.PI) * .25;
@@ -1356,7 +1670,8 @@ function desenhaPilha(v) {
     if (noSel && arrasto && arrasto.ativo && arrasto.v === v) continue;
     const lift = noSel ? -16 - Math.abs(Math.sin(T * 6)) * 4 : 0;
     const topoVisivel = k === n - 1 || (nSel && k === v.pilha.length - nSel - 1);
-    prato(v.x + tx, v.y - k * ALT * (1 - sq) + lift, v.pilha[k], topoVisivel);
+    prato(v.x + tx + (v.inc || 0) * Math.pow(k + 1, 1.35) + Math.sin(k * 2.9 + v.x) * .9, v.y - k * ALT * (1 - sq) + lift, v.pilha[k], topoVisivel);
+    if (k === n - 1 && !FRIAS.includes(v.pilha[k])) { ctx.save(); ctx.translate(v.x + tx, v.y - k * ALT + lift - 16); vapor(36, v.x + v.y); ctx.restore(); }
   }
   if (venda) {   // moeda com "vender" em cima da pilha sem dono
     const yy = v.y + 34 + Math.abs(Math.sin(T * 4)) * 3;   // embaixo da pilha, para não cobrir as plaquinhas
@@ -1367,15 +1682,13 @@ function desenhaPilha(v) {
 }
 function mesa() {
   const y = YB + 76;
-  const g = ctx.createLinearGradient(0, y, 0, H); g.addColorStop(0, '#f0a05a'); g.addColorStop(1, '#d97a36'); ctx.fillStyle = g; ctx.fillRect(0, y, W, H - y); ctx.fillStyle = 'rgba(120,70,20,.25)'; ctx.fillRect(0, y, W, 7);
-  ctx.strokeStyle = 'rgba(120,70,30,.22)'; ctx.lineWidth = 2; ctx.beginPath(); for (let yy = y + 70; yy < 880; yy += 80) { ctx.moveTo(0, yy); ctx.lineTo(W, yy); } ctx.stroke();
-  ctx.strokeStyle = 'rgba(120,70,30,.12)'; ctx.lineWidth = 1.4; ctx.beginPath(); for (let k = 0; k < 14; k++) { const yy = y + 20 + k * 27, x0 = (k * 97) % 400; ctx.moveTo(x0, yy); ctx.quadraticCurveTo(x0 + 60, yy - 6, x0 + 130, yy); } ctx.stroke();
+  ctx.drawImage(montaCena(st.cena).mesa, 0, y, W, H - y);
   const alvoArr = arrasto && arrasto.ativo ? vagaEm(arrasto.x, arrasto.y) : null, origem = arrasto && arrasto.ativo ? arrasto.v : sel;
   for (const v of vagas) {
     const { x, y: yy, preco } = v;
-    el(x, yy + 7, 63, 24, 'rgba(90,40,10,.28)');
-    if (preco) { sil(() => ctx.ellipse(x, yy, 52, 19, 0, 0, TAU), '#c4c0ba', 1.4, '#7a7570'); el(x, yy - 2, 38, 12, '#dcd8d2'); el(x - 14, yy - 3, 8, 8, '#f6c343'); linha('#b57f1c', 1.6); ctx.font = '800 19px "Trebuchet MS",sans-serif'; ctx.fillStyle = '#4a4540'; ctx.textBaseline = 'middle'; ctx.fillText(preco, x - 3, yy - 2); el(x + 30, yy - 12, 5, 5, '#e2504a'); continue; }
-    el(x, yy, 61, 23, 'rgba(110,50,15,.22)'); ctx.beginPath(); ctx.ellipse(x, yy, 61, 23, 0, 0, TAU); linha('rgba(110,50,15,.32)', 2);
+    if (v.pilha.length || preco) sombra(x + 7, yy + 9, 80, 30, .75);
+    if (preco) { ctx.save(); ctx.translate(x, yy); ctx.scale(.9, .95); sprite('pfech', -66, -24, 132, 52, () => pratoD('#c9c5bf', '#8c8781', null, true), { luz: 0 }); ctx.restore(); el(x - 14, yy - 3, 8, 8, '#f6c343'); linha('#b57f1c', 1.6); ctx.font = '800 19px "Trebuchet MS",sans-serif'; ctx.fillStyle = '#4a4540'; ctx.textBaseline = 'middle'; ctx.fillText(preco, x - 3, yy - 2); el(x + 30, yy - 12, 5, 5, '#e2504a'); continue; }
+    ctx.save(); ctx.translate(x, yy); sprite('vaga', -68, -30, 136, 60, () => { const g = ctx.createLinearGradient(0, -23, 0, 23); g.addColorStop(0, 'rgba(40,14,2,.5)'); g.addColorStop(.6, 'rgba(60,24,6,.2)'); g.addColorStop(1, 'rgba(60,24,6,.12)'); el(0, 0, 61, 23, g); ctx.beginPath(); ctx.ellipse(0, .8, 61, 23, 0, 0, Math.PI); linha('rgba(255,225,180,.4)', 1.4); ctx.beginPath(); ctx.ellipse(0, 0, 61, 23, 0, Math.PI, TAU); linha('rgba(30,10,0,.45)', 1.4); }, { luz: 0 }); ctx.restore();
     if (origem && podeIr(origem, v)) { const k = .5 + .5 * Math.sin(T * 7); ctx.beginPath(); ctx.ellipse(x, yy, 64 + k * 2, 25 + k * 2, 0, 0, TAU); linha(v === alvoArr ? '#fff' : 'rgba(255,250,220,.75)', v === alvoArr ? 4.5 : 3); }
   }
   for (const v of vagas) if (!v.bloq) desenhaPilha(v);
@@ -1386,13 +1699,18 @@ function mesa() {
     ctx.fillStyle = '#5a3a2a'; ctx.fillText(txt, W / 2, 516); ctx.textAlign = 'left';
   }
 }
+/* prato no ar: arco, inclinação na direção do movimento e sombra na mesa */
+function voa(q, x1, y1, u, alt) {
+  const x = q.de.x + (x1 - q.de.x) * u, yb = q.de.y + (y1 - q.de.y) * u, h2 = Math.sin(Math.PI * u) * alt; sombra(x + 6 + h2 * .3, yb + 12 + h2 * .4, 58, 19, .4 - h2 * .003);
+  ctx.save(); ctx.translate(x, yb - h2); ctx.rotate(Math.sin(u * TAU) * .16 * lim((x1 - q.de.x) / 120, -1, 1)); prato(0, 0, q.f, true); ctx.restore();
+}
 function desenhaVoando() {
   for (const q of voando) {
     if (q.t < 0) continue;
     const u = easeOut(Math.min(1, q.t / q.dur)), x1 = q.v.x, y1 = q.v.y - q.idx * ALT;
-    prato(q.de.x + (x1 - q.de.x) * u, q.de.y + (y1 - q.de.y) * u - Math.sin(Math.PI * u) * 46, q.f, true);
+    voa(q, x1, y1, u, 46);
   }
-  if (arrasto && arrasto.ativo) { const tp = topo(arrasto.v); if (tp) for (let k = 0; k < tp.n; k++) prato(arrasto.x, arrasto.y - k * ALT, tp.f, k === tp.n - 1); }
+  if (arrasto && arrasto.ativo) { const tp = topo(arrasto.v); if (tp) { const b = lim((arrasto.bx || 0) * .0016, -2.2, 2.2); sombra(arrasto.x + 12, arrasto.y + 26, 62, 21, .35); for (let k = 0; k < tp.n; k++) prato(arrasto.x - b * Math.pow(k + 1, 1.25), arrasto.y - k * ALT, tp.f, k === tp.n - 1); } }
   ctx.font = '800 25px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const q of textos) { const sobe = Math.min(q.t, 1.2) * 30, x = Math.max(ctx.measureText(q.txt).width / 2 + 6, Math.min(W - ctx.measureText(q.txt).width / 2 - 6, q.x)); ctx.globalAlpha = Math.min(1, (q.dur - q.t) / .4); ctx.lineWidth = 4; ctx.strokeStyle = '#6a3a22'; ctx.strokeText(q.txt, x, q.y - sobe); ctx.fillStyle = q.cor; ctx.fillText(q.txt, x, q.y - sobe); }
   ctx.globalAlpha = 1; ctx.textAlign = 'left';
@@ -1410,47 +1728,54 @@ function vagaEm(x, y) {
 (() => { const pool = poolComidas(); for (const i of [0, 3, 4, 5, 8, 9]) vagas[i].pilha = gerarPilha(pool); })();
 function barraInferior() {
   const y = 878;
-  ctx.fillStyle = '#a04a22'; ctx.fillRect(0, y, W, H - y); ctx.fillStyle = '#c8643a'; ctx.fillRect(0, y, W, 6);
   const itens = [['Limpar', 70], ['Organizar', 170], ['Entregar', 270]];
   ctx.textAlign = 'center';
   for (const [nome, x] of itens) {
-    ctx.save(); ctx.translate(x, y + 34 - (modo === 'limpar' && nome === 'Limpar' ? 7 : 0)); ctx.rotate(-.06); sil(() => ctx.roundRect(-30, -26, 60, 44, 8), '#f8ecd8', 1.6, '#6a3a22'); ctx.restore();
+    ctx.save(); ctx.translate(x, y + 34 - (modo === 'limpar' && nome === 'Limpar' ? 7 : 0)); ctx.rotate(-.06); sombra(3, 0, 40, 30, .6); sprite('cartao', -36, -32, 72, 56, () => sil(() => ctx.roundRect(-30, -26, 60, 44, 8), '#f8ecd8', 1.6, '#6a3a22'), { raio: 4, brilho: .1 }); ctx.restore();
+    sprite('aj' + nome, x - 32, y + 4, 64, 50, () => {
     if (nome === 'Limpar') { ctx.beginPath(); ctx.moveTo(x - 14, y + 44); ctx.lineTo(x + 4, y + 26); linha('#8a5a32', 5); sil(() => { ctx.moveTo(x + 2, y + 24); ctx.lineTo(x + 16, y + 14); ctx.lineTo(x + 20, y + 22); ctx.lineTo(x + 8, y + 32); ctx.closePath(); }, '#c9cdd0', 1.4); }
     if (nome === 'Organizar') sil(() => { ctx.roundRect(x - 12, y + 18, 22, 26, 9); ctx.moveTo(x + 18, y + 26); ctx.ellipse(x + 12, y + 28, 7, 5, -.6, 0, TAU); }, '#ffd34a', 1.6);
     if (nome === 'Entregar') { sil(() => { ctx.moveTo(x - 14, y + 42); ctx.quadraticCurveTo(x - 12, y + 18, x, y + 18); ctx.quadraticCurveTo(x + 12, y + 18, x + 14, y + 42); ctx.closePath(); }, '#f4c542', 1.6); el(x, y + 44, 4, 4, '#b57f1c'); ctx.beginPath(); ctx.moveTo(x, y + 18); ctx.lineTo(x, y + 12); linha('#8a5a32', 3); }
+    }, { raio: 5, brilho: .6, mancha: 0 });
     el(x + 26, y + 10, 13, 13, '#ff9a3a'); linha('#fff', 2); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.font = '800 17px "Trebuchet MS",sans-serif'; ctx.fillText(rotuloAjuda(nome), x + 26, y + 11);
     ctx.font = '800 18px "Trebuchet MS",sans-serif'; ctx.fillStyle = '#fff4e0'; ctx.fillText(nome, x, y + 66);
   }
   // cesta "Servir" (afunda um pouco ao tocar)
   ctx.save(); const ck = 1 - Math.sin(cestaK * Math.PI) * .1; ctx.translate(470, y + 30); ctx.scale(ck, ck); ctx.translate(-470, -(y + 30));
+  sombra(474, y + 50, 62, 16, .7);
+  sprite('cesta', 412, y - 2, 116, 60, () => {
   sil(() => { ctx.moveTo(420, y + 6); ctx.lineTo(520, y + 6); ctx.lineTo(510, y + 52); ctx.lineTo(430, y + 52); ctx.closePath(); }, '#c98a4a', 1.6, '#6a3a22');
   ctx.beginPath(); for (let k = 0; k < 5; k++) { ctx.moveTo(428 + k * 20, y + 8); ctx.lineTo(434 + k * 18, y + 50); } linha('rgba(110,60,25,.4)', 1.5);
+  for (let l = 0; l < 6; l++) for (let k = 0; k < 12; k++) { const xx = 424 + l * 1.8 + k * (92 - l * 3.4) / 11; ctx.beginPath(); ctx.moveTo(xx - 4, y + 11 + l * 7); ctx.quadraticCurveTo(xx, y + 11 + l * 7 + ((k + l) % 2 ? 3 : -3), xx + 4, y + 11 + l * 7); linha((k + l) % 2 ? '#e0a868' : '#a06a34', 5); }
+  }, { raio: 6, relevo: 1.6, brilho: .15 });
   comida('lasanha', 442, y - 2, 15); comida('macarrao', 470, y - 7, 16); comida('salmao', 498, y - 2, 15);
-  sil(() => ctx.roundRect(427, y + 32, 86, 30, 12), '#22c95e', 1.4, '#147a3a'); ctx.font = '800 19px "Trebuchet MS",sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('Servir', 470, y + 48);
+  sprite('bservir', 421, y + 26, 98, 42, () => sil(() => ctx.roundRect(427, y + 32, 86, 30, 12), '#22b556', 1.4, '#147a3a'), { raio: 5, brilho: .4, mancha: 0, grao: 0 }); ctx.font = '800 19px "Trebuchet MS",sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('Servir', 470, y + 48);
   ctx.restore(); ctx.textAlign = 'left';
 }
 /* PLACA DO PEDIDO (pedido de 28/11/2026): plaquinha de madeira num pauzinho fincado atrás do balcão.
    Balão ficou só para fala. O pauzinho é desenhado antes dos personagens (fica atrás deles). */
-function placaXY(p) { const P = pos(p), A = ANC[p.tipo], meio = gente(p.tipo); return { x: Math.min(W - 48, P.x + (meio ? 76 : 60)), y: P.y + (A.hy - (meio ? 58 : 50)) * ESC }; }
+function placaXY(p) { const P = pos(p), A = ANC[p.tipo], meio = gente(p.tipo); return { x: Math.min(W - 48, P.x + (meio ? 76 : 66)), y: P.y + (A.hy - 58) * ESC + (meio && p.s === 2 ? 20 : 0) }; }
 function postePlaca(p) {
   if (p.bolhaK <= 0) return;
   const { x, y } = placaXY(p), topo = y + 30 * back(p.bolhaK);
-  ctx.beginPath(); ctx.moveTo(x, YB); ctx.lineTo(x, topo); linha(OUT, 9); ctx.beginPath(); ctx.moveTo(x, YB); ctx.lineTo(x, topo); linha('#b8783a', 5);
+  ctx.beginPath(); ctx.moveTo(x, YB); ctx.lineTo(x, topo); linha(OUT, 9); ctx.beginPath(); ctx.moveTo(x, YB); ctx.lineTo(x, topo); linha('#a86a34', 6); ctx.beginPath(); ctx.moveTo(x - 1.4, YB); ctx.lineTo(x - 1.4, topo); linha('rgba(255,225,180,.45)', 1.6);
 }
 function bolha(p) {
   if (p.bolhaK <= 0) return;
   const { x: bx, y: by } = placaXY(p);
-  let s = back(p.bolhaK), rot = 0;
+  let s = back(p.bolhaK) * (gente(p.tipo) ? 1 : .9), rot = 0;
   if (p.humor === 'animado') s *= 1 + Math.sin(T * 10) * .06;
   if (p.humor === 'fome') rot = Math.sin(T * 22) * .1 * (Math.sin(T * 2) > 0 ? 1 : 0);
   if (p.nega > 0) rot = Math.sin(T * 30) * .2 * p.nega;
   ctx.save(); ctx.translate(bx, by); ctx.rotate(rot); ctx.scale(s, s);
-  sil(() => ctx.roundRect(-44, -40, 88, 78, 10), '#c98a4a', 2.4);                         // moldura de madeira
+  sprite('placa', -52, -48, 104, 96, () => {
+  sil(() => ctx.roundRect(-44, -40, 88, 78, 10), '#c98a4a', 2.4); pelagem(2600, 12, () => 0, { v: .2, larg: .8, dentro: true });                         // moldura de madeira
   ctx.beginPath(); ctx.moveTo(-40, -22); ctx.lineTo(40, -22); ctx.moveTo(-40, 24); ctx.lineTo(40, 24); linha('rgba(110,60,20,.25)', 1.4);
   ctx.beginPath(); ctx.roundRect(-37, -33, 74, 64, 6); ctx.fillStyle = '#fff8ea'; ctx.fill(); linha('rgba(110,60,20,.5)', 1.4);
   for (const [a, b] of [[-38, -34], [38, -34], [-38, 32], [38, 32]]) { el(a, b, 2.6, 2.6, '#7a4a26'); el(a - .7, b - .8, 1, 1, 'rgba(255,255,255,.6)'); }
+  }, { raio: 4, brilho: .15 });
   ctx.font = '900 11px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#a0602a'; ctx.fillText('PEDIDO', 0, -24); ctx.textAlign = 'left';
-  comida(p.pedido, 0, 8, 27, true);
+  sombra(0, 19, 27, 7, .35); comida(p.pedido, 0, 8, 27, true);
   ctx.restore();
 }
 function etiqueta(p) {
@@ -1545,35 +1870,41 @@ function camarim(p) {
   ctx.beginPath(); ctx.moveTo(x, y - 24); ctx.lineTo(x, y - 18); ctx.moveTo(x - 14, y - 6); ctx.lineTo(x, y - 18); ctx.lineTo(x + 14, y - 6); ctx.closePath(); linha('#8a5a32', 2.4);
   ctx.fillStyle = '#5a3a2a'; ctx.fillText('no camarim' + pts, x, y + 10); ctx.textAlign = 'left';
 }
-function comidaVoando(p) {
-  if (p.fase !== 'festa' || p.faseT > .55) return;
-  const u = easeOut(p.faseT / .55), P = pos(p), A = ANC[p.tipo];
-  const x0 = p.x, y0 = YB + 30 - 9 * 4 - 8, x1 = P.x, y1 = P.y + (A.hy + 30) * ESC;
-  comida(p.pedido, x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - Math.sin(Math.PI * u) * 40, 38 - 12 * u);
-}
+function comidaVoando(p) {}
 
 /* ------------------------------------------------------------ DESENHO DO PERSONAGEM */
+function cabecaDe(p, e, R, A) {
+  if (p.tipo === 'humano') cabecaHumano(e, p); else if (p.tipo === 'mafalda') cabecaMafalda(e, p); else if (p.tipo === 'cocker') cabecaCocker(e, p); else cabecaPreto(e, p);
+  if (!R.cabeca) return;
+  if (['heroi', 'ninja', 'astronauta'].includes(R.id)) R.cabeca(A, p.tipo);
+  else sprite('ch' + R.id + p.tipo, -88, -140, 176, 190, () => { R.cabeca(A, p.tipo); if (['cowboy', 'inverno', 'chef'].includes(R.id)) pelagem(3500, 3, (x, y) => (Math.floor(x) + Math.floor(y)) % 2 ? .4 : 1.9, { v: .1, larg: .6 }); }, { raio: 11, brilho: ['rei', 'chefao'].includes(R.id) ? .7 : .12 });
+}
+/* pinta a fantasia nova enquanto a pessoa está no camarim, um pedaço por vez (não engasga na volta) */
+function aquece(p, k) {
+  const o = ctx, A = ANC[p.tipo], R = ROUPAS[p.roupa]; ctx = novaTela(4, 4).getContext('2d');
+  try { if (k === 1) tronco(p, R, A); else if (k === 2) { if (R.cabeca) cabecaDe({ ...p, tipo: p.tipo }, expressao(p), R, A); else cabecaDe(p, expressao(p), {}, A); } else if (k === 3) bracos(p, R); else { comida(p.pedido, 0, 0, 38); pratoImg(p.pedido); } } finally { ctx = o; }
+}
 function desenhaPersonagem(p) {
-  const P = pos(p), A = ANC[p.tipo], R = ROUPAS[p.roupa], e = expressao(p), br = Math.sin(T * 2.2 + p.ph);
-  ctx.save(); ctx.translate(P.x, P.y); ctx.scale(ESC, ESC);
+  const P = pos(p), A = ANC[p.tipo], R = ROUPAS[p.roupa], e = expressao(p), br = Math.sin(T * 2.2 + p.ph), md = mordida(p), a = p.amassa || 0;
+  ctx.save(); ctx.translate(P.x, P.y); ctx.scale(ESC * (1 - a * .5), ESC * (1 + a));
   if (!gente(p.tipo)) rabo(p);
   if (R.fundo) R.fundo(A, p.tipo);
-  ctx.save(); ctx.translate(0, 140); ctx.scale(1 + br * .006, 1 + br * .012); ctx.translate(0, -140); tronco(p, R, A); barriga(p, R, A); ctx.restore();
-  ctx.save(); ctx.translate(0, A.hy - br * 2.4 + (p.humor === 'fome' ? 2 : 0)); ctx.rotate(inclina(p));
-  if (p.tipo === 'humano') cabecaHumano(e, p); else if (p.tipo === 'mafalda') cabecaMafalda(e, p); else if (p.tipo === 'cocker') cabecaCocker(e, p); else cabecaPreto(e, p);
-  if (R.cabeca) R.cabeca(A, p.tipo);
-  ctx.restore();
+  ctx.save(); ctx.translate(0, 140); ctx.scale(1 + br * .009, 1 + br * .013); ctx.translate(0, -140); tronco(p, R, A); barriga(p, R, A); ctx.restore();
+  ctx.save(); const mg = md ? (gente(p.tipo) ? md.leva * 7 : (1 - md.leva) * 34) : 0;      // cachorro abaixa a cabeça até o prato
+  ctx.translate((p.cabX || 0), A.hy - br * 2.4 + (p.humor === 'fome' ? 2 : 0) + mg + (p.cabY || 0)); ctx.rotate((p.cabA || 0) + (md && !gente(p.tipo) ? Math.sin(T * 17) * .05 : 0));
+  cabecaDe(p, e, R, A); ctx.restore();
   ctx.restore();
 }
 function desenhaBracos(p) {
   const P = pos(p);
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, YB + 52); ctx.clip();
-  ctx.translate(P.x, P.y); ctx.scale(ESC, ESC); bracos(p, ROUPAS[p.roupa]); ctx.restore();
+  sombra(P.x, YB + 14, 82, 15, .4 * lim(1 - Math.abs(P.x - p.x) / 120) * (P.y > YB + 60 ? 0 : 1)); ctx.translate(P.x, P.y); ctx.scale(ESC, ESC); bracos(p, ROUPAS[p.roupa]); ctx.restore();
 }
 
 function desenha() {
   ctx.setTransform(esc * dpr, 0, 0, esc * dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
+  if (fim) { desenhaFim(); desenhaParticulas(); cortina(); return; }
   ceu();
   for (const p of pers) postePlaca(p);
   for (const p of pers) desenhaPersonagem(p);
@@ -1585,17 +1916,92 @@ function desenha() {
   for (const p of pers) { bolha(p); camarim(p); comidaVoando(p); birraTextos(p); pumTexto(p); }
   for (const p of pers) falas(p);
   for (const p of pers) etiqueta(p);
-  desenhaParticulas();
+  neveFrente(YB + 70); desenhaParticulas(); cortina();
 }
+
+/* ------------------------------------------------------------ FINAL (pedido de 22/12/2026): depois de META_CENA pedidos,
+   os quatro aparecem satisfeitos e abraçados; o botão leva ao próximo cenário e a mesa começa de novo. */
+let fim = null, troca = null;
+const TITULOS = ['Todo mundo de barriga cheia!', 'Que almoço na praia!', 'Banquete nas montanhas!'];
+function comecaFim() {
+  if (fim) return;
+  fim = { t: 0, voz: 0 }; sel = null; arrasto = null; modo = null; voandoCli.length = 0; voandoFora.length = 0;
+  for (const p of TODOS) { p.barriga = 1; p.maos = 0; p.pum = 0; p.humor = 'calmo'; p.humorT = 0; p.toque = 0; p.fase = 'abraco'; p.faseT = 0; }
+  Som.final(); salvar();
+}
+function proximaCena() {
+  if (troca || !fim || fim.t < 1) return;
+  troca = { t: 0, feito: false }; Som.pega();
+}
+function recomeca() {
+  st.cena = (st.cena + 1) % CENAS.length; st.feitos = 0; st.finais++; st.dif = Math.min(8, st.finais * 2); st.extras = []; st.nova = null;
+  fim = null; voando.length = 0; textos.length = 0; parts.length = 0;
+  for (const v of vagas) { v.pilha = []; v.escondidos = 0; v.pronto = 0; v.inc = 0; v.vel = 0; }
+  for (const p of TODOS) { p.pratos = 0; p.aCaminho = 0; p.barriga = 0; p.humor = 'calmo'; p.humorT = 0; p.espera = 0; p.birraT = 0; p.teveFome = false; p.bolhaK = 0; p.meta = p.metaAnt = Dif.meta(); p.pedido = null; }
+  const pool0 = Dif.comidas().slice().sort(() => Math.random() - .5);
+  pers.forEach((p, i) => { p.pedido = pool0[i]; p.roupa = novaRoupa(p); setFase(p, 'voltando'); }); reserva.fase = 'fora';
+  const pool = poolComidas(); for (const i of [0, 3, 4, 5, 8, 9]) vagas[i].pilha = gerarPilha(pool);
+  montaCena(st.cena); Som.cena(st.cena); texto(W / 2, 300, CENAS[st.cena].nome + '!', '#fff6d8', 2.6); salvar();
+}
+function atualizaFim(dt) {
+  if (fim) {
+    fim.t += dt; if (fim.t < 7 && Math.random() < dt * 14) parts.push({ x: Math.random() * W, y: 60, vx: (Math.random() - .5) * 60, vy: 60 + Math.random() * 60, g: 30, vida: 0, max: 3.6, tipo: 'confete', tam: 8, rot: Math.random() * 6, vr: (Math.random() - .5) * 8, cor: ['#ff6a7a', '#ffd34a', '#6fc86a', '#5ab0e8', '#c98ae0'][Math.floor(Math.random() * 5)] });
+    if (Math.random() < dt * 1.6) solta({ x: 80 + Math.random() * 380, y: 470 }, 1, 'coracao');
+    if (fim.t > fim.voz + 4.5) { fim.voz = fim.t; Som.feliz(TODOS[Math.floor(Math.random() * 4)].tipo); }
+  }
+  if (troca) { troca.t += dt; if (troca.t > .5 && !troca.feito) { troca.feito = true; recomeca(); } if (troca.t > 1.15) troca = null; }
+}
+const FIM_Y = 690, FIM_K = 1.22, BOTAO = { x: 270, y: 868, w: 372, h: 62 };
+function noFim(p, x, f, dy = 0) { ctx.save(); ctx.translate(x, FIM_Y + dy); ctx.scale(FIM_K, FIM_K); f(ANC[p.tipo], ROUPAS[p.roupa]); ctx.restore(); }
+function desenhaFim() {
+  const z = 1.72, c = montaCena(st.cena); ctx.save(); ctx.translate(W / 2, 0); ctx.scale(z, z); ctx.translate(-W / 2, -14); ceu(); ctx.restore();
+  ctx.fillStyle = rampa(0, 0, 0, 700, 'rgba(255,236,200,.05)', 'rgba(255,214,150,.2)'); ctx.fillRect(0, 0, W, 740);
+  const [ol, ma, pi, mf] = TODOS, bal = Math.sin(T * 1.7), ent = back(lim(fim.t / .9)), dy = (1 - ent) * 320;
+  const X = { ol: 92, ma: 212, mf: 336, pi: 452 }, rsp = p => Math.sin(T * 2 + p.ph) * 2.2, rir = p => -Math.abs(Math.sin(T * 6 + p.ph)) * 5 * (Math.sin(T * .9 + p.ph) > .2 ? 1 : 0);
+  const e0 = p => ({ pisca: 0, ox: 0, oy: 0, brilho: false, feliz: true, boca: Math.sin(T * .9 + p.ph) > -.2 ? 'aberta' : 'base', sobr: 1, triste: false, birra: 0 });
+  const corpo = (p, x, a) => noFim(p, x, (A, R) => { ctx.rotate(a); if (!gente(p.tipo)) rabo(p); if (R.fundo) R.fundo(A, p.tipo); tronco(p, R, A); ctx.translate(0, 20); barriga(p, R, A); }, dy + rsp(p) * .4);
+  const cab = (p, x, a) => noFim(p, x, (A, R) => { ctx.rotate(a * .35); ctx.translate(0, A.hy + rir(p) - rsp(p)); ctx.rotate(a); cabecaDe(p, e0(p), R, A); }, dy);
+  const cor = p => ROUPAS[p.roupa].camisa || (p.tipo === 'mafalda' ? MF_BLUSA : PELE);
+  const s = bal * .035;
+  // as pessoas atrás, abraçando os dois cachorros na frente
+  corpo(ma, X.ma, s); corpo(mf, X.mf, s);
+  const px = (x, lx) => x + lx * FIM_K, py = ly => FIM_Y + dy + ly * FIM_K;
+  const braco = (p, x1, y1, cx, cy, x2, y2, rot) => { membro(() => { ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); }, 24, cor(p)); ctx.save(); ctx.translate(x2, y2); ctx.rotate(rot); ctx.scale(FIM_K, FIM_K); mao(p.tipo); ctx.restore(); };
+  // braço do Marcelo por cima dos ombros da Mafalda
+  braco(ma, px(X.ma, 50), py(-44), px(X.mf, -44), py(-74), px(X.mf, 6), py(-50) + bal * 1.5, .25);
+  cab(ma, X.ma, .09 + s); cab(mf, X.mf, -.09 + s);
+  corpo(ol, X.ol, .05 + s); corpo(pi, X.pi, -.05 + s);
+  braco(ma, px(X.ma, -50), py(-40), px(X.ol, 34), py(-66), px(X.ol, -26), py(-34) + bal * 2, -.35);
+  braco(mf, px(X.mf, 52), py(-40), px(X.pi, -34), py(-66), px(X.pi, 26), py(-34) - bal * 2, .35);
+  // a patinha de dentro apoiada na barriga da pessoa
+  for (const [p, x, sd] of [[ol, X.ol, 1], [pi, X.pi, -1]]) { const x2 = x + sd * 78, y2 = py(-18) + Math.sin(T * 3 + p.ph) * 3; perna(p.tipo, x + sd * 34, py(-34), x2, y2, 1.15); ctx.save(); ctx.translate(x2, y2); ctx.scale(FIM_K, FIM_K); pata(p.tipo); ctx.restore(); }
+  cab(ol, X.ol, .17 + s); cab(pi, X.pi, -.17 + s);
+  // mesa com os pratos vazios
+ctx.drawImage(c.mesa, 0, 30, W, 300, 0, FIM_Y + 28, W, H - FIM_Y - 28);
+  const com = Dif.comidas(); [70, 200, 345, 474].forEach((x, i) => { const y = FIM_Y + 74 + (i % 2) * 22; sombra(x + 4, y + 10, 74, 26, .5); for (let k = 0; k < 4 + i % 3; k++) prato(x + Math.sin(i * 5 + k * 2) * 2.5, y - k * ALT, com[(i * 3 + k) % com.length], false); const yy = y - (3 + i % 3) * ALT; for (let k = 0; k < 9; k++) el(x + Math.sin(k * 9 + i) * 34, yy + Math.cos(k * 5) * 8, 1.7, 1.2, k % 2 ? 'rgba(120,60,20,.7)' : 'rgba(240,200,120,.9)'); });
+  neveFrente(H);
+  // título
+  const k = back(lim((fim.t - .5) / .6)); if (k > 0) {
+    ctx.save(); ctx.translate(W / 2, 250); ctx.scale(k, k); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.font = '900 35px "Trebuchet MS",sans-serif'; ctx.lineWidth = 9; ctx.strokeStyle = '#4a2010'; ctx.strokeText(TITULOS[st.cena], 0, 0); ctx.fillStyle = '#ffe48a'; ctx.fillText(TITULOS[st.cena], 0, 0);
+    ctx.font = '800 25px "Trebuchet MS",sans-serif'; ctx.lineWidth = 7; ctx.strokeText('Obrigado, Le!', 0, 44); ctx.fillStyle = '#fff'; ctx.fillText('Obrigado, Le!', 0, 44); ctx.restore();
+  }
+  const kb = back(lim((fim.t - 1) / .5)); if (kb > 0) {
+    const b = BOTAO, pr = CENAS[(st.cena + 1) % CENAS.length]; ctx.save(); ctx.translate(b.x, b.y); ctx.scale(kb * (1 + Math.sin(T * 3) * .012), kb * (1 + Math.sin(T * 3) * .012)); sombra(0, 12, b.w * .56, 44, .5);
+    sprite('botaofim', -b.w / 2 - 6, -b.h / 2 - 6, b.w + 12, b.h + 12, () => { ctx.beginPath(); ctx.roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 31); ctx.fillStyle = '#1f9a4c'; ctx.fill(); }, { raio: 7, brilho: .35, mancha: 0, grao: 0 });
+    ctx.font = '800 25px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(pr.ir, 0, 1); ctx.restore(); ctx.textAlign = 'left';
+  }
+}
+function cortina() { if (!troca) return; const a = troca.t < .5 ? troca.t / .5 : Math.max(0, 1 - (troca.t - .55) / .6); ctx.fillStyle = 'rgba(28,14,8,' + a + ')'; ctx.fillRect(0, 0, W, H); }
 
 /* ------------------------------------------------------------ LAÇO PRINCIPAL */
 let antes = performance.now();
 function quadro(agora) {
   const dt = Math.min(.05, (agora - antes) / 1000); antes = agora;
-  if (!document.hidden) { T += dt; atualiza(dt); atualizaMesa(dt); atualizaFase3(dt); desenha(); }
+  if (!document.hidden) { T += dt; atualiza(dt); atualizaMesa(dt); atualizaFase3(dt); atualizaFim(dt); desenha(); }
   requestAnimationFrame(quadro);
 }
-requestAnimationFrame(quadro);
+requestAnimationFrame(() => setTimeout(() => requestAnimationFrame(quadro), 30));   // deixa o aviso aparecer antes de pintar tudo
 
 /* ------------------------------------------------------------ FASE 3: balcão ↔ mesa, economia e ajudas
    - Pratos da mesa vão para quem pediu aquela comida (toque/arraste no personagem ou no prato dele);
@@ -1629,9 +2035,9 @@ function entregar(v, p, de) {
 function premio(p, comFome) {
   // pedido maior paga mais; se passou fome no caminho, paga só a metade
   const valor = Math.round(PREMIO * p.meta / 10 * (comFome ? .5 : 1) / 50) * 50;
-  moedas += valor; xp++; st.pedidos++; const c = cabecaXY(p); texto(c.x, c.y - 70, '+' + fmt(valor) + (comFome ? ' (com fome)' : ''), comFome ? '#ffc0a0' : '#ffe48a'); moedasPara(c.x, c.y - 40, 8); setTimeout(() => Som.moeda(), 700);
+  moedas += valor; xp++; st.pedidos++; st.feitos++; if (st.feitos < META_CENA) texto(62, 206, 'faltam ' + (META_CENA - st.feitos), '#fff6d8', 2);  const c = cabecaXY(p); texto(c.x, c.y - 70, '+' + fmt(valor) + (comFome ? ' (com fome)' : ''), comFome ? '#ffc0a0' : '#ffe48a'); moedasPara(c.x, c.y - 40, 8); setTimeout(() => Som.moeda(), 700);
   // dificuldade sobe a cada pedido completo; de vez em quando libera uma comida nova
-  const antes = Dif.comidas().length; st.dif++;
+  const antes = Dif.comidas().length; st.dif++; st.lib = Math.max(st.lib, st.dif);
   if (Dif.comidas().length > antes) { st.nova = ORDEM[antes]; texto(W / 2, 478, 'Comida nova: ' + COMIDAS[st.nova].nome + '!', '#c8f5a0', 2.8); setTimeout(() => Som.nivel(), 1300); }
   if (xp >= xpPara()) { xp = 0; nivel++; gemas += 5; texto(W / 2, 300, 'Nível ' + nivel + '! +5 gemas', '#c8f5a0'); setTimeout(() => Som.nivel(), 900); solta({ x: 420, y: 100 }, 14, 'estrela'); }
 }
@@ -1719,7 +2125,7 @@ function desenhaFase3() {
   for (const q of voandoCli) {
     if (q.t < 0) continue;
     const u = easeOut(Math.min(1, q.t / q.dur)), x1 = q.p.x, y1 = YB + 30 - 3 - q.p.pratos * 4;
-    prato(q.de.x + (x1 - q.de.x) * u, q.de.y + (y1 - q.de.y) * u - Math.sin(Math.PI * u) * 60, q.f, true);
+    voa(q, x1, y1, u, 60);
   }
   for (const q of voandoFora) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - q.t / 1.2); ctx.translate(q.x, q.y); ctx.rotate(q.rot); prato(0, 0, q.f, false); ctx.restore(); }
 }
@@ -1737,6 +2143,8 @@ function coord(ev) { const r = cv.getBoundingClientRect(); return { x: (ev.clien
 cv.addEventListener('pointerdown', ev => {
   Som.iniciar();
   const { x, y } = coord(ev);
+  if (troca) return;
+  if (fim) { if (Math.abs(x - BOTAO.x) < BOTAO.w / 2 && Math.abs(y - BOTAO.y) < BOTAO.h / 2 + 8) proximaCena(); else if (y > 380 && y < 680) { const q = [TODOS[0], TODOS[1], TODOS[3], TODOS[2]][Math.max(0, Math.min(3, Math.floor(x / 135)))]; Som.feliz(q.tipo); solta({ x, y }, 4, 'coracao'); } return; }
   if (x > 488 && y > 98 && y < 180) { Som.alterna(y < 139 ? 'ligado' : 'musica'); salvar(); return; }
   if (y > 870) {
     if (x > 415 && x < 528) { modo = null; servir(); return; }
@@ -1777,92 +2185,173 @@ function solta2() {
 }
 cv.addEventListener('pointerup', solta2);
 cv.addEventListener('pointercancel', () => { arrasto = null; });
-/* ------------------------------------------------------------ FASE 4: SOM (100% Web Audio, nada de arquivo)
-   Cerâmica que sobe de tom a cada prato, sino, latidos, "oba!", moedas e uma trilha leve.
-   Botões no canto direito do céu: alto-falante (tudo) e nota (só a música). */
+/* OFICINA DE SONS: só contas, sem tocar nada. Roda num processo separado (Worker) para o jogo não engasgar. */
+function oficinaDeSons(sr0) {
+  const TAU = Math.PI * 2, RD = Math.random, suave = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, gente = t => t === 'humano' || t === 'mafalda';
+  function buf(k, dur, f) {
+    const n = Math.ceil(dur * sr0), d = new Float32Array(n); f(d, sr0, n);
+    let m = 1e-6; for (let i = 0; i < n; i++) { if (!isFinite(d[i])) d[i] = 0; m = Math.max(m, Math.abs(d[i])); } const g = .9 / m, fi = k.startsWith('amb') ? 0 : Math.min(n, 400); for (let i = 0; i < n; i++) d[i] *= g; for (let i = 0; i < fi; i++) d[n - 1 - i] *= i / fi;
+    return d;
+  }
+  /* objeto que vibra: soma de tons que morrem em tempos diferentes + o estalo da batida */
+  function modal(d, sr, t0, modos, vol, estalo = .3, el2 = .0015) {
+    const i0 = Math.floor(t0 * sr);
+    for (const [f, dec, am] of modos) { const w = TAU * f / sr, k = Math.exp(-1 / (dec * sr)); let e = am * vol; const fa = RD() * 6; for (let i = i0; i < d.length && e > 1e-4; i++) { d[i] += Math.sin(w * (i - i0) + fa) * e * Math.min(1, (i - i0) / 12); e *= k; } }
+    let e = estalo * vol, lp = 0; const k = Math.exp(-1 / (el2 * sr)); for (let i = i0; i < d.length && e > 1e-4; i++) { const r = RD() * 2 - 1; lp += (r - lp) * .55; d[i] += (r - lp * .6) * e; e *= k; }
+  }
+  const louca = v => buf('louca' + v, .5, (d, sr) => { const f = [2050, 2310, 1880, 2520][v]; modal(d, sr, 0, [[f, .05, .5], [f * 1.52, .06, .42], [f * 2.18, .045, .3], [f * 2.71, .035, .2], [f * 3.62, .02, .14], [f * .36, .02, .35], [210, .022, .55]], 1, .5); modal(d, sr, .018 + v * .006, [[f * 1.07, .03, .2], [f * 1.61, .03, .16], [f * 2.3, .02, .1]], .5, .2); });
+  const moedaB = v => buf('moeda' + v, 1, (d, sr) => { for (let j = 0; j < 7; j++) { const f = 3900 + RD() * 1500; modal(d, sr, j * .055 + RD() * .03, [[f, .13, .4], [f * 1.38, .1, .3], [f * 1.94, .08, .25], [f * 2.4, .05, .15]], .5 + RD() * .5, .25, .0008); } });
+  const sinoB = () => buf('sino', 2.6, (d, sr) => { const f = 1180; modal(d, sr, 0, [[f, .9, .5], [f * 1.004, .8, .3], [f * 2.0, .55, .3], [f * 2.76, .4, .25], [f * 4.07, .22, .18], [f * 5.4, .12, .12], [f * .5, .6, .12]], 1, .35); });
+  const talheresB = () => buf('talher', .7, (d, sr) => { for (let j = 0; j < 3; j++) { const f = 2900 + RD() * 1400; modal(d, sr, j * .09, [[f, .09, .4], [f * 1.7, .07, .35], [f * 2.6, .05, .25]], .7, .3, .001); } });
+  const batidaB = () => buf('batida', .4, (d, sr) => { for (const t of [0, .13]) modal(d, sr, t, [[165, .035, .8], [310, .025, .5], [520, .016, .3], [940, .008, .2]], 1, .35, .002); });
+  /* garganta: pulsos das cordas vocais (com tremor natural) por 4 ressonâncias que mudam com a vogal */
+  const VOG = { a: [760, 1250, 2600, 3500], o: [470, 850, 2500, 3300], u: [330, 760, 2300, 3200], m: [260, 1050, 2200, 3100], i: [320, 2150, 2900, 3600], e: [540, 1750, 2550, 3500], b: [180, 700, 2200, 3100] };
+  function garganta(d, sr, t0, dur, f0, vog, amp, { tam = 1, sopro = .06, rouco = .012, aberto = .6 } = {}) {
+    const i0 = Math.floor(t0 * sr), n = Math.floor(dur * sr), y1 = [0, 0, 0, 0], y2 = [0, 0, 0, 0], g = [1, .55, .3, .16], bw = [90, 120, 170, 260], c = [0, 0, 0, 0], r2 = [0, 0, 0, 0], gg = [0, 0, 0, 0];
+    let fase = 0, jit = 1, ant = 0, br = 0;
+    for (let i = 0; i < n && i0 + i < d.length; i++) {
+      const u = i / n;
+      if (i % 48 === 0) { const x = vog(u), q = x.length === 3 ? x[2] : 0; for (let j = 0; j < 4; j++) { const f = (VOG[x[0]][j] * (1 - q) + VOG[x[1] || x[0]][j] * q) * tam, r = Math.exp(-Math.PI * bw[j] * (tam > 1.2 ? 1.5 : 1) / sr); c[j] = 2 * r * Math.cos(TAU * f / sr); r2[j] = r * r; gg[j] = (1 - r) * g[j] * 9; } }
+      const f = f0(u) * jit; fase += f / sr; if (fase >= 1) { fase -= 1; jit = 1 + (RD() - .5) * 2 * rouco; }
+      const p = fase < aberto ? .5 * (1 - Math.cos(Math.PI * fase / (aberto * .72))) * (fase < aberto * .72 ? 1 : Math.max(0, 1 - (fase - aberto * .72) / (aberto * .28)) * 1) : 0;
+      br += ((RD() * 2 - 1) - br) * .5; const ex = (p - ant) * 9 + br * sopro * (.4 + p); ant = p; let s = 0;
+      for (let j = 0; j < 4; j++) { const y = ex * gg[j] + c[j] * y1[j] - r2[j] * y2[j]; y2[j] = y1[j]; y1[j] = y; s += y; }
+      d[i0 + i] += s * amp(u);
+    }
+  }
+  const env = (at, so) => u => Math.min(1, u / at) * Math.min(1, (1 - u) / so);
+  const QUEM = { humano: { f: 118, tam: 1 }, mafalda: { f: 205, tam: 1.16 } };
+  const vozB = (que, tipo) => buf('voz' + que + tipo, que === 'aah' ? 1.3 : 1.1, (d, sr) => {
+    const q = QUEM[tipo], f = q.f, o = { tam: q.tam, sopro: .08, rouco: .014 };
+    if (que === 'oba') { garganta(d, sr, 0, .2, u => f * (1.15 + u * .25), () => ['o'], u => Math.min(1, u / .12), o); garganta(d, sr, .2, .05, () => f * 1.2, () => ['b'], () => .25, o); garganta(d, sr, .25, .42, u => f * (1.62 - u * .55), u => ['b', 'a', Math.min(1, u * 9)], env(.04, .5), o); }
+    else if (que === 'hmm') garganta(d, sr, 0, .95, u => f * (1.05 + .32 * Math.sin(u * Math.PI) - .1 * u), () => ['m'], env(.12, .4), o);
+    else if (que === 'aah') garganta(d, sr, 0, 1.2, u => f * (1.45 - u * .55 + .012 * Math.sin(u * 40)), u => ['a', 'o', u * .35], env(.08, .7), { ...o, sopro: .2 });
+    else if (que === 'ri') for (let i = 0; i < 5; i++) garganta(d, sr, i * .17, .13, u => f * (1.7 - i * .11 - u * .2), () => ['a', 'e', .3], u => env(.1, .6)(u) * (1 - i * .13), { ...o, sopro: .35 });
+    else if (que === 'eh') { garganta(d, sr, 0, .75, u => f * (1.25 - u * .4), u => ['e', 'a', u * .4], env(.08, .5), { ...o, rouco: .03 }); }
+  });
+  /* latido: a boca abre e fecha rápido, com rouquidão */
+  const latB = (tipo, v) => buf('lat' + tipo + v, .42, (d, sr) => {
+    const c = tipo === 'cocker', f = (c ? 430 : 250) * (1 + v * .07), tam = c ? 1.25 : .92;
+    garganta(d, sr, 0, c ? .15 : .2, u => f * (.8 + 1.0 * Math.sin(Math.min(1, u * 1.25) * Math.PI * .8)), u => ['u', 'a', Math.sin(Math.min(1, u * 1.2) * Math.PI)], u => Math.min(1, u / .05) * Math.pow(1 - u, .8), { tam, sopro: .7, rouco: .09, aberto: .45 });
+    for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * 2.2);
+  });
+  const uivo = () => buf('uivo', 1.9, (d, sr) => garganta(d, sr, 0, 1.8, u => 390 + 330 * suave(0, .28, u) - 170 * suave(.6, 1, u) + 9 * Math.sin(u * 52), u => ['u', 'o', .5 * suave(0, .3, u)], env(.1, .35), { tam: 1.15, sopro: .1, rouco: .012 }));
+  const choro = tipo => buf('choro' + tipo, .8, (d, sr) => { const f = tipo === 'cocker' ? 760 : 560; for (const [t, k] of [[0, 1], [.38, .85]]) garganta(d, sr, t, .32, u => f * k * (1 + .35 * Math.sin(u * Math.PI)), () => ['i', 'u', .6], env(.2, .5), { tam: 1.2, sopro: .15, rouco: .01 }); });
+  const roncoB = () => buf('ronco', 1.5, (d, sr, n) => { let f = 60, fa = 0, l1 = 0, l2 = 0, al = 70; for (let i = 0; i < n; i++) { if (i % 700 === 0) al = 48 + RD() * 95; f += (al - f) * .002; fa += f / sr; const u = i / n, am = Math.pow(.5 + .5 * Math.sin(TAU * (u * 7 + .4 * Math.sin(u * 9))), 2), s = Math.sin(TAU * fa) + .6 * Math.sin(TAU * fa * 2.1) + .35 * Math.sin(TAU * fa * 3.3) + (RD() - .5) * .9; l1 += (s - l1) * .06; l2 += (l1 - l2) * .1; d[i] = l2 * am * env(.08, .3)(u); } });
+  /* mastigar: gente = crocante abafado; cachorro = mais molhado e rápido */
+  const crocB = (tipo, v) => buf('croc' + tipo + v, .34, (d, sr) => { const g2 = gente(tipo), m = g2 ? 26 : 34; for (let j = 0; j < m; j++) { const t = Math.pow(RD(), 1.6) * .2, f = (g2 ? 900 : 620) + RD() * 1700; modal(d, sr, t, [[f, .004 + RD() * .006, .6]], .3 + RD() * .7, .5, .001 + RD() * .002); } let l = 0; for (let i = 0; i < d.length; i++) { l += (d[i] - l) * (g2 ? .34 : .26); d[i] = l; } if (!g2) garganta(d, sr, .12, .12, () => 95, () => ['u', 'a', .5], env(.2, .5), { sopro: 1.6, rouco: .2 }); });
+  const varreB = () => buf('varre', .7, (d, sr, n) => { let l = 0, h = 0; for (let i = 0; i < n; i++) { const u = i / n, r = RD() * 2 - 1; l += (r - l) * (.2 + .4 * Math.sin(u * Math.PI)); h += (l - h) * .06; d[i] = (l - h) * Math.pow(Math.sin(u * Math.PI), 1.5) * (.8 + .2 * Math.sin(u * 90)); } });
+  const panoB = () => buf('pano', .22, (d, sr, n) => { let l = 0, h = 0; for (let i = 0; i < n; i++) { const u = i / n, r = RD() * 2 - 1; l += (r - l) * .25; h += (l - h) * .1; d[i] = (l - h) * Math.sin(u * Math.PI) * Math.exp(-u * 2); } });
+  const pumB = tipo => buf('pum' + tipo, .85, (d, sr, n) => { const f = { humano: 70, mafalda: 92, cocker: 112, preto: 84 }[tipo], du = gente(tipo) ? .78 : .55; let fa = 1, per = 1, y = [0, 0, 0, 0], l = 0; const c = [[230, 90], [620, 160]].map(([fr, b]) => { const r = Math.exp(-Math.PI * b / sr); return [2 * r * Math.cos(TAU * fr / sr), r * r, 1 - r]; }); for (let i = 0; i < n; i++) { const u = i / sr / du; if (u > 1) break; const fr = f * (1 + .5 * Math.sin(u * 5) - u * .35); fa += fr * per / sr; if (fa >= 1) { fa = 0; per = .72 + RD() * .56; } const p = Math.exp(-fa * 5) * (1 + RD() * .8) - .3; l += ((RD() - .5) - l) * .2; const x = p + l * 1.1; let s = 0; for (let j = 0; j < 2; j++) { const v = x * c[j][2] + c[j][0] * y[j * 2] - c[j][1] * y[j * 2 + 1]; y[j * 2 + 1] = y[j * 2]; y[j * 2] = v; s += v * (j ? .5 : 1); } d[i] = Math.tanh(s * 3) * env(.05, .35)(u); } });
+  /* corda dedilhada (violão, ukulele, charango) */
+  const corda = (m, tipo) => buf('corda' + tipo + m, tipo === 'violao' ? 2 : 1.3, (d, sr, n) => { const f = 440 * Math.pow(2, (m - 69) / 12), L = sr / f, N = Math.floor(L), fr = L - N, q = new Float32Array(N + 2); let lp = 0; const br = tipo === 'violao' ? .42 : .62; for (let i = 0; i < N; i++) { lp += ((RD() * 2 - 1) - lp) * br; q[i] = lp; } const pk = Math.floor(N * .18), z = q.slice(); for (let i = 0; i < N; i++) q[i] = z[i] - .8 * z[(i + pk) % N]; const dm = tipo === 'violao' ? .9965 : .991; let p = 0, ult = 0, cx = 0, cy = 0; const w = 2 * Math.exp(-60 / sr * Math.PI) * Math.cos(TAU * (tipo === 'violao' ? 115 : 260) / sr); for (let i = 0; i < n; i++) { const v = q[p], s = v * (1 - fr) + ult * fr; const nx = q[(p + 1) % N]; q[p] = dm * (.5 * s + .5 * nx); ult = v; p = (p + 1) % N; const y = v * .06 + w * cx - Math.exp(-120 * Math.PI / sr) * cy; cy = cx; cx = y; d[i] = v + y * .35; } });
+  const flauta = (m, dur) => buf('fl' + m + dur, dur + .15, (d, sr, n) => { const f = 440 * Math.pow(2, (m - 69) / 12); let fa = 0, l = 0, h = 0; for (let i = 0; i < n; i++) { const t = i / sr, vib = 1 + .006 * Math.sin(TAU * 5.1 * t) * Math.min(1, t * 2.5); fa += f * vib / sr; const r = RD() * 2 - 1; l += (r - l) * .35; h += (l - h) * .1; const e = Math.min(1, t / .07) * Math.min(1, (n / sr - t) / .14); d[i] = (Math.sin(TAU * fa) + .22 * Math.sin(TAU * 2 * fa) + .12 * Math.sin(TAU * 3 * fa) + (l - h) * .3) * e; } });
+  /* som do lugar (repete sem emenda) */
+  function ambiente(i) {
+    const du = 9; return buf('amb' + i, du, (d, sr, n) => {
+      const N = n; let l = 0, l2 = 0, h = 0, m = 0;
+      for (let k = 0; k < N; k++) { const u = k / N, r = RD() * 2 - 1;
+        if (i === 0) { l += (r - l) * .5; h += (l - h) * .25; d[k] = (l - h) * .10 * (1 + .3 * Math.sin(TAU * u * 5)); if (RD() < .0011) { const am = .1 + RD() * .4, tm = 30 + RD() * 90; for (let j = 0; j < tm * 4 && k + j < N; j++) d[k + j] += (RD() * 2 - 1) * am * Math.exp(-j / tm); } }
+        else if (i === 1) { const o = Math.pow(.5 + .5 * Math.sin(TAU * u * 2 - 1.2), 2.2), o2 = Math.pow(.5 + .5 * Math.sin(TAU * u * 3 + 1), 3) * .5, f = .03 + .22 * o; l += (r - l) * f; l2 += (l - l2) * .4; h += (r - h) * .5; d[k] = l2 * (.35 + 1.5 * o + o2) + (r - h) * .06 * o; }
+        else { const o = .5 + .3 * Math.sin(TAU * u * 1 + .5) + .2 * Math.sin(TAU * u * 3), w = TAU * (330 + 260 * o) / sr; l = l + w * h; const hp = r * .3 - l - .22 * h; h = h + w * hp; m += (h - m) * .7; d[k] = m * (.25 + o); } }
+      const x = Math.floor(sr * .5); for (let k = 0; k < x; k++) d[k] = d[k] * k / x + d[N - x + k] * (1 - k / x);
+    });
+  }
+  const gaivB = () => buf('gaiv', 1.3, (d, sr) => { for (let i = 0; i < 4; i++) garganta(d, sr, i * .29, .23, u => (1150 - i * 60) * (1 + .4 * Math.sin(u * 2.6)), () => ['i', 'a', .5], env(.12, .4), { tam: 1.5, sopro: .1, rouco: .03 }); });
+  return { louca, moedaB, sinoB, talheresB, batidaB, vozB, latB, uivo, choro, roncoB, crocB, varreB, panoB, pumB, corda, flauta, ambiente, gaivB };
+}
+/* ------------------------------------------------------------ SOM (refeito em 22/12/2026; continua sem arquivos)
+   Cada som é calculado amostra por amostra imitando o objeto: louça e metal vibram em vários tons ao mesmo
+   tempo, voz e latido passam por uma "garganta" (formantes), violão é uma corda dedilhada. Um eco curto
+   põe tudo no mesmo lugar (cozinha, praia ou montanha). */
 const Som = (() => {
-  let a = null, mestre = null, musGain = null, ruidoBuf = null, ultimoClack = 0, prox = 0, passo = 0, relogio = null;
-  const S = { ligado: true, musica: true };
+  let a = null, mestre = null, musGain = null, amb = null, ambG = null, eco = null, ecoG = null, ultimoClack = 0, prox = 0, passo = 0, cenaSom = -1, trocaAmb = 0;
+  const S = { ligado: true, musica: true }, bufs = new Map(), RD = Math.random;
   function iniciar() {
     if (a) { if (a.state === 'suspended') a.resume(); return; }
     try { a = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-    mestre = a.createGain(); mestre.gain.value = S.ligado ? .8 : 0; mestre.connect(a.destination);
-    musGain = a.createGain(); musGain.gain.value = S.musica ? 1 : 0; musGain.connect(mestre);
-    ruidoBuf = a.createBuffer(1, a.sampleRate * .5, a.sampleRate); const d = ruidoBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    prox = a.currentTime + .2; relogio = setInterval(trilha, 120);
+    const comp = a.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .004; comp.release.value = .18; comp.connect(a.destination);
+    mestre = a.createGain(); mestre.gain.value = S.ligado ? .9 : 0; mestre.connect(comp);
+    eco = a.createConvolver(); ecoG = a.createGain(); eco.connect(ecoG); ecoG.connect(mestre);
+    musGain = a.createGain(); musGain.gain.value = S.musica ? 1 : 0; musGain.connect(mestre); const me = a.createGain(); me.gain.value = .35; musGain.connect(me); me.connect(eco);
+    ambG = a.createGain(); ambG.gain.value = 1; ambG.connect(mestre);
+    abreOficina(); prox = a.currentTime + 1.2; cena(st.cena); setInterval(trilha, 120);
+    // encomenda tudo no começo, do mais usado para o menos usado
+    const G2 = ['humano', 'mafalda'], C2 = ['cocker', 'preto'];
+    for (const v of [0, 1, 2, 3]) pede('louca', v); pede('panoB'); pede('batidaB'); pede('talheresB'); pede('sinoB'); pede('moedaB', 0);
+    for (const q of G2) for (const v of ['oba', 'hmm', 'ri', 'eh', 'aah']) pede('vozB', v, q); for (const c of C2) { pede('latB', c, 0); pede('latB', c, 1); pede('choro', c); }
+    for (const q of [...G2, ...C2]) { pede('crocB', q, 0); pede('crocB', q, 1); pede('pumB', q); } pede('roncoB'); pede('uivo'); pede('varreB');
+    for (const m of [48, 52, 53, 55, 57, 60, 62, 64, 65, 66, 67, 69, 72, 74, 76, 79]) pede('corda', m, 'violao');
   }
   const ok = () => a && S.ligado && a.state === 'running';
-  function tom(f, t, dur, tipo = 'sine', vol = .1, f2 = null, destino = mestre, ataque = .006) {
-    const o = a.createOscillator(), g = a.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + ataque); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    o.connect(g); g.connect(destino); o.start(t); o.stop(t + dur + .05); return o;
+  /* cada som é uma receita da oficina: "pede" devolve o som pronto ou encomenda e toca assim que chegar */
+  let operario = null, local = null; const espera = new Map();
+  function guarda(k, d) { const b = a.createBuffer(1, d.length, a.sampleRate); b.copyToChannel ? b.copyToChannel(d, 0) : b.getChannelData(0).set(d); bufs.set(k, b); const l = espera.get(k) || []; espera.delete(k); l.forEach(f => f(b)); }
+  function abreOficina() {
+    try { operario = new Worker(URL.createObjectURL(new Blob([oficinaDeSons.toString() + ';let o=oficinaDeSons(' + a.sampleRate + ');onmessage=e=>{const [k,n,x]=e.data,d=o[n](...x);postMessage([k,d],[d.buffer]);}'], { type: 'text/javascript' })));
+      operario.onmessage = e => guarda(e.data[0], e.data[1]); operario.onerror = () => { operario = null; const l = [...espera.keys()]; l.forEach(k => { const [n, ...x] = JSON.parse(k); naHora(k, n, x); }); };
+    } catch (e) { operario = null; }
   }
-  function ruido(t, dur, freq, q, vol, f2 = null) {
-    const s = a.createBufferSource(), b = a.createBiquadFilter(), g = a.createGain(); s.buffer = ruidoBuf; b.type = 'bandpass'; b.frequency.setValueAtTime(freq, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + dur); b.Q.value = q;
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    s.connect(b); b.connect(g); g.connect(mestre); s.start(t); s.stop(t + dur + .05);
+  function naHora(k, n, x) { setTimeout(() => { local = local || oficinaDeSons(a.sampleRate); if (!bufs.has(k)) guarda(k, local[n](...x)); }, 20); }
+  function pede(n, ...x) { const k = JSON.stringify([n, ...x]); if (bufs.has(k)) return bufs.get(k); if (!espera.has(k)) { espera.set(k, []); if (operario) operario.postMessage([k, n, x]); else naHora(k, n, x); } return k; }
+  function toca(b, t, vol, vel = 1, e = .25, dest = mestre) {
+    if (typeof b === 'string') { espera.get(b).push(c => { if (a.currentTime < t + .35) toca(c, Math.max(t, a.currentTime), vol, vel, e, dest); }); return; }   // chegou tarde demais: não toca
+    const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.playbackRate.value = vel; g.gain.value = vol; s.connect(g); g.connect(dest);
+    if (e > 0) { const r = a.createGain(); r.gain.value = e; g.connect(r); r.connect(eco); } s.start(t);
   }
-  // prato de cerâmica pousando: "clack" curtinho que sobe de tom conforme a pilha cresce
-  function clack(k = 0) {
-    if (!ok()) return; const t = a.currentTime; if (t - ultimoClack < .028) return; ultimoClack = t;
-    const f = 1050 * Math.pow(1.06, Math.min(k, 16));
-    ruido(t, .035, 3800, 5, .22); tom(f, t, .1, 'sine', .11); tom(f * 2.76, t, .05, 'sine', .035);
+  function gaivota(t) { toca(pede('gaivB'), t, .035 + RD() * .025, .9 + RD() * .2, .6, ambG); }
+  function cena(i) {
+    if (!a || cenaSom === i) return; cenaSom = i; const sr = a.sampleRate, [du, dec, mol, v] = [[.5, .09, .5, .35], [.3, .05, .3, .18], [2.2, .5, .25, .5]][i], b = a.createBuffer(2, Math.floor(du * sr), sr);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let k = 0; k < d.length; k++) { l += ((RD() * 2 - 1) - l) * mol; d[k] = l * Math.exp(-k / (dec * sr)); } } eco.buffer = b; ecoG.gain.value = v;
+    if (amb) { try { amb.g.gain.linearRampToValueAtTime(0, a.currentTime + 1); amb.s.stop(a.currentTime + 1.1); } catch (e) {} }
+    amb = null; const comeca = B => { if (cenaSom !== i) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = B; s.loop = true; s.loopEnd = B.duration - .5; g.gain.value = 0; g.gain.setValueAtTime(0, a.currentTime); g.gain.linearRampToValueAtTime([.05, .13, .09][i], a.currentTime + 1.5); s.connect(g); g.connect(ambG); s.start(); amb = { s, g }; }, B0 = pede('ambiente', i); if (typeof B0 === 'string') espera.get(B0).push(comeca); else comeca(B0);
   }
-  function latido(t, base) {
-    for (let i = 0; i < 2; i++) {
-      const t0 = t + i * .19, o = a.createOscillator(), b = a.createBiquadFilter(), g = a.createGain();
-      o.type = 'sawtooth'; o.frequency.setValueAtTime(base * 1.35, t0); o.frequency.exponentialRampToValueAtTime(base * .72, t0 + .11);
-      b.type = 'bandpass'; b.frequency.value = base * 2.2; b.Q.value = 2.5;
-      g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.16, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + .13);
-      o.connect(b); b.connect(g); g.connect(mestre); o.start(t0); o.stop(t0 + .16); ruido(t0, .06, base * 3, 2, .05);
-    }
-  }
-  function oba(t, k = 1) { tom(330 * k, t, .13, 'triangle', .1, 470 * k); tom(440 * k, t + .13, .2, 'triangle', .1, 690 * k); tom(880 * k, t + .13, .16, 'sine', .025, 1300 * k); }
-  const vk = tipo => (tipo === 'mafalda' ? 1.45 : 1);   // a voz da Mafalda é mais aguda
-  function voz(tipo, t) { if (gente(tipo)) oba(t, vk(tipo)); else latido(t, tipo === 'cocker' ? 640 : 430); }
-  function ding(t, f = 1320, vol = .12) { tom(f, t, 1.3, 'sine', vol); tom(f * 2.01, t, .7, 'sine', vol * .35); tom(f * 3.02, t, .35, 'sine', vol * .15); }
+  // prato pousando: louça de verdade, cada vez um pouco diferente
+  function clack(k = 0) { if (!ok()) return; const t = a.currentTime; if (t - ultimoClack < .03) return; ultimoClack = t; toca(pede('louca', Math.floor(RD() * 4)), t, .3 + RD() * .1, (.94 + RD() * .1) * (1 + Math.min(k, 16) * .012)); }
+  function latido(t, tipo, n = 2, vol = .42) { for (let i = 0; i < n; i++) toca(pede('latB', tipo, i % 2), t + i * (tipo === 'cocker' ? .23 : .3) + RD() * .03, vol, .96 + RD() * .08, .3); }
+  function acorde(t, notas, passoT, vol = .2, tipo = 'violao') { notas.forEach((m, i) => toca(pede('corda', m, tipo), t + i * passoT, vol, 1, .4)); }
+  const F = f => function (...x) { if (!ok()) return; f.call(this, a.currentTime, ...x); };
   return {
-    S, iniciar, clack, estado: () => (a ? a.state : 'sem'),
-    alterna(qual) { S[qual] = !S[qual]; if (a) { mestre.gain.value = S.ligado ? .8 : 0; musGain.gain.value = S.musica ? 1 : 0; } },
-    pega() { if (!ok()) return; const t = a.currentTime; tom(620, t, .09, 'sine', .06, 900); ruido(t, .05, 1800, 3, .04); },
-    erro() { if (!ok()) return; const t = a.currentTime; tom(260, t, .16, 'triangle', .08, 200); },
-    servir() { if (!ok()) return; const t = a.currentTime; ruido(t, .35, 900, 1.5, .08, 3200); for (let i = 0; i < 4; i++) tom(700 + i * 120, t + .1 + i * .06, .08, 'sine', .05); },
-    festa(tipo) { if (!ok()) return; const t = a.currentTime; ding(t, 1320, .1); [0, 4, 7, 12].forEach((s, i) => tom(660 * Math.pow(2, s / 12), t + .08 + i * .07, .25, 'triangle', .06)); voz(tipo, t + .35); },
-    carinho(tipo) { if (!ok()) return; const t = a.currentTime; if (gente(tipo)) oba(t, vk(tipo)); else latido(t, tipo === 'cocker' ? 700 : 470); },
-    tada() { if (!ok()) return; const t = a.currentTime; [0, 7, 12].forEach((s, i) => tom(523 * Math.pow(2, s / 12), t + i * .08, .3, 'triangle', .07)); ruido(t, .3, 5000, 1, .03, 9000); },
-    fome(tipo) { if (!ok()) return; const t = a.currentTime; if (gente(tipo)) tom(220 * vk(tipo), t, .5, 'triangle', .05, 160 * vk(tipo)); else tom(tipo === 'cocker' ? 900 : 700, t, .55, 'sine', .05, tipo === 'cocker' ? 600 : 450); },
-    moeda() { if (!ok()) return; const t = a.currentTime; tom(1568, t, .12, 'square', .03); tom(2093, t + .07, .25, 'square', .03); },
-    nivel() { if (!ok()) return; const t = a.currentTime; [0, 4, 7, 12, 16].forEach((s, i) => tom(523 * Math.pow(2, s / 12), t + i * .09, .4, 'triangle', .07)); },
-    abrir() { if (!ok()) return; const t = a.currentTime; [0, 4, 7].forEach(s => tom(392 * Math.pow(2, s / 12), t, 1, 'sine', .06)); ding(t + .15, 1568, .06); },
-    limpa() { if (!ok()) return; const t = a.currentTime; ruido(t, .4, 3000, 1.2, .1, 500); },
-    luva() { if (!ok()) return; const t = a.currentTime; for (let i = 0; i < 3; i++) ruido(t + i * .09, .12, 1500 + i * 400, 2, .06); },
-    ding() { if (!ok()) return; ding(a.currentTime, 1760, .14); },
-    ronco(t) { for (let i = 0; i < 2; i++) { const t0 = t + i * .32; ruido(t0, .3, 160, 4, .22, 90); tom(85, t0, .3, 'sawtooth', .05, 60); } },
-    birra(tipo) { if (!ok()) return; const t = a.currentTime; this.ronco(t);
-      if (gente(tipo)) for (let i = 0; i < 8; i++) { const t0 = t + .9 + i * .17; tom(2600 + (i % 2) * 400, t0, .07, 'square', .025); ruido(t0, .03, 5000, 4, .06); }
-      else if (tipo === 'cocker') { tom(520, t + .9, .7, 'sine', .07, 880); tom(880, t + 1.6, .8, 'sine', .06, 560); tom(1040, t + .9, .7, 'sine', .015, 1760); }
-      else { latido(t + .9, 430); for (let i = 0; i < 4; i++) tom(780 + (i % 2) * 90, t + 1.4 + i * .14, .2, 'triangle', .04); } },
-    incha() { if (!ok()) return; const t = a.currentTime; tom(180, t, .5, 'sine', .1, 520); tom(360, t + .05, .45, 'triangle', .03, 900); },
-    // pum: tom grave "trepidando" (o volume pulsa rápido) + um sopro de ruído; depois um tchan curtinho
-    pum(tipo) { if (!ok()) return; const t = a.currentTime, f = tipo === 'humano' ? 68 : tipo === 'mafalda' ? 92 : tipo === 'cocker' ? 105 : 85, d = gente(tipo) ? .75 : .55;
-      const o = a.createOscillator(), b = a.createBiquadFilter(), amp = a.createGain(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
-      o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.3, t + d * .35); o.frequency.exponentialRampToValueAtTime(f * .7, t + d);
-      lfo.type = 'square'; lfo.frequency.setValueAtTime(24, t); lfo.frequency.linearRampToValueAtTime(13, t + d); lg.gain.value = .45; amp.gain.value = .55; lfo.connect(lg); lg.connect(amp.gain);
-      b.type = 'lowpass'; b.frequency.value = 480; b.Q.value = 4;
-      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.32, t + .03); g.gain.setValueAtTime(.32, t + d * .7); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-      o.connect(b); b.connect(amp); amp.connect(g); g.connect(mestre); o.start(t); lfo.start(t); o.stop(t + d + .05); lfo.stop(t + d + .05);
-      ruido(t, d * .8, 150, 1.5, .1, 90);
-      [0, 4, 7].forEach((s2, i) => tom(660 * Math.pow(2, s2 / 12), t + d + .15 + i * .08, .2, 'triangle', .05)); },
+    S, iniciar, clack, cena, estado: () => (a ? a.state : 'sem'), bufs, pede,
+    alterna(qual) { S[qual] = !S[qual]; if (a) { mestre.gain.value = S.ligado ? .9 : 0; musGain.gain.value = S.musica ? 1 : 0; } },
+    pega: F(t => { toca(pede('louca', 1), t, .13, 1.12); toca(pede('panoB'), t, .1); }),
+    erro: F(t => toca(pede('batidaB'), t, .32, .95 + RD() * .1)),
+    servir: F(t => { toca(pede('panoB'), t, .25, .7); toca(pede('batidaB'), t, .14, 1.4); toca(pede('talheresB'), t + .1, .07); }),
+    festa: F((t, tipo) => { toca(pede('sinoB'), t, .22); if (gente(tipo)) toca(pede('vozB', 'oba', tipo), t + .1, .5); else latido(t + .1, tipo, 3); acorde(t + .15, [60, 64, 67, 72, 76], .045, .22); }),
+    carinho: F((t, tipo) => { if (gente(tipo)) toca(pede('vozB', RD() < .5 ? 'ri' : 'oba', tipo), t, .45, .97 + RD() * .06); else if (RD() < .35) toca(pede('choro', tipo), t, .25); else latido(t, tipo, 2); }),
+    tada: F(t => { toca(pede('panoB'), t, .25, .6); acorde(t + .05, [64, 67, 72, 76], .05, .2); }),
+    fome: F((t, tipo) => { if (gente(tipo)) toca(pede('vozB', 'eh', tipo), t, .4); else toca(pede('choro', tipo), t, .32); }),
+    moeda: F(t => toca(pede('moedaB', 0), t, .2, .95 + RD() * .1)),
+    nivel: F(t => { acorde(t, [60, 64, 67, 72, 76, 79], .07, .24); toca(pede('sinoB'), t + .45, .1, 1.5); }),
+    abrir: F(t => { toca(pede('batidaB'), t, .22, 1.2); toca(pede('moedaB', 0), t + .1, .16); acorde(t + .2, [62, 66, 69, 74], .05, .2); }),
+    limpa: F(t => { toca(pede('varreB'), t, .4); for (let i = 0; i < 3; i++) toca(pede('louca', i), t + .08 + i * .07, .16, .9 + RD() * .2); }),
+    luva: F(t => { for (let i = 0; i < 3; i++) toca(pede('panoB'), t + i * .11, .28, .9 + i * .15); }),
+    ding: F(t => toca(pede('sinoB'), t, .4)),
+    mastiga: F((t, tipo) => { toca(pede('crocB', tipo, Math.floor(RD() * 2)), t, gente(tipo) ? .3 : .36, .9 + RD() * .2, .1); if (gente(tipo)) toca(pede('talheresB'), t - 0, .025, 1.1); else toca(pede('crocB', tipo, 1), t + .17, .3, 1.1, .1); }),
+    delicia: F((t, tipo) => { if (gente(tipo)) toca(pede('vozB', 'hmm', tipo), t, .5); }),
+    ronco(t) { toca(pede('roncoB'), t, .5, .9 + RD() * .25, .1); },
+    birra: F(function (t, tipo) { this.ronco(t);
+      if (gente(tipo)) { for (let i = 0; i < 7; i++) { toca(pede('batidaB'), t + .9 + i * .25, .16, 1.1); toca(pede('talheresB'), t + .92 + i * .25, .05, 1 + RD() * .1); } }
+      else if (tipo === 'cocker') toca(pede('uivo'), t + .9, .34, 1, .5); else { latido(t + .9, 'preto', 2); latido(t + 1.9, 'preto', 2); } }),
+    incha: F(t => { for (const i of [0, .22, .44]) toca(pede('batidaB'), t + i, .12, .55, .05); }),
+    pum: F((t, tipo) => { toca(pede('pumB', tipo), t, .5, .94 + RD() * .12, .15); }),
+    feliz: F((t, tipo) => { if (gente(tipo)) toca(pede('vozB', RD() < .6 ? 'ri' : 'hmm', tipo), t, .4); else latido(t, tipo, 1 + Math.floor(RD() * 2), .3); }),
+    final: F(t => { acorde(t, [48, 55, 60, 64, 67, 72], .06, .3); toca(pede('vozB', 'aah', 'humano'), t + .4, .4); toca(pede('vozB', 'aah', 'mafalda'), t + .55, .38); latido(t + 1.3, 'cocker', 2, .32); latido(t + 1.7, 'preto', 2, .32); acorde(t + 1.9, [53, 57, 60, 65, 69], .06, .26); acorde(t + 2.9, [48, 60, 64, 67, 72, 76], .06, .3); toca(pede('sinoB'), t + 3, .12, 1.3); toca(pede('vozB', 'ri', 'humano'), t + 3.4, .36); toca(pede('vozB', 'ri', 'mafalda'), t + 3.7, .34); }),
   };
-  // trilha: dedilhado pentatônico calmo + um acorde de fundo a cada 2 compassos (84 batidas por minuto)
+  /* trilha: violão calmo na cozinha, ukulele na praia, charango com flauta nos Alpes */
   function trilha() {
     if (!a || a.state !== 'running') return;
-    const passoDur = 60 / 84 / 2, notas = [0, 4, 7, 9, 12, 9, 7, 4, 2, 7, 9, 12, 14, 12, 9, 7], acordes = [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]];
+    if (a.currentTime > trocaAmb) { trocaAmb = a.currentTime + 9 + RD() * 12; if (cenaSom === 1 && S.ligado) gaivota(a.currentTime + .1); }
+    if (prox < a.currentTime - .5) prox = a.currentTime + .1;
+    const T8 = [.36, .27, .3][cenaSom] || .36;
     while (prox < a.currentTime + .4) {
-      const t = prox, n = notas[passo % 16], comp = Math.floor(passo / 16) % 4;
-      if (passo % 2 === 0 || Math.random() < .35) tom(392 * Math.pow(2, (n + acordes[comp][0]) / 12) * (passo % 16 === 0 ? .5 : 1), t, .55, 'triangle', .022, null, musGain, .01);
-      if (passo % 32 === 0) acordes[comp].forEach(s => tom(196 * Math.pow(2, s / 12), t, passoDur * 30, 'sine', .016, null, musGain, 1.2));
-      passo++; prox += passoDur;
+      const t = prox + RD() * .012, c = Math.floor(passo / 16) % 4, i = passo % 16, n = (m, v, tp) => toca(pede('corda', m, tp), t, v * (.85 + RD() * .3), 1, .0, musGain);
+      if (S.ligado && S.musica) {
+        if (cenaSom === 1) { const ac = [[60, 64, 67, 72], [57, 60, 64, 69], [65, 69, 72, 77], [55, 62, 67, 71]][c]; if (i === 0 || i === 8) n(ac[0] - 12, .075, 'violao'); if ([2, 3, 6, 10, 11, 14].includes(i)) ac.forEach((m, k) => toca(pede('corda', m + (m < 60 ? 12 : 0), 'uke'), t + k * .012, .03 + RD() * .01, 1, 0, musGain)); if ([4, 9, 12].includes(i) && RD() < .6) n(ac[Math.floor(RD() * 4)] + 12, .04, 'uke'); }
+        else if (cenaSom === 2) { const ac = [[57, 64, 69, 72], [55, 62, 67, 71], [53, 60, 65, 69], [52, 59, 64, 68]][c]; if (i % 8 === 0) n(ac[0] - 12, .08, 'violao'); if (i % 2 === 0 || i % 8 === 3) n(ac[[1, 2, 3, 2][(i >> 1) % 4]] + (i % 4 === 2 ? 12 : 0), .04, 'uke'); const mel = [[76, 0, 4], [74, 4, 2], [72, 6, 2], [69, 8, 6]], me2 = [[71, 0, 6], [74, 8, 4], [71, 12, 3]], me3 = [[72, 0, 4], [69, 4, 4], [77, 8, 6]], me4 = [[76, 0, 8], [68, 10, 5]]; if (Math.floor(passo / 64) % 2 === 1) for (const [m, s, d2] of [mel, me2, me3, me4][c]) if (s === i) toca(pede('flauta', m, +(d2 * T8).toFixed(2)), t, .035, 1, 0, musGain); }
+        else { const ac = [[48, 60, 64, 67, 71], [45, 57, 60, 64, 67], [50, 57, 60, 65, 69], [43, 55, 59, 65, 69]][c], pad = [0, -1, 2, 3, 1, -1, 4, 2, 0, 3, -1, 2, 4, -1, 3, 1]; const k = pad[i]; if (k === 0) n(ac[0], .085, 'violao'); else if (k > 0) n(ac[k], .055, 'violao'); if (i % 16 === 6 && RD() < .5) n(ac[3] + 12, .035, 'violao'); }
+      }
+      passo++; prox += T8;
     }
   }
 })();
@@ -1898,7 +2387,7 @@ function carregarJogo() {
   const num = (x, pad) => (typeof x === 'number' && isFinite(x) && x >= 0 ? Math.floor(x) : pad);
   moedas = num(d.moedas, moedas); gemas = num(d.gemas, gemas); nivel = Math.max(1, num(d.nivel, 1)); xp = num(d.xp, 0);
   for (const k of Object.keys(pw)) pw[k] = num(d.pw && d.pw[k], pw[k]);
-  if (d.st) { st.pedidos = num(d.st.pedidos, 0); st.dif = num(d.st.dif, 0); st.nova = COMIDAS[d.st.nova] ? d.st.nova : null; st.extras = Array.isArray(d.st.extras) ? d.st.extras.filter(k => COMIDAS[k]) : []; if (Array.isArray(d.st.vistas)) st.vistas = d.st.vistas.filter(r => ROUPAS[r]); }
+  if (d.st) { st.pedidos = num(d.st.pedidos, 0); st.dif = num(d.st.dif, 0); st.lib = Math.max(st.dif, num(d.st.lib, 0)); st.cena = num(d.st.cena, 0) % CENAS.length; st.feitos = num(d.st.feitos, 0); st.finais = num(d.st.finais, 0); st.nova = COMIDAS[d.st.nova] ? d.st.nova : null; st.extras = Array.isArray(d.st.extras) ? d.st.extras.filter(k => COMIDAS[k]) : []; if (Array.isArray(d.st.vistas)) st.vistas = d.st.vistas.filter(r => ROUPAS[r]); }
   Som.S.ligado = d.som !== false; Som.S.musica = d.mus !== false;
   if (Array.isArray(d.vagas) && d.vagas.length === vagas.length) d.vagas.forEach((s, i) => {
     const v = vagas[i]; if (!s.b && v.bloq) { v.bloq = false; v.preco = null; }
@@ -1923,8 +2412,8 @@ carregarJogo();
 setInterval(salvar, 2000);
 addEventListener('pagehide', salvar);
 document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); });
-window.__le = { pers, TODOS, get reserva() { return reserva; }, vagas, Acao, servir, salvar, Som, st, Dif, get estado() { return { moedas, gemas, nivel, xp, pw, st }; } };
+window.__le = { pers, TODOS, get reserva() { return reserva; }, get fim() { return fim; }, comecaFim, proximaCena, recomeca, sprite, cache, entregar, mover, vagas, Acao, servir, salvar, Som, st, Dif, get estado() { return { moedas, gemas, nivel, xp, pw, st }; } };
 </script>
-<script src="../../js/versao.js" data-v="9"></script>
+<script src="../../js/versao.js" data-v="10"></script>
 </body>
 </html>

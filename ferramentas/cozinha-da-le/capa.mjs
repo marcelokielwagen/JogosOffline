@@ -6,10 +6,10 @@ const p = await abrir({ w: 540, h: 960, dpr: 720 / 540 }); await dorme(600);
 // som: liga, toca tudo e confere se o áudio está rodando sem erro
 const som = await p.av(`(async()=>{const S=__le.Som;S.iniciar();await new Promise(r=>setTimeout(r,300));for(const k of ['pega','erro','servir','tada','moeda','nivel','abrir','limpa','luva','ding'])S[k]();for(const t of ['humano','cocker','preto']){S.festa(t);S.carinho(t);S.fome(t);}for(let i=0;i<12;i++)S.clack(i);await new Promise(r=>setTimeout(r,800));return S.estado();})()`);
 await p.av(`(()=>{localStorage.clear();const {pers,vagas}=__le;
- const ped=['morango','abacaxi','castanha'], roupa=[8,0,2], pr=[6,8,4];
+ const ped=['salmao','macarrao','hamburguer'], roupa=[8,0,2], pr=[6,8,4];
  pers.forEach((q,i)=>{q.roupa=roupa[i];q.pedido=ped[i];q.pratos=pr[i];q.humor='calmo';q.humorT=0;q.espera=0;q.tagT=0;});
- jogadas=1;botoesSom=()=>{};
- const pil=[['uva','uva','milho','morango','morango','morango'],null,null,['abacate','abacate','abacaxi','abacaxi','abacaxi','abacaxi'],['milho','castanha','castanha','castanha'],['cenoura','uva','uva','morango','morango'],null,['abacaxi','milho','milho','milho'],['castanha','abacate','abacate'],['morango','uva','uva','uva','uva'],['milho','cenoura','cenoura','castanha','castanha','castanha']];
+ jogadas=1;hud=()=>{};botoesSom=()=>{};
+ const pil=[['pizza','pizza','lasanha','salmao','salmao','salmao'],null,null,['sushi','sushi','macarrao','macarrao','macarrao','macarrao'],['lasanha','hamburguer','hamburguer','hamburguer'],['yakissoba','pizza','pizza','salmao','salmao'],null,['macarrao','lasanha','lasanha','lasanha'],['hamburguer','sushi','sushi'],['salmao','pizza','pizza','pizza','pizza'],['lasanha','yakissoba','yakissoba','hamburguer','hamburguer','hamburguer']];
  vagas.forEach((v,i)=>{if(pil[i])v.pilha=pil[i];});
  document.querySelector('.voltar').style.display='none';})()`);
 await dorme(1500);

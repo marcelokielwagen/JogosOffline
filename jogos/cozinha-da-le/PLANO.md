@@ -35,3 +35,10 @@ Personagens no balcão: **Cão 1** (cocker ruivo e branco, à esquerda), **perso
    (`cozinha-da-le.v1`: moedas, gemas, nível, ajudas, mesa, roupas, pedidos); cartão em
    "Combinar e achar", Estatísticas, capa (`ferramentas/cozinha-da-le/capa.mjs`) e modo
    offline (sw.js).
+
+## 22/12/2026 — versão realista, final e cenários (v2.0)
+- **Visual:** cada peça é pintada uma vez numa imagem guardada (`sprite`) e recebe luz ponto a ponto (`iluminar`) e pelo (`pelagem`).
+- **Cenários (`CENAS`):** cozinha → praia → Alpes chilenos → cozinha. Troca a cada `META_CENA` (10) pedidos servidos.
+- **Final:** os quatro abraçados (`desenhaFim`); o botão chama `recomeca()`: mesa nova, dificuldade menor, moedas, nível e comidas liberadas continuam. Salvo em `st.cena`, `st.feitos`, `st.finais`, `st.lib`.
+- **Animação:** molas na cabeça, orelhas e pilhas; refeição em 4 mordidas (até `COME`).
+- **Som:** `oficinaDeSons` calcula tudo num processo separado; `Som` só toca. Nenhum arquivo de áudio.
