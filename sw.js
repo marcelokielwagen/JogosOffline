@@ -1,6 +1,6 @@
 // Funcionamento offline: guarda todos os arquivos no aparelho na primeira visita.
 // IMPORTANTE: aumente o número abaixo sempre que qualquer arquivo mudar.
-const VERSAO = 'jogos-offline-v170'; // v170: Tsunami em Balneário v1.6: tia da cocada, som da onda com multidão em pânico e jet ski com placa
+const VERSAO = 'jogos-offline-v171'; // v171: Tsunami em Balneário v1.7: tia da cocada vem até você e dá para sair do jet ski a qualquer hora
 const ARQUIVOS = [
   './', './index.html', './manifest.webmanifest',
   './css/base.css', './css/inicio.css', './js/comum.js', './js/suite.js', './js/inicio3d.js', './js/cartas.js', './js/materiais.js', './js/cartas-arte.js', './js/cartas-mesa.js', './css/oficina.css', './css/cartas-mesa.css', './js/tabuleiro3d.js', './js/cenarios3d.js', './js/sons-palavras.js', './js/fases.js', './js/versao.js', './css/palavras.css', './css/calmo.css',

@@ -66,3 +66,9 @@ Pedidos dele: botão de voltar, latinha virada certo com líquido, tontura, grit
 - **Jet ski fácil de ver**: amarelo e laranja, bandeira, placa "JET SKI" sempre do mesmo tamanho (`K.sinaliza`) e aviso na borda (`#setaJet`) quando está fora da tela.
 - Corrigido: as raquetes do frescobol iam para a mão da última pessoa desenhada.
 - Testes: `tia.mjs`, `verjet.mjs`, `grava.mjs`.
+
+## v1.7 (23/12/2026)
+- Ele não viu a tia da cocada (chegava aos 15 s; quem levantava antes a perdia) e não conseguia sair do jet ski (o botão só aparecia devagar e colado na areia).
+- Tia: começa perto, para na frente da cadeira aos 5 s e vai atrás de quem está a pé na areia (`vai` em `multidao.js`).
+- Jet ski: "Descer" sempre na tela. Na beira desce na hora; longe, volta sozinho até a areia (`K.vem`), com "Cancelar". Botão de pular para o prédio aparece mais cedo e com mais folga nos lados.
+- Testes: `desce.mjs`, `visita.mjs`.
