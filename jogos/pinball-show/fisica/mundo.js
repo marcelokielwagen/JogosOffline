@@ -2,7 +2,7 @@
 // A mesa principal e cada varanda são planos 2D com a mesma inclinação (gravidade G puxando para o jogador).
 // Nas trilhas (canos, trilhos, lançador, elevador) a bola anda ao longo de um caminho com subida de verdade:
 // se não tiver força, ela volta descendo.
-import { R, Z, RALO, VARANDAS, paredes, palhetas, BUMPERS, TECLAS, ALVOS, ESTILINGUES, VINIL, BURACOS, LETRAS, ALTAS, VOLTAS, CATRACAS, COMETA, PORTAS, TRILHAS } from '../mesa/layout.js';
+// A mesa (paredes, peças e trilhas) vem de fora, em L: mesa/layout.js ou mesa/dragoes/layout.js.
 
 export const G = 1150;          // gravidade da mesa inclinada
 export const PASSO = 1 / 600;   // cada passo da física
@@ -10,11 +10,12 @@ const VMAX = 3200;
 const K_SUBIDA = 2400;          // quanto a subida freia a bola
 const ATRITO = .05;             // atrito da bola encostada nas paredes
 const QUEDA_G = 2600;           // gravidade da queda (só altura)
-const BOCAS = Object.values(TRILHAS).filter(T => T.boca);
 
 const aleat = (a, b) => a + Math.random() * (b - a);
 
-export function criarFisica(aoEvento) {
+export function criarFisica(aoEvento, L) {
+  const { R, Z, RALO, VARANDAS, paredes, palhetas, BUMPERS, TECLAS, ALVOS, ESTILINGUES, VINIL, BURACOS, LETRAS, ALTAS, VOLTAS, CATRACAS, COMETA, PORTAS, TRILHAS } = L;
+  const BOCAS = Object.values(TRILHAS).filter(T => T.boca);
   const M = { bolas: [], relogio: 0, puxar: 0, puxando: false, tilt: false, arcoAte: 0, elevadorVai: 'elevE' };
   const ev = (nome, dados) => aoEvento && aoEvento(nome, dados);
 
@@ -41,6 +42,9 @@ export function criarFisica(aoEvento) {
       M.bolas.push(b);
     }
   }
+
+  // Bola que sai de um ninho, com um empurrão
+  function soltarDe(u, vx, vy) { const b = novaBola(); Object.assign(b, { x: u.x, y: u.y, vx, vy, z: 20, ignora: M.relogio + .5 }); M.bolas.push(b); return b; }
 
   // ---------- Trilhas ----------
   function pontoTrilha(T, s) {
@@ -145,7 +149,7 @@ export function criarFisica(aoEvento) {
       const forca = rebater(c, .4, .02);
       if (forca > 40 && u.flash <= 0 && !M.tilt && B.tempoVaranda < 14) { const chute = u.andar ? 260 : 430; const g = aleat(-.35, .35), cg = Math.cos(g), sg = Math.sin(g); B.vx += (c.nx * cg - c.ny * sg) * chute; B.vy += (c.nx * sg + c.ny * cg) * chute; u.flash = .16; B.bateu = M.relogio; ev('bumper', u); }
     }
-    if (andar === 0 && COMETA.vivo) {
+    if (andar === (COMETA.andar || 0) && COMETA.vivo) {
       const c = contato(COMETA.x, COMETA.y, COMETA.x, COMETA.y, COMETA.r);
       if (c) {
         const forca = rebater(c, .55, .02, COMETA.vx, COMETA.vy);
@@ -158,7 +162,7 @@ export function criarFisica(aoEvento) {
       if (c && rebater(c, .4, .02) > 60) { t.toque = M.relogio; B.bateu = M.relogio; ev('tecla', t); }
     }
     for (const a of ALVOS) {
-      if (a.andar !== andar) continue;
+      if (a.andar !== andar || (a.porta && (PORTAS[a.porta].aberta || B.y < a.ay))) continue;      // porta fechada só barra quem vem de baixo
       const c = contato(a.ax, a.ay, a.bx, a.by, 3);
       if (c && rebater(c, .55, .02) > 45 && M.relogio - a.toque > .2) { a.toque = M.relogio; B.bateu = M.relogio; ev('alvo', a); }
     }
@@ -179,7 +183,7 @@ export function criarFisica(aoEvento) {
     if (b.presa) {
       if (M.relogio >= b.presa) {
         b.presa = 0;
-        entrarTrilha(b, TRILHAS[b.buraco === 'elevador' ? M.elevadorVai : b.buraco], 0, 0);
+        entrarTrilha(b, TRILHAS[b.buraco === 'elevador' ? M.elevadorVai : b.saida || b.buraco], 0, 0);
       }
       return;
     }
@@ -202,8 +206,9 @@ export function criarFisica(aoEvento) {
       if (u.andar !== k || (u.porta && !PORTAS[u.porta].aberta)) continue;
       const dx = u.x - b.x, dy = u.y - b.y, d = Math.hypot(dx, dy);
       if (d >= 18) continue;
-      if (d < 8 && Math.hypot(b.vx, b.vy) < 1100) {
-        b.x = u.x; b.y = u.y; b.vx = b.vy = 0; b.presa = M.relogio + u.espera; b.buraco = u.nome; ev('buraco', { nome: u.nome }); return;
+      if (d < 8 && Math.hypot(b.vx, b.vy) < (u.vmax || 1100)) {
+        if (u.guarda) { b.fora = 'guardada'; ev('ninho', u); return; }          // fica no ninho: sai da mesa até as regras soltarem
+        b.x = u.x; b.y = u.y; b.vx = b.vy = 0; b.presa = M.relogio + u.espera; b.buraco = u.nome; b.saida = u.saidas ? u.saidas[Math.random() * u.saidas.length | 0] : ''; ev('buraco', { nome: u.nome }); return;
       }
       const f = 1500 * (1 - d / 18) * h / (d || 1);
       b.vx += dx * f; b.vy += dy * f;
@@ -316,7 +321,7 @@ export function criarFisica(aoEvento) {
     for (const b of M.bolas.slice()) { moverBola(b, h); alturaVisual(b, h); }
     if (M.bolas.length > 1) choqueEntreBolas();
     const perdidas = M.bolas.filter(b => b.fora);
-    if (perdidas.length) { M.bolas = M.bolas.filter(b => !b.fora); perdidas.forEach(b => ev('perdeu', b)); }
+    if (perdidas.length) { M.bolas = M.bolas.filter(b => !b.fora); perdidas.forEach(b => { if (b.fora === true) ev('perdeu', b); }); }
   }
 
   // ---------- Lançador ----------
@@ -330,6 +335,6 @@ export function criarFisica(aoEvento) {
     M.puxar = 0;
   }
 
-  Object.assign(M, { passo, bolaNoLancador, bolasBonus, comecarPuxar, soltar, naMola, pontoTrilha });
+  Object.assign(M, { passo, bolaNoLancador, bolasBonus, soltarDe, comecarPuxar, soltar, naMola, pontoTrilha });
   return M;
 }

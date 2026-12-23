@@ -248,7 +248,10 @@ export function criarConexoes(saida) {
     return `${f.texto} (${C.feitos}/${alvoDaFase()})`;
   }
 
-  Object.assign(C, { T_COMBO, T_SHOW, zerar, perdeuBola, caminho, tecla, bumper, cometa, alvo, alta, letra, catraca, girouNoVinil, girarLetras, passar, luz, dica });
+  // quanto da missão atual já foi feito (0 a 1): a música vai se abrindo junto
+  const progresso = () => C.fase === 2 ? COMETA.batidas / COMETA.precisa : C.fase === 5 ? 1 : Math.min(1, C.feitos / alvoDaFase());
+
+  Object.assign(C, { T_COMBO, T_SHOW, zerar, perdeuBola, caminho, tecla, bumper, cometa, alvo, alta, letra, catraca, girouNoVinil, girarLetras, passar, luz, dica, progresso });
   aplicar();
   return C;
 }

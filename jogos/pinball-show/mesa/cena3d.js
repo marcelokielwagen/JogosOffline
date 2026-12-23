@@ -89,6 +89,7 @@ export function criarCena(container) {
     escuro: mat(0x14121c, { metalness: .5, roughness: .35 }),
     laca: fisico({ color: 0x08060f, envMapIntensity: .75, roughness: .3, clearcoat: 1, clearcoatRoughness: .06 }),
     madeira: fisico({ roughness: .45, clearcoat: .7, clearcoatRoughness: .2, color: 0xffffff, map: (() => { const tx = tela(256, 256, g => { g.fillStyle = '#8a5428'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 150; i++) { g.strokeStyle = `rgba(${40 + Math.random() * 60 | 0},${20 + Math.random() * 30 | 0},8,${.08 + Math.random() * .2})`; g.lineWidth = .6 + Math.random() * 2; const y = Math.random() * 256; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(90, y + Math.random() * 14 - 7, 170, y + Math.random() * 14 - 7, 256, y); g.stroke(); } }); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; return tx; })() }),
+    nogueira: mat(0xffffff, { roughness: .38, envMapIntensity: .9, map: tela(128, 1024, (g, w, h) => { g.fillStyle = '#5a3018'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { const x = Math.random() * w, k = Math.random(); g.strokeStyle = k < .6 ? `rgba(24,10,4,${.08 + Math.random() * .3})` : `rgba(176,104,54,${.05 + Math.random() * .16})`; g.lineWidth = .6 + Math.random() * 3; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + Math.random() * 16 - 8, h * .33, x + Math.random() * 16 - 8, h * .66, x + Math.random() * 8 - 4, h); g.stroke(); } }) }),
     borracha: mat(0x17151c, { roughness: .85 }),
     borrachaClara: mat(0xf1ece4, { roughness: .8 }),
     preto: new THREE.MeshBasicMaterial({ color: 0x020104 }),
@@ -229,20 +230,23 @@ export function criarCena(container) {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1b0d3c'); gr.addColorStop(1, '#07030f'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     ['#ffcf5c', '#ff8a3a', '#ff3f8e', '#8a46ff', '#22b8ff'].forEach((c, i) => { g.strokeStyle = c; g.lineWidth = 5; g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, 44 + i * 8 + Math.sin(x / w * Math.PI * 4) * 16); g.stroke(); });
   });
+  const parafuso = (x, y, z, r = 2) => { cilindro(r, r * 1.12, .9, M.aco, x, y, z + .4, 14); const f = caixa(r * 1.5, .3, .5, M.escuro, x, y, z + .95); f.rotation.y = x * 1.7 + y; };
   for (const [x, dentro] of [[12, 0], [388, 1]]) {
     const mats = Array(6).fill(M.laca); mats[dentro] = fisico({ map: faixaLateral, roughness: .35, clearcoat: 1, emissiveMap: faixaLateral, emissive: 0xffffff, emissiveIntensity: .12 });
     const g = new THREE.Mesh(new THREE.BoxGeometry(14, 52, 976), mats); g.position.copy(P(x, 488, 12)); add(sombra(g));
-    caixa(17, 3, 978, M.cromo, x, 488, 39.5);
+    // tampa de nogueira com filete de aço do lado de dentro e parafusos
+    const dentroX = dentro ? -1 : 1;
+    caixa(14, 4, 978, M.nogueira, x - dentroX * 1.5, 488, 40); caixa(3, 4.6, 978, M.cromo, x + dentroX * 7, 488, 40);
+    for (let y = 40; y < 960; y += 153) parafuso(x - dentroX * 1.5, y, 42);
   }
-  caixa(402, 46, 16, M.laca, 200, 976, 9); { const barra = cilindro(8, 8, 404, mat(0x8d93a3, { metalness: 1, roughness: .34 }), 200, 978, 31); barra.rotation.z = Math.PI / 2; barra.scale.x = .55; }
+  caixa(402, 46, 16, M.laca, 200, 976, 9); { const barra = cilindro(8, 8, 404, mat(0x8d93a3, { metalness: 1, roughness: .34 }), 200, 978, 31); barra.rotation.z = Math.PI / 2; barra.scale.x = .55;
+    for (const x of [6, 394]) { caixa(20, 22, 20, M.nogueira, x, 976, 34); parafuso(x, 976, 45, 2.6); } }
   caixa(402, 40, 12, M.laca, 200, 4, 6);
-  // avental na frente, com os cartões
-  const cartao = (linhas, cor) => tela(512, 200, (g, w, h) => { g.fillStyle = '#f6efe0'; g.fillRect(0, 0, w, h); g.strokeStyle = cor; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#1a0f2c'; g.textAlign = 'center'; linhas.forEach(([t, f], i) => { g.font = f; g.fillText(t, w / 2, 70 + i * 48); }); });
-  const avental = extrudar([[20, 886], [146, 922], [224, 922], [348, 886], [348, 968], [20, 968]], 14, 19, new THREE.MeshPhysicalMaterial({ color: 0x07040f, roughness: .7, specularIntensity: .25, envMapIntensity: .3 }));
+  // avental de metal na frente (o cartão de instruções com a missão fica por cima dele, em index.html)
+  const avental = extrudar([[20, 886], [146, 922], [224, 922], [348, 886], [348, 968], [20, 968]], 14, 19, new THREE.MeshPhysicalMaterial({ color: 0x16131a, metalness: .5, roughness: .5, specularIntensity: .3, envMapIntensity: .5 }));
   avental.castShadow = false;
-  for (const [x, t] of [[84, cartao([['GALATIC PINBALL', '900 44px system-ui'], ['3 bolas por partida', '600 30px system-ui'], ['Boa sorte!', 'italic 700 30px system-ui']], '#ff3f8e')], [286, cartao([['6 MISSÕES', '900 44px system-ui'], ['Complete as fases e', '600 30px system-ui'], ['chegue à REENTRADA', '600 30px system-ui']], '#22b8ff')]]) {
-    const c = new THREE.Mesh(new THREE.PlaneGeometry(70, 27), mat(0xffffff, { map: t, roughness: .5 })); c.rotation.x = -Math.PI / 2; c.position.copy(P(x, 940, 19.4)); add(c);
-  }
+  murete([[20, 886], [146, 922], [224, 922], [348, 886]], 2.2, 14, 20.4, M.cromo);
+  for (const [x, y] of [[30, 898], [338, 898], [30, 958], [338, 958]]) parafuso(x, y, 19, 2.4);
   // painel do fundo com o letreiro de neon
   const vista = tela(1024, 400, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#02030c'); gr.addColorStop(.7, '#060a24'); gr.addColorStop(1, '#0c1c4c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -260,8 +264,15 @@ export function criarCena(container) {
     const f = g.createLinearGradient(0, 30, 0, 160); f.addColorStop(0, '#fff6d8'); f.addColorStop(.5, '#ffcf5a'); f.addColorStop(1, '#ff5aa8'); g.fillStyle = f; g.fillText('GALATIC PINBALL', w / 2, h / 2 + 4);
   });
   const matLetreiro = mat(0x000000, { emissiveMap: letreiro, emissive: 0xffffff, emissiveIntensity: .9, roughness: .5 });
+  const grade = tela(128, 128, g => { g.fillStyle = '#30303a'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#050507'; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { g.beginPath(); g.arc(x * 8 + (y % 2) * 4 + 2, y * 8 + 4, 2.7, 0, 7); g.fill(); } });
   { const f = new THREE.Mesh(new THREE.BoxGeometry(402, 124, 12), [M.laca, M.laca, M.laca, M.laca, mat(0x000000, { emissiveMap: vista, emissive: 0xffffff, emissiveIntensity: .9 }), M.laca]); f.position.copy(P(200, -8, 121)); add(f); caixa(402, 70, 12, M.laca, 200, -8, 24);
-    const l = new THREE.Mesh(new THREE.BoxGeometry(330, 44, 14), [M.laca, M.laca, M.laca, M.laca, matLetreiro, M.laca]); l.position.copy(P(200, -8, 206)); add(l); for (const z of [183.4, 228.6]) caixa(336, 2.6, 17, M.cromo, 200, -8, z); }
+    const l = new THREE.Mesh(new THREE.BoxGeometry(330, 44, 14), [M.laca, M.laca, M.laca, M.laca, matLetreiro, M.laca]); l.position.copy(P(200, -8, 206)); add(l); for (const z of [183.4, 228.6]) caixa(336, 2.6, 17, M.cromo, 200, -8, z);
+    // moldura de madeira do painel e as duas caixas de som, uma de cada lado do letreiro
+    for (const s of [-1, 1]) {
+      caixa(12, 230, 20, M.nogueira, 200 + s * 200, -8, 116); caixa(29, 46, 14, M.escuro, 200 + s * 180, -8, 206);
+      const aro = new THREE.Mesh(new THREE.TorusGeometry(11.5, 1.3, 10, 32), M.cromo), tela3 = new THREE.Mesh(new THREE.CircleGeometry(11, 32), mat(0xffffff, { roughness: .5, metalness: .6, map: grade }));
+      aro.position.copy(P(200 + s * 180, 0, 206)); tela3.position.copy(P(200 + s * 180, -.4, 206)); add(aro); add(tela3);
+    } }
 
   // ---------- Paredes e guias ----------
   for (const l of LINHAS) {
@@ -745,7 +756,7 @@ export function criarCena(container) {
   }
 
   const explodir = () => cometa.explodir(performance.now() / 1000);
-  // o que acontece na mesa vira explosão de cor
+  // o que acontece na mesa acende a própria peça e solta poucas faíscas; círculo só na explosão do cometa e ao completar missão
   function evento(nome, d = {}) {
     const z = d.andar ? ZV : 0;
     if (nome === 'bumper') clarear(P(d.x, d.y, z + 14), ARCO_IRIS[d.i % 6], .9);
@@ -756,23 +767,23 @@ export function criarCena(container) {
     else if (nome === 'lancou') fumaca.soprar(P(LANCADOR.x, LANCADOR.base + 8, 8), 7, { f: 12, vz: 30, s: 18, k: .26 });
     else if (nome === 'chegou' && d.nome === 'tunel') fumaca.soprar(P(CANHAO.x, CANHAO.y, 8), 10, { f: 14, vz: -70, s: 22, k: .34 });
     switch (nome) {
-      case 'bumper': { const v = P(d.x, d.y, z + 20); E.estourar(v, 26, 150); E.anel(v, ARCO_IRIS[d.i % 6], d.andar ? 34 : 56); if (!d.andar) E.impacto(d.x, d.y, 1); E.tremer(.7); energia += .05; break; }
-      case 'estilingue': E.estourar(P(d.x, d.y, 12), 18, 130); E.impacto(d.x, d.y, .7); E.tremer(.4); energia += .02; break;
-      case 'alvo': E.estourar(P((d.ax + d.bx) / 2, (d.ay + d.by) / 2, z + 10), 26, 120); E.anel(P((d.ax + d.bx) / 2, (d.ay + d.by) / 2, z + 8), CORES.ouro, 36); energia += .05; break;
-      case 'tecla': E.estourar(P((d.ax + d.bx) / 2, d.ay, 14), 22, 130); E.impacto(d.ax + 7, d.ay, .9); energia += .05; break;
-      case 'letra': case 'alta': E.estourar(P(d.x, d.y, 6), 14, 90); E.impacto(d.x, d.y, .6); break;
+      case 'bumper': { const v = P(d.x, d.y, z + 20); E.estourar(v, 9, 140); if (!d.andar) E.brilho(d.x, d.y, 1); E.tremer(.7); energia += .05; break; }
+      case 'estilingue': E.estourar(P(d.x, d.y, 12), 7, 120); E.brilho(d.x, d.y, .7); E.tremer(.4); energia += .02; break;
+      case 'alvo': E.estourar(P((d.ax + d.bx) / 2, (d.ay + d.by) / 2, z + 10), 9, 110); energia += .05; break;
+      case 'tecla': E.estourar(P((d.ax + d.bx) / 2, d.ay, 14), 9, 120); E.brilho(d.ax + 7, d.ay, .9); energia += .05; break;
+      case 'letra': case 'alta': E.estourar(P(d.x, d.y, 6), 5, 80); E.brilho(d.x, d.y, .6); break;
       // aço no aço: faíscas miúdas só nas pancadas fortes
       case 'batida': if (d.forca > 800 && d.y !== undefined) E.estourar(P(d.x, d.y, z + 7), Math.min(12, d.forca / 160 | 0), 95, [0xffe2a0, 0xffa040, 0xffffff], 3.6, 260); break;
       case 'catraca': E.estourar(P(39, 560, 18), 3, 70); break;
-      case 'cometa': E.estourar(P(d.x, d.y, 16), 34, 170, [0xff7a1a, 0xffd23a, 0xffffff, 0x66c8ff]); E.impacto(d.x, d.y, 1.4); E.tremer(1.8); energia += .08; break;
-      case 'explosao': E.estourar(P(COMETA.x, COMETA.y, 20), 200, 330, null, 14); E.tremer(9); E.fogos(10, relogioT); for (let i = 0; i < 3; i++) E.anel(P(COMETA.x, COMETA.y, 6 + i * 10), [0xffffff, 0xffa040, 0xff3a6a][i], 120 + i * 60); E.impacto(COMETA.x, COMETA.y, 3); energia = 1; break;
-      case 'trilha': { const T = TRILHAS[d.nome]; if (T && T.boca && d.sobe) { const p = T.pts[0]; E.estourar(ponto(p, 10), 24, 130); if (!T.andarIni) E.impacto(p.x, p.y, 1); } break; }
-      case 'chegou': { const T = TRILHAS[d.nome]; if (!T || d.nome === 'lancador') break; const p = T.pts[T.pts.length - 1]; E.estourar(ponto(p, 10), 50, 170); E.anel(ponto(p, 4), E.paleta[0].getHex(), 70); if (T.cano) { E.tremer(1); energia += .12; } break; }
-      case 'volta': for (let i = 0; i < 5; i++) E.impacto(40 + i * 72, 150 + i * 30, .8); energia += .1; break;
+      case 'cometa': E.estourar(P(d.x, d.y, 16), 16, 160, [0xff7a1a, 0xffd23a, 0xffffff, 0x66c8ff]); E.brilho(d.x, d.y, 1); E.tremer(1.8); energia += .08; break;
+      case 'explosao': E.estourar(P(COMETA.x, COMETA.y, 20), 200, 330, null, 14); E.tremer(9); E.fogos(10, relogioT); E.anel(P(COMETA.x, COMETA.y, 10), 0xffa040, 200); E.impacto(COMETA.x, COMETA.y, 3); energia = 1; break;
+      case 'trilha': { const T = TRILHAS[d.nome]; if (T && T.boca && d.sobe) { const p = T.pts[0]; E.estourar(ponto(p, 10), 8, 120); if (!T.andarIni) E.brilho(p.x, p.y, 1); } break; }
+      case 'chegou': { const T = TRILHAS[d.nome]; if (!T || d.nome === 'lancador') break; const p = T.pts[T.pts.length - 1]; E.estourar(ponto(p, 10), 16, 150); if (T.cano) { E.tremer(1); energia += .12; } break; }
+      case 'volta': for (let i = 0; i < 5; i++) E.brilho(40 + i * 72, 150 + i * 30, .8); energia += .1; break;
       case 'lancou': E.estourar(P(LANCADOR.x, LANCADOR.base, 12), 30, 150, [0xffd23a, 0xff7a1a, 0xffffff]); break;
       case 'missao': E.fogos(2, relogioT); energia += .15; break;
       case 'combo': E.fogos(Math.min(6, d.n), relogioT); break;
-      case 'fase': refoto = relogioT + .8; E.fase(d.i); E.tremer(4); E.fogos(9, relogioT); for (let i = 0; i < 6; i++) E.impacto(60 + i * 50, 200 + (i % 3) * 230, 1.4); energia = 1; break;
+      case 'fase': refoto = relogioT + .8; E.fase(d.i); E.tremer(4); E.fogos(9, relogioT); E.impacto(185, 470, 1.4); energia = 1; break;
       case 'perdeu': E.estourar(P(185, 900, 10), 40, 140, [0xff2040, 0xff8040]); E.tremer(2); energia *= .4; break;
     }
   }
@@ -781,5 +792,5 @@ export function criarCena(container) {
     // pede todos os materiais de uma vez: a placa de vídeo prepara em paralelo e o jogo abre bem mais rápido
     renderer.setRenderTarget(composer.renderTarget2); renderer.compile(cena, camera); renderer.setRenderTarget(null);
     reflexo.desenhar([chaoMesa]); composer.render(); b0.visible = false; ocultos.forEach(o => { o.visible = false; }); deCima.fotografar(foraDaFoto()); }
-  return { atualizar, enquadrar, faisca, explodir, evento, modo, renderer, energia: () => energia, medir: () => ({ degrau, programas: renderer.info.programs.length, chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles }) };
+  return { camera, aneis: E.quantosAneis, atualizar, enquadrar, faisca, explodir, evento, modo, renderer, energia: () => energia, medir: () => ({ degrau, programas: renderer.info.programs.length, chamadas: renderer.info.render.calls, triangulos: renderer.info.render.triangles }) };
 }

@@ -68,15 +68,18 @@ export function materialBola(cubo, topo, W, H) {
         float d = max(p.y - piso, 1.) / max(-r.y, .035); vec2 q = p.xz + r.xz * d;
         vec2 u = vec2(q.x / mesa.x + .5, .5 - q.y / mesa.y);
         vec3 chao = textureLod(topo, clamp(u, .004, .996), clamp(log2(d / 14.), 0., 5.)).rgb * 1.5;
+        chao = min(chao, vec3(.85)); ceu = min(ceu * 1.2, vec3(2.1));                  // nada estoura em branco: é aço, não lâmpada
         chao *= mix(.3, 1., smoothstep(5., 26., d));                                   // sombra da própria bola
         vec2 fora = max(abs(u - .5) - .5, 0.); chao = mix(chao, vec3(.05, .035, .09), smoothstep(0., .5, fora.x + fora.y));
-        vec3 c = mix(chao, ceu * 1.25, smoothstep(-.10, .06, r.y));
+        vec3 c = mix(chao, ceu, smoothstep(-.10, .06, r.y));
+        c *= 1. - .8 * exp(-pow((r.y - .02) / .09, 2.));                               // faixa escura do horizonte, a marca do cromado
+        c = mix(c, c * c * 1.7, .4);
         c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, .62);                             // aço puxa tudo para o cinza
         float alto = smoothstep(-.35, .95, N.y * .8 + N.z * -.35);
-        c = c * tinta + tinta * vec3(.17, .185, .215) * alto * alto;                    // luz da sala por cima: a bola nunca some no escuro
-        c *= 1. - .55 * smoothstep(.62, .97, 1. - clamp(dot(-V, N), 0., 1.));           // contorno escuro, separa a bola da arte
+        c = c * tinta + tinta * vec3(.20, .215, .24) * alto * alto;                    // luz da sala por cima: a bola nunca some no escuro
+        c *= 1. - .72 * smoothstep(.66, .97, 1. - clamp(dot(-V, N), 0., 1.));           // contorno escuro, separa a bola da arte
         c += beira * vec3(.16, .18, .24) * tinta;
-        vec3 L = golpeEm - p; float dl = length(L); c += golpe * (max(0., dot(N, L / dl)) * .5 + pow(max(0., dot(r, L / dl)), 24.) * 3.) / (1. + dl * .02);
+        vec3 L = golpeEm - p; float dl = length(L); c += min(golpe, vec3(.5)) * (max(0., dot(N, L / dl)) * .5 + pow(max(0., dot(r, L / dl)), 24.) * 3.) / (1. + dl * .02);
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

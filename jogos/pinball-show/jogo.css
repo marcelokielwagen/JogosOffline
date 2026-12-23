@@ -1,17 +1,16 @@
 /* Galatic Pinball: visual espacial neon. A mesa ocupa quase toda a tela; placar fino em cima. */
-html:has(body.pshow) { background: #0a0318; }
-body.pshow { overflow: hidden; color: #f3eaff; background: radial-gradient(ellipse 80% 50% at 50% 0%, #2a0a50, transparent 70%), linear-gradient(#12042a, #0a0318 60%); }
+html:has(body.pshow) { background: #070506; }
+body.pshow { overflow: hidden; color: #f3eaff; background: radial-gradient(ellipse 90% 40% at 50% 0%, #2c1a12, transparent 72%), linear-gradient(#140d0c, #070506 60%); }
 .ps { height: 100dvh; display: flex; flex-direction: column; max-width: 1100px; margin: 0 auto; padding: 0 10px; }
 .ps .topo { padding: 8px 0 4px; }
 .ps .topo h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: italic; font-weight: 900; letter-spacing: .02em; padding-right: 4px;
   background: linear-gradient(90deg, #ff2fb4, #ffc63a 50%, #22d8ff); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 6px rgba(255,47,180,.5)); }
-.ps .topo .icone-btn { background: rgba(42,10,80,.8); border-color: rgba(255,47,180,.4); color: #f3eaff; }
+.ps .topo .icone-btn { background: linear-gradient(#3a3436, #1b1718); border-color: #6d6460; color: #f6ece0; }
 @media (max-width: 420px) { .ps .topo h1 { font-size: 1.05rem; } .ps .topo { gap: 6px; } }
 
-.placar { display: flex; gap: 6px; padding: 2px 0 6px; }
-.placar div { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 3px 4px; border-radius: 8px; background: rgba(20,4,44,.85); border: 1px solid rgba(34,216,255,.45); box-shadow: 0 0 10px rgba(34,216,255,.2) inset; }
-.placar span { font-size: .65rem; text-transform: uppercase; letter-spacing: .1em; color: #c9a8ff; }
-.placar b { font-family: "Courier New", monospace; font-size: 1.05rem; font-variant-numeric: tabular-nums; color: #ffc63a; text-shadow: 0 0 8px rgba(255,198,58,.6); }
+/* painel luminoso: visor de pontinhos em moldura de metal sobre madeira */
+.painel { width: 100%; max-width: 440px; margin: 0 auto 6px; padding: 5px; border-radius: 9px; background: linear-gradient(#6b3d20, #3c2011); border: 1px solid #1a0d06; box-shadow: 0 1px 0 rgba(255,220,180,.25) inset, 0 4px 14px rgba(0,0,0,.6); }
+.painel canvas { display: block; width: 100%; aspect-ratio: 160 / 30; border-radius: 4px; box-shadow: 0 0 0 2px #b9bcc4, 0 0 0 3px #3a3b40; background: #0b0604; }
 
 .mesa { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; border-radius: 12px; margin-bottom: 8px; -webkit-user-select: none; user-select: none; }
 .tela3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
@@ -30,33 +29,63 @@ body.pshow { overflow: hidden; color: #f3eaff; background: radial-gradient(ellip
 .estouro .estrela { width: 15px; height: 15px; margin: -7px; clip-path: polygon(50% 0, 62% 37%, 100% 37%, 69% 60%, 80% 100%, 50% 74%, 20% 100%, 31% 60%, 0 37%, 38% 37%); }
 
 .inicio { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(86%, 340px); text-align: center;
-  padding: 18px 16px; border-radius: 16px; background: rgba(20,4,44,.9); border: 2px solid rgba(255,47,180,.7); box-shadow: 0 0 30px rgba(255,47,180,.35), 0 10px 40px rgba(0,0,0,.6); }
+  padding: 18px 16px; border-radius: 16px; background: rgba(24,17,15,.93); border: 2px solid #a9a5a2; box-shadow: 0 0 0 4px #4a2814, 0 10px 40px rgba(0,0,0,.7); }
 .inicio[hidden] { display: none; }
 .inicio h2 { margin: 4px 0 8px; }
-.inicio p { margin: 0 0 14px; font-size: .9rem; color: #d6c4f5; }
-.inicio h2 { color: #fff; text-shadow: 0 0 12px rgba(34,216,255,.7); }
-.inicio .btn.principal { background: linear-gradient(90deg, #ff2fb4, #a66bff); border: none; box-shadow: 0 0 16px rgba(255,47,180,.6); }
+.inicio p { margin: 0 0 14px; font-size: .9rem; color: #e6d9cb; }
+.inicio h2 { color: #fff; }
+.inicio .btn.principal { background: linear-gradient(#ffc85a, #e88a1c); color: #2a1200; border: none; box-shadow: 0 2px 0 #7a3d08, 0 4px 12px rgba(0,0,0,.5); }
 .inicio .selo { margin: 0; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #ffc63a; }
 .inicio .btn { min-width: 160px; }
+/* escolha da mesa */
+.mesas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.mesas button { min-height: 52px; padding: 6px; border-radius: 10px; border: 2px solid #6d6460; background: #2a2120; color: #f6ece0; font: inherit; }
+.mesas b, .mesas small { display: block; } .mesas small { font-size: .72rem; color: #d2c2b0; }
+.mesas button[aria-pressed="true"] { border-color: #ffb93a; background: #4a2a16; }
+.mesas .trancada { opacity: .75; border-style: dashed; }
+.trava { margin-bottom: 12px; font-size: .74rem; line-height: 1.3; color: #d2c2b0; } .trava[hidden] { display: none; }
+.trava i { display: block; height: 5px; margin-bottom: 5px; border-radius: 3px; overflow: hidden; background: #46352b; } .trava i b { display: block; height: 100%; background: #ffb93a; transform-origin: left; }
+/* mesa dos dragões: mensagens em brasa e ouro */
+.dragoes .msg span { -webkit-text-stroke-color: #240b04; } .dragoes .msg .titulo { text-shadow: 0 0 14px #ff6a1a, 0 3px 0 #240b04; } .dragoes .msg .sub { color: #ffdca0; text-shadow: 0 2px 0 #240b04; } .dragoes .msg .pontos { text-shadow: 0 0 18px #ff5a1a, 0 4px 0 #240b04; }
+.dragoes .faixa { background: rgba(42,16,8,.88); border-color: #ffb93a; } .dragoes .faixa i { background: #ffb93a; }
 /* faixas de combo e show (canto de cima) e dica do próximo passo (embaixo) */
-.faixas { position: absolute; left: 8px; bottom: 70px; z-index: 2; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
+.faixas { position: absolute; left: 8px; bottom: 76px; z-index: 2; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
 .faixa { position: relative; overflow: hidden; padding: 4px 10px 7px; border-radius: 8px; font-weight: 900; font-size: .8rem; letter-spacing: .04em; color: #fff; background: rgba(20,4,44,.85); border: 1px solid #22d8ff; }
-.faixa[hidden], .dica[hidden] { display: none; }
+.faixa[hidden] { display: none; }
 .faixa i { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: #22d8ff; transform-origin: left; }
 .faixa.show { border-color: #ffc63a; color: #ffc63a; }
 .faixa.show i { background: #ffc63a; }
-.dica { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2; max-width: 94%; padding: 4px 12px; border-radius: 999px; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  font-size: .78rem; font-weight: 700; color: #ffe9b0; background: rgba(20,4,44,.8); border: 1px solid rgba(255,198,58,.5); }
-@media (max-width: 420px) { .placar b { font-size: .92rem; } .placar span { letter-spacing: .04em; } }
 .faixa.salva { border-color: #3dff8c; color: #b6ffd4; padding-bottom: 4px; }
-.objetivos { position: absolute; left: 50%; bottom: 38px; transform: translateX(-50%); z-index: 2; display: flex; gap: 5px; pointer-events: none; }
-.objetivos[hidden] { display: none; }
-.objetivos { align-items: center; }
-.objetivos b { font-size: .7rem; letter-spacing: .05em; color: #fff; text-shadow: 0 0 6px #22d8ff; padding: 2px 8px; border-radius: 6px; background: rgba(12,4,28,.75); white-space: nowrap; }
-.objetivos span.agora { color: #fff; border-color: #ffc63a; background: rgba(255,198,58,.4); }
 .ps .topo .jo-pausar { background: linear-gradient(180deg, #ffd23a, #ff9a2a); border-color: #ffe9a0; color: #2a0a30; font-weight: 900; }
 .ps .topo .desligado { opacity: .4; text-decoration: line-through; }
-.objetivos span { padding: 2px 7px; border-radius: 6px; font-size: .68rem; font-weight: 900; letter-spacing: .06em; color: #8f7fb0; background: rgba(12,4,28,.75); border: 1px solid rgba(160,130,220,.35); }
-.objetivos span.feito { color: #03240f; background: #35ff9a; border-color: #c8ffe2; }
+/* cartão de instruções preso no avental da mesa */
+.cartao-mesa { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2; width: min(76%, 330px); padding: 5px 8px 6px; border-radius: 4px; pointer-events: none; text-align: center; color: #2a1a10;
+  background: linear-gradient(#f7efdc, #e6d8ba); box-shadow: 0 0 0 1px #8d7a58, 0 3px 10px rgba(0,0,0,.65); }
+.cartao-mesa[hidden] { display: none; }
+.objetivos { display: flex; justify-content: center; align-items: center; gap: 4px; }
+.objetivos b { margin-left: 4px; font-size: .74rem; letter-spacing: .03em; white-space: nowrap; }
+.objetivos span { width: 18px; height: 18px; line-height: 17px; border-radius: 50%; font-size: .66rem; font-weight: 900; color: #6b5a42; border: 1px solid #a8966f; }
+.objetivos span.agora { color: #2a1400; background: #ffb93a; border-color: #8a4a00; }
+.objetivos span.feito { color: #fff; background: #2f7d46; border-color: #1c5630; }
+.dica { margin-top: 2px; font-size: .8rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 .sem3d { position: absolute; inset: 40% 10% auto; text-align: center; color: #ffb4b4; }
 .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* tela baixa: o cartão vira uma linha só, para nunca cobrir as palhetas */
+@media (max-height: 700px) {
+  .cartao-mesa { bottom: 3px; width: max-content; max-width: 92%; padding: 2px 8px; display: flex; align-items: center; gap: 8px; }
+  .objetivos span:not(.agora), .objetivos b { display: none; }
+  .dica { margin: 0; font-size: .74rem; }
+}
+/* celular deitado: visor e cartão vão para o lado e a mesa usa a altura toda */
+@media (max-height: 500px) and (orientation: landscape) {
+  .ps { position: relative; }
+  .inicio { padding: 10px 14px; bottom: 6px; } .inicio .selo, #inicio-texto { display: none; }
+  .ps .topo { position: absolute; left: 10px; top: 0; width: 250px; z-index: 3; }
+  .painel { position: absolute; left: 10px; top: 60px; width: 250px; z-index: 3; }
+  .mesa { margin: 4px 0; }
+  .cartao-mesa { left: 0; bottom: 26px; transform: none; max-width: 250px; }
+}
+/* na arena o texto desce, para não tapar a batalha */
+.msg.baixo { top: 62%; } .msg.baixo .pontos { font-size: clamp(1.6rem, 8vw, 3rem); }
+.codigo { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; } .codigo input { width: 84px; min-height: 40px; border-radius: 8px; border: 2px solid #6d6460; background: #1c1514; color: #ffb93a; font-family: inherit; font-weight: 700; font-size: 16px; text-align: center; letter-spacing: .2em; }

@@ -12,11 +12,12 @@ export const PALETAS = [
   [0x2fff8a, 0x1fd0ff, 0xf0ff4a],   // resgate
   [0xff2fa0, 0xffd23a, 0x1fd0ff],   // reentrada
 ];
-const VIVAS = [0xff2fa0, 0x1fd0ff, 0xffd23a, 0x35ff9a, 0xff6a2a, 0x9a5cff, 0xffffff];
+const CORES_VIVAS = [0xff2fa0, 0x1fd0ff, 0xffd23a, 0x35ff9a, 0xff6a2a, 0x9a5cff, 0xffffff];
 
-export function criarEfeitos(cena, P, W, H) {
+// cores: { paletas, vivas } troca as cores (mesa dos dragões); estrelas: false tira as estrelas em velocidade
+export function criarEfeitos(cena, P, W, H, { paletas = PALETAS, vivas: VIVAS = CORES_VIVAS, comEstrelas = true } = {}) {
   const aleat = (a, b) => a + Math.random() * (b - a), cor = new THREE.Color();
-  let paleta = PALETAS[0].map(c => new THREE.Color(c)), alvo = paleta.map(c => c.clone());
+  let paleta = paletas[0].map(c => new THREE.Color(c)), alvo = paleta.map(c => c.clone());
 
   // ---------- Partículas ----------
   const N = 1100, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), tam = new Float32Array(N), vel = new Float32Array(N * 3), vida = new Float32Array(N), total = new Float32Array(N).fill(1), cbase = new Float32Array(N * 3), tbase = new Float32Array(N), grav = new Float32Array(N);
@@ -39,7 +40,7 @@ export function criarEfeitos(cena, P, W, H) {
   function estourar(v, n = 24, f = 120, cores = null, s = 9, g = 160) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.283, u = Math.random() * 1.6 - .4, q = Math.sqrt(Math.max(0, 1 - u * u * .4)), k = f * aleat(.35, 1);
-      const h = cores ? cores[i % cores.length] : i % 2 ? VIVAS[(Math.random() * 7) | 0] : paleta[i % 3].getHex();
+      const h = cores ? cores[i % cores.length] : i % 2 ? VIVAS[(Math.random() * VIVAS.length) | 0] : paleta[i % 3].getHex();
       solta(v.x, v.y, v.z, Math.cos(a) * q * k, u * k + f * .35, Math.sin(a) * q * k, h, aleat(.35, .9), s * aleat(.6, 1.3), g);
     }
   }
@@ -59,11 +60,13 @@ export function criarEfeitos(cena, P, W, H) {
     fragmentShader: `varying vec2 m; uniform float t; uniform vec3 c1, c2, c3; uniform vec4 imp[${IMP}];
       void main(){
         vec3 c = vec3(0.);
-        for (int i = 0; i < ${IMP}; i++) { float d = t - imp[i].z; if (d < 1.1) { float k = length(m - imp[i].xy); float w = exp(-abs(k - d * 260.) * .09) * (1. - d / 1.1); float arco = atan(m.y - imp[i].y, m.x - imp[i].x); vec3 cw = mix(mix(c1, c2, sin(arco * 2. + d * 5.) * .5 + .5), c3, sin(arco * 3. - d * 4.) * .5 + .5); c += cw * w * min(1.2, imp[i].w) * .8 + c2 * exp(-k * .05) * max(0., .4 - d) * min(1., imp[i].w) * .7; } }
+        for (int i = 0; i < ${IMP}; i++) { float d = t - imp[i].z; if (d < 1.1) { float k = length(m - imp[i].xy); float f = abs(imp[i].w); float w = step(0., imp[i].w) * exp(-abs(k - d * 260.) * .09) * (1. - d / 1.1); float arco = atan(m.y - imp[i].y, m.x - imp[i].x); vec3 cw = mix(mix(c1, c2, sin(arco * 2. + d * 5.) * .5 + .5), c3, sin(arco * 3. - d * 4.) * .5 + .5); c += cw * w * min(1.2, f) * .8 + c2 * exp(-k * .05) * max(0., .4 - d) * min(1., f) * .7; } }
         gl_FragColor = vec4(c, 1.);
       }`,
   }));
   chao.rotation.x = -Math.PI / 2; chao.position.copy(P(185, 470, 1.2)); chao.userData.movel = true; chao.renderOrder = 1; cena.add(chao);
+  // clarão curto e macio no chão, em volta da peça, sem anel (força negativa = sem onda)
+  const brilho = (x, y, f = 1) => impacto(x, y, -f);
   function impacto(x, y, f = 1, t = uC.t.value) { imp[proxI].set(x - 185, y - 470, t, f); proxI = (proxI + 1) % IMP; }
 
   // ---------- Estrelas em velocidade (a galáxia do fundo fica em realismo.js) ----------
@@ -73,7 +76,7 @@ export function criarEfeitos(cena, P, W, H) {
   const estrelas = new THREE.Points(ge, new THREE.ShaderMaterial({ uniforms: uE, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
     vertexShader: 'attribute float f; uniform float t, escala; varying float k; void main(){ float u = fract(f + t * (.06 + f * .05)); vec4 p = modelViewMatrix * vec4(position.x, position.y, -1500. + u * 2300., 1.); k = smoothstep(0., .2, u) * smoothstep(1., .85, u); gl_PointSize = (1.2 + f * f * 3.4) * escala / max(1., -p.z); gl_Position = projectionMatrix * p; }',
     fragmentShader: 'uniform vec3 c; varying float k; void main(){ float d = max(0., 1. - length(gl_PointCoord - .5) * 2.); gl_FragColor = vec4(mix(vec3(1.), c, .4) * d * d * k * 1.5, 1.); }' }));
-  estrelas.frustumCulled = false; estrelas.userData.movel = true; estrelas.renderOrder = -10; cena.add(estrelas);
+  estrelas.frustumCulled = false; estrelas.userData.movel = true; estrelas.renderOrder = -10; if (comEstrelas) cena.add(estrelas);
 
   // quem pediu menos movimento no aparelho recebe tremores bem fracos
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches ? .15 : 1;
@@ -83,8 +86,8 @@ export function criarEfeitos(cena, P, W, H) {
   const tremer = f => { tremor = Math.min(4, tremor + f * calmo * .6); };
   function fogos(n, agora) { for (let i = 0; i < n; i++) fila.push({ t: agora + i * .16 + Math.random() * .2, v: P(aleat(30, 370), aleat(20, 420), aleat(120, 240)) }); }
   return {
-    estourar, anel, impacto, rastro, tremer, fogos, paleta, escala: matP.uniforms.escala, semReflexo: [chao, estrelas],
-    fase(i) { PALETAS[i].forEach((h, k) => alvo[k].setHex(h)); },
+    quantosAneis: () => aneis.filter(a => a.m.visible).length, estourar, anel, impacto, brilho, rastro, tremer, fogos, paleta, escala: matP.uniforms.escala, semReflexo: [chao, estrelas],
+    fase(i) { paletas[i].forEach((h, k) => alvo[k].setHex(h)); },
     atualizar(t, dt, altura) {
       uC.t.value = t; chao.visible = imp.some(v => t - v.z < 1.15); uE.t.value = t * .45; matP.uniforms.escala.value = altura;
       paleta.forEach((c, k) => c.lerp(alvo[k], Math.min(1, dt * 1.6)));

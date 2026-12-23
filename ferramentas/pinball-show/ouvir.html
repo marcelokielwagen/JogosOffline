@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ouvir a trilha do Galatic Pinball</title>
+<body style="font:18px system-ui;background:#140d0c;color:#f6ece0;padding:20px"><button id="b" style="font-size:22px;padding:14px 24px">Tocar</button><p id="n"></p>
+<script type="module">
+import { criarSom } from '../../jogos/pinball-show/audio/som.js';
+const som = window.som = criarSom(() => true); som.musica(true); document.getElementById('b').onclick = () => { som.acordar(); window.tocou = 1; };
+for (let i = 0; i < 6; i++) { const b = document.createElement('button'); b.textContent = 'Missão ' + (i + 1); b.style = 'font-size:18px;margin:6px;padding:10px'; b.onclick = () => som.fase(i); document.body.appendChild(b); }
+</script>
