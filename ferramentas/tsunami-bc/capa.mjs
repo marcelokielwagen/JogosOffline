@@ -1,0 +1,6 @@
+// Fotos candidatas para a capa (720x900).  node capa.mjs <pasta>
+import { abrir, dorme } from './nav.mjs'; const p = await abrir({ w: 720, h: 900, dpr: 1 }), S = process.argv[2];
+await p.av("document.getElementById('bComecar').click();jogo.pular();jogo.parado=true;jogo.V.fixar(2);document.head.insertAdjacentHTML('beforeend','<style>body>*:not(canvas){display:none!important}</style>');1");
+const tira = async (n, T, x, z, h, yaw, pit, fov) => { await p.av(`(()=>{const J=jogo.J;Object.assign(J,{x:${x},z:${z},quer:0,sentado:0,yaw:${yaw},pit:${pit},v:[0,0],levado:0,tranco:0,medo:0});if(jogo.onda.T<${T})jogo.roteiro.vai(${T});Object.assign(J,{x:${x},z:${z},yaw:${yaw},pit:${pit},tv:-1,vira:0});for(let i=0;i<3;i++)jogo.passo(.001);jogo.corpo.mao.visible=jogo.corpo.per.visible=false;const c=jogo.cam;c.position.set(${x},${h},${z});c.rotation.set(${pit},${yaw},0);c.fov=${fov};c.updateProjectionMatrix();jogo.V.render();})()`); await dorme(150); await p.foto(`${S}/${n}.png`); };
+await tira('g', 34, -70, 80, 9, .78, .10, 50); await tira('h', 35, -62, 86, 12, .82, .06, 47); await tira('i', 35.6, -84, 76, 7, .8, .13, 56); await tira('j', 34.6, -50, 72, 8, .95, .09, 50);
+console.log(p.erros.slice(0, 2)); p.fim();

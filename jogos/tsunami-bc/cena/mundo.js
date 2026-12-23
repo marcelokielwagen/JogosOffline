@@ -1,0 +1,48 @@
+// Medidas do lugar (metros), sem desenho. s = posição ao longo da orla (+ = sul), z = distância da linha d'água (+ = cidade, - = mar).
+// O trecho jogável é reto (s = x); depois de s = 200 a orla faz a curva da enseada, em direção ao mar.
+export const Z = { calcada: 70, ciclo: 78.4, p1: 81, canteiro: 88, p2: 90.5, passeio: 97.5, predios: 103 };
+export const ALT = { calcada: 2.5, rua: 2.36 };
+export const LIM = { s0: -186, s1: 188, z0: -9, z1: 102.3 };
+export const CADEIRA = { x: -112, z: 13.2, a: .74 };   // a = para onde a cadeira olha (à esquerda do mar aberto: roda-gigante, molhe e navio)
+export const RODA = { x: -256, z: -20 };
+export const RUAS = [-62, 62];                       // ruas transversais
+export const SOL = new THREE.Vector3(.34, .62, -.70).normalize();
+export const NEVOA = { cor: new THREE.Color(.62, .76, .88), dens: .00016 };
+
+let _s = 77; export const semente = n => { _s = n; };
+export const ale = (a = 1, b) => { _s = (_s * 1664525 + 1013904223) >>> 0; const r = _s / 4294967296; return b === undefined ? r * a : a + r * (b - a); };
+export const lim = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+export const sua = (a, b, x) => { x = lim((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+export const mis = (a, b, t) => a + (b - a) * t;
+
+const h2 = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
+// ruído suave; com p > 0 ele se repete a cada p (para texturas sem emenda)
+export function ruido(x, y, p = 0) {
+  let xi = Math.floor(x), yi = Math.floor(y); const u = x - xi, v = y - yi, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+  let x1 = xi + 1, y1 = yi + 1; if (p) { xi = (xi % p + p) % p; yi = (yi % p + p) % p; x1 = (x1 % p + p) % p; y1 = (y1 % p + p) % p; }
+  return mis(mis(h2(xi, yi), h2(x1, yi), a), mis(h2(xi, y1), h2(x1, y1), a), b);
+}
+export function fbm(x, y, o = 4, p = 0) { let s = 0, a = .5, t = 0; for (let i = 0; i < o; i++) { s += a * ruido(x, y, p); t += a; a *= .5; x *= 2; y *= 2; p *= 2; } return s / t; }
+
+// perfil da areia: sobe suave do mar até o calçadão
+export const perfilAreia = z => z <= 0 ? Math.max(-7, z * .052) : 2.3 * (1 - Math.pow(1 - Math.min(z, 70) / 70, 1.6));
+export function altAreia(s, z) {
+  const seca = sua(9, 20, z) * (1 - sua(66, 70, z));
+  return perfilAreia(z) + seca * ((fbm(s * .16, z * .16, 3) - .5) * .32 + (ruido(s * .9, z * .9) - .5) * .06);
+}
+export function altura(s, z) {
+  if (z < Z.calcada) return altAreia(s, z);
+  if (z < Z.p1 || z >= Z.canteiro && z < Z.p2 || z >= Z.passeio) return ALT.calcada;
+  return ALT.rua;
+}
+
+// curva da orla
+const PASSO = 10, INI = 200, tab = [[INI, 0, 0]];
+for (let i = 1; i < 460; i++) { const [x, z, t] = tab[i - 1], s = INI + i * PASSO, k = .00052 * sua(200, 800, s) * (1 - sua(3300, 3900, s)); tab.push([x + Math.cos(t) * PASSO, z - Math.sin(t) * PASSO, t + k * PASSO]); }
+export function orla(s, z) {
+  if (s <= INI) return [s, z, 0];
+  const f = Math.min((s - INI) / PASSO, tab.length - 1.001), i = f | 0, r = f - i, A = tab[i], B = tab[i + 1], t = mis(A[2], B[2], r);
+  return [mis(A[0], B[0], r) + Math.sin(t) * z, mis(A[1], B[1], r) + Math.cos(t) * z, t];
+}
+// posições em s: apertadas perto do jogador, largas ao longe
+export function cortes(s0, s1, perto, passo, longe = 40) { const L = []; let s = s0; while (s < s1) { L.push(s); const d = Math.max(0, Math.abs(s) - perto); s += Math.min(longe, passo + d * .05); } L.push(s1); return L; }

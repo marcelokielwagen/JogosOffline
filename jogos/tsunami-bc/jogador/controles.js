@@ -1,0 +1,15 @@
+// Entrada: toque (manche à esquerda, olhar à direita), mouse e teclado. Trava o zoom do navegador.
+export function criarControles(tela, manche) {
+  const C = { x: 0, y: 0, correr: false, dx: 0, dy: 0, andando: false, toque: false, acao: () => {} }, tec = {}, pino = manche.firstElementChild; let mv = null, ol = null;
+  const naoEntrada = e => !(e.target instanceof Element && e.target.closest('input,textarea'));
+  for (const ev of ['dblclick', 'gesturestart', 'gesturechange', 'contextmenu', 'selectstart']) document.addEventListener(ev, e => { if (naoEntrada(e)) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', e => { if (naoEntrada(e)) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchend', e => { if (naoEntrada(e) && !e.target.closest('a,button')) e.preventDefault(); }, { passive: false }); // sem isto o iPhone dá zoom no toque duplo
+  addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  tela.addEventListener('pointerdown', e => { C.toque = e.pointerType !== 'mouse'; try { tela.setPointerCapture(e.pointerId); } catch {} if (C.toque && C.andando && !mv && e.clientX < innerWidth * .45) { mv = { id: e.pointerId, x: e.clientX, y: e.clientY }; manche.style.left = e.clientX + 'px'; manche.style.top = e.clientY + 'px'; manche.classList.add('on'); } else if (!ol) ol = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+  tela.addEventListener('pointermove', e => { if (mv && e.pointerId === mv.id) { let x = (e.clientX - mv.x) / 52, y = (e.clientY - mv.y) / 52; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } C.x = Math.abs(x) < .08 ? 0 : x; C.y = Math.abs(y) < .08 ? 0 : y; pino.style.left = 60 + x * 46 + 'px'; pino.style.top = 60 + y * 46 + 'px'; } else if (ol && e.pointerId === ol.id) { const k = C.toque ? 1.25 : 1; C.dx += (e.clientX - ol.x) * k; C.dy += (e.clientY - ol.y) * k; ol.x = e.clientX; ol.y = e.clientY; } });
+  const solta = e => { if (mv && e.pointerId === mv.id) { mv = null; C.x = C.y = 0; pino.style.left = pino.style.top = ''; manche.classList.remove('on'); } if (ol && e.pointerId === ol.id) ol = null; }; for (const ev of ['pointerup', 'pointercancel']) tela.addEventListener(ev, solta);
+  addEventListener('keydown', e => { if (!naoEntrada(e)) return; tec[e.code] = 1; if (/^Arrow|Space/.test(e.code) && !e.target.closest?.('button,a')) e.preventDefault(); if (!e.repeat) { if (e.code === 'KeyE') C.acao('levantar'); if (e.code === 'KeyF') C.acao('gole'); if (e.code === 'KeyE') C.acao('entrar'); if (e.code === 'KeyQ') C.acao('tras'); if (e.code === 'Space') C.acao('empurra'); } }); addEventListener('keyup', e => { tec[e.code] = 0; }); addEventListener('blur', () => { for (const k in tec) tec[k] = 0; });
+  C.eixos = () => { let x = C.x + (tec.KeyD || tec.ArrowRight ? 1 : 0) - (tec.KeyA || tec.ArrowLeft ? 1 : 0), y = C.y + (tec.KeyS || tec.ArrowDown ? 1 : 0) - (tec.KeyW || tec.ArrowUp ? 1 : 0); const l = Math.hypot(x, y); return l > 1 ? [x / l, y / l] : [x, y]; };
+  C.correndo = () => C.correr || !!(tec.ShiftLeft || tec.ShiftRight); return C;
+}

@@ -1,0 +1,4 @@
+// Só para a frente (z crescente), a partir de vários pontos da avenida: onde o jogador trava ou escorrega?  node trava.mjs <x inicial> <x final>
+import { abrir } from './nav.mjs'; const p = await abrir({ w: 500, h: 300 });
+await p.av("jogo.pular();document.getElementById('bComecar').click();jogo.parado=true;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));1");
+console.log(await p.av(`(()=>{const J=jogo.J,o=[];for(let x=${+process.argv[2]};x<=${+process.argv[3]};x+=6){jogo.reinicia();jogo.roteiro.vai(20);Object.assign(J,{x,z:60,quer:0,sentado:0,yaw:Math.PI,pit:0,v:[0,0]});let t=0,par=0;while(t<12&&J.z<101.5){const z=J.z;J.yaw=Math.PI;jogo.passo(.05);t+=.05;if(J.z-z<.01)par+=.05}o.push(x+': '+(J.z<101.5?'PRESO z='+J.z.toFixed(1):'ok '+t.toFixed(1)+'s')+' dx='+(J.x-x).toFixed(1)+(par>.5?' parado '+par.toFixed(1):''))}return o.join('\\n')})()`)); console.log(p.erros.slice(0, 3)); p.fim();

@@ -1,0 +1,5 @@
+// Fotos da história num instante.  node cenas.mjs <pasta> <pc|celular> nome:T:x:z:olhar:altura:sentado ...   (T = segundos desde o recuo; -1 = calma)
+import { abrir, dorme } from './nav.mjs'; const [, , pasta, modo, ...L] = process.argv, p = await abrir(modo === 'celular' ? { w: 390, h: 844, movel: true, dpr: 2 } : { w: 1440, h: 810 });
+if (p.erros.length) console.log(p.erros); await p.av("jogo.pular();document.getElementById('bComecar').click();jogo.parado=true;jogo.V.fixar(2);document.getElementById('dica').hidden=true;1"); await dorme(800);
+for (const c of L) { const [n, T, x, z, y, a, s] = c.split(':'); console.log(n, await p.av(`(()=>{const J=jogo.J;${+T < 0 ? 'for(let i=0;i<60;i++)jogo.passo(.04);' : `if(jogo.onda.T<0&&${+T}>12)Object.assign(J,{x:150,z:101,quer:0,sentado:0});jogo.roteiro.vai(${T});`}jogo.ir(${x},${z},${y},${a || 0},${s || 0});jogo.V.render();return [jogo.onda.T.toFixed(1),jogo.onda.D|0,jogo.roteiro.fim].join(' ')})()`)); await dorme(150); await p.foto(`${pasta}/${n}.png`); }
+console.log(p.erros.slice(0, 4)); p.fim();

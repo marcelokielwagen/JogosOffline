@@ -1,0 +1,4 @@
+// Caminho do jogador só apertando "para a frente" até um abrigo, segundo a segundo.  node rastro.mjs <id>
+import { abrir } from './nav.mjs'; const p = await abrir({ w: 500, h: 300 }), id = process.argv[2];
+await p.av("jogo.pular();document.getElementById('bComecar').click();jogo.parado=true;1");
+console.log(id, await p.av(`(()=>{const J=jogo.J,o=[],a=jogo.ABRIGOS.find(a=>a.id==='${id}');jogo.forca('${id}','escada');jogo.roteiro.vai(10.5);jogo.C.acao('levantar');for(let i=0;i<30;i++)jogo.passo(.05);Object.assign(J,{x:a.x+1,z:70,yaw:3.14159,v:[0,0]});jogo.roteiro.vai(24);dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));for(let i=0;i<280;i++){jogo.passo(.05);if(i%10==0)o.push([J.x.toFixed(1),J.z.toFixed(1),J.yaw.toFixed(2),J.v.map(v=>v.toFixed(1)).join('/'),document.getElementById('bEntrar').hidden?'':'B'].join(' '))}return 'porta x='+a.x+' r='+a.r+'\\n'+o.join(' | ')})()`)); console.log(p.erros.slice(0, 3)); p.fim();

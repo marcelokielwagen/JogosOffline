@@ -1,0 +1,8 @@
+// Fotos da cena.  node fotos.mjs <pasta> [celular|deitado] [vista,vista]
+import { abrir, dorme } from './nav.mjs';
+const [, , pasta, modo, quais] = process.argv, m = modo === 'celular', d = modo === 'deitado', p = await abrir(m ? { w: 390, h: 844, movel: true, dpr: 2 } : d ? { w: 844, h: 390, movel: true, dpr: 2 } : { w: 1440, h: 810 });
+const VISTAS = { cadeira: [-112, 13.2, .74, -.02, 1], cadeirape: [-112, 13.2, 1.16, -.02, 1], sul: [-112, 13.2, -1.1, 0, 1], pernas: [-112, 13.2, .74, -.85, 1], molhe: [-150, 30, .9, .06], cidade: [6, 5, 3.14, .22], orla: [-60, 9, -2.05, .06], molhada: [0, 3, -2.3, -.12], calcadao: [10, 74, -1.57, 0], rua: [0, 98.5, -1.45, .06], entradas: [-20, 89, 3.6, .08], hall: [-4, 99, 3.14, .02], areia: [-50, 40, -2.6, .1], roda: [-150, 40, .95, .1], garagem: [-39, 96, 3.14, .02], obra: [84, 84, 3.3, .35], aco: [112, 95, 3.14, .05] };
+if (!quais || quais.includes('abertura')) await p.foto(`${pasta}/${modo || 'pc'}-abertura.png`);
+await p.av("jogo.pular();document.getElementById('bComecar').click();document.getElementById('dica').hidden=true;jogo.parado=true;jogo.V.fixar(2)"); await dorme(900);
+for (const k of quais ? quais.split(',').filter(k => VISTAS[k]) : Object.keys(VISTAS)) { await p.av(`jogo.ir(${VISTAS[k]});jogo.V.render();1`); await dorme(120); await p.foto(`${pasta}/${modo || 'pc'}-${k}.png`); }
+console.log(JSON.stringify(await p.av("(()=>{const i=jogo.R.info;i.autoReset=false;i.reset();jogo.R.render(jogo.cena,jogo.cam);const r={tri:i.render.triangles,des:i.render.calls,tex:i.memory.textures};i.autoReset=true;return r})()")), p.erros.slice(0, 5)); p.fim();

@@ -1,0 +1,3 @@
+// O que mais pesa na cena (triângulos por peça, sem sombra).  node peso.mjs
+import { abrir } from './nav.mjs'; const p = await abrir(process.argv[2] === 'celular' ? { w: 390, h: 844, movel: true, dpr: 2 } : {});
+console.log(await p.av(`(()=>{const L=[];jogo.cena.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,n=(g.index?g.index.count:g.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);L.push([n|0,o.isInstancedMesh?'x'+o.count:'',(g.index?g.index.count/3:0),o.castShadow?'sombra':'',o.material.uuid.slice(0,4)].join(' '))});L.sort((a,b)=>parseInt(b)-parseInt(a));return 'total '+L.reduce((s,x)=>s+parseInt(x),0)+' em '+L.length+'\\n'+L.slice(0,22).join('\\n')})()`), p.erros); p.fim();

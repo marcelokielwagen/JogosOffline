@@ -1,0 +1,4 @@
+// Acha engasgos: lista os quadros lentos e o instante da onda.  node engasgo.mjs [celular|pc] [T inicial]
+import { abrir, dorme } from './nav.mjs'; const m = process.argv[2] !== 'pc', T0 = +(process.argv[3] || 1), p = await abrir(m ? { w: 390, h: 844, movel: true, dpr: 2 } : { w: 1440, h: 810 });
+await p.av(`jogo.pular();document.getElementById('bComecar').click();1`); await dorme(1500); await p.av(`jogo.roteiro.vai(${T0});Object.assign(jogo.J,{quer:0,sentado:0,x:-100,z:60,yaw:0});window.Q=[];const P=jogo.passo;(function f(a){requestAnimationFrame(b=>{if(b-a>40)Q.push([+jogo.onda.T.toFixed(1),Math.round(b-a),jogo.V.nivel]);f(b)})})(performance.now());1`);
+await dorme(Math.min(50, 48 - T0) * 1000); console.log(m ? 'celular' : 'pc', 'desde', T0, await p.av('JSON.stringify(Q)'), p.erros); p.fim();

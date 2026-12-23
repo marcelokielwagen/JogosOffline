@@ -1,0 +1,36 @@
+// O corpo do jogador visto pelos próprios olhos: mão com a lata, pernas na cadeira, chinelos.
+import { corpo } from '../cena/organico.js';
+import { Lote, copias, matriz } from '../cena/lote.js';
+import * as T from '../cena/texturas.js';
+import { altAreia, CADEIRA } from '../cena/mundo.js';
+const PELE = [.60, .345, .215];
+const pele = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, envMapIntensity: .75 });
+export function criarCorpo(cena, cam, M) {
+  // lata: origem no centro, altura 12,2 cm, raio 3,3 cm
+  const mao = new THREE.Group(), rot = T.lata(512), pf = [[0, -.0575], [.024, -.0585], [.0265, -.061], [.0285, -.058], [.0325, -.051], [.033, -.047], [.033, .046], [.0322, .050], [.0272, .0585], [.0268, .061], [.0258, .061], [.0248, .0572], [0, .057]].map(p => new THREE.Vector2(...p));
+  const metal = new THREE.MeshStandardMaterial({ color: 0xd7dcdf, metalness: .9, roughness: .25 }), topo = new THREE.Mesh(new THREE.LatheGeometry(pf, 40), metal), rotulo = new THREE.Mesh(new THREE.CylinderGeometry(.0333, .0333, .0935, 48, 1, true), new THREE.MeshPhysicalMaterial({ map: rot.cor, normalMap: rot.normal, normalScale: new THREE.Vector2(.55, .55), metalness: .35, roughness: .24, clearcoat: .5, clearcoatRoughness: .1 })); rotulo.position.y = -.0005; rotulo.rotation.y = Math.PI * .56 + Math.PI;
+  const anel = new Lote(); anel.geo(new THREE.TorusGeometry(.0068, .0014, 6, 18), matriz(0, .0585, .006, 0, 1, Math.PI / 2), 0xcfd4d8).caixa(0, .0583, -.003, .009, .0015, .011, 0xcfd4d8).geo(new THREE.CylinderGeometry(.0085, .0085, .001, 18), matriz(0, .0576, -.013, 0, [1, 1, .75]), 0x15181a); const lata = new THREE.Group(); lata.add(topo, rotulo, anel.malha(M.mat.metal)); mao.add(lata);
+  const p = [], R = .033, c = (g, r, y) => { const a = g * Math.PI / 180; return [Math.cos(a) * r, y, -Math.sin(a) * r]; }, pontas = [];
+  const dedo = (angs, y0, y1, r0, r1) => { for (let i = 0; i < angs.length - 1; i++) { const n = angs.length - 1, a = c(angs[i], R + mix(r0, r1, i / n) * .94, mix(y0, y1, i / n)), b = c(angs[i + 1], R + mix(r0, r1, (i + 1) / n) * .94, mix(y0, y1, (i + 1) / n)); p.push([...a, ...b, mix(r0, r1, i / n), mix(r0, r1, (i + 1) / n)]); } const n = angs.length - 1; pontas.push([...c(angs[n], R + r1 * 1.75, y1)]); }, mix = (a, b, t) => a + (b - a) * t;
+  dedo([2, 52, 104, 148], .034, .031, .0104, .0078); dedo([-2, 52, 108, 157], .0125, .0095, .0108, .0082); dedo([-3, 50, 104, 152], -.009, -.0115, .0102, .0078); dedo([-6, 40, 88, 128], -.029, -.0305, .0088, .0067);
+  p.push([.047, .032, .001, .047, -.028, .003, .0125, .0125], [.048, .022, .012, .052, -.032, .020, .0145, .0165], [.052, -.006, .022, .064, -.046, .046, .0175, .0215]); dedo([-24, -58, -92, -122], .004, .034, .0135, .0088); p.push([.060, -.036, .038, .088, -.082, .085, .0225, .0225], [.088, -.082, .085, .165, -.185, .235, .0225, .038]);
+  const g = corpo(p, { k: .0085, passo: .0032, cor: (q, x, y, z) => { const n = (Math.sin(x * 900) * Math.sin(y * 840) * Math.sin(z * 870)) * .012; q.setRGB(PELE[0] + n, PELE[1] + n, PELE[2] + n); for (const u of pontas) { const d = Math.hypot(x - u[0], (y - u[1]) * 1.05, z - u[2]); if (d < .0066) q.setRGB(.80, .56, .46); else if (d < .012) q.lerp(new THREE.Color(.70, .36, .25), .5); } } });
+  const bra = new THREE.Mesh(g, pele()); bra.castShadow = false; mao.add(bra); mao.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = false; o.frustumCulled = false; } }); cam.add(mao);
+
+  // pernas na cadeira (somem quando fica de pé)
+  const sen = new THREE.Group(), y0 = altAreia(CADEIRA.x, CADEIRA.z); sen.position.set(CADEIRA.x, y0 - .02, CADEIRA.z); sen.rotation.y = CADEIRA.a; cena.add(sen); const cd = M.cadeiraGeo; const te = copias(cd.tecido, M.pano, [matriz(0, 0, 0)], [0x1f6fc0]), ar = new THREE.Mesh(cd.armacao, M.mat.metal); ar.castShadow = true; sen.add(te, ar);
+  const per = new THREE.Group(), pl = [], bm = [], ct = q => q.setRGB(...PELE); for (const s of [-1, 1]) { pl.push([s * .115, .43, .02, s * .15, .56, -.40, .083, .062], [s * .15, .565, -.42, s * .155, .50, -.46, .058, .056], [s * .152, .52, -.47, s * .158, .30, -.60, .058, .058], [s * .158, .32, -.60, s * .16, .10, -.71, .056, .038]); bm.push([s * .10, .42, .08, s * .142, .535, -.27, .112, .094]); }
+  const cx = new THREE.Mesh(corpo(pl, { k: .05, passo: .016, cor: ct }), pele()); bm.push([-.08, .42, .10, .08, .42, .10, .13, .13]);
+  const be = new THREE.Mesh(corpo(bm, { k: .05, passo: .017, cor: (q, x, y, z) => { q.set(z < -.318 ? 0xe9e2d0 : 0x12616b); } }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 }));
+  const tr = new THREE.Mesh(corpo([[0, .50, .17, 0, .82, .36, .145, .15], [-.1, .52, .18, .1, .52, .18, .12, .12]], { k: .06, passo: .022 }), new THREE.MeshStandardMaterial({ color: 0x8fb4bd, roughness: .95 })); per.add(cx, be, tr);
+  for (const s of [-1, 1]) { const q = [[0, .075, .01, 0, .035, .055, .036, .034], [0, .072, -.01, .0, .036, -.10, .036, .029], [-.022, .036, -.03, -.026, .026, -.125, .024, .019], [.022, .036, -.03, .026, .026, -.12, .024, .018]]; const ds = [[-.034, -.168, .0135], [-.012, -.170, .0098], [.007, -.164, .0092], [.024, -.154, .0088], [.039, -.141, .0082]]; for (const [x, z, r] of ds) q.push([x * .9, .024, -.12, x, .016, z, r * 1.05, r]); const un = ds.map(([x, z, r]) => [x, .016 + r, z - r * .5, r]); const pe = new THREE.Mesh(corpo(q, { k: .013, passo: .0052, cor: (o, x, y, z) => { o.setRGB(...PELE); for (const u of un) if (Math.hypot(x - u[0], (y - u[1]) * .8, z - u[2]) < u[3] * .75) o.setRGB(.82, .6, .5); } }), pele()); pe.scale.x = -s; pe.position.set(s * .16, .005, -.735); pe.rotation.set(-.12, -s * .16, 0); pe.scale.multiplyScalar(1.12); if (s > 0) pe.material.side = THREE.DoubleSide; per.add(pe); }
+  per.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); sen.add(per);
+  const ch = new Lote(); for (const s of [-1, 1]) { ch.geo(new THREE.CylinderGeometry(1, 1, .018, 20), matriz(-.52 + s * .065, .032, -.62 + s * .03, .3 + s * .1, [.05, 1, .135]), 0xf2b01e); for (const k of [-1, 1]) ch.tubo([-.52 + s * .065, .046, -.70 + s * .03], [-.52 + s * .065 + k * .04, .062, -.60 + s * .03], .006, 0x0f6f78, 5); } sen.add(ch.malha(M.mat.pintado));
+
+  const est = { gole: -1, x: 0, y: 0, tampa: 0 };
+  return { per, sen, mao, larga: 0, gole() { if (est.gole < 0) est.gole = 0; }, bebendo: () => est.gole >= 0, inclina: 0,
+    atualiza(dt, t, j) { let b = 0; if (est.gole >= 0) { est.gole += dt / 3.1; const q = est.gole; b = q < .3 ? sm(q / .3) : q < .68 ? 1 : 1 - sm((q - .68) / .32); if (q >= 1) est.gole = -1; } this.inclina = b;
+      est.x += (-j.vx * .02 - est.x) * Math.min(1, dt * 7); est.y += (j.vy * .02 - est.y) * Math.min(1, dt * 7); const ret = cam.aspect < 1, corre = j.corre || 0;
+      const bx = Math.sin(j.passo) * .012 * j.anda, by = Math.abs(Math.cos(j.passo)) * .014 * j.anda, P = mao.position; P.set(mix(ret ? .062 : .20, .005, b) + est.x + bx, mix(ret ? -.165 : -.165, -.088, b) + est.y - by - corre * .10 - this.larga * .5 + Math.sin(t * 1.3) * .0018, mix(ret ? -.44 : -.40, -.145, b)); mao.rotation.set(mix(.10, 1.02, b) - corre * .2, mix(.12, -.12, b), mix(-.07, 0, b)); per.visible = j.sentado > .35; } };
+}
+const mix = (a, b, t) => a + (b - a) * t, sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };

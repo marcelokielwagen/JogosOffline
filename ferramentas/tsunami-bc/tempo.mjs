@@ -1,0 +1,3 @@
+// Quanto demora cada etapa da abertura.  node tempo.mjs
+import { abrir, dorme } from './nav.mjs'; const p = await abrir({ url: '/jogos/tsunami-bc/index.html#manifest' });
+console.log(await p.av(`new Promise(r=>{const e=document.getElementById('estado'),L=[];let a=performance.now();const o=new MutationObserver(()=>{const b=performance.now();L.push((b-a|0)+' ms ate '+e.textContent);a=b;if(!document.getElementById('bComecar').hidden){r(L.join('\\n')+' | total '+(b|0))}});o.observe(document.body,{subtree:true,childList:true,attributes:true});setTimeout(()=>r(L.join('\\n')),50000)})`), p.erros); p.fim();
