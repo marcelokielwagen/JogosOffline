@@ -19,6 +19,8 @@ export const Texturas = {
   asfalto: () => granulado('asfalto', 512, 8, 5, '#54585f', '#70757d', 3.2, .35),
   terra: () => granulado('terra', 512, 6, 6, '#a8693a', '#d0945a', 4.0, .18),
   grama: () => granulado('grama', 512, 10, 5, '#4c9a34', '#86cc4e', 4.2, .40),
+  rocha: () => granulado('rocha', 512, 5, 7, '#6e6a66', '#cfc8bf', 7, .16),
+  mato: () => granulado('mato', 512, 12, 5, '#8a8a7c', '#e2e2cf', 4.2, .42),   // quase sem cor: cada tema pinta do seu jeito
   agua: () => guarda('agua', () => ({ relevo: relevo(nuvem(512, 5, 6, 77), 512, 7) })),
   // piso de quadra: tábuas de bordo envernizadas (cor, relevo das juntas, aspereza)
   madeira: () => guarda('madeira', () => {
