@@ -54,3 +54,9 @@ Pedido do dono em 19/12/2026. Regra: entregar uma fase, parar e esperar o "OK".
 - **Surf:** rema e sobe na prancha (`pe` 0 a 1), corpo torce antes da prancha (`tw`), cai de verdade (`caldo`) e volta à tona (`boiar`).
 - **Vôlei:** `comecar(dif, nivel, modo)` com '2d' ou '3d'. No 2D a pessoa controla `meu` (só frente e trás), profundidade achatada por `ZK`, formações `DEFESA2`/`RECEBE2`, `socorro()` = companheiro salva. Câmera lateral em `VoleiCena.camera`.
 - Testes novos: `tira.mjs` (quadros seguidos do movimento; `MODO=2d` para o vôlei), `volei2d.mjs`, `volei2d-teclas.mjs`, `volei-robo.mjs N 2d`.
+
+## [CHECKPOINT DE SESSÃO] 22/12/2026: ondas gigantes, half-pipe realista e vôlei só em 2D (v1.3)
+- **Surf (Nazaré):** `motor/nazare.js` = água do Atlântico, morro com forte e farol, costa ao longe, moto aquática. Escala: 1 unidade = `DIFS.esc` metros (~4); só gente, prancha e moto encolhem (`k = 1/esc`). `RITMO` deixa o tempo da onda mais lento. Reboque na abertura, resgate depois da queda, DROP e RASGADA. `rugas()` em `motor/onda.js` é a mesma conta no JS e no sombreador. Fotos: `surf-nazare.mjs pasta [dif] [movel] ["nome=cond"]`.
+- **Half-pipe:** praia no fim da tarde (3 horários em `CEUS`: praiaTarde/Poente/Rosa), rampa escura, refletores, flashes. Regras novas: `borda` (grind, smith, rock, quando chega devagar com direção), `ar.inv` (McTwist: girar com ↓), heelflip, nomes de manobra. O voo desce rente à parede, por isso `ref` subiu.
+- **Vôlei:** no menu só 2D (o código do 3D continua em `volei.js`/`volei-cena.js`, `modoV` fixo em nucleo.js). `Ginasio`: o público fica em outra cena (`fs`), desenhada pequena e desfocada; `festa`, `tensao`, `flashes(n)`. Câmera de lado com lente longa que fecha nos lances; SET/MATCH POINT; time corre para comemorar junto.
+- Cuidado repetido: `pow()` com base negativa no sombreador apaga a tela inteira.

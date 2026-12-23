@@ -23,6 +23,11 @@ export function base(a, t, P) {
   const T = [tx / tl, ty / tl, tz / tl], U = [0, uy / ul, uz / ul], N = [T[1] * U[2] - T[2] * U[1], T[2] * U[0] - T[0] * U[2], T[0] * U[1] - T[1] * U[0]], nl = Math.hypot(...N); return { f, p, T, U, N: N.map(v => v / nl) };
 }
 
+// rugas do vento na parede: [altura, inclinação em x, inclinação parede acima]; x = posição no mundo, c = arco já descontada a água que sobe
+const RUG = [[.052, .90, .55, 0], [.034, -1.70, 1.10, 1], [.020, 3.10, 1.90, 2], [.011, -5.2, 2.6, 4]];
+export function rugas(x, c) { let h = 0, dx = 0, dc = 0; for (const [a, p, q, f] of RUG) { const k = x * p + c * q + f, s = a * cos(k); h += a * sin(k); dx += s * p; dc += s * q; } return [h, dx, dc]; }
+export const pesoRugas = (f, t) => ss(.10, .55, t) * ss(0, .55, f.ang - t);
+
 export const GLSL_ONDA = `
 uniform float uH,uAbre,uVida;
 float S(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
@@ -34,6 +39,7 @@ Fo forma(float a){Fo f;f.A=a-3.5*uAbre;float L=3.+6.*uAbre;f.fim=-(5.5+L);f.cai=
   f.ry=f.H/(1.-cos(min(f.ang,PI_)));f.rz=f.ry*(1.+.12*S(90.*G_,200.*G_,f.ang));f.zc=f.rz*sin(min(f.ang,PI_*.5));f.r=(f.ry+f.rz)*.5;return f;}
 vec2 pt(Fo f,float t,float e){float Y=f.ry+e,Z=f.rz+e;return t>PI_*1.5?vec2(f.zc+Z,f.ry-f.ry*clamp((t-PI_*1.5)/(50.*G_),0.,1.)):vec2(f.zc-Z*sin(t),f.ry-Y*cos(t));}
 vec2 tg(Fo f,float t){return t>PI_*1.5?vec2(0.,-1.):normalize(vec2(-f.rz*cos(t),f.ry*sin(t)));}
+vec3 rugas(float x,float c){vec3 r=vec3(0.);float k;${RUG.map(([a, p, q, f]) => `k=x*${p.toFixed(3)}+c*${q.toFixed(3)}+${f.toFixed(1)};r+=vec3(sin(k),cos(k)*${p.toFixed(3)},cos(k)*${q.toFixed(3)})*${a.toFixed(3)};`).join('')}return r;}
 // devolve (z,y), tangente no sentido costas -> praia, arco (para a textura correr parede acima) e fração até a ponta do lábio
 vec2 onda(float a,float seg,float t,out vec2 T,out float arco,out float fr,out float an,out Fo f){
   f=forma(a);float b=min(f.ang,150.*G_),gr=.11*f.H;vec2 p;

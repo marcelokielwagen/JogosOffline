@@ -4,10 +4,12 @@ import { forma, ponto } from '../motor/onda.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, { sin, cos, abs, PI, sign, hypot } = Math;
 const sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, volta = a => Math.atan2(sin(a), cos(a)), G = PI / 180;
 
+// Onda gigante: 1 unidade daqui = "esc" metros. Coisa grande se mexe devagar, por isso o tempo da onda anda a RITMO.
+export const RITMO = .80, KMH = 5.6;
 export const DIFS = {
-  facil:   { nome: 'Fácil',   H: 3.3, wp: 7.0, tol: 75, assist: 1,   folga: 1.6, grav: 8.2, deriva: .25, lab: 200, dur: 50, ref: 11000 },
-  normal:  { nome: 'Normal',  H: 3.9, wp: 8.0, tol: 52, assist: .45, folga: .8,  grav: 9.2, deriva: .6,  lab: 145, dur: 55, ref: 19000 },
-  dificil: { nome: 'Difícil', H: 4.7, wp: 9.0, tol: 36, assist: 0,   folga: .2,  grav: 9.8, deriva: 1,   lab: 137, dur: 60, ref: 27000 },
+  facil:   { nome: 'Fácil',   H: 3.4, esc: 3.5, wp: 7.0, tol: 75, assist: 1,   folga: 1.6, grav: 8.2, deriva: .25, lab: 200, dur: 46, ref: 11000 },
+  normal:  { nome: 'Normal',  H: 4.0, esc: 4.2, wp: 8.0, tol: 52, assist: .45, folga: .8,  grav: 9.2, deriva: .6,  lab: 145, dur: 50, ref: 19000 },
+  dificil: { nome: 'Difícil', H: 4.8, esc: 4.8, wp: 9.0, tol: 36, assist: 0,   folga: .2,  grav: 9.8, deriva: 1,   lab: 137, dur: 55, ref: 27000 },
 };
 
 export class Surf {
@@ -16,17 +18,19 @@ export class Surf {
 
   // ---------- partida ----------
   novaOnda(dif, idx) {
-    const d = this.d = DIFS[dif]; this.dif = dif; this.P = { H: d.H * (.95 + .1 * Math.random()) * (1 + .05 * idx), abre: 0, vida: 1 };
+    const d = this.d = DIFS[dif]; this.dif = dif; this.agua = 0; this.vmax = 0; this.P = { H: d.H * (.95 + .1 * Math.random()) * (1 + .05 * idx), abre: 0, vida: 1 };
     this.w_ = { t: 0, xb: 0, wp0: d.wp * (1 + .03 * idx), wp: d.wp, ph: Math.random() * 6.28 };
     // seções de tubo: quando o lábio se joga mais à frente
     this.secoes = []; let t = 7 + Math.random() * 3; while (t < d.dur - 9) { const du = 5 + Math.random() * 1.8; this.secoes.push([t, t + du]); t += du + 10 + Math.random() * 4; }
     this.x = 6; this.w = 2.2; this.v = d.wp * 1.35; this.dir = -.35; this.om = 0; this.pts = 0; this.combo = 1; this.chain = 0; this.comboT = 0; this.pump = null; this.pumpCool = 0; this.salto = 0;
-    this.curva = null; this.flo = null; this.air = null; this.wipe = null; this.tubo = 0; this.emTubo = false; this.saiu = 9; this.fimT = 0; this.perigo = 0; this.freia = 0; this.agacha = 0; this.maxDir = 0; this.topo = 0; this.repete = {}; this.rob = { sobe: false, t: 0 }; this.avisado = -1;
+    this.drop = false; this.rasga = 0; this.sobe = 0; this.curva = null; this.flo = null; this.air = null; this.wipe = null; this.tubo = 0; this.emTubo = false; this.saiu = 9; this.fimT = 0; this.perigo = 0; this.freia = 0; this.agacha = 0; this.maxDir = 0; this.topo = 0; this.repete = {}; this.rob = { sobe: false, t: 0 }; this.avisado = -1;
     this.stats = { tubos: 0, tuboTempo: 0, tuboMax: 0, aereos: 0, quedas: 0, impulsos: 0, giroMax: 0, batidas: 0, cutbacks: 0, floaters: 0 };
   }
-  comecar(dif, idx) { this.novaOnda(dif, idx); const f = forma(this.a, this.P); this.w = .66 * Math.min(f.ang, 150 * G) * f.r; this.dir = -.5; this.mode = 'pronto'; this.tPronto = 0; this.avisa('inicio'); }
+  comecar(dif, idx) { this.novaOnda(dif, idx); const f = forma(this.a, this.P); this.w = .66 * Math.min(f.ang, 150 * G) * f.r; this.dir = -.25; this.mode = 'pronto'; this.tPronto = 0; this.avisa('inicio'); }
   soltar() { this.mode = 'ride'; this.avisa('solta'); }
   parar() { this.novaOnda('normal', 0); this.mode = 'demo'; this.avisa('inicio'); }
+  // altura da onda em metros e velocidade em km/h, para mostrar na tela
+  get metros() { return Math.round(this.P.H * this.d.esc); } get kmh() { return Math.round(this.v * KMH); }
   get a() { return this.x - this.w_.xb; }
 
   aperta(q) { if (this.mode === 'ride') q === 'pump' ? this.impulso() : (this.salto = .38); }
@@ -39,7 +43,7 @@ export class Surf {
   pontua(txt, pts, cls, chave) { if (chave) { const n = this.repete[chave] = (this.repete[chave] || 0) + 1; pts *= Math.max(.4, 1.12 - n * .12); } const m = this.combo; this.pts += pts * m; this.comboT = 4.5; this.chain++; this.combo = Math.min(4, 1 + Math.floor(this.chain / 4)); if (this.mode !== 'demo') this.on.evento(txt, cls || 'bom', Math.round(pts * m), m); }
 
   // ---------- simulação ----------
-  passo(dt) { let r = Math.min(dt, .05); while (r > 1e-6) { const d = Math.min(r, 1 / 120); this.sub(d); r -= d; } }
+  passo(dt) { let r = Math.min(dt, .05) * RITMO; this.agua += r; while (r > 1e-6) { const d = Math.min(r, 1 / 120); this.sub(d); r -= d; } }
   sub(dt) {
     const W = this.w_, m = this.mode; if (m === 'pronto' || m === 'parado') { W.xb += W.wp * dt; this.x += W.wp * dt; this.tPronto = (this.tPronto || 0) + dt; return; }
     W.t += dt; W.wp = W.wp0 * (1 + .10 * sin(W.t * .31 + W.ph) + .04 * sin(W.t * .9 + W.ph)); W.xb += W.wp * dt; this.saiu += dt;
@@ -77,7 +81,7 @@ export class Surf {
     else if (this.emTubo) this.saiDoTubo();
     // ---------- perigos ----------
     if (!demo) { if (coberto && ang > d.lab * G) return this.cair('lábio'); if (a < f.fim + 1.2 - d.folga) return this.cair('espuma'); if (a > 30) return this.cair('ombro'); } else if (a < f.fim + 2.5) this.x += 6 * dt; else if (a > 20) this.x -= 6 * dt;
-    this.perigo = clamp(1 - (a - f.fim - 1.2) / 3.2, 0, 1); this.pts += this.v * .5 * dt; if (!demo && W.t >= d.dur + (coberto ? 2.5 : 0)) { if (this.emTubo) this.saiDoTubo(); this.mode = 'fim'; this.fimT = 0; this.pontua('ONDA COMPLETA!', 200, 'otimo'); this.avisa('completa'); }
+    this.perigo = clamp(1 - (a - f.fim - 1.2) / 3.2, 0, 1); this.pts += this.v * .5 * dt; this.vmax = Math.max(this.vmax, this.kmh); if (!demo && W.t >= d.dur + (coberto ? 2.5 : 0)) { if (this.emTubo) this.saiDoTubo(); this.mode = 'fim'; this.fimT = 0; this.pontua('ONDA COMPLETA!', 200, 'otimo'); this.avisa('completa'); }
   }
   saiDoTubo() { this.emTubo = false; this.saiu = 0; const t = this.tubo; this.tubo = 0; if (t > .8) { const s = this.stats; s.tubos++; s.tuboTempo += t; s.tuboMax = Math.max(s.tuboMax, t); this.v += 2.5; this.pontua((t > 3.5 ? 'TUBAÇO ' : 'TUBO ') + t.toFixed(1).replace('.', ',') + ' s!', 100 * t, 'otimo'); this.avisa('saiu', t); } else this.avisa('saiu', 0); }
 
@@ -89,6 +93,10 @@ export class Surf {
     if (fr < .42) { if (antes < -.25 && abs(antes) < 2) this.baixo = antes; if (this.baixo && this.dir > .55) { this.pontua('BOTTOM TURN', 50 + this.v * 3, 'bom', 'bt'); this.baixo = 0; this.avisa('curva', .6); } } else if (fr > .6) this.baixo = 0;
     // cutback: a prancha aponta de volta para a espuma e depois retoma
     if (abs(this.dir) > 2.1) this.cut = Math.max(this.cut || 0, abs(this.dir)); else if (this.cut && abs(this.dir) < 1.2) { const r = this.cut > 2.9; this.stats.cutbacks++; this.pontua(r ? 'ROUNDHOUSE CUTBACK!' : 'CUTBACK', (r ? 190 : 130) + this.v * 5, r ? 'otimo' : 'bom', 'cut'); this.cut = 0; this.avisa('curva', 1); }
+    // rasgada: no meio da parede, a prancha sobe e é virada com força para baixo
+    if (antes > .12 && this.dir <= .12) this.rasga = fr > .34 && fr < .70 && this.sobe > .5 ? this.v : 0; if (antes > .3) this.sobe = Math.max(this.sobe, antes); if (this.dir < -.35) { if (this.rasga) { this.pontua(this.rasga > 11 ? 'RASGADA GIGANTE!' : 'RASGADA', 60 + this.rasga * 7, this.rasga > 11 ? 'otimo' : 'bom', 'ras'); this.avisa('curva', 1.2); } this.rasga = 0; this.sobe = 0; }
+    // o "drop": despencar do alto até a base logo depois do reboque
+    if (!this.drop && fr < .30) { this.drop = true; this.pontua('DROP DE ' + this.metros + ' METROS!', 150, 'otimo'); this.avisa('curva', .8); }
     // aéreo: saltar perto do lábio, subindo
     if (this.salto > 0 && fr > .8 && s > .25 && f.ang < 150 * G) return this.voa(fr);
     if (fr > .80) { this.topo = .9; } else this.topo -= dt;
@@ -117,7 +125,7 @@ export class Surf {
   }
   cair(motivo) { if (this.mode === 'wipe') return; this.wipe = { t: 0, motivo, fim: false, air: this.air }; this.mode = 'wipe'; this.emTubo = false; this.flo = null; this.pump = null; this.air = null; this.stats.quedas++; this.combo = 1; this.chain = 0; this.comboT = 0; this.on.evento({ 'lábio': 'O LÁBIO ENGOLIU VOCÊ!', espuma: 'A ESPUMA PEGOU!', ombro: 'A ONDA FICOU PARA TRÁS!' }[motivo] || 'POUSO RUIM!', 'ruim', 0, 1); this.avisa('caiu', motivo); }
 
-  hud() { const a = this.air; return { pts: Math.round(this.pts), combo: this.combo, comboT: clamp(this.comboT / 4.5, 0, 1), v: clamp((this.v - 3) / 14, 0, 1), prog: clamp(this.w_.t / this.d.dur, 0, 1), pump: !!this.pump, ar: !!a, giro: a ? a.spin : 0, tol: this.d.tol, perigo: this.emTubo ? this.perigo * .4 : this.perigo, tubo: this.tubo, corre: this.mode === 'ride' && this.perigo > .4 }; }
+  hud() { const a = this.air; return { pts: Math.round(this.pts), combo: this.combo, comboT: clamp(this.comboT / 4.5, 0, 1), v: clamp((this.v - 3) / 14, 0, 1), prog: clamp(this.w_.t / this.d.dur, 0, 1), kmh: this.kmh, pump: !!this.pump, ar: !!a, giro: a ? a.spin : 0, tol: this.d.tol, perigo: this.emTubo ? this.perigo * .4 : this.perigo, tubo: this.tubo, corre: this.mode === 'ride' && this.perigo > .4 }; }
 }
 
 // Piloto automático: usado no fundo do menu e nos testes. hab = 0..1

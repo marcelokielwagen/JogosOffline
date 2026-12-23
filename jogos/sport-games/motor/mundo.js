@@ -13,6 +13,10 @@ export const corV = (rug = .85, x = {}) => new THREE.MeshStandardMaterial({ vert
 const CEUS = {
   manha: { alto: '#1769d8', meio: '#62b4f6', baixo: '#dcf2ff', dir: V(.50, .62, .52), sol: '#fff0d4', f: 3.2, hemi: ['#bfe4ff', '#d8e0a8'], contra: '#cfe8ff' },
   dourada: { alto: '#2a7fe0', meio: '#86c6f2', baixo: '#fff0cf', dir: V(-.66, .48, .55), sol: '#ffe0a8', f: 3.5, hemi: ['#cfe6ff', '#f2d9a0'], contra: '#cfe0ff' },
+  // beira-mar com o sol atrás da rampa: contorno dourado no corpo
+  praiaTarde: { alto: '#4f86b8', meio: '#a9c3cf', baixo: '#f6dfb8', dir: V(-.62, .44, -.52), sol: '#ffd59a', f: 4.2, hemi: ['#cfdcea', '#c9a984'], contra: '#ffe2c0' },
+  praiaPoente: { alto: '#6d7fa6', meio: '#e3a98a', baixo: '#ffc98a', dir: V(.60, .26, -.62), sol: '#ffae62', f: 4.4, hemi: ['#d8c8d8', '#c08a62'], contra: '#ffc79a' },
+  praiaRosa: { alto: '#6a5f86', meio: '#c98a92', baixo: '#ffb58a', dir: V(-.50, .20, -.72), sol: '#ff9a68', f: 2.8, hemi: ['#c9b4cc', '#a87862'], contra: '#ffb09a' },
   rosada: { alto: '#3f7be0', meio: '#9cc3f2', baixo: '#ffd6bd', dir: V(.72, .40, .50), sol: '#ffd09a', f: 3.5, hemi: ['#e0dcff', '#f5c9a0'], contra: '#ffd9e8' },
 };
 export function Mundo(M, { hora = 'manha', raio = 11, nevoa = [60, 330], nuvens = .5 } = {}) {
@@ -79,10 +83,10 @@ export function placa(txt, { w = 4, h = 1, cor = '#e5322d', letra = '#ffffff', f
   const m = malha(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex(c), roughness: .7, side: THREE.DoubleSide })); m.position.set(...pos); m.rotation.y = ry; return m;
 }
 // arquibancada com torcida animada; devolve a torcida (userData.atualiza(t, animo))
-export function arquibancada(W, { x = 0, z = -12, larg = 22, filas = 5, base = .6, prof = .85, sobe = .55, vazio = .08, cor = '#dfe6ee', frente = '#1f9fe0' } = {}) {
-  const P = [], L = [], r = sorte(5); for (let f = 0; f < filas; f++) { const y = base + f * sobe, zz = z - f * prof; P.push(bloco(x, y / 2 - .02, zz, larg, y, prof, f % 2 ? cor : '#b9cedd'), bloco(x, y + .03, zz + prof * .30, larg, .06, .3, '#e9a24a')); for (let i = 0; i < larg / .62 - 1; i++) if (r() > vazio) L.push({ x: x - larg / 2 + .5 + i * .62 + (r() - .5) * .12, y: y + .02, z: zz + .02, r: (r() - .5) * .3 }); }
+export function arquibancada(W, { x = 0, z = -12, larg = 22, filas = 5, base = .6, prof = .85, sobe = .55, vazio = .08, cor = '#dfe6ee', cor2 = '#b9cedd', banco = '#e9a24a', frente = '#1f9fe0', cores } = {}) {
+  const P = [], L = [], r = sorte(5); for (let f = 0; f < filas; f++) { const y = base + f * sobe, zz = z - f * prof; P.push(bloco(x, y / 2 - .02, zz, larg, y, prof, f % 2 ? cor : cor2), bloco(x, y + .03, zz + prof * .30, larg, .06, .3, banco)); for (let i = 0; i < larg / .62 - 1; i++) if (r() > vazio) L.push({ x: x - larg / 2 + .5 + i * .62 + (r() - .5) * .12, y: y + .02, z: zz + .02, r: (r() - .5) * .3 }); }
   P.push(bloco(x, base / 2 + .35, z + prof / 2 + .06, larg + .2, base + .7, .1, frente), bloco(x, base + .74, z + prof / 2 + .06, larg + .3, .08, .16, '#ffffff')); for (const s of [-1, 1]) P.push(bloco(x + s * (larg / 2 + .06), (base + filas * sobe) / 2, z - filas * prof / 2 + prof / 2, .1, base + filas * sobe, filas * prof, frente));
-  W.c.add(malha(junta(P), corV(.8))); const t = Torcida(L, { leve: W.leve }, junta, onde); t.castShadow = false; W.c.add(t); return t;
+  W.c.add(malha(junta(P), corV(.8))); const t = Torcida(L, { leve: W.leve, ...(cores ? { cores } : {}) }, junta, onde); t.castShadow = false; W.c.add(t); return t;
 }
 export function tenda(a = '#ff5a3c', b = '#ffffff') {
   const P = []; for (const [x, z] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) P.push([CIL, onde(x, 1.15, z, 0, 0, 0, [.035, 2.3, .035]), '#f4f6fa']); const q = [[-1.6, -1.6], [1.6, -1.6], [1.6, 1.6], [-1.6, 1.6]], y = 2.3, t = 3.2;

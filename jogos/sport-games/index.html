@@ -51,6 +51,7 @@
       <div id="difs"></div>
       <ul class="como">
         <li><b>Direção</b> (dedo à esquerda ou setas): a prancha vai para onde você aponta. ↓ desce e ganha velocidade, ↑ sobe, ← faz a volta em direção à espuma (cutback).</li>
+        <li>A moto aquática puxa você até a onda gigante e solta o cabo no <b>VAI!</b>. Desça a parede inteira para ganhar o <b>DROP</b>; vire forte lá embaixo, suba e faça a <b>RASGADA</b> no alto.</li>
         <li><b>IMPULSO</b> (ou tecla Z): desça, vire para cima e aperte quando aparecer o aviso. É o que dá mais velocidade.</li>
         <li><b>SALTO</b> (ou barra de espaço): no alto da onda, subindo. No ar, ←/→ giram e segurar o botão agarra a prancha. Virar no alto dá <b>batida no lábio</b>; ficar em cima da crista, perto da espuma, dá <b>floater</b>.</li>
         <li><b>TUBO</b>: quando a onda se abrir, segure ← para esperar o lábio cobrir você. Lá dentro, ← freia, → acelera para sair. Fique no meio da parede.</li>
@@ -64,8 +65,7 @@
     <button class="voltar" id="vselVoltar">◀ MENU</button>
     <div class="painel larga">
       <h2>🏐 VÔLEI</h2>
-      <p class="sub">6 contra 6 no ginásio · torneio de 3 partidas · melhor de 3 sets de 5 pontos</p>
-      <div class="modos"><button class="modo" data-modo="2d">2D<small>de lado, frente e trás</small></button><button class="modo" data-modo="3d">3D<small>a quadra toda, com câmera viva</small></button></div>
+      <p class="sub">2D, visto de lado · 6 contra 6 · torneio de 3 partidas · melhor de 3 sets de 5 pontos</p>
       <div id="vdifs"></div>
       <ul class="como" id="vcomo2">
         <li><b>← →</b> (dedo à esquerda ou setas): corre com <b>o seu jogador</b>, o da seta amarela, para frente e para trás. Chegue no círculo do chão antes da bola. Longe demais? Aperte mesmo assim: ele mergulha.</li>
@@ -93,9 +93,9 @@
       <div id="hdifs"></div>
       <ul class="como">
         <li><b>BOMBEAR</b>: toque quando o skatista passar pelo fundo da rampa (aparece o aviso). Quanto mais no centro, mais velocidade. Agachar (arrastar para baixo) ajuda.</li>
-        <li>Com velocidade ele sai da borda e voa. <b>Arraste ←/→ no ar</b> para girar (180, 360, 540...).</li>
-        <li><b>MANOBRA</b>: segure para <b>agarrar</b> a prancha (parado, para cima e para baixo são três pegadas diferentes). Toque rápido faz um <b>kickflip</b>.</li>
-        <li><b>Parada de mão</b>: chegue devagar na borda segurando MANOBRA e solte em cerca de 1 segundo. <b>Pouse alinhado</b> (seta do anel para cima) ou você cai.</li>
+        <li>Com velocidade ele sai da borda e voa. <b>Arraste ←/→ no ar</b> para girar (180, 360, 540...). Girando com <b>↓</b> ele vira de cabeça para baixo: é o <b>McTwist</b>.</li>
+        <li><b>MANOBRA</b>: segure para <b>agarrar</b> a prancha (parado, para cima e para baixo são três pegadas diferentes). Toque rápido faz um <b>kickflip</b> (com ↓, heelflip).</li>
+        <li><b>Na borda, devagar</b>: segure ←/→ para deslizar no cano (<b>grind</b>), ↓ para o <b>rock</b>, ou MANOBRA para a <b>parada de mão</b> (solte em 1 segundo). <b>Pouse alinhado</b> (seta do anel para cima) ou você cai.</li>
       </ul>
       <button class="grande" id="hjogar">▶ ANDAR</button>
     </div>
@@ -211,6 +211,6 @@
 <div id="erro" hidden></div>
 
 <script type="module" src="js/nucleo.js"></script>
-<script src="../../js/versao.js" data-v="2"></script>
+<script src="../../js/versao.js" data-v="3"></script>
 </body>
 </html>
