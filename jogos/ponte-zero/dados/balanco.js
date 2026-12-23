@@ -18,10 +18,16 @@ export const ARMAS = [
 export const ESPECIAL = { m: 3, b: 4, l: 5 }; // letra usada nos portões
 
 // escolhida no menu. Fácil é o jogo como nasceu; as outras deixam a horda mais dura e numerosa, o chefe mais forte e o aviso mais curto
+// forca = vida dos zumbis; vida = vida dos chefes; horda = tamanho; aviso = tempo da marca no chão; perda = quantos caem no golpe
+// vel = pressa dos zumbis; pausa = descanso do chefe entre golpes; elite = chance de um zumbi comum vir como elite
+// inicio = soldados a mais na largada, para o começo não ser só sorte
+// segue = quanto a horda endurece quando o pelotão está maior que o esperado para aquele ponto do nível
 export const DIFICULDADES = [
-  { nome: 'Fácil', forca: 1, vida: 1, horda: 1, aviso: 1, perda: 1 },
-  { nome: 'Médio', forca: 1.2, vida: 1.08, horda: 1.12, aviso: .94, perda: 1.12 },
-  { nome: 'Difícil', forca: 1.42, vida: 1.18, horda: 1.22, aviso: .88, perda: 1.25 },
+  { nome: 'Fácil', forca: 1, vida: 1, horda: 1, aviso: 1, perda: 1, vel: 1, pausa: 1, elite: 0, segue: .12, inicio: 2 },
+  { nome: 'Médio', forca: 1.2, vida: 1.1, horda: 1.12, aviso: .94, perda: 1.12, vel: 1.04, pausa: .95, elite: .01, segue: .45 },
+  { nome: 'Difícil', forca: 1.42, vida: 1.22, horda: 1.22, aviso: .88, perda: 1.25, vel: 1.08, pausa: .88, elite: .025, segue: .7, inicio: 1 },
+  { nome: 'Extremo', forca: 1.68, vida: 1.36, horda: 1.32, aviso: .82, perda: 1.4, vel: 1.13, pausa: .8, elite: .045, segue: .9, inicio: 3 },
+  { nome: 'Pesadelo', forca: 2, vida: 1.52, horda: 1.42, aviso: .76, perda: 1.55, vel: 1.18, pausa: .72, elite: .07, segue: 1.1, inicio: 5 },
 ];
 
 export const ZUMBIS = {
@@ -32,6 +38,16 @@ export const ZUMBIS = {
   escudeiro: { vida: 45, vel: 1.7, raio: .5, custo: 1, escala: 1.1, pontos: 3, escudo: 130 },
   // atirador: para longe e cospe gosma, com marca no chão antes de cair
   atirador: { vida: 45, vel: 2, raio: .42, custo: 1, escala: 1.04, pontos: 3, cospe: 3.4 },
+  // inchado: estoura ao cair e fere quem estiver perto, zumbi ou soldado; melhor derrubar de longe
+  inchado: { vida: 95, vel: 1.6, raio: .52, custo: 2, escala: 1.12, pontos: 3, estoura: 2.5 },
+  // rastejador: um zumbi comum que caiu mas não morreu e vem se arrastando
+  rastejador: { vida: 16, vel: 1.5, raio: .42, custo: 1, escala: 1, pontos: 1 },
+  // saltador: corre e pula por cima da linha de frente
+  saltador: { vida: 32, vel: 4, raio: .4, custo: 1, escala: 1, pontos: 2, salta: true },
+  // gritadora: fica atrás e apressa todos em volta até cair
+  gritadora: { vida: 70, vel: 2, raio: .4, custo: 1, escala: 1.02, pontos: 4, grita: 6.5 },
+  // elite: alto, rápido e resistente
+  elite: { vida: 340, vel: 2.5, raio: .5, custo: 3, escala: 1.2, pontos: 7 },
 };
 
 // ---------- chefes ----------

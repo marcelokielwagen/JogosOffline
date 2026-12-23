@@ -1,6 +1,6 @@
 // Portões de energia (2 ou 3 lados, parados ou correndo), barris, caixas, gaiolas, carros, muros e vãos da ponte, com os números sempre iguais ao efeito real.
 import * as THREE from 'three';
-import { materialDesenho, contorno, Pecas, caixaRedonda, caixaChanfro } from './desenho.js';
+import { materialDesenho, acesa, Pecas, caixaRedonda, caixaChanfro } from './desenho.js';
 import { ARMAS } from '../dados/balanco.js';
 
 const LARG = 5, ALT = 3.1;
@@ -9,7 +9,7 @@ const legenda = l => l.tipo === 'tiro' ? 'ATIRE' : l.tipo === 'arma' ? 'MELHOR' 
 
 // desenho da arma no portão
 function figura(x, arma, cx, cy) {
-  x.save(); x.translate(cx, cy); x.lineJoin = 'round'; x.lineWidth = 8; x.strokeStyle = '#1a1220';
+  x.save(); x.translate(cx, cy); x.lineJoin = 'round'; x.lineWidth = 6; x.strokeStyle = 'rgba(8,10,14,.85)';
   const P = (cor, ...p) => { x.beginPath(); p.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.stroke(); x.fillStyle = cor; x.fill(); };
   if (arma === 4) { P('#e0352b', [-54, -13], [40, -13], [40, 13], [-54, 13]); P('#8d97a6', [-70, -20], [-52, -13], [-52, 13], [-70, 20]); P('#ffc62e', [40, -14], [70, 0], [40, 14]); P('#1d1822', [-12, 13], [2, 13], [-2, 34], [-14, 34]); P('#fbf6ea', [-26, -13], [-14, -13], [-14, 13], [-26, 13]); }
   else if (arma === 3) { P('#5d6675', [-6, -18], [66, -18], [66, -8], [-6, -8]); P('#5d6675', [-6, -5], [66, -5], [66, 5], [-6, 5]); P('#5d6675', [-6, 8], [66, 8], [66, 18], [-6, 18]); P('#8d97a6', [36, -22], [46, -22], [46, 22], [36, 22]); P('#ffc62e', [-56, -24], [-4, -24], [-4, 24], [-56, 24]); P('#1d1822', [-40, 24], [-26, 24], [-30, 42], [-44, 42]); }
@@ -20,7 +20,7 @@ function letreiro(w = 256, h = 160) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return { c, t, escrever(a, b, arma) {
-    const x = c.getContext('2d'), F = '"Arial Black", system-ui, sans-serif'; x.clearRect(0, 0, w, h); x.textAlign = 'center'; x.lineJoin = 'round'; x.strokeStyle = '#1a1220'; x.fillStyle = '#fff';
+    const x = c.getContext('2d'), F = '"Arial Black", system-ui, sans-serif'; x.clearRect(0, 0, w, h); x.textAlign = 'center'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(8,10,14,.82)'; x.fillStyle = '#f7f8f8';
     const L = (s, px, y, e) => { x.font = `900 ${px}px ${F}`; const k = Math.min(1, (w - 16) / x.measureText(s).width); x.save(); x.translate(cx, y); x.scale(k, 1); x.lineWidth = e; x.strokeText(s, 0, 0); x.fillText(s, 0, 0); x.restore(); }; let cx = w / 2;
     if (arma !== undefined) { figura(x, arma, 168, 56); cx = 54; x.font = `900 78px ${F}`; x.lineWidth = 13; x.strokeText(a, cx, 88); x.fillText(a, cx, 88); cx = w / 2; L(b, 34, 146, 9); return void (t.needsUpdate = true); }
     if (b === undefined) L(a, h * .6, h * .72, 12); else { L(a, a.length > 3 ? 70 : 100, 100, 14); L(b, 30, 146, 9); }
@@ -28,7 +28,7 @@ function letreiro(w = 256, h = 160) {
   } };
 }
 const VERT = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
-// carro gordinho de desenho (frente para -z)
+// carro (frente para -z)
 export function pecasCarro(cor = '#d63a2c', velho = false) {
   const P = new Pecas().por(caixaRedonda(1.9, .62, 4.2, .16, 1), cor, { y: .62 }).por(caixaRedonda(1.62, .62, 2.1, .2, 1), cor, { y: 1.12, z: .25 }).por(caixaChanfro(1.68, .36, 1.5, .06), '#8fd0ee', { y: 1.16, z: .25 }).por(caixaChanfro(1.36, .36, 2.2, .06), '#8fd0ee', { y: 1.15, z: .25 }).por(caixaChanfro(1.94, .16, .3, .04), '#3a3550', { y: .42, z: -2.05 }).por(caixaChanfro(1.94, .16, .3, .04), '#3a3550', { y: .42, z: 2.05 });
   for (const s of [-1, 1]) { P.por(caixaChanfro(.42, .18, .1, .03), '#fff3c0', { x: s * .62, y: .7, z: -2.08 }).por(caixaChanfro(.4, .16, .1, .03), '#e0352b', { x: s * .64, y: .72, z: 2.08 }); for (const z of [-1.3, 1.3]) P.por(new THREE.CylinderGeometry(.38, .38, .28, 14).rotateZ(Math.PI / 2), '#2a2430', { x: s * .84, y: .38, z }).por(new THREE.CylinderGeometry(.2, .2, .3, 10).rotateZ(Math.PI / 2), '#d8d4e0', { x: s * .85, y: .38, z }); }
@@ -39,21 +39,21 @@ export function pecasCarro(cor = '#d63a2c', velho = false) {
 export function criarPortoes(cena, S, ruido) {
   const lixo = [], D = o => (lixo.push(o), o), grupos = [];
   const gPainel = D(new THREE.PlaneGeometry(1, ALT - .2)), gTxt = D(new THREE.PlaneGeometry(3.1, 1.94));
-  const mObj = D(materialDesenho({}, { ruido, borda: 1 })), mBorda = D(contorno({ esp: .02 }));
-  const com = (P, g) => { const geo = D(P.pronta()); return pai => { const m = new THREE.Mesh(geo, mObj), b = new THREE.Mesh(geo, mBorda); m.castShadow = m.receiveShadow = true; m.add(b); (pai.userData.pecas ??= []).push([m, b]); pai.add(m); return m; }; };
-  // longe: sem contorno e sem sombra (não dá para ver, e pesa)
-  const longe = (g, perto) => { const sim = perto < 40; if (g.userData.sim !== sim) { g.userData.sim = sim; for (const [m, b] of g.userData.pecas || []) { m.castShadow = sim; b.visible = sim; } } };
-  const poste = com(new Pecas().por(new THREE.CylinderGeometry(.16, .2, ALT + .5, 10), '#3a3550', { y: (ALT + .5) / 2 }).por(new THREE.CylinderGeometry(.36, .44, .34, 10), '#ffc62e', { y: .17 }).por(new THREE.SphereGeometry(.24, 10, 8), '#ffc62e', { y: ALT + .6 }));
+  const mObj = D(materialDesenho({}, { ruido }));
+  const com = (P, g) => { const geo = D(P.pronta()); return pai => { const m = new THREE.Mesh(geo, mObj); m.castShadow = m.receiveShadow = true; (pai.userData.pecas ??= []).push(m); pai.add(m); return m; }; };
+  // longe: sem sombra (não dá para ver, e pesa)
+  const longe = (g, perto) => { const sim = perto < 40; if (g.userData.sim !== sim) { g.userData.sim = sim; for (const m of g.userData.pecas || []) m.castShadow = sim; } };
+  const poste = com(new Pecas().por(caixaChanfro(.24, ALT + .5, .24, .04), '#4a4f54', { y: (ALT + .5) / 2 }).por(caixaChanfro(.62, .22, .62, .06), '#3a3d40', { y: .11 }).por(caixaChanfro(.3, .5, .3, .04), '#d29a17', { y: .5 }).por(caixaChanfro(.34, .16, .34, .04), '#2a2c2e', { y: ALT + .5 }).por(new THREE.CylinderGeometry(.05, .05, .1, 8), acesa('#ffcf80'), { y: ALT + .63 }));
   const trilho = com(new Pecas().por(caixaRedonda(9.6, .16, .34, .06, 1), '#3a3550', { y: .06 }).por(caixaRedonda(9.6, .06, .12, .02, 1), '#ffc62e', { y: .15 }).por(caixaRedonda(9.9, .16, .16, .06, 1), '#3a3550', { y: ALT + .42 }));
-  const AZUL = new THREE.Color('#1d7bff'), VERM = new THREE.Color('#ff2a1a'), OURO = new THREE.Color('#ffae0d');
+  const AZUL = new THREE.Color('#1a6fe0'), VERM = new THREE.Color('#e0261a'), OURO = new THREE.Color('#e8960c');
   for (const p of S.portoes) {
     const g = new THREE.Group(); g.position.z = -p.d; cena.add(g); if (p.anda) trilho(g);
     const postes = Array.from({ length: p.lados.length + 1 }, () => poste(g));
     const lados = p.lados.map(l => {
       const u = { uCor: { value: new THREE.Color() }, uA: { value: 1 }, uL: { value: 5 } };
-      const m = D(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: u, vertexShader: VERT, fragmentShader: 'varying vec2 vU; uniform vec3 uCor; uniform float uA, uL; void main(){ vec2 e = abs(vU - .5) * vec2(uL, 2.9), q = vec2(uL * .5, 1.45) - e; float b = min(q.x, q.y); vec3 c = uCor; float a = .46 + .16 * step(.5, fract((vU.x * uL + vU.y * 2.9) * .5)); if (b < .2) { c = mix(uCor, vec3(1.), .55); a = .95; } if (b < .06 || (b > .2 && b < .25)) { c = uCor * .22; a = .9; } gl_FragColor = vec4(c, a * uA); \n#include <colorspace_fragment>\n }' }));
+      const m = D(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: u, vertexShader: VERT, fragmentShader: 'varying vec2 vU; uniform vec3 uCor; uniform float uA, uL; void main(){ vec2 e = abs(vU - .5) * vec2(uL, 2.9), q = vec2(uL * .5, 1.45) - e; float b = min(q.x, q.y), lin = .5 + .5 * sin(vU.y * 2.9 * 42.), tubo = smoothstep(.1, .05, abs(b - .1)); vec3 c = uCor * (.75 + .25 * lin); float a = .3 + .34 * exp(-b * 2.6) + .16 * (1. - vU.y) + .05 * lin; c = mix(c, mix(uCor, vec3(1.), .55) * 1.9, tubo); a = mix(a, 1., tubo); a *= smoothstep(0., .04, b); gl_FragColor = vec4(c, a * uA); \n#include <colorspace_fragment>\n }' }));
       const painel = new THREE.Mesh(gPainel, m); painel.position.y = ALT / 2 + .15; painel.renderOrder = 3;
-      const L = letreiro(), mL = D(new THREE.MeshBasicMaterial({ map: D(L.t), transparent: true, depthWrite: false, fog: false, toneMapped: false })), txt = new THREE.Mesh(gTxt, mL); txt.position.set(0, ALT / 2 + .15, .06); txt.renderOrder = 4;
+      const L = letreiro(), mL = D(new THREE.MeshBasicMaterial({ map: D(L.t), transparent: true, depthWrite: false, fog: false, toneMapped: false, color: new THREE.Color(1.9, 1.9, 1.9) })), txt = new THREE.Mesh(gTxt, mL); txt.position.set(0, ALT / 2 + .15, .06); txt.renderOrder = 4;
       g.add(painel, txt);
       return { l, u, L, mL, txt, painel, pulo: 0, ultimo: '' };
     });
@@ -62,17 +62,17 @@ export function criarPortoes(cena, S, ruido) {
   // ---------- barris, caixas, gaiolas, carros e hidrantes ----------
   const perf = [[0, 0], [.3, 0], [.33, .04], [.3, .08], [.3, .28], [.34, .32], [.3, .36], [.3, .56], [.34, .6], [.3, .64], [.3, .84], [.33, .88], [.3, .92], [0, .92]].map(([x, y]) => new THREE.Vector2(x, y));
   const pB = new Pecas(); for (const [x, z, e] of [[0, 0, 1], [.5, -.25, .96], [-.46, -.35, 1.02]]) pB.por(new THREE.LatheGeometry(perf, 14), '#e0352b', { x, z, s: e * 1.15 }).por(new THREE.CylinderGeometry(.36, .36, .2, 14), '#ffc62e', { x, y: .53 * e, z, s: [e, 1, e] });
-  const barril = com(pB), caixa = com(new Pecas().por(caixaRedonda(1.2, 1, 1, .1, 1), '#3fa34d').por(caixaRedonda(1.26, .16, 1.06, .05, 1), '#fbf6ea', { y: .28 }).por(caixaRedonda(.2, 1.06, 1.06, .05, 1), '#fbf6ea').por(caixaRedonda(.62, .2, 1.1, .05, 1), '#ffc62e', { y: -.12 }).por(caixaRedonda(.2, .62, 1.1, .05, 1), '#ffc62e', { y: -.12 }));
+  const barril = com(pB), caixa = com(new Pecas().por(caixaRedonda(1.2, 1, 1, .1, 1), '#4a5a34').por(caixaRedonda(1.26, .16, 1.06, .05, 1), '#fbf6ea', { y: .28 }).por(caixaRedonda(.2, 1.06, 1.06, .05, 1), '#fbf6ea').por(caixaRedonda(.62, .2, 1.1, .05, 1), '#ffc62e', { y: -.12 }).por(caixaRedonda(.2, .62, 1.1, .05, 1), '#ffc62e', { y: -.12 }));
   const copa = D(new Pecas().por(new THREE.SphereGeometry(1.2, 12, 6, 0, 6.29, 0, 1.5), '#ff7a1f', { y: 2.1, s: [1, .75, 1] }).por(new THREE.SphereGeometry(1.21, 12, 6, 0, .52, 0, 1.5), '#fbf6ea', { y: 2.1, s: [1, .75, 1] }).por(new THREE.SphereGeometry(1.21, 12, 6, 2.1, .52, 0, 1.5), '#fbf6ea', { y: 2.1, s: [1, .75, 1] }).por(new THREE.SphereGeometry(1.21, 12, 6, 4.2, .52, 0, 1.5), '#fbf6ea', { y: 2.1, s: [1, .75, 1] }).pronta());
   // gaiola com soldados presos
   const pG = new Pecas().por(caixaRedonda(1.9, .16, 1.5, .05, 1), '#3a3550', { y: .08 }).por(caixaRedonda(1.9, .16, 1.5, .05, 1), '#ffc62e', { y: 1.78 }).por(caixaRedonda(.34, .3, .16, .06, 1), '#ffc62e', { y: .95, z: .76 });
   for (const x of [-.88, -.44, 0, .44, .88]) for (const z of [-.68, .68]) pG.por(new THREE.CylinderGeometry(.045, .045, 1.6, 7), '#8d97a6', { x, y: .92, z });
   for (const x of [-.88, .88]) pG.por(new THREE.CylinderGeometry(.045, .045, 1.6, 7), '#8d97a6', { x, y: .92, z: 0 });
-  for (const [x, z, e] of [[-.44, .1, 1], [.42, .05, .96], [0, -.2, 1.04]]) pG.por(new THREE.SphereGeometry(.23, 12, 9), '#e8a878', { x, y: 1.06 * e, z }).por(new THREE.SphereGeometry(.27, 12, 7, 0, 6.29, 0, 1.6), '#1f8fa8', { x, y: 1.1 * e, z }).por(caixaRedonda(.38, .5, .3, .12, 1), '#1f86a0', { x, y: .66, z }).por(caixaRedonda(.34, .34, .28, .1, 1), '#c79a5c', { x, y: .32, z }).por(new THREE.SphereGeometry(.045, 7, 5), '#1d1822', { x: x - .08, y: 1.07 * e, z: z + .2 }).por(new THREE.SphereGeometry(.045, 7, 5), '#1d1822', { x: x + .08, y: 1.07 * e, z: z + .2 });
-  const gaiola = com(pG), cxArma = com(new Pecas().por(caixaRedonda(1.6, .95, 1.1, .1, 1), '#c98a1f', { y: .5 }).por(caixaRedonda(1.68, .2, 1.18, .06, 1), '#3a3550', { y: .92 }).por(caixaRedonda(1.68, .14, 1.18, .05, 1), '#3a3550', { y: .1 }).por(caixaRedonda(.18, 1, 1.18, .05, 1), '#3a3550', { x: .5, y: .5 }).por(caixaRedonda(.18, 1, 1.18, .05, 1), '#3a3550', { x: -.5, y: .5 }).por(caixaRedonda(.36, .26, .1, .05, 1), '#ffe27a', { y: .62, z: .56 }).por(new THREE.CylinderGeometry(.06, .06, .7, 8).rotateZ(Math.PI / 2), '#8d97a6', { y: 1.06 }));
+  for (const [x, z, e] of [[-.44, .1, 1], [.42, .05, .96], [0, -.2, 1.04]]) pG.por(new THREE.SphereGeometry(.23, 12, 9), '#a87a5e', { x, y: 1.06 * e, z }).por(new THREE.SphereGeometry(.27, 12, 7, 0, 6.29, 0, 1.6), '#454b36', { x, y: 1.1 * e, z }).por(caixaRedonda(.38, .5, .3, .12, 1), '#525a3e', { x, y: .66, z }).por(caixaRedonda(.34, .34, .28, .1, 1), '#5a553e', { x, y: .32, z }).por(new THREE.SphereGeometry(.045, 7, 5), '#1d1822', { x: x - .08, y: 1.07 * e, z: z + .2 }).por(new THREE.SphereGeometry(.045, 7, 5), '#1d1822', { x: x + .08, y: 1.07 * e, z: z + .2 });
+  const gaiola = com(pG), cxArma = com(new Pecas().por(caixaRedonda(1.6, .95, 1.1, .1, 1), '#5b5f3a', { y: .5 }).por(caixaRedonda(1.68, .2, 1.18, .06, 1), '#3a3550', { y: .92 }).por(caixaRedonda(1.68, .14, 1.18, .05, 1), '#3a3550', { y: .1 }).por(caixaRedonda(.18, 1, 1.18, .05, 1), '#3a3550', { x: .5, y: .5 }).por(caixaRedonda(.18, 1, 1.18, .05, 1), '#3a3550', { x: -.5, y: .5 }).por(caixaRedonda(.36, .26, .1, .05, 1), '#ffe27a', { y: .62, z: .56 }).por(new THREE.CylinderGeometry(.06, .06, .7, 8).rotateZ(Math.PI / 2), '#8d97a6', { y: 1.06 }));
   const hid = com(new Pecas().por(new THREE.CylinderGeometry(.3, .34, .16, 14), '#8d97a6', { y: .08 }).por(new THREE.CylinderGeometry(.24, .26, .8, 14), '#e8352b', { y: .5 }).por(new THREE.SphereGeometry(.27, 14, 7, 0, 6.29, 0, 1.6), '#e8352b', { y: .88 }).por(new THREE.CylinderGeometry(.08, .08, .16, 8), '#ffc62e', { y: 1.16 }).por(new THREE.CylinderGeometry(.13, .13, .72, 12).rotateZ(Math.PI / 2), '#ffc62e', { y: .62 }).por(new THREE.CylinderGeometry(.14, .14, .2, 12).rotateX(Math.PI / 2), '#8fd0ee', { y: .6, z: .28 }));
-  const CC = ['#d63a2c', '#2d7bd0', '#f2b51d', '#3fa34d', '#e8662a', '#7a4fc0'], carros = [], carro = i => carros[i % 6] ??= com(pecasCarro(CC[i % 6]));
-  const rotulo = (w = 160, h = 80) => { const L = letreiro(w, h), mL = D(new THREE.SpriteMaterial({ map: D(L.t), depthWrite: false, fog: false, toneMapped: false })), s = new THREE.Sprite(mL); s.renderOrder = 4; return { L, s }; };
+  const CC = ['#8a221c', '#2f5578', '#b89a4c', '#3a5c44', '#cfccc2', '#94502a'], carros = [], carro = i => carros[i % 6] ??= com(pecasCarro(CC[i % 6]));
+  const rotulo = (w = 160, h = 80) => { const L = letreiro(w, h), mL = D(new THREE.SpriteMaterial({ map: D(L.t), depthWrite: false, fog: false, toneMapped: false, color: new THREE.Color(1.7, 1.7, 1.7) })), s = new THREE.Sprite(mL); s.renderOrder = 4; return { L, s }; };
   const barris = S.barris.map((b, i) => {
     const g = new THREE.Group(); g.position.set(b.x, 0, -b.d); g.visible = false; cena.add(g); let pq = null, duplo = false, y = 1.6;
     if (b.tipo === 'reforco' && b.da?.tipo === 'especial') { cxArma(g); pq = new THREE.Mesh(copa, mObj); g.add(pq); y = 1.6; }
@@ -87,7 +87,7 @@ export function criarPortoes(cena, S, ruido) {
   function obra(o) {
     const g = new THREE.Group(); cena.add(g); let L = null, s = null, n = obras.size;
     if (o.tipo === 'carro') { const m = carro(n + 1)(g); m.rotation.y = (o.caiu ? .35 : .12) * (n % 2 ? 1 : -1) + (n % 3 === 0 ? Math.PI : 0); g.position.set(o.x, 0, -o.d); ({ L, s } = rotulo()); s.position.y = 2; s.scale.set(1.3, .65, 1); g.add(s); }
-    else if (o.tipo === 'escombro') { const P = new Pecas(); for (const [x, y, z, r, c] of [[0, .5, 0, .85, '#6a5560'], [.55, .35, .3, .5, '#8a7078'], [-.55, .3, .2, .5, '#57444e'], [.1, 1.1, -.1, .45, '#8a7078'], [-.3, .9, .4, .34, '#ff7a1e']]) P.por(new THREE.DodecahedronGeometry(r, 0), c, { x, y, z, ry: x * 5 }); com(P)(g); g.position.set(o.x, 0, -o.d); ({ L, s } = rotulo()); s.position.y = 1.9; s.scale.set(1.3, .65, 1); g.add(s); }
+    else if (o.tipo === 'escombro') { const P = new Pecas(); for (const [x, y, z, r, c] of [[0, .5, 0, .85, '#6a635a'], [.55, .35, .3, .5, '#8a8276'], [-.55, .3, .2, .5, '#544e47'], [.1, 1.1, -.1, .45, '#8a8276'], [-.3, .9, .4, .34, '#7a4a30']]) P.por(new THREE.IcosahedronGeometry(r, 1), c, { x, y, z, ry: x * 5, s: [1, .8, .9] }); com(P)(g); g.position.set(o.x, 0, -o.d); ({ L, s } = rotulo()); s.position.y = 1.9; s.scale.set(1.3, .65, 1); g.add(s); }
     else if (o.tipo === 'muralha') { // muralha comprida de concreto, com faixa amarela e preta no alto e blocos marcados
       const P = new Pecas(), c = o.d1 - o.d0, w = o.x1 - o.x0;
       P.por(caixaRedonda(w + .5, .3, c, .06, 1), '#7d7488', { y: .15 }).por(caixaRedonda(w, 1.9, c, .1, 1), '#b9aecb', { y: 1.15 }).por(caixaRedonda(w + .06, .22, c, .05, 1), '#ffc62e', { y: 2.06 });
@@ -110,9 +110,9 @@ export function criarPortoes(cena, S, ruido) {
     vertexShader: 'attribute vec4 aV; varying vec3 vP; varying vec4 vV; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vP = w.xyz; vV = aV; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `uniform sampler2D tRuido; uniform vec3 uAgua, uConc; varying vec3 vP; varying vec4 vV; void main(){
       float n = texture2D(tRuido, vP.xz * .12).r * .7 + texture2D(tRuido, vP.xz * .5).g * .3; vec2 q = min(vP.xz - vV.xz, vV.yw - vP.xz); float b = min(q.x, q.y) - (n - .3) * 1.1; if (b < 0.) discard;
-      if (b < .12) { gl_FragColor = vec4(.07, .05, .1, 1.); } else if (b < .34) { gl_FragColor = vec4(uConc * .8, 1.); } else {
+      if (b < .3) { gl_FragColor = vec4(uConc * (.3 + .55 * n) * smoothstep(-.1, .16, b), 1.); } else {
         vec3 d = normalize(vP - cameraPosition); float tx = d.x > 0. ? (vV.y - vP.x) / d.x : (vV.x - vP.x) / min(d.x, -1e-4), tz = d.z > 0. ? (vV.w - vP.z) / d.z : (vV.z - vP.z) / min(d.z, -1e-4), t = min(tx, tz), y = t * -d.y;
-        vec3 c; if (y < 1.35) { float l = tx < tz ? .5 : .72; c = uConc * l * (1. - y * .28); if (abs(y - .55) < .06) c = vec3(.75, .22, .12); } else if (y < 2.3 ) c = vec3(.2, .13, .26) * (tx < tz ? .8 : 1.1); else { float r = texture2D(tRuido, (vP.xz + d.xz / -d.y * 20.) * vec2(.02, .05)).r; c = uAgua * (r > .56 ? .95 : r > .46 ? .75 : .62); }
+        vec3 c; if (y < 1.35) { float l = tx < tz ? .5 : .72; c = uConc * l * (1. - y * .34) * (.5 + .9 * texture2D(tRuido, vec2(vP.x + vP.z, y) * .3).r); if (abs(y - .55) < .035) c = vec3(.2, .085, .045); } else if (y < 2.3 ) c = vec3(.07, .065, .06) * (tx < tz ? .8 : 1.1); else { float r = texture2D(tRuido, (vP.xz + d.xz / -d.y * 20.) * vec2(.02, .05)).r; c = uAgua * (.4 + .8 * r); }
         gl_FragColor = vec4(c, 1.); }
       \n#include <colorspace_fragment>\n }` }));
   const aV = new THREE.InstancedBufferAttribute(new Float32Array(NV * 4), 4).setUsage(THREE.DynamicDrawUsage); gV.setAttribute('aV', aV);
@@ -120,7 +120,7 @@ export function criarPortoes(cena, S, ruido) {
   // ---------- placas de gelo: azul liso com riscos claros ----------
   const NG = 12, gG = D(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), mG = D(new THREE.ShaderMaterial({ fog: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), tRuido: { value: ruido } },
     vertexShader: 'attribute vec4 aV; varying vec3 vP; varying vec4 vV;\n#include <fog_pars_vertex>\nvoid main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vP = w.xyz; vV = aV; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n }',
-    fragmentShader: 'uniform sampler2D tRuido; varying vec3 vP; varying vec4 vV;\n#include <common>\n#include <fog_pars_fragment>\nvoid main(){ float n = texture2D(tRuido, vP.xz * .09).r; vec2 q = min(vP.xz - vV.xz, vV.yw - vP.xz); float b = min(q.x, q.y) - n * 1.3 + .25; if (b < 0.) discard; vec3 c = mix(vec3(.16, .52, .86), vec3(.3, .7, .97), step(.5, texture2D(tRuido, vP.xz * .03 + .3).r)); float ri = fract((vP.x * .8 + vP.z * .5) * .22 + n * .12); c = mix(c, vec3(.82, .96, 1.), step(.86, ri) * .75); float ra = abs(texture2D(tRuido, vP.xz * .05 + .6).r - .5); c = mix(c, vec3(.9, .98, 1.), (1. - smoothstep(.0, .012, ra)) * .8); if (b < .16) c = vec3(.96, .99, 1.); if (b < .05) c = vec3(.1, .3, .55); gl_FragColor = vec4(c, .94);\n#include <colorspace_fragment>\n#include <fog_fragment>\n }' }));
+    fragmentShader: 'uniform sampler2D tRuido; varying vec3 vP; varying vec4 vV;\n#include <common>\n#include <fog_pars_fragment>\nvoid main(){ float n = texture2D(tRuido, vP.xz * .09).r; vec2 q = min(vP.xz - vV.xz, vV.yw - vP.xz); float b = min(q.x, q.y) - n * 1.3 + .25; if (b < 0.) discard; float n2 = texture2D(tRuido, vP.xz * .4).g; vec3 vv = normalize(cameraPosition - vP); float f = .06 + .94 * pow(1. - vv.y, 4.); vec3 c = mix(vec3(.1, .24, .32), vec3(.26, .44, .52), smoothstep(.3, .7, texture2D(tRuido, vP.xz * .03 + .3).r)); float ra = 1. - smoothstep(.0, .009, abs(texture2D(tRuido, vP.xz * .05 + .6).r + (n2 - .5) * .05 - .5)), rb = 1. - smoothstep(.0, .014, abs(texture2D(tRuido, vP.xz * .13 + .2).r - .5)); c = mix(c, vec3(.75, .86, .9), ra * .7 + rb * .28); c = mix(c, vec3(.74, .84, .9), f); c = mix(c, vec3(.86, .92, .95), smoothstep(.3, .0, b) * (.5 + n2 * .5)); gl_FragColor = vec4(c, .92 * smoothstep(0., .1, b));\n#include <colorspace_fragment>\n#include <fog_fragment>\n }' }));
   const aG = new THREE.InstancedBufferAttribute(new Float32Array(NG * 4), 4).setUsage(THREE.DynamicDrawUsage); gG.setAttribute('aV', aG);
   const gelos = new THREE.InstancedMesh(gG, mG, NG); gelos.frustumCulled = false; gelos.renderOrder = 1; gelos.count = 0; cena.add(gelos); lixo.push(gelos);
   return {

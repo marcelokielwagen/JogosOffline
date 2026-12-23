@@ -1,7 +1,7 @@
 // Multidões: cada tipo de personagem é desenhado de uma vez só (InstancedMesh), animado pela placa de vídeo.
 import * as THREE from 'three';
-import { gravarMovimentos, NB } from './animacoes.js';
-import { MAT, LUZ, RECORTE, paleta, contorno } from './desenho.js';
+import { gravarMovimentos, NB, proporcaoJuntas, proporcaoMalha } from './animacoes.js';
+import { MAT, RELEVO, paleta, contorno, reflete } from './desenho.js';
 
 const ESCALA = 1 / 14000;
 
@@ -59,60 +59,85 @@ function ligarOssos(sh, tex) {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + OSSOS).replace('#include <begin_vertex>', 'mat4 mPele = pele();\nvec3 transformed = (mPele * vec4(position, 1.)).xyz;');
 }
 
-// Cores por material. TIPO 0 = soldado, 1 = zumbi, 2 = chefe. vAn.y = semente, vAn.w = variação
+// Cores, aspereza e relevo por material. TIPO 0 = soldado, 1 = zumbi, 2 = chefe. vAn.y = semente, vAn.w = variação
 const CORES = /* glsl */`
-  vec4 n1 = texture2D(tRuido, vRep.xy * 1.15 + vRep.z * .9 + vAn.y * 7.31);
-  float s1 = fract(vAn.y * 13.17), s2 = fract(vAn.y * 37.71), s3 = fract(vAn.y * 91.3);
-  int mt = int(vMat + .5); vec3 c = uPal[mt]; int va = int(vAn.w + .05); float luz = 0.;
+  vec4 n1 = texture2D(tRuido, vRep.xy * 1.15 + vRep.z * .9 + vAn.y * 7.31), n2 = texture2D(tRuido, vRep.xy * 4.3 + vRep.zx * 3.1 + vAn.y * 3.7);
+  float s1 = fract(vAn.y * 13.17), s2 = fract(vAn.y * 37.71), s3 = fract(vAn.y * 91.3), s4 = fract(vAn.y * 173.9);
+  int mt = int(vMat + .5); vec3 c = uPal[mt]; int va = int(vAn.w + .05); float luz = 0., rug = .86, met = 0., dobra = .5;
+  bool pano = mt == 1 || mt == 2 || mt == 10 || mt == 11, chapa = mt == 15 || mt == 24 || mt == 26;
+  if (chapa) { rug = .4; met = .75; dobra = .05; } else if (mt == 12) { rug = .5; dobra = .05; } else if (mt == 3) { rug = .62; dobra = .3; } else if (mt == 7) { rug = .12; met = .2; dobra = 0.; } else if (mt == 0) { rug = .6; dobra = .3; } else if (mt == 14 || mt == 16 || mt == 17 || mt == 18 || mt == 23) { rug = .45; met = .15; dobra = .06; } else if (mt == 8 || mt == 9) { rug = .2; dobra = 0.; }
   #if TIPO == 0
-    vec3 K = va == 1 ? vec3(.9, .52, .03) : va == 2 ? vec3(.72, .05, .035) : va == 3 ? vec3(.2, .07, .33) : va == 4 ? vec3(.86, .83, .74) : uPal[5];
-    if (mt == 0) c = s1 < .34 ? uPal[0] : s1 < .62 ? vec3(.62, .33, .17) : s1 < .84 ? vec3(.3, .14, .07) : vec3(.9, .56, .4);
-    else if (mt == 6) c = s2 < .4 ? uPal[6] : s2 < .65 ? vec3(.02, .015, .02) : s2 < .85 ? vec3(.45, .2, .05) : vec3(.5, .1, .03);
-    else if (mt == 5) { c = K; float fx = abs(vRep.x); c = mix(c, vec3(1., .93, .78), step(fx, .034) * step(1.2, vRep.y) * (1. - step(.0455, fx))); if (fx > .034 && fx < .046) c *= .55; }
-    else if (mt == 4) c = mix(uPal[4], K * .62, va > 0 ? .85 : .25);
-    else if (mt == 1 || mt == 2) { float m = step(.53, n1.r); c = mix(c, c * .68, m); }
-    else if (mt == 10) c = va == 0 ? c : mix(c, K, .35);
-    else if (mt == 11 && va > 0) c = vec3(1., .93, .78);
+    vec3 K = va == 1 ? vec3(.62, .36, .03) : va == 2 ? vec3(.46, .035, .025) : va == 3 ? vec3(.2, .08, .3) : va == 4 ? vec3(.6, .56, .46) : vec3(.05, .2, .42);
+    // farda camuflada com as cores do lugar
+    float m1 = n1.r * .75 + n2.r * .25, m2 = texture2D(tRuido, vRep.yz * 1.4 + vRep.x * .8 + s1).r; vec3 camo = m1 > .56 ? uCamo[2] : m2 > .54 ? uCamo[1] : uCamo[0]; camo = m1 < .4 ? uCamo[2] * .55 : camo;
+    if (mt == 0) c = s1 < .34 ? uPal[0] : s1 < .62 ? vec3(.32, .17, .1) : s1 < .84 ? vec3(.13, .065, .04) : vec3(.62, .38, .27);
+    else if (mt == 6) c = s2 < .5 ? vec3(.03, .02, .015) : s2 < .8 ? vec3(.1, .05, .025) : vec3(.24, .15, .07);
+    else if (mt == 5) { c = camo * 1.06; rug = .7; dobra = .12; float fx = step(1.425, vRep.y) * step(vRep.y, 1.468); c = mix(c, K, fx * .95); } // faixa colorida no capacete: quem é quem
+    else if (mt == 4) { c = mix(uCamo[1] * .72, K * .5, va > 0 ? .6 : 0.); dobra = .35; c *= .8 + .2 * step(.18, fract(vRep.y * 13.)); }
+    else if (mt == 1 || mt == 2) c = camo;
+    else if (mt == 10) { c = uCamo[1] * .85; if (va > 0) c = mix(c, K, .3); c *= .8 + .2 * step(.14, fract(vRep.y * 9.)); }
+    else if (mt == 11) c = va > 0 ? K : uCamo[0] * .7;
+    c *= 1. - .35 * smoothstep(.5, .05, vRep.y) * n1.g * 1.6;
   #elif TIPO == 1
-    bool corre = va == 1, fogo = fract(vAn.w + .1) > .4;
-    if (mt == 0) { c = s1 < .4 ? vec3(.24, .46, .13) : s1 < .72 ? vec3(.13, .4, .24) : vec3(.38, .44, .1); if (corre) c = vec3(.55, .33, .1); if (va == 2) c = vec3(.5, .12, .5); if (va == 3) c = vec3(.1, .3, .5); c = mix(c, c * .72, step(.56, n1.r)); }
-    else if (mt == 1) { c = s2 < .22 ? vec3(.33, .1, .42) : s2 < .45 ? vec3(.5, .09, .16) : s2 < .68 ? vec3(.12, .17, .42) : s2 < .86 ? vec3(.5, .42, .28) : vec3(.07, .3, .34); if (corre) c = vec3(.62, .07, .04); if (va == 2) c = vec3(.5, .62, .04); if (va == 3) c = vec3(.1, .1, .22); if (s3 > .6 && !corre) c *= .62 + .38 * step(.5, fract(vRep.y * 9.)); }
-    else if (mt == 2) c = s3 < .4 ? vec3(.07, .09, .2) : s3 < .7 ? vec3(.2, .13, .08) : vec3(.1, .08, .12);
-    else if (mt == 6) c = s2 < .3 ? vec3(.02, .015, .02) : s2 < .6 ? vec3(.25, .1, .03) : s2 < .85 ? vec3(.42, .4, .4) : vec3(.5, .12, .02);
-    else if (mt == 8) { c = vec3(1., .93, .4); luz = .25; }
-    else if (mt == 11) c = s1 < .5 ? vec3(.6, .06, .05) : vec3(.05, .2, .5);
-    if (mt <= 2) { float sang = smoothstep(.7, .75, n1.a * (.55 + s1 * .4)) * uSangue; c = mix(c, vec3(.3, .012, .02), sang); }
-    if (fogo) c = mix(c, vec3(.13, .06, .04), .55);
+    // va: 0 comum, 1 corredor, 2 cuspidor, 3 escudeiro, 4 inchado, 5 rastejador, 6 saltador, 7 gritadora, 8 elite
+    bool fogo = fract(vAn.w + .1) > .4;
+    if (mt == 0) {
+      c = s1 < .4 ? vec3(.24, .27, .17) : s1 < .72 ? vec3(.2, .25, .22) : vec3(.33, .3, .2); if (va == 1) c = vec3(.38, .22, .15); if (va == 2) c = vec3(.27, .15, .27); if (va == 4) c = vec3(.42, .36, .1); if (va == 6) c = vec3(.27, .16, .14); if (va == 7) c = vec3(.45, .44, .42); if (va == 8) c = vec3(.17, .1, .1);
+      c = mix(c, c * vec3(.45, .3, .34), smoothstep(.5, .62, n1.r)); float veia = 1. - smoothstep(.0, .02, abs(n2.r - .5)); c = mix(c, vec3(.1, .05, .09), veia * .45); rug = .5;
+      if (va == 4) { float pu = smoothstep(.62, .7, n2.g); c = mix(c, vec3(.75, .62, .08), pu); luz = pu * .35; }
+    }
+    else if (mt == 1) {
+      // roupas de gente comum, e algumas de trabalho: polícia, enfermagem, obra, escritório
+      float r = s2 * 9.; c = r < 1. ? vec3(.34, .31, .27) : r < 2. ? vec3(.17, .055, .045) : r < 3. ? vec3(.07, .1, .17) : r < 4. ? vec3(.32, .33, .34) : r < 5. ? vec3(.09, .15, .11) : r < 6. ? vec3(.04, .055, .1) : r < 7. ? vec3(.28, .43, .42) : r < 8. ? vec3(.62, .22, .03) : vec3(.42, .4, .36);
+      if (r >= 7. && r < 8.) { c = mix(c, vec3(.7, .7, .55), step(.62, fract(vRep.y * 6.5))); }
+      else if (r >= 3. && r < 4.) { vec2 q = step(.55, fract(vRep.xy * 11.)); c *= .62 + .2 * (q.x + q.y); }
+      else if (r < 1.) c *= .7 + .3 * step(.5, fract(vRep.y * 9.));
+      if (va == 1) c = vec3(.19, .05, .035); if (va == 2) c = vec3(.27, .3, .06); if (va == 3) c = vec3(.03, .04, .065); if (va == 7) c = vec3(.5, .48, .45); if (va == 8) c = vec3(.045, .04, .045);
+    }
+    else if (mt == 2) c = s3 < .4 ? vec3(.06, .07, .1) : s3 < .7 ? vec3(.13, .1, .07) : vec3(.05, .05, .055);
+    else if (mt == 6) { c = s2 < .4 ? vec3(.02, .017, .015) : s2 < .7 ? vec3(.1, .055, .03) : vec3(.25, .24, .22); if (va == 7) c = vec3(.4, .4, .38); }
+    else if (mt == 8) { c = va == 8 ? vec3(1., .1, .03) : va == 1 ? vec3(1., .4, .1) : vec3(.85, .82, .6); luz = va == 8 ? 1.6 : .35; }
+    else if (mt == 11) c = s1 < .5 ? vec3(.25, .04, .035) : vec3(.06, .11, .2);
+    if (pano) { float ras = smoothstep(.66, .7, n2.a * .5 + n1.g * .62); c = mix(c, vec3(.13, .07, .06), ras * .8); c *= .62 + .5 * n1.g; }
+    if (mt <= 3 || mt == 6 || mt == 9) { float sang = smoothstep(.6, .72, n1.a * (.6 + s1 * .4) + (mt == 0 ? .05 : 0.)) * uSangue; c = mix(c, vec3(.13, .006, .006), sang); rug = mix(rug, .24, sang); }
+    if (fogo) { c = mix(c, vec3(.03, .022, .02), .72); luz += smoothstep(.6, .7, n2.g) * .5; }
   #else
-    if (mt == 0) c = mix(c, c * .74, step(.55, n1.r));
-    else if (mt == 1 || mt == 2) c = mix(c, c * .78, step(.56, n1.g));
+    c *= .66 + .62 * mix(n1.r, n2.g, .4);
+    if (mt == 0) { float veia = 1. - smoothstep(.0, .016, abs(n1.r - .5)); c = mix(c, c * vec3(.4, .25, .28), veia * .6); float fer = smoothstep(.66, .74, n1.a * .7 + n2.g * .3); c = mix(c, vec3(.2, .03, .02), fer); rug = mix(.52, .22, fer); dobra = .8; }
     else if (mt == 21) c = fract(vRep.z * 2.6 + vRep.y * 1.2) < .5 ? uPal[16] : uPal[17];
-    else if (mt == 8) luz = .35;
+    else if (mt == 8) { c = mix(uPal[8], vec3(.9, .34, .06), .8) * .7; luz = .9; }
+    if (chapa || mt == 14 || mt == 16) { float fer = smoothstep(.5, .64, n1.r * .6 + n2.g * .4); c = mix(c, vec3(.2, .075, .03), fer * .8); rug += fer * .4; met *= 1. - fer; }
   #endif
-  if (mt == 25) luz = 1.; if (mt == 7) luz = .25;
-  if (vArma > .5 && mt == 15) c = mix(c, c * .8, step(.6, n1.r));
-  diffuseColor.rgb = c * mix(.5, 1., vAO);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .5, .3), vAn.z * (TIPO == 2 ? .16 : .5));
+  if (mt == 25) { luz = 2.2; } if (mt == 7) luz = max(luz, .06);
+  if (chapa || mt == 12) c *= .8 + .4 * n2.g;
+  diffuseColor.rgb = c * mix(.32, 1., vAO);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .32, .2), vAn.z * (TIPO == 2 ? .16 : .42));
+  float altP = (n1.r * 1.3 + n2.r * .5 + (pano ? n2.b * .06 : 0.)) * dobra * .05;
 `;
 
+// fardas por lugar: três cores de camuflagem
+export const FARDAS = { mata: ['#565c3c', '#3b4229', '#2a2a1c'], areia: ['#8f7c58', '#6e5c3e', '#4c3f2c'], neve: ['#d4d6d0', '#8e9284', '#4e5444'], cidade: ['#74766c', '#54584c', '#34372e'] };
 // "pal" é a paleta; tex é a textura com as poses
-export function materialPersonagem(tipo, tex, ruido, pal) {
-  const m = new THREE.MeshToonMaterial();
-  m.userData.u = { uSangue: { value: 1 }, uPal: { value: pal }, uGiro: { value: 0 }, uBorda: { value: 1 } };
+export function materialPersonagem(tipo, tex, ruido, pal, comReflexo = true) {
+  const m = new THREE.MeshStandardMaterial({ roughness: .8 }); if (comReflexo) reflete(m, .75);
+  m.userData.u = { uSangue: { value: 1 }, uPal: { value: pal }, uGiro: { value: 0 }, uCamo: { value: FARDAS.mata.map(c => new THREE.Color(c)) } };
   m.defines = { ...m.defines, TIPO: tipo };
   m.onBeforeCompile = sh => {
     ligarOssos(sh, tex); sh.uniforms.tRuido = { value: ruido }; Object.assign(sh.uniforms, m.userData.u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uGiro; varying vec3 vRep; varying vec4 vAn; flat varying float vMat; varying float vAO; flat varying float vArma;')
       .replace('#include <beginnormal_vertex>', `vec3 posO = position, nO = normal; ${GIRA}\nmat4 mN = pele();\nvec3 objectNormal = mat3(mN) * nO;\nvRep = position; vAn = aAnim; vMat = aB.w; vAO = aW.w; vArma = float(aB.x > 15.5);`)
       .replace('mat4 mPele = pele();\nvec3 transformed = (mPele * vec4(position, 1.)).xyz;', 'vec3 transformed = (mN * vec4(posO, 1.)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tRuido; uniform vec3 uPal[${MAT.NUM}]; uniform float uSangue, uBorda; varying vec3 vRep; varying vec4 vAn; flat varying float vMat; varying float vAO; flat varying float vArma;`)
-      .replace('#include <gradientmap_pars_fragment>', LUZ).replace('#include <color_fragment>', CORES)
-      .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, c, luz);\n' + RECORTE);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform sampler2D tRuido; uniform vec3 uPal[${MAT.NUM}]; uniform vec3 uCamo[3]; uniform float uSangue; varying vec3 vRep; varying vec4 vAn; flat varying float vMat; varying float vAO; flat varying float vArma;`)
+      .replace('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + RELEVO).replace('#include <color_fragment>', CORES)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(rug + (n2.g - .5) * .2, .06, 1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = met;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (vViewPosition.z < (TIPO == 2 ? 60. : 24.)) normal = relevo(normal, altP);')
+      // luz própria e um contraluz suave do céu, que separa o personagem do chão
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += c * luz; { vec3 nM = inverseTransformDirection(normal, viewMatrix); float fr = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); totalEmissiveRadiance += (diffuseColor.rgb * .8 + .03) * fr * smoothstep(-.1, .7, nM.y) * .8; }`);
   };
-  m.customProgramCacheKey = () => 'ss' + tipo;
+  m.customProgramCacheKey = () => 'ssreal' + tipo;
   return m;
 }
-export function contornoPersonagem(tex, uGiro, esp) { return contorno({ esp, osso: OSSOS + 'uniform float uGiro;', matriz: 'pele()', antes: GIRA, uniforms: { tOssos: { value: tex }, uGiro } }); }
+export function contornoPersonagem() { return contorno(); }
 export function sombraPersonagem(tex) {
   const invis = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); invis.onBeforeCompile = sh => ligarOssos(sh, tex); invis.customProgramCacheKey = () => 'ssInvis';
   const prof = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); prof.onBeforeCompile = sh => ligarOssos(sh, tex); prof.customProgramCacheKey = () => 'ssProf';
@@ -121,9 +146,9 @@ export function sombraPersonagem(tex) {
 
 // Uma multidão com vários níveis de detalhe. A cada quadro: limpar(), por(...) para cada personagem, fechar().
 export class Multidao {
-  constructor(cena, modelo, nome, { max, tipo, ruido, pal = {}, lods = [0, 1, 2], limites = [14, 30], comContorno = 1, esp = .022 }) {
-    this.mov = gravarMovimentos(nome, modelo.juntas); this.max = max; this.limites = limites; this.grupo = new THREE.Group(); cena.add(this.grupo);
-    this.mat = materialPersonagem(tipo, this.mov.tex, ruido, paleta(pal)); this.matC = contornoPersonagem(this.mov.tex, this.mat.userData.u.uGiro, esp);
+  constructor(cena, modelo, nome, { max, tipo, ruido, pal = {}, lods = [0, 1, 2], limites = [14, 30], comContorno = 0, reflexo = true }) {
+    this.nome = nome; this.J0 = modelo.juntas; this.mov = gravarMovimentos(nome, proporcaoJuntas(nome, modelo.juntas)); this.max = max; this.limites = limites; this.grupo = new THREE.Group(); cena.add(this.grupo);
+    for (const g of modelo.lods) proporcaoMalha(nome, g, modelo.juntas); this.mat = materialPersonagem(tipo, this.mov.tex, ruido, paleta(pal), reflexo); this.matC = contornoPersonagem();
     this.malhas = lods.map(l => this.#malha(modelo.lods[l], this.mat, max));
     // contorno só nos modelos de perto
     this.bordas = this.malhas.slice(0, comContorno).map(b => this.#irma(b, this.matC));
@@ -140,7 +165,7 @@ export class Multidao {
   // mesma malha e mesmas posições, outro material
   #irma(b, mat) { const m = new THREE.InstancedMesh(b.geometry, mat, 1); m.instanceMatrix = b.instanceMatrix; m.frustumCulled = false; m.count = 0; m.userData.base = b; this.grupo.add(m); return m; }
   // arma na mão (cada arma tem a própria lista, então cada soldado pode levar uma diferente)
-  acessorio(geo, borda = true) { const m = this.#malha(geo, this.mat, this.max); m.receiveShadow = false; const a = { m, geo, n: 0, b: borda ? this.#irma(m, this.matC) : null }; this.acessorios.push(a); return this.acessorios.length - 1; }
+  acessorio(geo, borda = false) { proporcaoMalha(this.nome, geo, this.J0); const m = this.#malha(geo, this.mat, this.max); m.receiveShadow = false; const a = { m, geo, n: 0, b: borda ? this.#irma(m, this.matC) : null }; this.acessorios.push(a); return this.acessorios.length - 1; }
   quadro(clipe, fase, volta = true) { const c = this.mov.clipes[clipe]; return c.ini + Math.min(c.n - 1, Math.floor(volta ? (((fase % 1) + 1) % 1) * c.n : fase * c.n)); }
   limpar() { this.n = this.malhas.map(() => 0); this.ns = 0; for (const a of this.acessorios) a.n = 0; }
   por(x, y, z, ang, escX, escY, quadro, semente, dano, dist, extra = 0, sombra = true, arma = -1) {

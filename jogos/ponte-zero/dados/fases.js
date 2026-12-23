@@ -26,6 +26,21 @@ const PREMIOS = [{ texto: '+3% de dano para sempre', dano: .03 }, { texto: '+3% 
 const SUBSTANTIVO = { tarde: ['Viaduto', 'Ponte'], manha: ['Obra', 'Canteiro'], noite: ['Avenida', 'Centro'], tempestade: ['Pátio', 'Ferro-velho'], inverno: ['Geleira', 'Pico'], mare: ['Orla', 'Praia'], aurora: ['Cais', 'Estaleiro'], apocalipse: ['Ruínas', 'Escombros'], brasa: ['Fundição', 'Forja'], eclipse: ['Travessia', 'Ponte'] };
 const ADJETIVO = { tarde: 'Poente', manha: 'Alvorada', noite: 'Noite', tempestade: 'Tempestade', inverno: 'Gelo', mare: 'Maresia', aurora: 'Aurora', apocalipse: 'Cinzas', brasa: 'Brasa', eclipse: 'Eclipse' };
 const DO_LUGAR = { tarde: 'Ponte com hordas pesadas', manha: 'Pista estreita, muros e caixas de armas', noite: 'Portões que correm e cuspidores', tempestade: 'Carros no caminho e portões triplos', inverno: 'O chão escorrega e rolam bolas de neve', mare: 'Zumbis sobem pelas laterais', aurora: 'Carros caem do alto', apocalipse: 'Chuva de meteoros', brasa: 'Jatos de fogo e muros', eclipse: 'A ponte desaba' };
+// o que cada um dos primeiros níveis apresenta de novo na horda; depois do 13 tudo se mistura
+const ESTREIA = { 1: ['rastejador', 'zumbi caído que continua se arrastando'], 2: ['inchado', 'inchados que estouram: atire de longe'], 3: ['minas', 'minas na pista'], 4: ['saltador', 'saltadores que pulam a linha de frente'], 5: ['gritadora', 'gritadora que apressa a horda'], 6: ['caminhao', 'caminhões sem freio'], 8: ['elite', 'zumbis de elite'] };
+// põe os tipos novos no meio das hordas grandes, sem encostar nas lutas com chefe
+function temperar(T, i, rnd, livre) {
+  const k = i / 49, tem = t => Object.entries(ESTREIA).some(([n, e]) => e[0] === t && i >= +n), novos = ['inchado', 'saltador', 'gritadora', 'elite'].filter(tem);
+  if (tem('rastejador')) T.rasteja = +(.08 + .12 * k).toFixed(2); if (novos.length) T.novos = novos;
+  if (T.defesa) return;
+  const QUANTOS = { inchado: 1 + Math.round(2 * k), saltador: 2 + Math.round(4 * k), gritadora: 1 + Math.round(k), elite: 1 + Math.round(2 * k) }; let j = 0; const mais = [];
+  if (novos.length) for (const h of T.hordas) if (h[1] === 'comum' && h[3] !== 'L' && h[2] >= 9 && h[0] > 100 && (rnd() < .42 + .3 * k || !j)) { const e = ESTREIA[i]?.[0], t = novos.includes(e) && j % 2 === 0 ? e : novos[Math.floor(rnd() * novos.length)]; j++; mais.push([h[0] + (t === 'gritadora' ? 5 : 2), t, QUANTOS[t], Math.max(4, h[3] - 1), 4]); }
+  T.hordas.push(...mais); T.perigos = T.perigos || [];
+  if (tem('minas') && (i === 3 || rnd() < .4)) { T.minas = []; for (let d = 56 + rnd() * 14; d < T.comprimento - 44; d += (36 - 8 * k) * (.7 + rnd() * .6)) if (livre(d)) { const x = (rnd() - .5) * 7.6; T.minas.push([+d.toFixed(1), +x.toFixed(1)]); if (rnd() < .3 + k * .3) T.minas.push([+(d + 1.2).toFixed(1), +(x > 0 ? x - 2.4 - rnd() * 2 : x + 2.4 + rnd() * 2).toFixed(1)]); } }
+  if (tem('caminhao') && (i === 6 || rnd() < .35)) for (let d = 60 + rnd() * 20; d < T.comprimento - 50; d += 46 - 14 * k + rnd() * 14) if (livre(d) && livre(d + 24) && !T.perigos.some(p => Math.abs(p[0] - d) < 16) && !(T.blocos || []).some(b => b[1] > d - 10 && b[0] < d + 28)) T.perigos.push([Math.round(d), 'caminhao', [-3.2, 0, 3.2][Math.floor(rnd() * 3)]]);
+  T.perigos.sort((a, b) => a[0] - b[0]); ordena(T);
+}
+const TEMPO = { chuva: 'debaixo de chuva', neblina: 'na neblina' };
 const DO_EXTRA = { meteoro: 'meteoros caem do céu', fogo: 'jatos de fogo no caminho', carro: 'carros caem do alto', desaba: 'trechos da ponte desabam', gelo: 'placas de gelo no chão', lateral: 'zumbis sobem pelas laterais' };
 
 // ---------- ajustes de dados de um nível ----------
@@ -66,6 +81,7 @@ function criaVariante(CHEFES, usos, baseId, k, meio) {
   return id;
 }
 
+const livreNada = () => false;
 export function montarNiveis(BASE, CHEFES) {
   const usos = {}, NIVEIS = [], chavesMeio = [];
   const gate = ['+10', 'm2', 'b2', 'l2', '+14', 'm2', 'b1', '+18', 'l3', 'm3', 'b3', '+22'];
@@ -79,14 +95,16 @@ export function montarNiveis(BASE, CHEFES) {
       T.defesa.bonus = T.defesa.bonus.map(([t, v]) => [Math.round(t * 150 / 118), v]); T.defesa.final = 102;
       const a = criaVariante(CHEFES, usos, 'pregador', .1, true), b = criaVariante(CHEFES, usos, 'fundidor', .2, true);
       T.meios = [{ id: a, d: 0, quando: 34, vida: 15000, tropa: 40, premio: 'm2' }, { id: b, d: 0, quando: 68, vida: 20000, tropa: 46, premio: 'b2' }];
-      NIVEIS.push(T); return;
+      temperar(T, i, semente(300 + i), () => false); NIVEIS.push(T); return;
     }
     const m1 = T.meio, nuns = k + .1, pool = MEIOS_DE[lug];
     for (const h of T.hordas) h[2] = Math.max(1, Math.round(h[2] * 1.08));
     const X = melhorX(T, m1.d), D = 82; desloca(T, X, D);
     const id2 = criaVariante(CHEFES, usos, pool[(pool[0] === m1.id ? 1 : 0)], nuns, true);
     T.meios = [m1, { id: id2, d: Math.round(X + D / 2), vida: Math.round(m1.vida * 1.25), tropa: Math.round(m1.tropa * 1.2), premio: gate[i % gate.length] }];
-    delete T.meio; T.rampa = T.meios[0].d * .8; NIVEIS.push(T);
+    delete T.meio; T.rampa = T.meios[0].d * .8; const m2 = T.meios[1].d;
+    temperar(T, i, semente(300 + i), d => ![[0, 44], [m1.d - 30, m1.d + 8], [m2 - 30, m2 + 8], [T.comprimento - 40, T.comprimento + 9]].some(([a, b]) => d >= a && d <= b));
+    if (i === 2) T.tempo = 'chuva'; if (i === 6) T.tempo = 'neblina'; if (ESTREIA[i]) T.novo += `. Novidade: ${ESTREIA[i][1]}`; NIVEIS.push(T);
   });
 
   // ----- do 14 ao 50 -----
@@ -115,7 +133,7 @@ export function montarNiveis(BASE, CHEFES) {
       Object.assign(T, { inicio: B0.inicio, comprimento: B0.comprimento, portoes: [], hordas: [], barris: [], caixas: [], escolta: [], tropas: [[['corredor', 8]], [['corredor', 10], ['blindado', 1]], [['corredor', 12], ['blindado', 2], ['atirador', 2]]], heli: { cada: 22, da: ['+8', 'b1', '+10', 'm1', '+12', 'l1', '+14', 'm2'] } });
       T.defesa = { final: Math.round(dur * .68), muro: D0.muro, horda, metros: Math.round(horda * .96), dur, longe: D0.longe, bonus: D0.bonus.map(([t, v]) => [Math.round(t * dur / 118), /^[+]\d+$/.test(v) ? escalaPortao(v, 1.2) : v]) };
       T.meios = [{ id: a, d: 0, quando: 34, vida: Math.round(vidaF * .12 / 1000) * 1000, tropa: Math.round(T.tropa * .7), premio: gate[i % gate.length] }, { id: b, d: 0, quando: Math.round(dur * .45), vida: Math.round(vidaF * .18 / 1000) * 1000, tropa: Math.round(T.tropa * .8), premio: gate[(i + 3) % gate.length] }];
-      T.novo = `Parado na muralha: ${horda > 750 ? 'uma horda ainda maior' : 'a horda vem de um lado'} e três chefes, um de cada vez`; NIVEIS.push(T); continue;
+      T.novo = `Parado na muralha: ${horda > 750 ? 'uma horda ainda maior' : 'a horda vem de um lado'} e três chefes, um de cada vez`; temperar(T, i, rnd, livreNada); NIVEIS.push(T); continue;
     }
     // corpo do nível: o do molde, com ajustes
     const M = clona(B0), pm = .25 + .5 * k, tipos = ['corredor', ...(k > .08 ? ['blindado'] : []), ...(k > .18 ? ['atirador'] : []), ...(k > .3 ? ['escudeiro'] : [])];
@@ -155,6 +173,9 @@ export function montarNiveis(BASE, CHEFES) {
     });
     T.novo = `${DO_LUGAR[lug]}; ${DO_EXTRA[extra]}`;
     if (T.heli) T.novo += '; o helicóptero ajuda';
+    const r2 = semente(7000 + i); temperar(T, i, r2, livre); if (T.minas) T.novo += '; minas na pista';
+    // tempo: chuva ou neblina em parte dos níveis (a neve e a tempestade já têm o seu)
+    if (lug !== 'inverno' && ceu !== 'tempestade' && ceu !== 'inverno') { const q = r2(); if (q < .24 && ceu !== 'brasa' && ceu !== 'apocalipse') T.tempo = 'chuva'; else if (q > .82) T.tempo = 'neblina'; if (T.tempo) T.novo += ', ' + TEMPO[T.tempo]; }
     NIVEIS.push(T);
   }
   return NIVEIS;

@@ -5,7 +5,7 @@ import { RenderPass } from '../../../lib/three-novo/modulos/jsm/postprocessing/R
 import { UnrealBloomPass } from '../../../lib/three-novo/modulos/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from '../../../lib/three-novo/modulos/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from '../../../lib/three-novo/modulos/jsm/postprocessing/OutputPass.js';
-import { carregarModelos, texturaRuido, Multidao } from './personagens.js';
+import { carregarModelos, texturaRuido, Multidao, FARDAS } from './personagens.js';
 import { MODELOS, ACESSORIOS_Z } from './armas.js';
 import { Chefe } from './chefes.js';
 import { criarCenario, CLIMAS } from './ponte.js';
@@ -19,27 +19,28 @@ export async function carregarRecursos(base, progresso) {
   const modelos = await carregarModelos(new URL('personagens.bin', base)); progresso?.(1);
   return { modelos, ruido: texturaRuido(), dispose() { this.ruido.dispose(); for (const m in modelos) for (const g of modelos[m].lods) g.dispose(); } };
 }
-const CHAVE = new THREE.Vector3(-.5, 1, .42).normalize(); // luz principal: alta e por trás da câmera, para tudo aparecer claro
+const CHAVE = new THREE.Vector3(-.72, .86, .34).normalize(); // sol de lado: dá volume e sombra comprida
 
-const VAR = { corredor: 1, atirador: 2, escudeiro: 3 };
+// roupa e corpo de cada tipo de zumbi
+const VAR = { corredor: 1, atirador: 2, escudeiro: 3, inchado: 4, rastejador: 5, saltador: 6, gritadora: 7, elite: 8 };
 
 export class Cena {
   constructor(caixa, rec, qual) {
     this.caixa = caixa; this.qual = qual; this.rec = rec;
     const R = this.R = new THREE.WebGLRenderer({ antialias: qual === 0, powerPreference: 'high-performance' });
-    R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false;
+    R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.3; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false;
     R.domElement.className = 'pz-tela'; caixa.prepend(R.domElement);
     this.cena = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(48, 1, .5, 480);
     const sol = this.sol = new THREE.DirectionalLight('#ffe2b0', 3.2); sol.castShadow = true; sol.shadow.mapSize.setScalar(qual > 1 ? 2048 : 1024);
-    Object.assign(sol.shadow.camera, { left: -15, right: 15, top: 26, bottom: -14, near: 1, far: 90 }); sol.shadow.bias = -.0012; sol.shadow.normalBias = .03; sol.shadow.radius = 1.5; sol.shadow.intensity = .72; this.cena.add(sol, sol.target);
+    Object.assign(sol.shadow.camera, { left: -15, right: 15, top: 26, bottom: -14, near: 1, far: 90 }); sol.shadow.bias = -.0012; sol.shadow.normalBias = .03; sol.shadow.radius = 2; sol.shadow.intensity = .86; this.cena.add(sol, sol.target);
     this.hemi = new THREE.HemisphereLight('#b9d4ff', '#b06a58', 1.5); this.cena.add(this.hemi);
     this.cenario = criarCenario(this.cena, R, null, rec.ruido, qual);
-    const M = rec.modelos, r = rec.ruido, lods = qual > 1 ? [0, 1, 2] : [1, 2, 3], esp = qual > 1 ? .021 : .024;
-    this.sold = new Multidao(this.cena, M.soldado, 'soldado', { max: 130, tipo: 0, ruido: r, lods, limites: [22, 40], comContorno: qual > 0 ? 2 : 0, esp });
+    const M = rec.modelos, r = rec.ruido, lods = qual > 1 ? [0, 1, 2] : [1, 2, 3], reflexo = qual > 1;
+    this.sold = new Multidao(this.cena, M.soldado, 'soldado', { max: 130, tipo: 0, ruido: r, lods, limites: [22, 40], reflexo });
     const lz = qual > 1 ? [20, 36] : qual === 1 ? [14, 23] : [15, 30];
-    this.zum = new Multidao(this.cena, M.zumbi, 'zumbi', { max: MAX_ZUMBIS + 80, tipo: 1, ruido: r, lods, limites: lz, comContorno: qual > 0 ? 1 : 0, esp, pal: { brilho: '#9dff3a', azul: '#2d8bd0' } });
-    this.gor = new Multidao(this.cena, M.gordo, 'gordo', { max: 60, tipo: 1, ruido: r, lods, limites: lz.map(x => x + 8), comContorno: qual > 0 ? 2 : 0, esp, pal: { metal: '#9aa6b8' } });
-    MODELOS.forEach(f => this.sold.acessorio(f(), qual > 0)); ACESSORIOS_Z.forEach(f => this.zum.acessorio(f(), qual > 0)); if (qual < 2) this.sold.maxBordaArma = 18;
+    this.zum = new Multidao(this.cena, M.zumbi, 'zumbi', { max: MAX_ZUMBIS + 80, tipo: 1, ruido: r, lods, limites: lz, reflexo, pal: { brilho: '#9dff3a' } });
+    this.gor = new Multidao(this.cena, M.gordo, 'gordo', { max: 60, tipo: 1, ruido: r, lods, limites: lz.map(x => x + 8), reflexo });
+    MODELOS.forEach(f => this.sold.acessorio(f())); ACESSORIOS_Z.forEach(f => this.zum.acessorio(f()));
     this.fx = criarEfeitos(this.cena, r, MAX_TIROS); this.heli = criarHeli(this.cena, r);
     this.portoes = null; this.chefe = null; this.meios = []; this.nomes = []; this.t = 0; this.camX = 0; this.camD = 0; this.zoom = 1; this.tremor = 0; this.luta = 0; this.V = new THREE.Vector3(); this.comPos = qual > 0; this.espera = [];
     this.#posproc(); this.medir();
@@ -48,10 +49,10 @@ export class Cena {
     if (!this.comPos) return;
     const alvo = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.qual > 1 ? 4 : 2 });
     this.comp = new EffectComposer(this.R, alvo); this.comp.addPass(new RenderPass(this.cena, this.cam));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .16, .5, 1.1); this.comp.addPass(this.bloom); this.out = new OutputPass(); this.comp.addPass(this.out);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .24, .6, 1.05); this.comp.addPass(this.bloom); this.out = new OutputPass(); this.comp.addPass(this.out);
     // acabamento (pacote visual): cor, contraste, vinheta suave e grão fino que tira as faixas dos degradês
     this.comp.addPass(this.acab = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform sampler2D tDiffuse;uniform float uT;varying vec2 vUv;void main(){vec2 d=vUv-.5;vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.08);c=(c-.5)*1.04+.5;c*=1.-.2*smoothstep(.12,.62,dot(d,d)*1.9);c+=(fract(sin(dot(vUv*vec2(1920.,1080.),vec2(12.9898,78.233))+uT)*43758.5453)-.5)*.01;gl_FragColor=vec4(max(c,0.),1.);}' }));
+      fragmentShader: 'uniform sampler2D tDiffuse;uniform float uT;varying vec2 vUv;void main(){vec2 d=vUv-.5;vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.1);c*=mix(vec3(.985,1.,1.025),vec3(1.03,1.,.965),smoothstep(.05,.7,l));c=mix(c,c*c*(3.-2.*c),.22);c*=1.-.28*smoothstep(.12,.62,dot(d,d)*1.9);c+=(fract(sin(dot(vUv*vec2(1920.,1080.),vec2(12.9898,78.233))+uT)*43758.5453)-.5)*.016;gl_FragColor=vec4(max(c,0.),1.);}' }));
   }
   medir() {
     const w = this.caixa.clientWidth || 1, h = this.caixa.clientHeight || 1; if (w === this.w && h === this.h) return; this.w = w; this.h = h;
@@ -63,12 +64,12 @@ export class Cena {
   novaPartida(S) {
     this.portoes?.dispose(); this.portoes = criarPortoes(this.cena, S, this.rec.ruido); this.camX = S.x; this.camD = S.d; this.zoom = 1; this.luta = 0; this.S = S; this.noMenu = true; this.menu = this.menu ?? 1; this.fx.limpar(); this.espera.length = 0;
     this.chefe?.dispose(); this.meios.forEach(m => m.dispose()); const novo = id => new Chefe(this.cena, this.rec.modelos, id, this.rec.ruido, this.qual); this.chefe = novo(S.trecho.chefe); this.meios = (S.trecho.meios || (S.trecho.meio ? [S.trecho.meio] : [])).map(m => novo(m.id)); this.#veteranos(S);
-    const c = this.cenario.clima(S.trecho.cenario, S.trecho.lugar); this.portoes.corAgua(c); this.sol.color.set(c.chave); this.sol.intensity = c.forca; this.hemi.color.set(c.ceu); this.hemi.groundColor.set(c.chao); this.hemi.intensity = c.hemi;
+    const c = this.cenario.clima(S.trecho.cenario, S.trecho.lugar, S.trecho.tempo); this.sold.mat.userData.u.uCamo.value.forEach((v, i) => v.set(FARDAS[c.farda][i])); this.portoes.corAgua(c); this.R.toneMappingExposure = 1.3 * (c.expo || 1); this.sol.color.set(c.chave); this.sol.intensity = c.forca; this.hemi.color.set(c.ceu); this.hemi.groundColor.set(c.chao); this.hemi.intensity = c.hemi * 1.25;
   }
   // plaquinha com o nome em cima de cada veterano
   #veteranos(S) {
     for (const n of this.nomes) { n.s.removeFromParent(); n.s.material.map.dispose(); n.s.material.dispose(); } this.nomes = [];
-    for (const v of S.soldados) if (v.vet) { const c = document.createElement('canvas'); c.width = 256; c.height = 56; const x = c.getContext('2d'); x.font = '900 34px "Arial Black", system-ui, sans-serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 9; x.strokeStyle = '#1a1220'; x.fillStyle = '#ffe27a'; x.strokeText(v.vet, 128, 40, 246); x.fillText(v.vet, 128, 40, 246); const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: m, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); s.scale.set(1.75, .383, 1); s.renderOrder = 8; this.cena.add(s); this.nomes.push({ s, v }); }
+    for (const v of S.soldados) if (v.vet) { const c = document.createElement('canvas'); c.width = 256; c.height = 56; const x = c.getContext('2d'); x.font = '900 34px "Arial Black", system-ui, sans-serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 7; x.strokeStyle = 'rgba(12,12,12,.85)'; x.fillStyle = '#f2d58a'; x.strokeText(v.vet, 128, 40, 246); x.fillText(v.vet, 128, 40, 246); const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: m, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); s.scale.set(1.75, .383, 1); s.renderOrder = 8; this.cena.add(s); this.nomes.push({ s, v }); }
   }
   atualizarChefes(dt, S) { this.chefe.atualizar(dt, S); for (const m of this.meios) m.atualizar(dt, S); }
   async preparar() { // compila tudo antes, para não travar no começo
@@ -80,13 +81,17 @@ export class Cena {
   evento(nome, d) {
     const fx = this.fx, V = this.V, ch = this.S?.chefe, corpo = ch?.meio ? this.meios.find(m => m.id === ch.id) : this.chefe;
     switch (nome) {
-      case 'acerto': fx.impacto(d.x, 1.05 * d.z.esc, -d.d + .25, d.arma, .85); fx.sangue(d.x, 1.0 * d.z.esc, -d.d, 1, .7); break;
+      case 'acerto': fx.impacto(d.x, 1.2 * d.z.esc, -d.d + .25, d.arma, .85); fx.sangue(d.x, 1.2 * d.z.esc, -d.d, 2, .7); break;
       case 'acertoChefe': fx.impacto(d.x, d.y, -d.d + .4, d.arma, 1.5); break;
       case 'morte': fx.sangue(d.x, 1, -d.d, 6, 1); if (Math.random() < .4) fx.mancha(d.x + (Math.random() - .5) * .4, -d.d - .7, .8 + Math.random() * .7); break;
       case 'soldado': fx.sangue(d.x, 1, -d.d, 5, .8); this.tremor = Math.min(.2, this.tremor + .05); break;
       case 'faisca': fx.impacto(d.x, .8 + (d.alt || 0), -d.d, d.arma, .9); break;
-      case 'faiscaPortao': fx.impacto(d.x, 1.1 + Math.random() * .6, -d.d + .15, d.arma, .7); break;
+      case 'faiscaPortao': fx.impacto(d.x, 1.2 + Math.random() * .6, -d.d + .15, d.arma, .7); break;
       case 'explosao': fx.explosao(d.x, -d.d, d.raio, .8); this.tremor = Math.min(.22, this.tremor + .08); break;
+      case 'estouro': fx.estouro(d.x, -d.d, d.raio); this.tremor = Math.min(.18, this.tremor + .05); break;
+      case 'mina': this.tremor = Math.min(.3, this.tremor + .14); break;
+      case 'grita': fx.grito(d.x, -d.d); break;
+      case 'salta': fx.nuvem(d.x, .1, -d.d, 2, [.42, .36, .29], .5, .8, .5); break;
       case 'barril': fx.explosao(d.x, -d.d, 3.6); this.tremor = .32; break;
       case 'reforco': case 'resgate': fx.confete(d.b.x, .8, -d.b.d, 26); fx.anel(d.b.x, -d.b.d, 2.4, [.3, .9, .3], .6); if (nome === 'resgate') fx.faisca(d.b.x, 1, -d.b.d, 14, [.8, .85, .95]); break;
       case 'caixa': fx.confete(d.b.x, .8, -d.b.d, 26); fx.anel(d.b.x, -d.b.d, 2.4, [1, .72, .12], .6); fx.nuvem(d.b.x, .5, -d.b.d, 5, [.6, .42, .2], .8, 1.4); break;
@@ -140,16 +145,17 @@ export class Cena {
       const move = S.ritmo > .3 && !this.noMenu || Math.abs(s.vx) > .9 || Math.abs(s.vd - 5.2 * S.ritmo) > 1.1 && S.luta, clipe = festa ? 'comemora' : move ? 'corre_' + pg : 'mira_' + pg, ang = festa ? (s.semente - .5) * .9 : Math.PI * (1 - vira) - s.inclina + vira * (s.semente - .5) * .5 - (S.luta && !move ? Math.atan2((S.chefe?.x ?? 0) - s.x, 25) : 0);
       so.por(s.x, 0, -s.d, ang, e, e, so.quadro(clipe, festa ? s.fase * .7 + s.semente : move ? s.fase : this.t * .5 + s.semente), s.semente, S.atordoado > 0 ? .35 : 0, distancia(s.x, -s.d), s.vet ? 4 : s.arma ? s.arma - 2 : 0, true, arma);
     }
-    for (const n of this.nomes) { const k = S.soldados.includes(n.v) && !festa; n.s.visible = k && !this.noMenu; if (k) n.s.position.set(n.v.x, 1.95, -n.v.d); }
+    for (const n of this.nomes) { const k = S.soldados.includes(n.v) && !festa; n.s.visible = k && !this.noMenu; if (k) n.s.position.set(n.v.x, 2.2, -n.v.d); }
     for (const z of S.zumbis) {
-      const e = z.esc, m = z.tipo === 'blindado' ? go : zu, clipe = z.tipo === 'corredor' ? 'corre' : z.jeito ? 'anda1' : 'anda0';
-      m.por(z.x, z.y || 0, -z.d, z.ang, e, e, m.quadro(clipe, z.fase), z.semente, z.dano, distancia(z.x, -z.d), (VAR[z.tipo] || 0) + (z.fogo > 0 ? .5 : 0), z.d - S.d < (q2 ? 34 : 22), m !== zu ? -1 : z.escudo > 0 ? 0 : z.tipo === 'atirador' ? 1 : -1);
+      const e = z.esc, m = z.tipo === 'blindado' ? go : zu, clipe = z.pulo > 0 ? 'salta' : z.grita > 0 ? 'grita' : z.tipo === 'rastejador' ? 'rasteja' : z.tipo === 'corredor' || z.tipo === 'saltador' ? 'corre' : z.jeito ? 'anda1' : 'anda0';
+      // o inchado é o mesmo corpo, bem mais largo
+      m.por(z.x, z.y || 0, -z.d, z.ang, z.tipo === 'inchado' ? e * 1.5 : e, e, z.pulo > 0 ? m.quadro(clipe, 1 - z.pulo / .8, false) : m.quadro(clipe, z.fase), z.semente, z.dano, distancia(z.x, -z.d), (VAR[z.tipo] || 0) + (z.fogo > 0 ? .5 : 0), z.d - S.d < (q2 ? 34 : 22), m !== zu ? -1 : z.escudo > 0 ? 0 : z.tipo === 'atirador' ? 1 : -1);
     }
     const leve = !q2 || S.caidos.length > 50; // muitos corpos no chão: modelo leve
     for (const c of S.caidos) {
-      if (c.buraco && c.t > 1.4) continue; const afunda = c.buraco ? c.t * c.t * 5 : Math.max(0, c.t - 4.5) * .5, m = c.quem === 'soldado' ? so : c.tipo === 'blindado' ? go : zu, dz = leve ? Math.max(distancia(c.x, -c.d), m.limites[1] + .1) : distancia(c.x, -c.d);
+      if (c.tipo === 'inchado' && c.t > .12) continue; if (c.buraco && c.t > 1.4) continue; const afunda = c.buraco ? c.t * c.t * 5 : Math.max(0, c.t - 4.5) * .5, m = c.quem === 'soldado' ? so : c.tipo === 'blindado' ? go : zu, dz = leve ? Math.max(distancia(c.x, -c.d), m.limites[1] + .1) : distancia(c.x, -c.d);
       if (m === so) so.por(c.x, -afunda, -c.d, Math.PI, 1, 1, so.quadro('morre_' + ARMAS[c.arma || S.arma].pegada, Math.min(1, c.t / .8), false), c.semente, 0, dz, c.vet ? 4 : c.arma ? c.arma - 2 : 0, c.t < 1.2);
-      else m.por(c.x, -afunda, -c.d, c.ang || 0, c.esc, c.esc, m.quadro(c.jeito ? 'morre1' : 'morre0', Math.min(1, c.t / .75), false), c.semente, 0, dz, (VAR[c.tipo] || 0) + (c.fogo ? .5 : 0), c.t < 1.2);
+      else m.por(c.x, -afunda, -c.d, c.ang || 0, c.esc, c.esc, c.tipo === 'rastejador' ? m.quadro('rasteja', c.semente) : m.quadro(c.jeito ? 'morre1' : 'morre0', Math.min(1, c.t / .75), false), c.semente, 0, dz, (VAR[c.tipo] || 0) + (c.fogo ? .5 : 0), c.t < 1.2);
     }
     so.fechar(); zu.fechar(); go.fechar();
     this.atualizarChefes(dt, S); this.heli.atualizar(dt, S); this.#ambienteChefe(dt, S); this.fx.atualizar(dt, S); this.portoes.atualizar(dt, this.t, S.d);

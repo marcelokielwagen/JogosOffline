@@ -80,6 +80,10 @@ export function criarSom(ligado) {
         case 'carroExplode': tocar('barril', { v: .95, pan: d.x / 8, vel: varia(.06) }); abaixar(.45, .5); break;
         case 'carroVoa': tocar('arremesso', { v: .9, pan: d.x / 8, vel: varia(.06) }); break;
         case 'hidrante': tocar('jorro', { v: 1 }); break;
+        case 'estouro': if (passou('es', .08)) tocar('gosma', { v: 1, pan: d.x / 8, vel: varia(.08) * .8 }); break;
+        case 'mina': tocar('barril', { v: .9, pan: d.x / 8, vel: varia(.05) * 1.1 }); abaixar(.5, .4); break;
+        case 'grita': if (passou('gr', 1.2)) tocar('grito', { v: .42, pan: d.x / 8, vel: 1.45 }); break;
+        case 'salta': if (passou('sa', .25)) tocar(um('gemido', 4), { v: .7, pan: d.x / 8, vel: 1.35 }); break;
         case 'cuspe': if (passou('cu', .2)) tocar('cuspe', { v: .8, pan: d.x / 8, vel: varia(.1) }); break;
         case 'mergulhou': case 'emergiu': tocar('agua', { v: 1, pan: d.x / 9 }); break;
         case 'lateral': tocar('agua', { v: .5, vel: 1.2 }); tocar(um('gemido', 4), { v: .6, pan: -.7 }); tocar(um('gemido', 4), { v: .6, pan: .7, em: .15 }); break;

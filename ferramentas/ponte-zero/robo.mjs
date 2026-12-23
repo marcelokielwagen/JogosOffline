@@ -1,4 +1,4 @@
-// Robô que joga a simulação sem tela, para conferir o equilíbrio. Uso: node ferramentas/ponte-zero/robo.mjs [partidas] [nível ou 0] [1 = detalhe] [modos, com vírgula] [dificuldade 0..2]
+// Robô que joga a simulação sem tela, para conferir o equilíbrio. Uso: node ferramentas/ponte-zero/robo.mjs [partidas] [nível ou 0] [1 = detalhe] [modos, com vírgula] [dificuldade 0..4]
 import { criarSimulacao } from '../../jogos/ponte-zero/nucleo/simulacao.js';
 import { NIVEIS, DIFICULDADES } from '../../jogos/ponte-zero/dados/balanco.js';
 
@@ -11,6 +11,7 @@ function fugir(S, correndo) {
     for (const m of S.marcas) { if (correndo && Math.abs((m.forma === 'faixa' ? m.d0 : m.d) - c) > 30) continue; const dd = correndo ? (m.forma === 'faixa' ? Math.max(m.d0 + 1, d) : m.d) : d; if (m.forma === 'faixa') { const ox = Math.max(0, Math.min(x + raio, m.x + m.larg / 2) - Math.max(x - raio, m.x - m.larg / 2)) / (2 * raio), od = Math.max(0, Math.min(dd + raio, m.d1) - Math.max(dd - raio, m.d0)) / (2 * raio); custo += ox * od * (m.t / m.dur > .3 || m.dur < 2 ? 1 : .5) * Math.max(.6, 3 - m.dur + m.t); } else { const q = Math.hypot(x - m.x, dd - m.d); custo += Math.max(0, 1 - q / (m.r + raio)) * 1.6; } }
     for (const b of S.buracos) custo += Math.max(0, 1 - Math.hypot(x - b.x, d - b.d) / (b.r + raio * .6)) * .8;
     for (const o of [...S.blocos, ...S.vaos]) if (o.d1 > c - 1 && o.d0 < c + (correndo ? 24 : 2)) { custo += x > o.x0 - .3 && x < o.x1 + .3 ? 3 : Math.max(0, Math.min(x + raio, o.x1) - Math.max(x - raio, o.x0)) * .25; }
+    for (const m of S.minas) if (m.d > c - 2 && m.d < c + 9) custo += Math.max(0, 1 - Math.abs(x - m.x) / (raio + .5)) * .7;
     if (!melhor || custo < melhor.custo) melhor = { x, f, custo };
   }
   return melhor;
@@ -26,7 +27,7 @@ export function piloto(S, modo, rnd, q) {
   }
   if (modo === 'acaso') { if (q % 60 === 1) S.zz = (rnd() - .5) * 8; alvo = S.zz || 0; }
   else if (S.luta === 'luta') { const r = fugir(S); if (modo === 'bom' || modo === 'medio' && S.marcas.some(m => m.t > .6)) { alvo = r.x; frente = r.f; if (!S.marcas.length) { const b = S.barris.find(b => b.vivo && (b.tipo === 'reforco' || b.tipo === 'hidrante')); alvo = b ? b.x : S.chefe.x * .5; if (S.vaos.length) alvo = r.x; } } }
-  else if (modo !== 'ruim' && (S.blocos.some(o => o.d1 > c - 1 && o.d0 < c + (modo === 'medio' ? 13 : 20)) || S.vaos.some(o => o.d1 > c - 1 && o.d0 < c + 20) || S.marcas.length && (modo === 'bom' || S.marcas.some(m => m.t > .5))) && !(p && p.d - c < 8)) alvo = fugir(S, true).x;
+  else if (modo !== 'ruim' && (S.blocos.some(o => o.d1 > c - 1 && o.d0 < c + (modo === 'medio' ? 13 : 20)) || S.vaos.some(o => o.d1 > c - 1 && o.d0 < c + 20) || S.minas.some(m => m.d > c && m.d < c + (modo === 'medio' ? 5 : 9)) || S.marcas.length && (modo === 'bom' || S.marcas.some(m => m.t > .5))) && !(p && p.d - c < 8)) alvo = fugir(S, true).x;
   else if (p && p.d - c < (modo === 'medio' ? 14 : 22)) { const vs = p.lados.map(val); let k = vs.indexOf(Math.max(...vs)); if (modo === 'medio' && (p.erra ??= rnd()) < .22) k = (k + 1) % vs.length; if (modo === 'ruim') k = vs.indexOf(Math.min(...vs)); alvo = (Math.max(-4.6, S.borda(p, k)) + Math.min(4.6, S.borda(p, k + 1))) / 2; }
   else {
     let m = null; for (const z of S.zumbis) if (z.d > c && z.d - c < 26 && !z.entra && (!m || z.d < m.d)) m = z; if (m && modo !== 'ruim') alvo = m.x * (modo === 'medio' ? .6 : 1);

@@ -14,14 +14,14 @@ export const VAGAS = (() => {
 
 export const MAX_ZUMBIS = 320, MAX_TIROS = 640;
 
-const NORMAL = { forca: 1, vida: 1, horda: 1, aviso: 1, perda: 1 };
+const NORMAL = { forca: 1, vida: 1, horda: 1, aviso: 1, perda: 1, vel: 1, pausa: 1, elite: 0, segue: 0 };
 export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.random, melhorias = {}, dif = null, maxZumbis = 150, maxSoldados = MAX_SOLDADOS } = {}) {
   const S = {
     trecho, d: 0, frente: 0, x: 0, alvoX: 0, alvoFrente: 0, estado: 'jogando', tempo: 0, mortos: 0, arma: 0, cadenciaExtra: 1, n: 0, perdidos: 0, esp: 0, ritmo: 1, atordoado: 0, adr: 0, adrT: 0, aperto: 1, meioFeito: !(trecho.meios || trecho.meio),iMeio: 0,
-    soldados: [], caidos: [], zumbis: [], tiros: [], portoes: [], barris: [], marcas: [], buracos: [], vaos: [], gelos: (trecho.gelo || []).map(([d0, d1, x0, x1]) => ({ d0, d1, x0, x1, t: 9, dur: 1e9 })), vx: 0, blocos: [], chefe: null, luta: '', tLuta: 0,
+    soldados: [], caidos: [], zumbis: [], tiros: [], portoes: [], barris: [], marcas: [], buracos: [], vaos: [], estouros: [], minas: (trecho.minas || []).map(([d, x]) => ({ d, x, viva: true })), gelos: (trecho.gelo || []).map(([d0, d1, x0, x1]) => ({ d0, d1, x0, x1, t: 9, dur: 1e9 })), vx: 0, blocos: [], chefe: null, luta: '', tLuta: 0,
     multDano: 1 + (melhorias.dano || 0), multCad: 1 + (melhorias.cadencia || 0),
   };
-  const MEIOS = trecho.meios || (trecho.meio ? [trecho.meio] : []), livresZ = [], livresT = [], Q = dif || NORMAL, forcaFim = (trecho.forca || 1) * Q.forca, pressa = (trecho.aviso || 1) * Q.aviso, mais = q => Math.max(1, Math.round(q * Q.horda));
+  const MEIOS = trecho.meios || (trecho.meio ? [trecho.meio] : []), livresZ = [], livresT = [], Q = { ...NORMAL, ...dif }, forcaFim = (trecho.forca || 1) * Q.forca, pressa = (trecho.aviso || 1) * Q.aviso, mais = q => Math.max(1, Math.round(q * (1 + (Q.horda - 1) * subida()))), subida = () => trecho.defesa ? 1 : limita((S.d - 50) / 170, 0, 1); // o começo do nível é parecido em toda dificuldade: são poucos soldados
   for (let i = 0; i < MAX_ZUMBIS; i++) livresZ.push({ id: i });
   for (let i = 0; i < MAX_TIROS; i++) livresT.push({});
   let proximaHorda = 0; const fila = [], daFrente = trecho.hordas.filter(h => h[3] !== 'L'), daLado = trecho.hordas.filter(h => h[3] === 'L').map(h => ({ h, foi: false })), perigos = (trecho.perigos || []).map(([d, tipo, x]) => ({ d, tipo, x, foi: false }));
@@ -61,10 +61,12 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
   function perder() { if (S.estado === 'jogando') { S.n = 0; S.estado = 'derrota'; S.marcas.length = 0; aoEvento('derrota'); } }
 
   // ---------- zumbis ----------
+  // pelotão maior que o esperado para este ponto: a horda vem mais resistente (quanto mais, depende da dificuldade)
+  const reforcoHorda = () => { const quer = trecho.inicio + (Math.max(30, trecho.tropa || 40) - trecho.inicio) * limita(DEF ? S.tempo / DEF.dur : S.d / trecho.comprimento, .12, 1); return limita(1 + Q.segue * .55 * (S.n / quer - 1), 1, 2.6); };
   function nascer(tipo, x, d) {
-    const z = livresZ.pop(); if (!z) return null;
-    const T = ZUMBIS[tipo], forca = 1 + (forcaFim - 1) * limita(S.d / (trecho.rampa ?? ((MEIOS[0]?.d || 125) * .8)), .2, 1); // a horda endurece aos poucos
-    Object.assign(z, { tipo, T, x, d, vida: T.vida * forca, vel: T.vel * (.85 + sorte() * .3), fase: sorte(), semente: sorte(), jeito: sorte() < .5 ? 0 : 1, dano: 0, recuo: 0, ang: 0, morto: false, fogo: 0, esc: T.escala * (.94 + sorte() * .12), escudo: (T.escudo || 0) * forca, espera: T.cospe ? .4 + sorte() * 1.4 : 0, guarda: false, gx: 0, entra: 0, lado: 0, y: 0 });
+    const z = livresZ.pop(); if (!z) return null; if (tipo === 'comum' && Q.elite && (S.d > 110 || DEF) && sorte() < Q.elite) tipo = 'elite';
+    const T = ZUMBIS[tipo], forca = reforcoHorda() * (1 + (forcaFim - 1) * limita(S.d / (trecho.rampa ?? ((MEIOS[0]?.d || 125) * .8)), .2, 1)); // a horda endurece aos poucos
+    Object.assign(z, { tipo, T, x, d, vida: T.vida * forca, vel: T.vel * (1 + (Q.vel - 1) * subida()) * (.85 + sorte() * .3), fase: sorte(), semente: sorte(), jeito: sorte() < .5 ? 0 : 1, dano: 0, recuo: 0, ang: 0, morto: false, fogo: 0, esc: T.escala * (.94 + sorte() * .12), escudo: (T.escudo || 0) * forca, espera: T.cospe ? .4 + sorte() * 1.4 : 0, guarda: false, gx: 0, entra: 0, lado: 0, y: 0, pulo: 0, saltou: false, grita: 0 });
     S.zumbis.push(z); return z;
   }
   // sobe pela lateral da ponte, perto do pelotão
@@ -81,6 +83,9 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
   function matar(z, dir) {
     if (z.morto) return;
     z.morto = true; S.mortos += z.T.pontos;
+    if (z.T.estoura) S.estouros.push({ x: z.x, d: z.d, raio: z.T.estoura });
+    // às vezes o zumbi comum cai e continua vindo, arrastando-se
+    if (z.tipo === 'comum' && trecho.rasteja && dir === undefined && z.fogo <= 0 && !z.guarda && S.estado === 'jogando' && S.luta !== 'morre' && z.d - S.d - S.frente > 6 && sorte() < trecho.rasteja) { const r = nascer('rastejador', z.x, z.d); if (r) { r.ang = z.ang; r.semente = z.semente; r.esc = z.esc; aoEvento('morte', z); return; } }
     S.caidos.push({ x: z.x, d: z.d, semente: z.semente, t: 0, quem: 'zumbi', tipo: z.tipo, jeito: dir ?? (sorte() < .7 ? 0 : 1), ang: z.ang, esc: z.esc, vel: 1.2 + sorte() * 1.6, fogo: z.fogo > 0 });
     aoEvento('morte', z);
     if (trecho.adrenalina && S.estado === 'jogando' && S.adrT <= 0 && z.d - S.d - S.frente < 5) { S.adr += .055 * z.T.custo; if (S.adr >= 1) { S.adr = 0; S.adrT = 5; aoEvento('adrenalina'); } }
@@ -97,6 +102,7 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
   function explodir(x, d, raio, dano, quem) {
     aoEvento('explosao', { x, d, raio, quem });
     for (const z of S.zumbis) { if (z.morto) continue; const r = Math.hypot(z.x - x, z.d - d); if (r < raio) ferir(z, dano * (1 - r / (raio * 1.35)), 0, false, true); }
+    if (quem !== 'mina') for (let i = S.minas.length - 1; i >= 0; i--) if (Math.hypot(S.minas[i].x - x, S.minas[i].d - d) < raio) S.minas.splice(i, 1); // explosão limpa as minas de perto
     for (const o of S.blocos) if (o.vida > 0 && Math.abs(o.x - x) < raio + 1 && d > o.d0 - raio && d < o.d1 + raio) { o.vida -= dano; o.dano = 1; }
     for (const o of S.barris) if (o.vivo && Math.hypot(o.x - x, o.d - d) < raio) { o.vida -= dano; o.dano = 1; }
   }
@@ -159,9 +165,10 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
     else if (p.tipo === 'carro') lancarCarro(p.x, p.d, 24, p.x, p.d, 2.3, true);
     else if (p.tipo === 'meteoro') circulo(p.x, p.d, 2.1, 1.9, { som: 'fogo', cai: 'brasa', fogo: true, perda: .5, escombro: true });
     else if (p.tipo === 'bola') faixa(p.x, 2.7, p.d - 7, p.d + 15, 1.75, { som: 'pedra', bola: true, perda: .5 });
+    else if (p.tipo === 'caminhao') faixa(p.x, 2.9, p.d - 9, p.d + 26, 2.1, { som: 'pancada', caminhao: p.d, perda: .5 });
     else if (p.tipo === 'fogo') faixa(p.x, 3, p.d - 4, p.d + 4, 1.55, { som: 'fogo', perda: .4, fogo: true });
   }
-  const ANTES = { desaba: 27, carro: 22, meteoro: 18, bola: 9.5, fogo: VELOCIDADE * 1.5 };
+  const ANTES = { desaba: 27, carro: 22, meteoro: 18, bola: 9.5, caminhao: VELOCIDADE * 2.1, fogo: VELOCIDADE * 1.5 };
 
   // ---------- tiros ----------
   let distAlvo = 1e9, alvoAte = 0, porTiro = 1; const miras = [], caixasPerto = [];
@@ -312,9 +319,9 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
       else if (c.t >= c.dur) atacar();
     } else if (c.estado === 'mergulha') { const k = Math.min(1, c.t / c.dur); c.x += (c.lado * 8.4 - c.x) * Math.min(1, dt * 5); c.alt = Math.sin(k * 2.2) * 1.6 - k * k * 9; if (c.t >= c.dur) { c.fora = true; c.alt = -14; muda('submersa', 2.5); aoEvento('mergulhou', c); for (let i = 0; i < 3; i++) circulo(limita(S.x + (i ? (sorte() - .5) * 5 : 0), -4, 4), S.d + S.frente + (i ? (sorte() - .5) * 4 : .3), 2.1, 1.05 + i * .5, { som: 'agua' }); for (let i = 0; i < 5 + c.fase * 2; i++) nascerLado('comum', S.d + 7 + sorte() * 12, .3 + i * .16); }
     } else if (c.estado === 'submersa') { if (c.t >= c.dur) { c.x = -c.lado * 8.4; c.d = Math.max(c.d, S.d + 13); muda('emerge', 1); aoEvento('emergiu', c); }
-    } else if (c.estado === 'emerge') { const k = Math.min(1, c.t / c.dur); c.alt = -9 * (1 - k) ** 2 + Math.sin(k * Math.PI) * 2.2; c.x += (-c.lado * 2.2 - c.x) * Math.min(1, dt * 5); if (k > .6) c.fora = false; if (c.t >= c.dur) { c.alt = 0; muda('anda', T.pausa); aoEvento('passoChefe', c); } } else if (c.estado === 'prepara') { if (c.t >= c.dur) { if (c.golpe === 'convoca') { for (let i = 0; i < 10; i++) nascerLado(i % 3 ? 'comum' : 'corredor', S.d + 7 + sorte() * 13, i * .12); aoEvento('tropa', { c, grupo: [] }); } muda('bate', c.golpe === 'investida' ? .55 : .4); } }
+    } else if (c.estado === 'emerge') { const k = Math.min(1, c.t / c.dur); c.alt = -9 * (1 - k) ** 2 + Math.sin(k * Math.PI) * 2.2; c.x += (-c.lado * 2.2 - c.x) * Math.min(1, dt * 5); if (k > .6) c.fora = false; if (c.t >= c.dur) { c.alt = 0; muda('anda', T.pausa * Q.pausa); aoEvento('passoChefe', c); } } else if (c.estado === 'prepara') { if (c.t >= c.dur) { if (c.golpe === 'convoca') { for (let i = 0; i < 10; i++) nascerLado(i % 3 ? 'comum' : 'corredor', S.d + 7 + sorte() * 13, i * .12); aoEvento('tropa', { c, grupo: [] }); } muda('bate', c.golpe === 'investida' ? .55 : .4); } }
     else if (c.estado === 'bate') { if (c.vai) { const q = c.vai * Math.sin(Math.min(1, c.t / .55) * Math.PI / 2); c.d -= q - (c.foi || 0); c.foi = q; } if (c.t >= c.dur) { c.volta = c.vai ? c.vai * .72 : 0; c.vai = 0; c.foi = 0; muda('volta', .85); } }
-    else if (c.estado === 'volta') { if (c.volta) { const v = Math.min(c.volta, dt * 6.5); c.volta -= v; c.d += v; } if (c.t >= c.dur && !c.volta) muda('anda', T.pausa / ritmo); else if (c.t >= c.dur) c.t = c.dur - .01; }
+    else if (c.estado === 'volta') { if (c.volta) { const v = Math.min(c.volta, dt * 6.5); c.volta -= v; c.d += v; } if (c.t >= c.dur && !c.volta) muda('anda', T.pausa * Q.pausa / ritmo); else if (c.t >= c.dur) c.t = c.dur - .01; }
     else if (c.estado === 'tonto') { if (c.t >= c.dur) muda('anda', .5); }
     c.d -= anda * dt; c.vel = anda; const p0 = Math.floor(c.passo * 2); c.passo += anda * dt * .3; if (Math.floor(c.passo * 2) !== p0) aoEvento('passoChefe', c); if (!c.fora && c.estado !== 'mergulha' && c.estado !== 'emerge') c.x = DEF ? limita(c.x, DEF.muro + 2.4, 3.4) : limita(c.x, -2.6, 2.6);
     if (T.quente && S.estado === 'jogando') { proxHid -= dt; if (proxHid <= 0 && c.frio <= 0 && !S.barris.some(b => b.tipo === 'hidrante' && b.vivo)) { proxHid = 5; S.barris.filter(b => b.tipo === 'hidrante').forEach((b, i) => Object.assign(b, { vivo: true, vida: 180 + S.n * 12, max: 180 + S.n * 12, x: (i ? 1 : -1) * (2.6 + sorte() * 1.2), d: S.d + 9 + sorte() * 2, dano: 0 })); aoEvento('hidranteSurge', c); } }
@@ -322,12 +329,19 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
     if (c.estado !== 'bate' && c.estado !== 'volta' && c.d - T.raio < frenteMax + .25 && !c.fora && S.estado === 'jogando') { aoEvento('alcancou', c); if (c.meio) { const q = Math.ceil(S.n * .4); for (let k = 0; k < q && S.n > 0; k++) derrubar(S.soldados.length - 1); c.d += 8; muda('tonto', 1.6); S.marcas.length = 0; } else while (S.soldados.length > 0 && S.n > 0) { S.n = S.soldados.length; derrubar(S.soldados.length - 1); } }
   }
 
+  // ---------- inchados que estouram e minas na pista ----------
+  function atingir(x, d, raio, max) { let q = 0; for (let k = S.soldados.length - 1; k >= 0 && q < max && S.n > 0; k--) { const s = S.soldados[k]; if (s && Math.hypot(s.x - x, s.d - d) < raio) { q++; derrubar(k); } } return q; }
+  function passoEstouros() {
+    for (let n = 0; S.estouros.length && n < 12; n++) { const e = S.estouros.shift(); aoEvento('estouro', e); for (const z of S.zumbis) if (!z.morto && Math.hypot(z.x - e.x, z.d - e.d) < e.raio) ferir(z, 75, undefined, false, true); if (S.estado === 'jogando') atingir(e.x, e.d, 1.7, Math.round(3 * Q.perda)); }
+    for (let i = S.minas.length - 1; i >= 0; i--) { const m = S.minas[i]; if (m.d < S.d - 12) { S.minas.splice(i, 1); continue; } if (m.d > S.d + S.frente + 6 || S.estado !== 'jogando') continue; if (S.soldados.some(s => Math.abs(s.x - m.x) < .55 && Math.abs(s.d - m.d) < .55)) { S.minas.splice(i, 1); explodir(m.x, m.d, 2.6, 160, 'mina'); aoEvento('mina', m); atingir(m.x, m.d, 1.5, Math.round(2 * Q.perda)); } }
+  }
+
   // ---------- muralha: a horda vem pela esquerda, as caixas de bônus aparecem no meio dela ----------
   function passoDefesa() {
     if (S.estado !== 'jogando') return; const D = DEF, quer = Math.floor(D.horda * limita((S.tempo - 2) / D.dur, 0, 1));
     while (S.hordaSaiu < quer) {
       const k = ++S.hordaSaiu / D.horda, r = sorte(), tipo = r < .035 + k * .04 ? 'blindado' : r < .2 + k * .12 ? 'corredor' : r < .25 + k * .14 ? 'escudeiro' : 'comum';
-      fila.push([tipo, -PISTA + .2 + sorte() * (D.muro - .7 + PISTA - .2), S.d + 46 + sorte() * 10]);
+      const novos = trecho.novos; fila.push([tipo === 'comum' && novos && sorte() < .08 ? novos[Math.floor(sorte() * novos.length)] : tipo, -PISTA + .2 + sorte() * (D.muro - .7 + PISTA - .2), S.d + 46 + sorte() * 10]);
     }
     for (const b of S.barris) if (b.bonus && !b.foi && S.tempo >= b.quando) {
       b.foi = true; const l = b.da, vida = l.tipo === 'sinal' ? 240 : l.tipo === 'arma' ? 520 : l.tipo === 'soma' ? 220 + l.v * 22 : 380 + (l.v || 1) * 80;
@@ -407,12 +421,15 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
     if (S.chefe) passoChefe(dt, frenteMax);
     if (S.heli) passoHeli(dt);
     if (S.estado === 'jogando') passoMarcas(dt);
+    passoEstouros();
     for (const p of S.portoes) { if (p.anda && p.usado < 0) p.ox = Math.sin(S.tempo * 1.35 + p.d) * p.anda; if (p.usado < 0 && centro >= p.d && S.estado === 'jogando') passar(p); }
     for (let i = S.blocos.length - 1; i >= 0; i--) { const o = S.blocos[i]; o.dano = Math.max(0, o.dano - dt * 5); if (o.tipo === 'escombro' && o.vida <= 0) { S.blocos.splice(i, 1); aoEvento('escombro', o); } else if (o.tipo === 'carro' && o.vida <= 0) { S.blocos.splice(i, 1); aoEvento('carroExplode', { x: o.x, d: o.d, alt: 0 }); explodir(o.x, o.d, 4, 150, 'carro'); } else if (o.d1 < S.d - 24) S.blocos.splice(i, 1); }
     for (const b of S.barris) { b.dano = Math.max(0, b.dano - dt * 5); if (b.voa) passoCarro(b, dt); else if (b.alt) b.alt = Math.max(0, b.alt - dt * 11); if (b.vivo && b.vida <= 0) estourar(b); if (b.tipo === 'carro' || b.tipo === 'hidrante') continue; if (b.heli && b.vivo && b.d < S.d - 7) b.vivo = false; if (b.bonus && b.vivo && S.tempo - b.nasceu > 28) b.vivo = false; if (b.vivo && !(b.alt > 1.2)) for (let i = S.soldados.length - 1; i >= 0; i--) { const s = S.soldados[i]; if (Math.abs(s.x - b.x) < b.raio + .2 && Math.abs(s.d - b.d) < b.raio + .2) { if (b.tipo === 'reforco') b.vida = 0; else if (b.tipo === 'barril') { derrubar(i); b.vida -= 60; } else b.vida -= 6; break; } } }
     for (let i = S.caidos.length - 1; i >= 0; i--) { const c = S.caidos[i]; c.t += dt; if (c.vel) { c.d += c.vel * Math.max(0, .5 - c.t) * dt * (c.jeito ? -1 : 2); } if (c.t > 6 || c.d < S.d - 14) { S.caidos[i] = S.caidos[S.caidos.length - 1]; S.caidos.pop(); } }
   }
+  const gritos = [];
   function moverZumbis(dt, frenteMax, centro) {
+    gritos.length = 0; for (const z of S.zumbis) if (z.T.grita && !z.morto && z.grita > 0) gritos.push(z);
     for (let i = S.zumbis.length - 1; i >= 0; i--) {
       const z = S.zumbis[i];
       if (z.morto || z.d < S.d - 12) { S.zumbis[i] = S.zumbis[S.zumbis.length - 1]; S.zumbis.pop(); livresZ.push(z); continue; }
@@ -423,11 +440,18 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
         const y0 = trecho.entraY; if (y0) { const q = k * k; z.x = z.lado * (9.4 - 4.7 * k); z.y = y0 * (1 - q) + Math.sin(k * Math.PI) * 1.2; } else if (k < .55) { z.x = z.lado * 7.9; z.y = -3 + 4 * k / .55; } else { const q = (k - .55) / .45; z.x = z.lado * (7.9 - 3.2 * q); z.y = 1 - q * q + Math.sin(q * Math.PI) * .8; }
         z.ang = -z.lado * Math.PI / 2; z.fase += dt * 1.4; if (!z.entra) z.y = 0; continue;
       }
-      const dist = z.d - centro; let vx = 0, vd = -z.vel;
+      const dist = z.d - centro; let vx = 0, vd = -z.vel, pressaZ = 1;
+      for (const g of gritos) if (g !== z && Math.abs(g.d - z.d) < g.T.grita && Math.abs(g.x - z.x) < g.T.grita) { pressaZ = 1.45; break; }
+      if (z.pulo > 0) { // no ar: cai em cima do alvo escolhido
+        z.pulo = Math.max(0, z.pulo - dt); const k = 1 - z.pulo / .8; z.x += (z.gx - z.x) * Math.min(1, dt / Math.max(dt, z.pulo + dt)); z.d += (centro + z.gd - z.d) * Math.min(1, dt / Math.max(dt, z.pulo + dt)); z.y = Math.sin(k * Math.PI) * 2.3; z.ang += -z.ang * Math.min(1, dt * 6); if (!z.pulo) z.y = 0; continue;
+      }
+      if (z.T.salta && !z.saltou && dist < 8.5 && dist > 3 && S.estado === 'jogando' && S.luta !== 'morre' && S.soldados.length) { const al = S.soldados[Math.floor(sorte() * S.soldados.length)]; z.saltou = true; z.pulo = .8; z.gx = al.x; z.gd = al.d - centro; aoEvento('salta', z); continue; }
+      if (z.T.grita) { const berra = dist < 24 && dist > 8 && S.estado === 'jogando' && S.luta !== 'morre'; if (berra) { if (z.grita <= 0) { z.grita = 2.4; aoEvento('grita', z); } } if (z.grita > 0) z.grita -= dt; }
       const ch = S.chefe;
       if (z.guarda && ch && !ch.fora && S.luta !== 'morre' && S.estado === 'jogando') { vx = limita((ch.x * .5 + z.gx - z.x) * 2, -2, 2); vd = limita((ch.d - ch.T.raio - 1.7 - z.d) * 3, -3.2, 3.2); }
       else if (z.T.cospe && dist < 17 && dist > 5 && S.estado === 'jogando' && S.luta !== 'morre' && S.soldados.length) { // atirador: para e cospe
         vd = S.luta ? 0 : -.2; z.espera -= dt; if (z.espera <= 0) { z.espera = z.T.cospe; const al = S.soldados[Math.floor(sorte() * S.soldados.length)]; circulo(al.x, al.d + (S.luta ? 0 : VELOCIDADE * S.ritmo * 1.25), 1.25, 1.25, { som: 'gosma', perda: 1, max: 2, cospe: { x: z.x, d: z.d } }); aoEvento('cuspe', z); }
+      } else if (z.T.grita && z.grita > 0) { vd = S.luta ? 0 : -.3;
       } else if (S.soldados.length && dist < 16) { // persegue o soldado mais próximo
         let m = null, md = 1e9; const passoBusca = S.soldados.length > 30 ? 3 : 1;
         for (let k = (z.id % passoBusca); k < S.soldados.length; k += passoBusca) { const s = S.soldados[k], q = (s.x - z.x) ** 2 + (s.d - z.d) ** 2; if (q < md) { md = q; m = s; } }
@@ -436,16 +460,16 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
       if (S.estado === 'derrota') { vd = -z.vel * .6; }
       if (S.luta === 'morre') { vx = vd = 0; }
       if (trecho.escorrega && z.tipo === 'corredor') vx += Math.sin(S.tempo * 2.4 + z.semente * 30) * 2.2; // corredor derrapa na neve
-      z.recuo = Math.max(0, z.recuo - dt * 1.6); const fr = 1 - z.recuo;
+      z.recuo = Math.max(0, z.recuo - dt * 1.6); const fr = (1 - z.recuo) * pressaZ;
       // afasta dos vizinhos
       let ex = 0, ed = 0; perto(z.x, z.d, o => { if (o === z || o.morto) return; const dx = z.x - o.x, dd = z.d - o.d, r = z.T.raio + o.T.raio, q = dx * dx + dd * dd; if (q < r * r && q > 1e-6) { const l = Math.sqrt(q), f = (r - l) / l; ex += dx * f; ed += dd * f; } });
       z.x = limita(z.x + vx * fr * dt + ex * Math.min(.5, dt * 6), -PISTA - .6, PISTA + .6); z.d += vd * fr * dt + ed * Math.min(.5, dt * 6);
       for (const o of S.blocos) if (z.x > o.x0 - .2 && z.x < o.x1 + .2 && z.d > o.d0 - .2 && z.d < o.d1 + .2) { const dir = o.x0 < -5 ? 1 : o.x1 > 5 ? -1 : z.x > o.x ? 1 : -1; if (z.d > o.d1 - .8) z.d = o.d1 + .2; z.x += dir * z.vel * 1.3 * dt; vx = dir; }
       z.ang += (Math.atan2(vx, -vd) - z.ang) * Math.min(1, dt * 6);
-      z.fase += dt * (z.tipo === 'corredor' ? 1.55 : z.vel * .42) * (.5 + fr * .5);
+      z.fase += dt * (z.tipo === 'corredor' ? 1.55 : z.vel * .42) * (.5 + fr * .5) * (z.grita > 0 ? .8 : 1);
       if (z.d < frenteMax + 1 && S.estado === 'jogando') for (let k = S.soldados.length - 1; k >= 0; k--) {
         const s = S.soldados[k]; if ((s.x - z.x) ** 2 + (s.d - z.d) ** 2 < (z.T.raio + .32) ** 2) {
-          if (z.tipo === 'blindado') { for (let q = 0; q < z.T.custo && S.n > 0; q++) derrubar(Math.min(k, S.soldados.length - 1)); } else derrubar(k);
+          if (z.T.custo > 1) { for (let q = 0; q < z.T.custo && S.n > 0; q++) derrubar(Math.min(k, S.soldados.length - 1)); } else derrubar(k);
           matar(z, 1); break;
         }
       }
@@ -470,14 +494,14 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
       if (t.morto || t.resta <= 0) { S.tiros[i] = S.tiros[S.tiros.length - 1]; S.tiros.pop(); livresT.push(t); }
     }
   }
-  somar(trecho.inicio + (melhorias.soldados || 0)); for (const [m, a] of [['bazuca', 4], ['metralhadora', 3], ['chamas', 5]]) if (melhorias[m]) especialistas(a, melhorias[m]);
+  somar(trecho.inicio + (Q.inicio || 0) + (melhorias.soldados || 0)); for (const [m, a] of [['bazuca', 4], ['metralhadora', 3], ['chamas', 5]]) if (melhorias[m]) especialistas(a, melhorias[m]);
   // veteranos: soldados com nome, que sobreviveram a níveis anteriores e causam o dobro de dano
   for (const nome of melhorias.vets || []) { S.n++; novoSoldado(null); S.soldados.at(-1).vet = nome; }
   return Object.assign(S, {
     passo, somar, evoluir, bom, especialistas, borda, chamar,
     mover(dx, dd) { S.alvoX += dx; S.alvoFrente += dd; },
     // para testes: leva direto à luta com o chefe
-    pularParaChefe() { S.meioFeito = true; S.iMeio = MEIOS.length; S.d = trecho.comprimento - .5; S.blocos.length = S.vaos.length = S.marcas.length = 0; S.gelos.length = 0; for (const o of daLado) o.foi = true; for (const p of perigos) p.foi = true; for (const p of S.portoes) if (p.usado < 0) p.usado = 0; for (const b of S.barris) b.vivo = false; for (const z of S.zumbis) z.morto = true; fila.length = 0; proximaHorda = daFrente.length; },
-    pularParaMeio(i = S.iMeio) { S.iMeio = i; const D = MEIOS[i].d; S.d = D - .5; for (const p of S.portoes) if (p.usado < 0 && p.d < D) p.usado = 0; for (const b of S.barris) if (b.d < D) b.vivo = false; for (const z of S.zumbis) z.morto = true; fila.length = 0; while (proximaHorda < daFrente.length && daFrente[proximaHorda][0] < D) proximaHorda++; for (const o of daLado) if (o.h[0] < D) o.foi = true; for (const p of perigos) if (p.d < D) p.foi = true; S.blocos = S.blocos.filter(b => b.d > D); },
+    pularParaChefe() { S.meioFeito = true; S.iMeio = MEIOS.length; S.d = trecho.comprimento - .5; S.blocos.length = S.vaos.length = S.marcas.length = 0; S.gelos.length = 0; S.minas.length = 0; for (const o of daLado) o.foi = true; for (const p of perigos) p.foi = true; for (const p of S.portoes) if (p.usado < 0) p.usado = 0; for (const b of S.barris) b.vivo = false; for (const z of S.zumbis) z.morto = true; fila.length = 0; proximaHorda = daFrente.length; },
+    pularParaMeio(i = S.iMeio) { S.iMeio = i; const D = MEIOS[i].d; S.d = D - .5; for (const p of S.portoes) if (p.usado < 0 && p.d < D) p.usado = 0; for (const b of S.barris) if (b.d < D) b.vivo = false; for (const z of S.zumbis) z.morto = true; fila.length = 0; while (proximaHorda < daFrente.length && daFrente[proximaHorda][0] < D) proximaHorda++; for (const o of daLado) if (o.h[0] < D) o.foi = true; for (const p of perigos) if (p.d < D) p.foi = true; S.blocos = S.blocos.filter(b => b.d > D); S.minas = S.minas.filter(m => m.d > D); },
   });
 }

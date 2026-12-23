@@ -101,7 +101,7 @@ export class ZombieBridgeGame {
   #difs() { const d = this.#dados; this.#mostrar('dif', true); this.#q('dif').innerHTML = DIFICULDADES.map((x, i) => `<button data-n="${i}" aria-pressed="${i === d.dif}">${x.nome}</button>`).join(''); }
   #estrela(id) { const d = this.#dados; return d.estrelas[id] || (d.medalhas[id] ? 1 : 0); }
   #texto(N, C) { const f = this.#dados.veteranos.filter(v => !v.fora).length; this.#q('texto').innerHTML = `<b class="pz-novo">${N.novo}</b>${N.defesa ? `Mova o pelotão para o lado que quer atacar: a muralha bloqueia os tiros. ${CHEFES[N.meios[0].id].nome}, ${CHEFES[N.meios[1].id].nome} e ${C.nome} vêm pela direita, um de cada vez.` : `3 chefes: ${CHEFES[N.meios[0].id].nome}, ${CHEFES[N.meios[1].id].nome} e ${C.nome}.`}${N.heli ? ' O helicóptero ajuda.' : ''}${f ? ` ${f > 1 ? f + ' veteranos vão' : 'Um veterano vai'} com você.` : ''}`; }
-  #niveis() { const d = this.#dados; this.#difs(); this.#mostrar('niveis', true); this.#q('niveis').innerHTML = NIVEIS.map((n, i) => { const ab = i <= d.aberto, me = this.#estrela(n.chave); return `<button data-n="${i}" ${ab ? '' : 'disabled'} aria-pressed="${i === this.#nivel}" aria-label="Nível ${i + 1}, ${n.nome}${ab ? me ? `, vencido no ${DIFICULDADES[me - 1].nome}` : '' : ', bloqueado'}"><b>${ab ? i + 1 : CADEADO}</b><span>${n.nome}</span>${me ? `<i>${'★'.repeat(me)}</i>` : ''}</button>`; }).join(''); const cx = this.#q('niveis'), sel = cx.querySelector('[aria-pressed="true"]'); if (sel) cx.scrollTop = Math.max(0, sel.offsetTop - cx.offsetTop - 44); }
+  #niveis() { const d = this.#dados; this.#difs(); this.#mostrar('niveis', true); this.#q('niveis').innerHTML = NIVEIS.map((n, i) => { const ab = i <= d.aberto, me = this.#estrela(n.chave); return `<button data-n="${i}" ${ab ? '' : 'disabled'} aria-pressed="${i === this.#nivel}" aria-label="Nível ${i + 1}, ${n.nome}${ab ? me ? `, vencido no ${DIFICULDADES[me - 1].nome}` : '' : ', bloqueado'}"><b>${ab ? i + 1 : CADEADO}</b><span>${n.nome}</span>${me ? `<i${me > 3 ? ' class="mil"' : ''}>${'★'.repeat(me)}</i>` : ''}</button>`; }).join(''); const cx = this.#q('niveis'), sel = cx.querySelector('[aria-pressed="true"]'); if (sel) cx.scrollTop = Math.max(0, sel.offsetTop - cx.offsetTop - 44); }
   #comecar() {
     for (const n of ['entrada', 'aviso']) this.#q(n).getAnimations().forEach(a => a.cancel()); this.#som.acordar(); this.#nova(); this.#som.musica('acao');
     this.#parado = false; this.#cena.noMenu = false; this.#dados.jogos++; this.#dados.nivel = this.#nivel; this.#salvar(); this.#mostrar('painel', false); this.#raiz.querySelector('.pz-hud').hidden = false; this.#mostrar('trilho', true); this.#mostrar('chefe', false); const T0 = this.#S.trecho; const MS = T0.defesa ? [] : T0.meios || []; this.#mostrar('marco', !!MS[0]); this.#mostrar('marco2', !!MS[1]); MS.forEach((m, i) => { this.#q(i ? 'marco2' : 'marco').style.left = `${m.d / T0.comprimento * 100}%`; }); this.#mostrar('horda', !!T0.defesa); this.#raiz.classList.toggle('defesa', !!T0.defesa); this.#mostrar('adr', !!this.#S.trecho.adrenalina); this.#mostrar('conta', true); this.#mostrar('dica', true); this.#raiz.classList.add('jogando'); this.#q('jogar').blur();
@@ -128,7 +128,10 @@ export class ZombieBridgeGame {
       case 'hidranteSurge': this.#uma('hid', 'Atire nos hidrantes!', true); break;
       case 'lateral': this.#uma('lateral', 'Pelas laterais!'); break;
       case 'carroVoa': this.#uma('carro', 'Exploda os carros!'); break;
-      case 'marca': if (d.vao) this.#uma('vao', 'A ponte vai cair!'); break;
+      case 'grita': this.#uma('grita', 'Gritadora! Derrube-a'); break;
+      case 'mina': this.#p.vibrar(70); this.#uma('mina', 'Cuidado com as minas!'); break;
+      case 'estouro': this.#p.vibrar(25); break;
+      case 'marca': if (d.caminhao) this.#uma('caminhao', 'Caminhão sem freio!'); if (d.vao) this.#uma('vao', 'A ponte vai cair!'); break;
       case 'vetCaiu': this.#vetCaidos.add(d.vet); this.#avisar(`${d.vet} caiu!`, false); break;
       case 'atordoado': this.#avisar('Atordoados!', false); break;
       case 'soldado': this.#p.vibrar(15); break;
@@ -212,6 +215,6 @@ export class ZombieBridgeGame {
     let e = ''; if (S.esp) { const q = {}; for (const s of S.soldados) if (s.arma) q[s.arma] = (q[s.arma] || 0) + 1; for (const k in q) e += `<span class="e${k}">${q[k]} ${q[k] > 1 ? ARMAS[k].plural : ARMAS[k].nome}</span>`; } if (e !== this.#espTxt) { this.#espTxt = e; this.#q('esp').innerHTML = e; }
     if (S.chefe) { this.#q('vida').style.transform = `scaleX(${S.chefe.vida / S.chefe.max})`; if (S.chefe.T.etapas) txt('etapas', '●'.repeat(S.chefe.T.etapas - S.chefe.etapa) + '○'.repeat(S.chefe.etapa)); this.#q('vida').classList.toggle('frio', S.chefe.frio > 0); this.#q('vida').classList.toggle('duro', !!S.chefe.T.quente && S.chefe.frio <= 0); }
     if (S.trecho.adrenalina) { const a = this.#q('adr'); this.#q('adrk').style.transform = `scaleX(${S.adrT > 0 ? S.adrT / 5 : S.adr})`; a.classList.toggle('ativa', S.adrT > 0); }
-    const c = this.#q('conta'); txt('conta', String(S.n)); const [x, y] = this.#cena.naTela(S.x, 2.1, S.d + S.frente + .5 + Math.sqrt(Math.min(100, S.n)) * .22); c.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+    const c = this.#q('conta'); txt('conta', String(S.n)); const [x, y] = this.#cena.naTela(S.x, 2.4, S.d + S.frente + .5 + Math.sqrt(Math.min(100, S.n)) * .22); c.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
   }
 }

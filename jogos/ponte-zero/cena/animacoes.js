@@ -5,6 +5,29 @@ import * as THREE from 'three';
 export const NB = 17; // 16 ossos do corpo + a arma
 const PAI = [-1, 0, 1, 2, 2, 4, 5, 2, 7, 8, 0, 10, 11, 0, 13, 14, -1];
 const NOME = ['pelve', 'coluna', 'peito', 'cabeca', 'bracoE', 'antebracoE', 'maoE', 'bracoD', 'antebracoD', 'maoD', 'coxaE', 'canelaE', 'peE', 'coxaD', 'canelaD', 'peD', 'arma'];
+// ---------- proporção humana ----------
+// Os modelos nasceram cabeçudos e de perna curta. Aqui pernas e tronco esticam e a cabeça diminui,
+// do mesmo jeito nos pontos da malha, nas juntas e nos acessórios.
+// quadril = altura onde a perna acaba; perna e tronco = quanto esticam; cabeca e bota = quanto encolhem
+const PROP = {
+  soldado: { quadril: .58, perna: 1.36, tronco: 1.14, cabeca: .7, bota: .8, pescoco: 1.03 },
+  zumbi: { quadril: .66, perna: 1.24, tronco: 1.12, cabeca: .64, bota: .9, pescoco: 1.12 },
+  gordo: { quadril: .57, perna: 1.28, tronco: 1.14, cabeca: .78, bota: .95, pescoco: 1.14 },
+};
+const altY = (P, y) => y <= P.quadril ? y * P.perna : P.quadril * P.perna + (y - P.quadril) * P.tronco;
+export const sobe = nome => altY(PROP[nome], .9) - .9; // quanto o peito subiu
+export function proporcaoJuntas(nome, J) { const P = PROP[nome]; if (!P || J.pronto) return J; const r = { pronto: true, sobe: sobe(nome), cab: P.cabeca }; for (const n in J) r[n] = n.startsWith('palma') ? J[n] : [J[n][0], altY(P, J[n][1]), J[n][2]]; return r; }
+export function proporcaoMalha(nome, g, J) {
+  const P = PROP[nome]; if (!P || g.userData.pronto) return g; g.userData.pronto = true; const p = g.attributes.position, b = g.attributes.aB, w = g.attributes.aW, py = P.pescoco, py2 = altY(P, py);
+  for (let i = 0; i < p.count; i++) {
+    if (b.getX(i) === 16) continue; // arma: tem sistema próprio
+    let cab = 0, pe = 0, px = 0; for (let k = 0; k < 3; k++) { const o = b.getComponent(i, k), q = w.getComponent(i, k); if (o === 3) cab += q; else if (o >= 11 && o !== 13) { pe += q; px = J[['', 'canelaE', 'peE', '', 'canelaD', 'peD'][o - 10]][0]; } }
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i); const yc = py2 + (y - py) * P.cabeca, ym = altY(P, y), e = 1 + (P.bota - 1) * pe;
+    p.setXYZ(i, (px + (x - px) * e) * (1 - cab) + x * P.cabeca * cab, ym * (1 - cab) + yc * cab, z * e * (1 - cab) + z * P.cabeca * cab);
+  }
+  return g;
+}
+
 const G = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), EX = V(1, 0, 0), EY = V(0, 1, 0), EZ = V(0, 0, 1);
 
 // curvas de marcha (graus, de 10 em 10% do passo), baseadas em medidas reais de caminhada e corrida
@@ -38,19 +61,19 @@ export function montar(J, pose, TOCA = []) {
   }
   // encosta o ponto mais baixo no chão (sola dos pés e, se estiver deitado, o corpo todo)
   const sola = -J.peE[1], toca = [[12, V(0, sola, -.06)], [12, V(0, sola, .16)], [15, V(0, sola, -.06)], [15, V(0, sola, .16)]];
-  if (pose.deitado) for (const [i, x, y, z] of TOCA) toca.push([i, V(x, y, z)]);
+  if (pose.deitado) for (const [i, x, y, z] of TOCA) { const e = i === 3 ? J.cab || 1 : 1; toca.push([i, V(x * e, y * e, z * e)]); }
   let baixo = 9; for (const [i, o] of toca) baixo = Math.min(baixo, o.clone().applyQuaternion(R[i]).add(P[i]).y);
   const sobe = -baixo + (pose.voo || 0); for (const p of P) if (p) p.y += sobe;
   // arma e braços por alcance (a mão vai ao alvo, o cotovelo se ajusta)
   let arma = null;
-  if (pose.arma) { arma = { r: euler(...pose.arma.rot), p: V(...pose.arma.pos) }; if (pose.arma.preso) { const off = arma.p.clone().sub(repouso[2]); arma.p.copy(off.applyQuaternion(R[2]).add(P[2])); arma.r.premultiply(R[2]); } else arma.p.y += sobe * .75; }
+  if (pose.arma) { arma = { r: euler(...pose.arma.rot), p: V(...pose.arma.pos) }; arma.p.y += J.sobe || 0; if (pose.arma.preso) { const off = arma.p.clone().sub(repouso[2]); arma.p.copy(off.applyQuaternion(R[2]).add(P[2])); arma.r.premultiply(R[2]); } else arma.p.y += sobe * .75; }
   R[16] = arma ? arma.r : new THREE.Quaternion(); P[16] = arma ? arma.p : V();
   for (const [l, s, i] of [['E', 1, 4], ['D', -1, 7]]) {
     const b = pose.bracos[l];
     P[i] = repouso[i].clone().sub(repouso[2]).applyQuaternion(R[2]).add(P[2]);
     const u0 = repouso[i + 1].clone().sub(repouso[i]), f0 = repouso[i + 2].clone().sub(repouso[i + 1]), l1 = u0.length(), l2 = f0.length(), n0 = new THREE.Vector3().crossVectors(u0, f0).normalize();
     let alvo = V(...b.mao); const naArma = b.ref === 'arma';
-    if (naArma) alvo.applyQuaternion(R[16]).add(P[16]); else if (b.ref === 'peito') { alvo.sub(repouso[2]).applyQuaternion(R[2]).add(P[2]); } else alvo.y += sobe;
+    if (naArma) alvo.applyQuaternion(R[16]).add(P[16]); else if (b.ref === 'peito') { alvo.y += J.sobe || 0; alvo.sub(repouso[2]).applyQuaternion(R[2]).add(P[2]); } else alvo.y += sobe;
     let dirMao = V(...(b.dir || [0, 0, 1])), palma = V(...(b.palma || [0, -1, 0]));
     const quad = naArma ? R[16] : R[2]; dirMao.applyQuaternion(quad).normalize(); palma.applyQuaternion(quad).normalize();
     const S = P[i], d = alvo.clone().sub(S), dist = Math.min(d.length(), (l1 + l2) * .995); d.normalize();
@@ -156,17 +179,40 @@ function zumbiMorre(f, tras, B) {
   };
 }
 
+// se arrasta de barriga, puxando o corpo com os braços
+function zumbiRasteja(f, B) {
+  const a = sen(f), b = sen(f, 1, .5);
+  return {
+    deitado: true, pelve: [84, a * 7, a * 5], coluna: [-12, -a * 8, 0], peito: [-20, -a * 9, 0], cabeca: [-34 + sen(f, 2) * 5, a * 12, 10], voo: 0, desl: V(0, 0, 0),
+    pernas: { E: [6 + a * 5, 14 + a * 10, -30, 12], D: [2 + b * 5, 24 + b * 14, -30, 16] },
+    bracos: { E: { ref: 'peito', mao: pos3(B, .2, 1.2 + a * .17, .2), polo: [1, -.2, -.3] }, D: { ref: 'peito', mao: pos3(B, -.2, 1.2 + b * .17, .2), polo: [-1, -.2, -.3] } },
+  };
+}
+// corpo no ar, braços abertos para agarrar
+function zumbiSalta(f, B) {
+  const k = Math.sin(Math.PI * f);
+  return { pelve: [38 - f * 30, 0, 0], coluna: [8, 0, 0], peito: [-6, 0, 0], cabeca: [-34, 0, 0], voo: .05, desl: V(0, 0, 0), pernas: { E: [30 + k * 40, 50 + k * 30, 0, 10], D: [-10 + k * 50, 60 + k * 20, 0, 12] },
+    bracos: { E: { ref: 'peito', mao: pos3(B, .3, 1.14 + k * .1, .34), polo: [1, -.2, -.2] }, D: { ref: 'peito', mao: pos3(B, -.3, 1.14 + k * .1, .34), polo: [-1, -.2, -.2] } } };
+}
+// parado, peito aberto e cabeça para trás, berrando
+function zumbiGrita(f, B) {
+  const t = sen(f, 3) * 2, k = .5 + .5 * sen(f);
+  return { pelve: [-4, 0, 0], coluna: [-8 - k * 6, 0, t * .4], peito: [-12 - k * 5, 0, 0], cabeca: [-22 - k * 12, t, 0], voo: 0, desl: V(0, 0, 0), pernas: { E: [16, 22, 0, 12], D: [-6, 14, 0, 14] },
+    bracos: { E: { ref: 'peito', mao: pos3(B, .4, .72 + k * .05, .04), polo: [1, -.2, -.5] }, D: { ref: 'peito', mao: pos3(B, -.4, .72 + k * .05, .04), polo: [-1, -.2, -.5] } } };
+}
+
 // ---------- textura ----------
 const zumbis = B => [['anda0', 28, f => zumbiAnda(f, 0, B)], ['anda1', 28, f => zumbiAnda(f, 1, B)], ['corre', 22, f => zumbiCorre(f, B)], ['morre0', 22, f => zumbiMorre(f, true, B)], ['morre1', 22, f => zumbiMorre(f, false, B)]];
+const raros = B => [['rasteja', 26, f => zumbiRasteja(f, B)], ['salta', 14, f => zumbiSalta(f, B)], ['grita', 20, f => zumbiGrita(f, B)]];
 const LISTA = {
   soldado: [...Object.keys(PEGADAS).flatMap(p => [['corre_' + p, 22, f => soldadoCorre(f, p)], ['mira_' + p, 14, f => soldadoMira(f, p)], ['morre_' + p, 18, f => soldadoMorre(f, p)]]), ['comemora', 28, soldadoComemora]],
-  zumbi: zumbis(BR.zumbi), gordo: zumbis(BR.gordo),
+  zumbi: [...zumbis(BR.zumbi), ...raros(BR.zumbi)], gordo: zumbis(BR.gordo),
 };
 export function gravarMovimentos(nome, J) {
   const clipes = {}; let total = 0;
   for (const [n, q] of LISTA[nome]) { clipes[n] = { ini: total, n: q }; total += q; }
   const dados = new Float32Array(NB * 3 * total * 4);
-  for (const [n, q, fn] of LISTA[nome]) for (let k = 0; k < q; k++) escrever(dados, clipes[n].ini + k, montar(J, fn(n.startsWith('morre') ? k / (q - 1) : k / q), TOCAS[nome]));
+  for (const [n, q, fn] of LISTA[nome]) for (let k = 0; k < q; k++) escrever(dados, clipes[n].ini + k, montar(J, fn(n.startsWith('morre') || n === 'salta' ? k / (q - 1) : k / q), TOCAS[nome]));
   const tex = new THREE.DataTexture(dados, NB * 3, total, THREE.RGBAFormat, THREE.FloatType);
   tex.needsUpdate = true;
   return { tex, clipes };

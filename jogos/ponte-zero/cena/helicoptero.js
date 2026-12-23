@@ -1,14 +1,14 @@
 // Helicóptero de apoio: chega por trás, para no ar, solta caixas de paraquedas e, na Muralha, bombardeia a horda.
-// Feito de peças simples no mesmo estilo de desenho do resto (cores lisas e contorno escuro). O nariz aponta para -z.
+// Feito de peças simples com pintura militar fosca. O nariz aponta para -z.
 import * as THREE from 'three';
-import { materialDesenho, contorno, Pecas, caixaRedonda } from './desenho.js';
+import { materialDesenho, Pecas, caixaRedonda } from './desenho.js';
 
-const VERDE = '#5f8a3a', ESCURO = '#3d5a26', CINZA = '#3a3550', VIDRO = '#8fd0ee', AMARELO = '#ffc62e';
+const VERDE = '#5a6340', ESCURO = '#3c4430', CINZA = '#3a3550', VIDRO = '#8fd0ee', AMARELO = '#ffc62e';
 
 export function criarHeli(cena, ruido) {
   const lixo = [], g = new THREE.Group(), corpo = new THREE.Group(); g.add(corpo); g.visible = false; cena.add(g);
-  const mat = materialDesenho({}, { ruido, borda: 1 }), mc = contorno({ esp: .035 }); lixo.push(mat, mc);
-  const malha = (P, pai = corpo) => { const geo = P.pronta(), m = new THREE.Mesh(geo, mat), b = new THREE.Mesh(geo, mc); m.castShadow = true; m.add(b); pai.add(m); lixo.push(geo); return m; };
+  const mat = materialDesenho({}, { ruido }); lixo.push(mat);
+  const malha = (P, pai = corpo) => { const geo = P.pronta(), m = new THREE.Mesh(geo, mat); m.castShadow = true; pai.add(m); lixo.push(geo); return m; };
   // fuselagem, cabine de vidro, cauda, deriva e esquis
   const P = new Pecas()
     .por(new THREE.SphereGeometry(1, 20, 14), VERDE, { s: [1.1, 1.0, 1.85] })
