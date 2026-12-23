@@ -80,7 +80,7 @@ const JO = (() => {
       ['Hushbell', [['Monumentos', `${hb && hb.feitos ? Math.min(16, hb.feitos) : 0} de 16`]]],
       ['Luz Zen', [['Fases acesas', `${lz && Array.isArray(lz.done) ? lz.done.length : 0} de 400`]]],
       ['Cozinha da Le', [['Pedidos servidos', la && la.st ? la.st.pedidos || 0 : 0], ['Nível', la ? la.nivel || 1 : 1], ['Fantasias vistas', `${la && la.st && Array.isArray(la.st.vistas) ? Math.max(0, la.st.vistas.length - 1) : 0} de 11`]]],
-      ['Ache-me', [['Casos resolvidos', `${Object.keys((kl && kl.fases) || {}).length} de 4`], ['Estrelas', `${Object.values((kl && kl.fases) || {}).reduce((a, n) => a + (n.estrelas || 0), 0)} de 12`], ['Moedas', `${(kl && kl.moedas) || 0}`]]],
+      ['Ache-me', [['Cenários resolvidos', `${new Set(Object.keys((kl && kl.casos) || {}).map(k => k.split(':')[0])).size} de 100`], ['Estrelas', `${Object.values((kl && kl.casos) || {}).reduce((a, n) => a + (n.e || 0), 0)} de 900`], ['Moedas', `${(kl && kl.moedas) || 0}`]]],
       ['Estilingue Zen', [['Fases concluídas', znJ('okay')]]],
     ];
   }
@@ -157,7 +157,7 @@ const JO = (() => {
       const lista = (sw.match(/'\.\/[^']*'/g) || []).map(s => new URL(s.slice(1, -1), raiz));
       await Promise.all(lista.map(u => fetch(u, { cache: 'reload' }).catch(() => {})));
       if ('serviceWorker' in navigator) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
-      if (window.caches) for (const n of await caches.keys()) await caches.delete(n);
+      if (window.caches) for (const n of await caches.keys()) if (!n.startsWith('acheme-cenas')) await caches.delete(n);
       location.replace(new URL('index.html?v=' + Date.now(), raiz));
     } catch (e) {
       if (botao) { botao.disabled = false; botao.textContent = '🔄 Atualizar jogos'; }

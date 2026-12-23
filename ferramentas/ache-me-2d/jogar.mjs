@@ -1,18 +1,26 @@
-// Joga um caso inteiro com cliques de verdade: CEN=sotao node jogar.mjs pasta-de-fotos [movel]
+// Joga cenários inteiros com cliques de verdade.  node jogar.mjs <pasta de fotos> <pc|movel> <facil|medio|dificil> id id ... (ou: parte/total)
 import { abrir, dorme } from '../nascente/nav.mjs'; import { mkdirSync } from 'node:fs';
-const d = process.argv[2] || '.', movel = process.argv[3] === 'movel'; mkdirSync(d, { recursive: true });
-const p = movel ? await abrir({ w: 390, h: 844, movel: true, dpr: 2, url: '/jogos/ache-me-2d/index.html#manifest' }) : await abrir({ w: 1280, h: 720, url: '/jogos/ache-me-2d/index.html#manifest' });
-await dorme(1500); const A = '__acheme', cen = process.env.CEN || 'sotao';
-const clicar = (x, y) => movel ? p.toque(x, y) : p.clique(x, y);
-await p.foto(`${d}/0-menu.png`);
-await p.av(`${A}.novoJogo('${cen}')`); for (let i = 0; i < 80 && await p.av(`document.getElementById('carregando').hidden===false`); i++) await dorme(250); await dorme(1200); await p.foto(`${d}/1-jogo.png`);
-console.log('fps', await p.av(`new Promise(r=>{let k=0,t=performance.now();const f=()=>{if(++k<60)requestAnimationFrame(f);else r(Math.round(60000/(performance.now()-t)))};f()})`));
-const ids = await p.av(`${A}.ITENS.map(i=>i.id)`); let n = 0;
+const [d, tela, dif, ...ids0] = process.argv.slice(2), movel = tela === 'movel'; mkdirSync(d, { recursive: true });
+// solta o dedo em 40 ms mesmo que a página esteja engasgada, como uma pessoa
+const dedo = async (x, y) => { p.cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await dorme(40); await p.cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+const rato = async (x, y) => { const m = (type, b) => p.cmd('Input.dispatchMouseEvent', { type, x, y, ...b }); await m('mouseMoved'); m('mousePressed', { button: 'left', clickCount: 1 }); await dorme(40); await m('mouseReleased', { button: 'left', clickCount: 1 }); };
+const p = await abrir({ ...(movel ? { w: 390, h: 844, movel: true, dpr: 2 } : { w: 1280, h: 720 }), url: '/jogos/ache-me-2d/index.html#manifest' }); await dorme(1200); const A = '__acheme';
+let ids = ids0; const f = ids0[0]?.match(/^(\d+)\/(\d+)$/); if (f) ids = (await p.av(`${A}.CENAS.map(c=>c.id)`)).filter((_, i) => i % +f[2] === +f[1]);
+await p.foto(`${d}/menu-${tela}.png`); const clicar = (x, y) => movel ? dedo(x, y) : rato(x, y); let ruins = 0;
+await p.av(`${A}.Save.d.dif='${dif}'`);
 for (const id of ids) {
-  await p.av(`(()=>{const it=${A}.ITENS.find(i=>i.id==='${id}'),c=${A}.cam;c.tw=null;c.z=${movel ? 1.6 : 1.8};c.x=it.x;c.y=it.y;${A}.prender()})()`); await dorme(450);
-  const [x, y] = await p.av(`(()=>{const it=${A}.ITENS.find(i=>i.id==='${id}'),q=${A}.paraTela(it.x,it.y);return [q.x,q.y]})()`); await clicar(x, y); await dorme(1300);
-  const ok = await p.av(`${A}.ITENS.find(i=>i.id==='${id}').achado`); n += ok ? 1 : 0; if (!ok) { console.log('NAO ACHOU', id); await p.foto(`${d}/falhou-${id}.png`); }
-  if (n === 1 && ok) await p.foto(`${d}/2-achou.png`);
+  p.av(`${A}.novoJogo('${id}')`); for (let i = 0; i < 60 && !(await p.av(`${A}.J.estado==='jogo'&&${A}.cena.id==='${id}'`)); i++) await dorme(100);
+  if (!(await p.av(`${A}.J.estado==='jogo'&&${A}.cena.id==='${id}'`))) { ruins++; console.log('RUIM', id, 'não abriu'); continue; }
+  if (!f) { await dorme(500); await p.foto(`${d}/${id}-${tela}-0.png`); }
+  const its = await p.av(`${A}.ITENS.map(i=>i.id)`); let n = 0;
+  for (const o of its) {
+    // aproxima e toca no miolo do contorno do objeto
+    const q = await p.av(`(()=>{const it=${A}.ITENS.find(i=>i.id==='${o}'),c=${A}.cam,m=it.m;let b=null,bd=1e9;for(let j=0;j<m.h;j++)for(let i=0;i<m.w;i++)if(m.bits[j*m.w+i]){const x=m.x+(i+.5)*m.p,y=m.y+(j+.5)*m.p,e=Math.hypot(x-it.x,y-it.y);if(e<bd){bd=e;b=[x,y]}}c.tw=null;c.vx=c.vy=0;c.z=Math.max(${A}.zMin(),1.1);c.x=b[0];c.y=b[1];${A}.prender();const s=${A}.paraTela(b[0],b[1]);return [s.x,s.y,document.elementFromPoint(s.x,s.y)?.id]})()`);
+    if (q[2] !== 'c') { ruins++; console.log('COBERTO', id, o, q); } await clicar(q[0], q[1]); await dorme(60);
+    if (await p.av(`(i=>i.achado||i.popT>=0)(${A}.ITENS.find(i=>i.id==='${o}'))`)) n++; else console.log('NAO ACHOU', id, o, q);
+    if (!f && n === 3) { await dorme(500); await p.foto(`${d}/${id}-${tela}-1.png`); }
+  }
+  for (let i = 0; i < 40 && await p.av(`document.getElementById('fim').hidden`); i++) await dorme(100);
+  const fim = await p.av(`!document.getElementById('fim').hidden`), err = await p.av(`${A}.J.erros`); if (n !== its.length || !fim || err) ruins++; console.log(n === its.length && fim && !err ? 'ok' : 'RUIM', id, `${n}/${its.length}`, 'fim', fim, 'erros', err); if (!f) await p.foto(`${d}/${id}-${tela}-9.png`);
 }
-await dorme(3500); console.log(cen, 'achados', n, '/', ids.length, 'fim aberto:', await p.av(`!document.getElementById('fim').hidden`), 'erros de toque:', await p.av(`${A}.J.erros`)); await p.foto(`${d}/9-fim.png`);
-console.log('erros:', [...new Set(p.erros)].join('\n') || 'nenhum'); p.fim();
+console.log('cenas', ids.length, 'ruins', ruins, 'erros de código:', [...new Set(p.erros)].join('\n') || 'nenhum'); p.fim();

@@ -1,287 +1,214 @@
-/* ====================================================================
-   [MODULO_PROGRESSAO]  moedas, estrelas e salvamento local
-   ==================================================================== */
-const Save = {
-  k: 'acheme2d.v2', d: { moedas: 0, mudo: false, fases: {}, dif: 'medio' },
-  ler() { try { Object.assign(this.d, JSON.parse(localStorage.getItem(this.k) || '{}')); } catch (e) {} },
-  gravar() { try { localStorage.setItem(this.k, JSON.stringify(this.d)); } catch (e) {} }
-};
+/* ACHE-ME — cada cenário é uma foto (ou um desenho a traço) de 3200x1920 em cenas/<id>.webp, feita no estúdio
+   (projeto AcheMe-Estudio). cenas/dados.js diz onde está cada objeto, com o contorno exato para o toque.
+   A foto é baixada na primeira vez e fica guardada no aparelho (cache "acheme-cenas-1"). */
+const TAU = Math.PI * 2, $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const CENAS = window.ACHEME_CENAS || [], W = 4000, H = 2400, CACHE = 'acheme-cenas-1';
+const Save = { k: 'acheme2d.v2', d: { moedas: 0, mudo: false, dif: 'medio', casos: {}, filtro: 'todos' },
+  ler() { try { Object.assign(this.d, JSON.parse(localStorage.getItem(this.k) || '{}')); } catch (e) {} if (!this.d.casos) this.d.casos = {}; },
+  gravar() { try { localStorage.setItem(this.k, JSON.stringify(this.d)); } catch (e) {} } };
 Save.ler();
-
-/* ====================================================================
-   MOTOR 2D HD
-   - O cenário é desenhado por código (vetorial) em ladrilhos que ficam guardados
-     em várias resoluções (LOD): quanto mais perto o zoom, mais nítido o ladrilho.
-   - Câmera com arrasto + inércia, pinça, roda do mouse. Arrastar nunca vira toque.
-   - Objetos ficam sempre visíveis na cena (nada de clicar para revelar).
-   ==================================================================== */
-const cv = $('c'), g = cv.getContext('2d');
-let DPR = 1, VW = 0, VH = 0, W = 4000, H = 2400, ITENS = [], TODOS = [], cenAtual = null, quadro = 0;
-/* ---------- dificuldades: quanto maior a dificuldade, maior o pedaço do cenário em jogo ---------- */
 const DIFS = {
-  facil:   { nome: 'Fácil',   emoji: '🌱', fw: .4, n: 8,  dica: 'Cena bem pequena, poucos objetos, todos com figura', par: .45 },
-  medio:   { nome: 'Médio',   emoji: '🔎', fw: .85, n: 14, dica: 'Cena média, 14 objetos', par: .72 },
-  dificil: { nome: 'Difícil', emoji: '🕵️', fw: 1,   n: 20, ampl: 1.6, dica: 'Cena enorme, 20 objetos, alguns só pelo nome', par: 1.25 }
-};
-let DIF = 'medio', WX0 = 0, WY0 = 0, WX1 = 4000, WY1 = 2400;
-function escolherJanela(c, dif) {
-  const d = DIFS[dif], fw = d.fw, ww = c.W * fw, wh = c.H * fw, its = c.itens;
-  if (fw >= 1) return { x0: 0, y0: 0, x1: c.W, y1: c.H, itens: its.slice() };
-  let melhor = null;
-  for (let y = 0; y <= c.H - wh + .1; y += 100) for (let x = 0; x <= c.W - ww + .1; x += 100) {
-    const dentro = its.filter(i => i.x > x + 90 && i.x < x + ww - 90 && i.y > y + 90 && i.y < y + wh - 90), cx = x + ww / 2, cy = y + wh / 2;
-    const folga = Math.hypot(cx - c.W / 2, cy - c.H / 2), pont = Math.min(dentro.length, d.n) * 10000 - folga;
-    if (!melhor || pont > melhor.pont) melhor = { pont, x, y, dentro, cx, cy };
-  }
-  const dentro = melhor.dentro.sort((a, b) => Math.hypot(a.x - melhor.cx, a.y - melhor.cy) - Math.hypot(b.x - melhor.cx, b.y - melhor.cy)).slice(0, d.n);
-  return { x0: melhor.x, y0: melhor.y, x1: melhor.x + ww, y1: melhor.y + wh, itens: dentro };
+  facil: { nome: 'Fácil', fw: .55, n: 8, par: [100, 200], desc: 'Um pedaço da cena, 8 objetos, todos com figura.' },
+  medio: { nome: 'Médio', fw: .8, n: 14, par: [240, 450], desc: '14 objetos, alguns só pela silhueta ou pelo nome.' },
+  dificil: { nome: 'Difícil', fw: 1, n: 20, par: [420, 780], desc: 'A cena inteira, 20 objetos.' } };
+const FILTROS = [['todos', 'Todos'], ['chao', 'De cima'], ['mesa', 'Mesas'], ['estante', 'Estantes'], ['quarto', 'Cômodos'], ['natureza', 'Ao ar livre'], ['riscos', 'Só riscos']];
+
+/* ---------- fotos: guardadas no aparelho depois da primeira vez ---------- */
+const url = (id, s) => `cenas/${id}${s || ''}.webp`;
+async function arquivo(u) {
+  let c = null; try { c = await caches.open(CACHE); const r = await c.match(u); if (r) return r.blob(); } catch (e) {}
+  const r = await fetch(u); if (!r.ok || !/image/.test(r.headers.get('content-type') || '')) throw new Error('sem foto');
+  if (c) try { await c.put(u, r.clone()); } catch (e) {}
+  return r.blob();
 }
-function aplicarDif(dif) {
-  DIF = DIFS[dif] ? dif : 'medio'; const j = escolherJanela(cenAtual, DIF), ids = new Set(j.itens.map(i => i.id));
-  WX0 = j.x0; WY0 = j.y0; WX1 = j.x1; WY1 = j.y1;
-  ITENS = TODOS.filter(i => ids.has(i.id)); for (const it of ITENS) it.modo = DIF === 'facil' ? 'icone' : it.modo0;
-}
+function imagem(blob) { return new Promise((ok, ruim) => { const i = new Image(), u = URL.createObjectURL(blob); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => { ok(i); setTimeout(() => URL.revokeObjectURL(u), 4000); }); i.onerror = ruim; i.src = u; }); }
+
+const cv = $('c'), g = cv.getContext('2d');
+let DPR = 1, VW = 0, VH = 0, ITENS = [], cena = null, foto = null, icones = null, DIF = 'medio', X0 = 0, Y0 = 0, X1 = W, Y1 = H, pedido = 0;
 const cam = { x: 0, y: 0, z: 1, vx: 0, vy: 0, tw: null };
-const J = { estado: 'menu', t: 0, achados: 0, tempoPen: 0, erros: 0, foco: 100, focoQuieto: 0, moedasGanhas: 0 };
+const J = { estado: 'menu', t: 0, achados: 0, pen: 0, erros: 0, foco: 100, quieto: 0, ganhas: 0 };
 const particulas = [], ondas = [], voos = [];
-let dica = null, lupaPronta = 15, shake = 0, tAnim = 0, gVinheta = null, vinChave = '';
+let dica = null, lupaPronta = 15, shake = 0, tAnim = 0;
 const LUPA_RECARGA = 45, LUPA_CUSTO = 15;
 
-/* ---------- ladrilhos em várias resoluções ---------- */
-const TS = 512, LODS = [.25, .5, 1, 2, 4, 8], tiles = new Map(), MAX_TILES = 110;
-const lodAlvo = () => { const need = cam.z * DPR; for (const l of LODS) if (l >= need * .8) return l; return LODS[LODS.length - 1]; };
-function criarTile(l, tx, ty) {
-  const c = document.createElement('canvas'); c.width = c.height = TS; const k = c.getContext('2d'), tw = TS / l, x0 = tx * tw, y0 = ty * tw;
-  k.setTransform(l, 0, 0, l, -x0 * l, -y0 * l);
-  k.save(); cenAtual.fundo(k, x0, y0, x0 + tw, y0 + tw); k.restore();
-  for (const p of props) if (p.x1 > x0 && p.x0 < x0 + tw && p.y1 > y0 && p.y0 < y0 + tw) { k.save(); p.fn(k); k.restore(); }
-  if (cenAtual.pos) { k.save(); cenAtual.pos(k, x0, y0, x0 + tw, y0 + tw); k.restore(); }
-  return { c, last: quadro, l };
+/* janela da dificuldade: o pedaço da cena com mais objetos, perto do centro */
+function escolherJanela(its, dif) {
+  const d = DIFS[dif], ww = W * d.fw, wh = H * d.fw; if (d.fw >= 1) return { x: 0, y: 0, ww, wh, itens: its.slice(0, d.n) };
+  let m = null;
+  for (let y = 0; y <= H - wh + 1; y += 80) for (let x = 0; x <= W - ww + 1; x += 80) {
+    const dentro = its.filter(i => i.bx > x + 20 && i.bx + i.bw < x + ww - 20 && i.by > y + 20 && i.by + i.bh < y + wh - 20), p = Math.min(dentro.length, d.n) * 1e4 - Math.hypot(x + ww / 2 - W / 2, y + wh / 2 - H / 2);
+    if (!m || p > m.p) m = { p, x, y, ww, wh, itens: dentro };
+  }
+  m.itens = m.itens.slice(0, d.n); return m;
 }
-function pegarTile(l, tx, ty, criar) {
-  const key = l + ':' + tx + ':' + ty; let t = tiles.get(key);
-  if (!t && criar) { t = criarTile(l, tx, ty); tiles.set(key, t); }
-  if (t) t.last = quadro; return t;
+/* contorno do objeto: grade de 1 bit; toque vale dentro dele ou bem perto */
+function abrirMascara(m) { const n = m.b.length / 2, b = new Uint8Array(n * 8); for (let i = 0; i < n; i++) { const v = parseInt(m.b.substr(i * 2, 2), 16); for (let k = 0; k < 8; k++) b[i * 8 + k] = v >> (7 - k) & 1; } m.bits = b; m.h = Math.floor(n * 8 / m.w); }
+function distancia(it, x, y, max) {
+  const m = it.m, cx = (x - m.x) / m.p, cy = (y - m.y) / m.p, r = Math.ceil(max / m.p); let d = 1e9;
+  for (let j = Math.max(0, Math.floor(cy) - r); j <= Math.min(m.h - 1, Math.floor(cy) + r); j++) for (let i = Math.max(0, Math.floor(cx) - r); i <= Math.min(m.w - 1, Math.floor(cx) + r); i++) if (m.bits[j * m.w + i]) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(i + .5 - cx) - .5), Math.max(0, Math.abs(j + .5 - cy) - .5)) * m.p);
+  return d <= max ? d : 1e9;
 }
-function desenharTile(t, l, tx, ty) { const tw = TS / l, e = 1 / (cam.z * DPR); g.drawImage(t.c, tx * tw, ty * tw, tw + e, tw + e); }
-function desenharFallback(l, tx, ty) {
-  const tw = TS / l, rx = tx * tw, ry = ty * tw;
-  for (let i = LODS.indexOf(l) - 1; i >= 0; i--) { const l2 = LODS[i], tw2 = TS / l2, tx2 = Math.floor(rx / tw2), ty2 = Math.floor(ry / tw2), t2 = tiles.get(l2 + ':' + tx2 + ':' + ty2);
-    if (t2) { g.drawImage(t2.c, (rx - tx2 * tw2) * l2, (ry - ty2 * tw2) * l2, tw * l2, tw * l2, rx, ry, tw + 1 / (cam.z * DPR), tw + 1 / (cam.z * DPR)); return true; } }
-  return false;
-}
-function pintarMundo(x0, y0, x1, y1, orcamento) {
-  const l = lodAlvo(), tw = TS / l, nx = Math.ceil(W / tw), ny = Math.ceil(H / tw);
-  const i0 = clamp(Math.floor(x0 / tw), 0, nx - 1), i1 = clamp(Math.floor(x1 / tw), 0, nx - 1), j0 = clamp(Math.floor(y0 / tw), 0, ny - 1), j1 = clamp(Math.floor(y1 / tw), 0, ny - 1), falta = [];
-  for (let ty = j0; ty <= j1; ty++) for (let tx = i0; tx <= i1; tx++) { const t = pegarTile(l, tx, ty, false); if (t) desenharTile(t, l, tx, ty); else { falta.push([tx, ty]); desenharFallback(l, tx, ty); } }
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; falta.sort((a, b) => Math.hypot((a[0] + .5) * tw - cx, (a[1] + .5) * tw - cy) - Math.hypot((b[0] + .5) * tw - cx, (b[1] + .5) * tw - cy));
-  const t0 = performance.now(); let feitos = 0;
-  for (const [tx, ty] of falta) { const t = pegarTile(l, tx, ty, true); desenharTile(t, l, tx, ty); feitos++; if (performance.now() - t0 > orcamento) break; }
-  return falta.length - feitos;
-}
-function limparTiles() { tiles.clear(); }
-function podarTiles() {
-  if (tiles.size <= MAX_TILES) return; const v = [...tiles.entries()].filter(([, t]) => t.l > .5 && t.last < quadro - 20).sort((a, b) => a[1].last - b[1].last);
-  for (const [k] of v) { tiles.delete(k); if (tiles.size <= MAX_TILES * .8) break; }
-}
-function prepararBase() { for (const l of [.25, .5]) { const tw = TS / l; for (let ty = Math.floor(WY0 / tw); ty < Math.ceil(WY1 / tw); ty++) for (let tx = Math.floor(WX0 / tw); tx < Math.ceil(WX1 / tw); tx++) pegarTile(l, tx, ty, true); } }
-
-/* ---------- carregar uma fase ---------- */
-function carregar(id) {
-  const c = CENARIOS[id]; cenAtual = c; W = c.W; H = c.H; props = []; limparTiles();
-  TODOS = c.itens.map((x, i) => Object.assign({ s: 1, rot: 0, z: 5000, r: 34 }, x, { i, achado: false, popT: -1, modo0: x.modo })); ITENS = TODOS.slice();
-  c.montar(); finalizarCenario(); $('titulo').firstChild.textContent = c.nome;
-}
-function finalizarCenario() {
-  for (const it of TODOS) add(it.z, it.x - 140, it.y - 140, it.x + 140, it.y + 140, k => { k.translate(it.x, it.y); k.rotate(it.rot); k.scale(it.s, it.s); cenAtual.DES[it.id](k); });
-  props.sort((a, b) => a.z - b.z);
+function tinta(it) {   // no desenho a traço, o objeto achado ganha cor
+  if (it.cor) return it.cor; const m = it.m, c = document.createElement('canvas'); c.width = m.w; c.height = m.h; const k = c.getContext('2d'), d = k.createImageData(m.w, m.h);
+  for (let i = 0; i < m.w * m.h; i++) if (m.bits[i]) { d.data[i * 4] = 255; d.data[i * 4 + 1] = 190; d.data[i * 4 + 2] = 60; d.data[i * 4 + 3] = 255; } k.putImageData(d, 0, 0); return it.cor = c;
 }
 
 /* ---------- câmera ---------- */
-function redimensionar() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); VW = innerWidth; VH = innerHeight; cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); gVinheta = null; }
-const zMin = () => Math.max(VW / (WX1 - WX0), VH / (WY1 - WY0), .01, (DIFS[DIF].ampl || 0) * Math.max(VW / W, VH / H));   // difícil: cena ampliada, mais chão para andar
-const zMax = () => Math.max(5, zMin() * 3);
+function redimensionar() { DPR = Math.min(window.devicePixelRatio || 1, 2.5); VW = innerWidth; VH = innerHeight; cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); }
+const zMin = () => Math.max(VW / (X1 - X0), VH / (Y1 - Y0)), zMax = () => Math.max(2.2, zMin() * 2.5), PE = 116, TOPO = 60;
 function prender() {
   cam.z = clamp(cam.z, zMin(), zMax()); const hw = VW / 2 / cam.z, hh = VH / 2 / cam.z;
-  const ww = WX1 - WX0, wh = WY1 - WY0; cam.x = ww < 2 * hw ? (WX0 + WX1) / 2 : clamp(cam.x, WX0 + hw, WX1 - hw); const bi = 110 / cam.z; cam.y = wh - 2 * hh + bi < 0 ? (WY0 + WY1) / 2 : clamp(cam.y, WY0 + hh, WY1 - hh + bi);
+  cam.x = clamp(cam.x, X0 + hw, Math.max(X0 + hw, X1 - hw)); cam.y = clamp(cam.y, Y0 + hh - TOPO / cam.z, Math.max(Y0 + hh, Y1 - hh) + PE / cam.z);
 }
-const paraMundo = (sx, sy) => ({ x: cam.x + (sx - VW / 2) / cam.z, y: cam.y + (sy - VH / 2) / cam.z });
-const paraTela = (wx, wy) => ({ x: (wx - cam.x) * cam.z + VW / 2, y: (wy - cam.y) * cam.z + VH / 2 });
-function zoomEm(sx, sy, fator) { const w = paraMundo(sx, sy); cam.z = clamp(cam.z * fator, zMin(), zMax()); cam.x = w.x - (sx - VW / 2) / cam.z; cam.y = w.y - (sy - VH / 2) / cam.z; prender(); }
-function focar(x, y, z, dur) { cam.tw = { x0: cam.x, y0: cam.y, z0: cam.z, x1: x, y1: y, z1: z || cam.z, t: 0, d: dur || 1 }; cam.vx = cam.vy = 0; }
+const paraMundo = (x, y) => ({ x: cam.x + (x - VW / 2) / cam.z, y: cam.y + (y - VH / 2) / cam.z }), paraTela = (x, y) => ({ x: (x - cam.x) * cam.z + VW / 2, y: (y - cam.y) * cam.z + VH / 2 });
+function zoomEm(sx, sy, f) { const w = paraMundo(sx, sy); cam.z = clamp(cam.z * f, zMin(), zMax()); cam.x = w.x - (sx - VW / 2) / cam.z; cam.y = w.y - (sy - VH / 2) / cam.z; prender(); }
 
-/* ---------- gestos: arrastar (com inércia), pinça, roda, toque ---------- */
-const ptr = new Map(); let gesto = { tap: true, t0: 0, x0: 0, y0: 0, arrasto: false, dist: 0, mx: 0, my: 0, lt: 0 };
+/* ---------- gestos: arrastar com inércia, pinça, roda, toque ---------- */
+const ptr = new Map(); let gesto = {};
 cv.addEventListener('pointerdown', e => {
-  if (e.button > 0) return; Som.iniciar(); cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); cam.tw = null; cam.vx = cam.vy = 0;
-  if (ptr.size === 1) gesto = { tap: true, t0: performance.now(), x0: e.clientX, y0: e.clientY, arrasto: false, dist: 0, mx: e.clientX, my: e.clientY, lt: performance.now(), touch: e.pointerType !== 'mouse' };
+  if (e.button > 0) return; Som.iniciar(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); cam.tw = null; cam.vx = cam.vy = 0;
+  if (ptr.size === 1) gesto = { tap: true, t0: e.timeStamp, x0: e.clientX, y0: e.clientY, arrasto: false, lt: e.timeStamp, touch: e.pointerType !== 'mouse' };
   else { gesto.tap = false; const [a, b] = [...ptr.values()]; gesto.dist = Math.hypot(a.x - b.x, a.y - b.y); gesto.mx = (a.x + b.x) / 2; gesto.my = (a.y + b.y) / 2; }
 });
 cv.addEventListener('pointermove', e => {
   const p = ptr.get(e.pointerId); if (!p) return; const px = p.x, py = p.y; p.x = e.clientX; p.y = e.clientY;
   if (ptr.size >= 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; if (gesto.dist > 0) zoomEm(mx, my, d / gesto.dist); cam.x -= (mx - gesto.mx) / cam.z; cam.y -= (my - gesto.my) / cam.z; prender(); gesto.dist = d; gesto.mx = mx; gesto.my = my; gesto.arrasto = true; return; }
-  const dx = e.clientX - px, dy = e.clientY - py;
   if (!gesto.arrasto && Math.hypot(e.clientX - gesto.x0, e.clientY - gesto.y0) > (gesto.touch ? 12 : 6)) { gesto.arrasto = true; gesto.tap = false; cv.classList.add('arrasta'); }
-  if (gesto.arrasto) { cam.x -= dx / cam.z; cam.y -= dy / cam.z; prender(); const now = performance.now(), dt = Math.max(1, now - gesto.lt) / 1000; gesto.lt = now; cam.vx = lerp(cam.vx, -dx / cam.z / dt, .4); cam.vy = lerp(cam.vy, -dy / cam.z / dt, .4); }
+  if (gesto.arrasto) { const dx = e.clientX - px, dy = e.clientY - py; cam.x -= dx / cam.z; cam.y -= dy / cam.z; prender(); const n = e.timeStamp, dt = Math.max(1, n - gesto.lt) / 1000; gesto.lt = n; cam.vx = lerp(cam.vx, -dx / cam.z / dt, .4); cam.vy = lerp(cam.vy, -dy / cam.z / dt, .4); }
 });
 function soltar(e) {
   if (!ptr.delete(e.pointerId)) return; cv.classList.remove('arrasta');
-  if (ptr.size === 0) { if (gesto.tap && performance.now() - gesto.t0 < 650 && e.type === 'pointerup') { cam.vx = cam.vy = 0; toque(e.clientX, e.clientY); } else if (performance.now() - gesto.lt > 90) cam.vx = cam.vy = 0; }
-  else if (ptr.size === 1) { gesto.tap = false; gesto.arrasto = true; gesto.lt = performance.now(); cam.vx = cam.vy = 0; }
+  if (!ptr.size) { if (gesto.tap && e.timeStamp - gesto.t0 < 650 && e.type === 'pointerup') { cam.vx = cam.vy = 0; toque(e.clientX, e.clientY); } else if (e.timeStamp - gesto.lt > 90) cam.vx = cam.vy = 0; }
+  else { gesto.tap = false; gesto.arrasto = true; gesto.lt = e.timeStamp; cam.vx = cam.vy = 0; }
 }
 cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
-cv.addEventListener('wheel', e => { e.preventDefault(); Som.iniciar(); cam.tw = null; zoomEm(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016))); }, { passive: false });
-$('zmais').onclick = () => { cam.tw = null; zoomEm(VW / 2, VH / 2, 1.5); };
-$('zmenos').onclick = () => { cam.tw = null; zoomEm(VW / 2, VH / 2, 1 / 1.5); };
-addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') $('zmais').click(); if (e.key === '-') $('zmenos').click(); });
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.tw = null; zoomEm(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016))); }, { passive: false });
+$('zmais').onclick = () => zoomEm(VW / 2, VH / 2, 1.5); $('zmenos').onclick = () => zoomEm(VW / 2, VH / 2, 1 / 1.5);
+addEventListener('keydown', e => { if (J.estado !== 'jogo') return; const p = 90 / cam.z; if (e.key === '+' || e.key === '=') $('zmais').click(); else if (e.key === '-') $('zmenos').click(); else if (e.key === 'ArrowLeft') cam.x -= p; else if (e.key === 'ArrowRight') cam.x += p; else if (e.key === 'ArrowUp') cam.y -= p; else if (e.key === 'ArrowDown') cam.y += p; prender(); });
 
-/* ---------- jogo: toque, achar, errar ---------- */
+/* ---------- jogo ---------- */
 function toque(sx, sy) {
-  if (J.estado !== 'jogo') return;
-  const w = paraMundo(sx, sy); let m = null, md = 1e9;
-  for (const it of ITENS) { if (it.achado || it.popT >= 0) continue; const r = Math.max(it.r, 24 / cam.z), d = Math.hypot(w.x - it.x, w.y - it.y); if (d < r && d < md) { md = d; m = it; } }
-  if (m) return achar(m); errou(w.x, w.y);
+  if (J.estado !== 'jogo') return; const w = paraMundo(sx, sy), folga = Math.max(10, 13 / cam.z); let m = null, md = 1e9;
+  for (const it of ITENS) { if (it.achado || it.popT >= 0) continue; const d = distancia(it, w.x, w.y, folga); if (d < md) { md = d; m = it; } }
+  if (m) achar(m); else errou(w.x, w.y);
 }
 function errou(x, y) {
-  ondas.push({ x, y, t: 0 }); Som.errou(); J.erros++; J.foco -= 14; J.focoQuieto = 0;
-  if (J.foco <= 0) { J.tempoPen += 10; shake = 16; J.foco = 55; $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on'); msg('Calma, detetive. Toques a esmo custam <b>+10 s</b>', 1600); if (navigator.vibrate) navigator.vibrate(80); }
+  ondas.push({ x, y, t: 0 }); Som.errou(); J.erros++; J.foco -= 14; J.quieto = 0;
+  if (J.foco <= 0) { J.pen += 10; shake = 12; J.foco = 55; const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); msg('Calma! Tocar sem mirar custa 10 segundos.', 1800); if (navigator.vibrate) navigator.vibrate(80); }
 }
-function achar(it) { it.popT = 0; J.achados++; Som.achou(J.achados - 1); burst(it.x, it.y, 22); J.moedasGanhas += 10; Save.d.moedas += 10; Save.gravar(); hud(); }
-function burst(x, y, n) { const cs = ['#d4a95a', '#efe3cc', '#e0573f', '#6fbf73', '#ffe9a8']; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 90 + Math.random() * 260; particulas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, l: 0, d: .7 + Math.random() * .6, c: cs[i % cs.length], s: 3 + Math.random() * 5, r: Math.random() * TAU }); } }
-
-/* ---------- lupa sonar ---------- */
-function usarLupa() {
+function achar(it) { it.popT = 0; J.achados++; Som.achou(J.achados - 1); if (navigator.vibrate) navigator.vibrate(15); burst(it.x, it.y, 18); J.ganhas += 10; Save.d.moedas += 10; Save.gravar(); hud(); }
+function burst(x, y, n) { const cs = ['#f4b63f', '#fff', '#5fc27e', '#ffd98a']; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 90 + Math.random() * 260; particulas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, l: 0, d: .6 + Math.random() * .5, c: cs[i % 4], s: 3 + Math.random() * 5, r: Math.random() * TAU }); } }
+$('lupa').onclick = () => {
   Som.iniciar(); if (J.estado !== 'jogo') return;
-  if (lupaPronta > 0) { if (Save.d.moedas >= LUPA_CUSTO) { Save.d.moedas -= LUPA_CUSTO; Save.gravar(); hud(); } else { msg(`Lupa recarregando… ${Math.ceil(lupaPronta)} s <br><small>(ou ${LUPA_CUSTO} moedas)</small>`); Som.tique(); return; } }
-  const cand = ITENS.filter(i => !i.achado); if (!cand.length) return; const it = cand[Math.floor(Math.random() * cand.length)];
-  dica = { x: it.x + (Math.random() - .5) * 260, y: it.y + (Math.random() - .5) * 200, t: 0 }; lupaPronta = LUPA_RECARGA; Som.radar();
-}
-$('lupa').onclick = usarLupa;
+  if (lupaPronta > 0) { if (Save.d.moedas >= LUPA_CUSTO) { Save.d.moedas -= LUPA_CUSTO; Save.gravar(); msg(`Lupa antecipada por ${LUPA_CUSTO} moedas`, 1200); } else { msg(`A lupa volta em ${Math.ceil(lupaPronta)} s`); Som.tique(); return; } }
+  const c = ITENS.filter(i => !i.achado && i.popT < 0); if (!c.length) return; const it = c[Math.floor(Math.random() * c.length)];
+  dica = { x: it.x + (Math.random() - .5) * 220, y: it.y + (Math.random() - .5) * 180, t: 0 }; lupaPronta = LUPA_RECARGA; Som.radar();
+};
 
 /* ---------- interface ---------- */
-function msg(h, ms) { const m = $('msg'); m.innerHTML = h; m.classList.add('on'); clearTimeout(msg.t); msg.t = setTimeout(() => m.classList.remove('on'), ms || 1800); }
-function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
-function hud() { $('cont').textContent = J.achados + '/' + ITENS.length; $('moedas').textContent = '🪙 ' + Save.d.moedas; }
+function msg(h, ms) { const m = $('msg'); m.textContent = h; m.classList.add('on'); clearTimeout(msg.t); msg.t = setTimeout(() => m.classList.remove('on'), ms || 1800); }
+const fmt = s => { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function hud() { $('cont').textContent = J.achados + '/' + ITENS.length; }
 const chips = {};
+function icone(k, it, t) { const s = icones.width / 6; k.drawImage(icones, it.q % 6 * s, Math.floor(it.q / 6) * s, s, s, -t / 2, -t / 2, t, t); }
 function pintarChip(it, revelado) {
-  const d = chips[it.id], c = d.querySelector('canvas'); if (!c) return;
-  const s = 44 * DPR; c.width = s; c.height = s; const k = c.getContext('2d'); k.setTransform(DPR, 0, 0, DPR, 0, 0); k.clearRect(0, 0, 44, 44);
-  k.save(); k.translate(22, 22); const e = .62 * (it.chip || 1); k.scale(e, e); cenAtual.DES[it.id](k); k.restore();
-  if (it.modo === 'silhueta' && !revelado) { k.globalCompositeOperation = 'source-in'; k.fillStyle = '#6a5a48'; k.fillRect(0, 0, 44, 44); k.globalCompositeOperation = 'source-over'; }
+  const c = chips[it.id].querySelector('canvas'); if (!c) return; const t = 108; c.width = c.height = t; const k = c.getContext('2d'); k.translate(t / 2, t / 2); icone(k, it, t);
+  if (it.modo === 'silhueta' && !revelado) { k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-in'; k.fillStyle = '#4c4d4f'; k.fillRect(0, 0, t, t); }
 }
 function montarBarra() {
-  const b = $('barra'); b.innerHTML = ''; for (const k of Object.keys(chips)) delete chips[k];
-  const ordem = [...ITENS].sort((a, c) => (a.x + a.y * .37) - (c.x + c.y * .37));
-  for (const it of ordem) {
-    const d = document.createElement('div'); d.className = 'chip' + (it.modo === 'nome' ? ' texto' : ''); chips[it.id] = d;
-    d.innerHTML = it.modo === 'nome' ? '<span>' + it.nome + '</span>' : '<canvas></canvas><span>' + (it.modo === 'icone' ? it.nome : 'Quem é?') + '</span>';
-    d.onclick = () => { Som.tique(); msg(it.achado ? it.nome + ' ✓' : 'Procure: ' + (it.modo === 'silhueta' ? 'a forma escura da cartela' : it.nome), 2200); };
-    b.appendChild(d); if (it.modo !== 'nome') pintarChip(it, false);
+  const b = $('barra'); b.innerHTML = ''; b.scrollLeft = 0; for (const k of Object.keys(chips)) delete chips[k];
+  for (const it of [...ITENS].sort((a, c) => a.q - c.q)) {
+    const d = document.createElement('button'), s = document.createElement('span'); d.className = 'chip' + (it.modo === 'nome' ? ' texto' : ''); chips[it.id] = d;
+    if (it.modo !== 'nome') d.appendChild(document.createElement('canvas')); s.textContent = it.modo === 'silhueta' ? '?' : it.n; d.appendChild(s);
+    d.setAttribute('aria-label', it.modo === 'silhueta' ? 'Objeto em silhueta' : it.n);
+    d.onclick = () => { Som.tique(); msg(it.achado ? it.n + ': achado' : it.modo === 'silhueta' ? 'Procure por esta forma' : 'Procure: ' + it.n); }; b.appendChild(d); if (it.modo !== 'nome') pintarChip(it, false);
   }
 }
-function chipOk(it) { const d = chips[it.id]; d.classList.add('ok', 'brilha'); const sp = d.querySelector('span'); if (sp) sp.textContent = it.nome; if (it.modo !== 'nome') pintarChip(it, true); setTimeout(() => d.classList.remove('brilha'), 800); const b = $('barra'); b.appendChild(d); b.scrollTo({ left: 0, behavior: 'smooth' }); }   // achado vai para o fim da fila
-$('bsom').onclick = () => { Som.iniciar(); Som.setMudo(!Som.mudo); Save.d.mudo = Som.mudo; Save.gravar(); $('bsom').textContent = Som.mudo ? '🔇' : '🔊'; };
+function chipOk(it) { const d = chips[it.id]; if (!d) return; d.classList.add('ok', 'brilha'); d.querySelector('span').textContent = it.n; if (it.modo !== 'nome') pintarChip(it, true); $('barra').appendChild(d); }
+const SOM1 = '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>', SOM0 = '<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/></svg>';
+function pintarSom() { $('bsom').innerHTML = Som.mudo ? SOM0 : SOM1; $('bsom').setAttribute('aria-label', Som.mudo ? 'Ligar som' : 'Desligar som'); }
+$('bsom').onclick = () => { Som.iniciar(); Som.setMudo(!Som.mudo); Save.d.mudo = Som.mudo; Save.gravar(); pintarSom(); };
 
-const ordemFases = () => Object.values(CENARIOS).sort((a, b) => (a.ordem || 0) - (b.ordem || 0)).map(c => c.id);
-const chaveF = (id, d) => d === 'dificil' ? id : id + ':' + d;     // o "difícil" guarda no nome antigo (preserva estrelas já ganhas)
-function listaFases() {
-  const L = $('lista'); L.innerHTML = '';
-  const bd = document.createElement('div'); bd.className = 'difs';
-  Object.keys(DIFS).forEach(k => { const d = DIFS[k], b = document.createElement('button'); b.className = 'dif' + (Save.d.dif === k ? ' on' : ''); b.innerHTML = `<i>${d.emoji}</i><b>${d.nome}</b>`;
-    b.onclick = () => { Som.tique(); Save.d.dif = k; Save.gravar(); listaFases(); }; bd.appendChild(b); });
-  L.appendChild(bd); const ds = document.createElement('p'); ds.className = 'difdesc'; ds.textContent = DIFS[Save.d.dif].dica; L.appendChild(ds);
-  ordemFases().forEach(id => { const c = CENARIOS[id], f = Save.d.fases[chaveF(id, Save.d.dif)], est = f ? f.estrelas : 0, b = document.createElement('button');
-    b.className = 'fase'; b.innerHTML = `<i>${c.icone}</i><span><b>${c.nome}</b><small>${c.desc}</small></span><em>${'★'.repeat(est)}${'☆'.repeat(3 - est)}</em>`;
-    b.onclick = () => { Som.iniciar(); novoJogo(id); }; L.appendChild(b); });
+const feito = (id, d) => Save.d.casos[id + ':' + d], doFiltro = f => CENAS.filter(c => f === 'todos' || (f === 'riscos' ? c.riscos : c.tipo === f && !c.riscos));
+function menu() {
+  const dif = Save.d.dif = DIFS[Save.d.dif] ? Save.d.dif : 'medio', dd = $('difs'), ff = $('filtros'), L = $('lista'); dd.innerHTML = ff.innerHTML = L.innerHTML = '';
+  for (const k in DIFS) { const b = document.createElement('button'); b.textContent = DIFS[k].nome; b.setAttribute('aria-pressed', k === dif); b.onclick = () => { Som.tique(); Save.d.dif = k; Save.gravar(); menu(); }; dd.appendChild(b); }
+  $('difdesc').textContent = DIFS[dif].desc;
+  for (const [k, n] of FILTROS) { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', k === Save.d.filtro); b.onclick = () => { Som.tique(); Save.d.filtro = k; Save.gravar(); menu(); }; ff.appendChild(b); }
+  let est = 0, ok = 0; for (const c of CENAS) { const f = feito(c.id, dif); if (f) { ok++; est += f.e; } }
+  $('resumo').innerHTML = `${ok} de ${CENAS.length} cenários<br>${est} ★ · ${Save.d.moedas} moedas`;
+  for (const c of doFiltro(Save.d.filtro)) {
+    const f = feito(c.id, dif), b = document.createElement('button'); b.className = 'cena'; b.dataset.id = c.id;
+    b.innerHTML = `<span class="foto"><img src="${url(c.id, '-m')}" alt="" loading="lazy" decoding="async" width="400" height="240"></span><b></b>` + (f ? `<span class="est" aria-label="${f.e} de 3 estrelas">${'★'.repeat(f.e)}<u>${'★'.repeat(3 - f.e)}</u></span>` : '<span class="novo"></span>');
+    b.querySelector('b').textContent = c.nome; if (!f) b.querySelector('.novo').textContent = c.desc; b.onclick = () => { Som.iniciar(); novoJogo(c.id); }; L.appendChild(b);
+  }
 }
-function novoJogo(id) {
-  $('carregando').hidden = false; $('inicio').hidden = true; $('fim').hidden = true;
-  setTimeout(() => {
-    if (id && (!cenAtual || cenAtual.id !== id || !props.length)) carregar(id); else if (!cenAtual) carregar(ordemFases()[0]);
-    TODOS.forEach(i => { i.achado = false; i.popT = -1; }); aplicarDif(Save.d.dif); limparTiles(); prepararBase();
-    Object.assign(J, { estado: 'jogo', t: 0, achados: 0, tempoPen: 0, erros: 0, foco: 100, moedasGanhas: 0 });
-    particulas.length = ondas.length = voos.length = 0; dica = null; lupaPronta = 15;
-    montarBarra(); cam.z = zMin() * (DIF === 'medio' ? 1.35 : 1.05); cam.x = (WX0 + WX1) / 2; cam.y = (WY0 + WY1) / 2; cam.tw = null; prender(); hud(); $('carregando').hidden = true;
-  }, 30);
+function abrirMenu() { pedido++; J.estado = 'menu'; $('fim').hidden = true; $('jogoUI').hidden = true; $('carregando').hidden = true; $('inicio').hidden = false; menu(); const b = cena && $('lista').querySelector(`[data-id="${cena.id}"]`); if (b) b.scrollIntoView({ block: 'center' }); }
+async function novoJogo(id) {
+  const c = CENAS.find(x => x.id === id); if (!c) return; const meu = ++pedido; J.estado = 'carregando'; $('carregando').hidden = false; $('fim').hidden = true;
+  try {
+    if (!cena || cena.id !== id || !foto) { foto = icones = null; const [a, b] = await Promise.all([arquivo(url(id)).then(imagem), arquivo(url(id, '-i')).then(imagem)]); if (meu !== pedido) return; foto = a; icones = b; cena = c; }
+  } catch (e) { if (meu !== pedido) return; abrirMenu(); msg('Esta foto ainda não está no aparelho. Conecte à internet para baixar.', 3200); return; }
+  DIF = Save.d.dif; const its = c.itens.map((x, q) => { if (!x.m.bits) abrirMascara(x.m); return Object.assign({}, x, { q, bx: x.m.x, by: x.m.y, bw: x.m.w * x.m.p, bh: x.m.h * x.m.p, achado: false, popT: -1 }); });
+  const j = escolherJanela(its, DIF); X0 = j.x; Y0 = j.y; X1 = j.x + j.ww; Y1 = j.y + j.wh; ITENS = j.itens; if (DIF === 'facil') for (const i of ITENS) i.modo = 'icone';
+  Object.assign(J, { estado: 'jogo', t: 0, achados: 0, pen: 0, erros: 0, foco: 100, quieto: 9, ganhas: 0 }); particulas.length = ondas.length = voos.length = 0; dica = null; lupaPronta = 15;
+  $('inicio').hidden = true; $('jogoUI').hidden = false; $('nomeCena').textContent = c.nome; montarBarra(); redimensionar(); cam.z = zMin(); cam.x = (X0 + X1) / 2; cam.y = (Y0 + Y1) / 2; cam.vx = cam.vy = 0; cam.tw = null; prender(); hud(); $('carregando').hidden = true;
 }
-$('denovo').onclick = () => { Som.iniciar(); novoJogo(cenAtual.id); };
-$('proxima').onclick = () => { Som.iniciar(); const o = ordemFases(); novoJogo(o[(o.indexOf(cenAtual.id) + 1) % o.length]); };
-$('bfases').onclick = () => { Som.tique(); $('fim').hidden = true; listaFases(); $('inicio').hidden = false; };
-$('vfases').onclick = () => { $('fim').hidden = true; listaFases(); $('inicio').hidden = false; };
-
+$('denovo').onclick = () => { Som.iniciar(); novoJogo(cena.id); };
+$('proxima').onclick = () => { Som.iniciar(); let l = doFiltro(Save.d.filtro); if (!l.some(c => c.id === cena.id)) l = CENAS; const i = l.findIndex(c => c.id === cena.id), r = [...l.slice(i + 1), ...l.slice(0, i)]; novoJogo((r.find(c => !feito(c.id, DIF)) || r[0] || cena).id); };
+$('bfases').onclick = $('vfases').onclick = () => { Som.tique(); abrirMenu(); };
 function terminar() {
-  J.estado = 'fim'; Som.fanfarra(); const seg = J.t + J.tempoPen, pf = DIFS[DIF].par, par = (cenAtual.par || [480, 840]).map(v => v * pf), est = seg <= par[0] ? 3 : seg <= par[1] ? 2 : 1, bonus = est * 20;
-  Save.d.moedas += bonus; J.moedasGanhas += bonus; const ck = chaveF(cenAtual.id, DIF), f = Save.d.fases[ck] || (Save.d.fases[ck] = { estrelas: 0, melhor: null });
-  f.estrelas = Math.max(f.estrelas, est); f.melhor = f.melhor == null ? seg : Math.min(f.melhor, seg); Save.gravar();
-  for (let i = 0; i < 4; i++) setTimeout(() => { const w = paraMundo(VW * (.2 + Math.random() * .6), VH * (.2 + Math.random() * .4)); burst(w.x, w.y, 26); }, i * 250);
-  $('fimEstrelas').innerHTML = [0, 1, 2].map(i => `<span class="${i < est ? '' : 'vz'}">★</span>`).join('');
-  $('fT').textContent = fmt(J.t) + (J.tempoPen ? ' + ' + J.tempoPen + ' s' : ''); $('fE').textContent = J.erros; $('fM').textContent = '🪙 ' + J.moedasGanhas; $('fTitulo').textContent = cenAtual.nome + ' — ' + DIFS[DIF].nome; hud();
-  setTimeout(() => { $('fim').hidden = false; }, 1800);
+  J.estado = 'fim'; Som.fanfarra(); const seg = J.t + J.pen, par = DIFS[DIF].par, e = seg <= par[0] ? 3 : seg <= par[1] ? 2 : 1, k = cena.id + ':' + DIF, f = Save.d.casos[k] || (Save.d.casos[k] = { e: 0, t: 0 });
+  Save.d.moedas += e * 20; J.ganhas += e * 20; f.e = Math.max(f.e, e); f.t = f.t ? Math.min(f.t, Math.round(seg)) : Math.round(seg); Save.gravar(); cam.tw = { x0: cam.x, y0: cam.y, z0: cam.z, x1: (X0 + X1) / 2, y1: (Y0 + Y1) / 2, z1: zMin(), t: 0, d: 1.4 };
+  $('fimEstrelas').innerHTML = [0, 1, 2].map(i => `<span class="${i < e ? '' : 'vz'}">★</span>`).join(''); $('fT').textContent = fmt(J.t) + (J.pen ? ` + ${J.pen} s` : ''); $('fE').textContent = J.erros; $('fM').textContent = '+' + J.ganhas; $('fTitulo').textContent = cena.nome;
+  const meu = pedido; setTimeout(() => { if (meu === pedido) $('fim').hidden = false; }, 1500);
 }
 
-/* ---------- laço principal ---------- */
+/* ---------- guardar tudo no aparelho ---------- */
+let baixando = false;
+async function faltam() { try { const c = await caches.open(CACHE), t = new Set((await c.keys()).map(r => r.url)); return CENAS.filter(x => !t.has(new URL(url(x.id), location.href).href) || !t.has(new URL(url(x.id, '-i'), location.href).href)); } catch (e) { return null; } }
+async function estadoBaixar() { const f = await faltam(); if (baixando) return; if (!f) { $('baixar').hidden = true; return; } $('baixar').hidden = !f.length; $('baixarTxt').textContent = f.length ? `${CENAS.length - f.length} de ${CENAS.length} no aparelho. Faltam cerca de ${Math.max(1, Math.round(f.reduce((a, c) => a + c.kb, 0) / 1024))} MB.` : 'Todos os cenários estão no aparelho.'; }
+$('baixar').onclick = async () => {
+  if (baixando) { baixando = false; return; } baixando = true; $('baixar').textContent = 'Parar'; const f = await faltam() || []; let n = CENAS.length - f.length, ruim = 0;
+  await Promise.all([0, 1, 2].map(async () => { while (baixando && f.length && ruim < 3) { const c = f.shift(); try { await arquivo(url(c.id)); await arquivo(url(c.id, '-i')); n++; $('baixarTxt').textContent = `Baixando: ${n} de ${CENAS.length}`; } catch (e) { ruim++; } } }));
+  baixando = false; $('baixar').textContent = 'Guardar todos para jogar sem internet'; await estadoBaixar(); if (ruim) $('baixarTxt').textContent += ' A internet falhou; toque de novo para continuar.';
+};
+
+/* ---------- laço ---------- */
 function atualizar(dt) {
   tAnim += dt;
   if (J.estado === 'jogo') {
-    J.t += dt; if (lupaPronta > 0) lupaPronta = Math.max(0, lupaPronta - dt);
-    J.focoQuieto += dt; if (J.focoQuieto > 1.2) J.foco = Math.min(100, J.foco + 8 * dt);
-    $('tempo').textContent = fmt(J.t + J.tempoPen) + (J.tempoPen ? ' ⚠' : '');
-    const fo = $('foco'); fo.firstElementChild.style.width = Math.max(0, J.foco) + '%'; fo.className = J.foco < 25 ? 'critico' : J.foco < 50 ? 'baixo' : '';
-    const l = $('lupa'); l.style.setProperty('--p', 1 - lupaPronta / LUPA_RECARGA); l.classList.toggle('pronta', lupaPronta <= 0); $('lupaTxt').textContent = lupaPronta > 0 ? Math.ceil(lupaPronta) + 's' : 'GRÁTIS';
+    J.t += dt; lupaPronta = Math.max(0, lupaPronta - dt); J.quieto += dt; if (J.quieto > 1.2) J.foco = Math.min(100, J.foco + 8 * dt);
+    const t = fmt(J.t + J.pen); if ($('tempo').textContent !== t) $('tempo').textContent = t;
+    const fo = $('foco'); fo.firstElementChild.style.transform = `scaleX(${Math.max(0, J.foco) / 100})`; fo.className = (J.foco < 99 ? 'mostra ' : '') + (J.foco < 25 ? 'critico' : J.foco < 50 ? 'baixo' : '');
+    const l = $('lupa'), x = lupaPronta > 0 ? Math.ceil(lupaPronta) + ' s' : 'Lupa'; l.style.setProperty('--p', 1 - lupaPronta / LUPA_RECARGA); l.classList.toggle('pronta', lupaPronta <= 0); if ($('lupaTxt').textContent !== x) $('lupaTxt').textContent = x;
   }
-  for (const it of ITENS) if (it.popT >= 0) { it.popT += dt; if (it.popT >= .5) { const p = paraTela(it.x, it.y), chip = chips[it.id]; $('barra').scrollTo({ left: 0, behavior: 'smooth' }); voos.push({ it, sx: p.x, sy: p.y, t: 0 }); it.popT = -1; it.achado = true; } }
-  for (let i = voos.length - 1; i >= 0; i--) { const v = voos[i]; v.t += dt; if (v.t >= .9) { voos.splice(i, 1); chipOk(v.it); Som.tique(); if (ITENS.every(x => x.achado) && J.estado === 'jogo') terminar(); } }
+  for (const it of ITENS) if (it.popT >= 0) { it.popT += dt; if (it.popT >= .45) { const p = paraTela(it.x, it.y); chips[it.id].scrollIntoView({ inline: 'center', block: 'nearest' }); voos.push({ it, sx: p.x, sy: p.y, t: 0 }); it.popT = -1; it.achado = true; } }
+  for (let i = voos.length - 1; i >= 0; i--) { const v = voos[i]; v.t += dt; if (v.t >= .75) { voos.splice(i, 1); chipOk(v.it); Som.tique(); if (J.estado === 'jogo' && !voos.length && ITENS.every(x => x.achado)) terminar(); } }
   for (let i = particulas.length - 1; i >= 0; i--) { const p = particulas[i]; p.l += dt; p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += dt * 8; if (p.l > p.d) particulas.splice(i, 1); }
   for (let i = ondas.length - 1; i >= 0; i--) { ondas[i].t += dt; if (ondas[i].t > .6) ondas.splice(i, 1); }
-  if (dica) { dica.t += dt; if (dica.t > 8) dica = null; }
-  shake = Math.max(0, shake - 40 * dt);
+  if (dica && (dica.t += dt) > 8) dica = null; shake = Math.max(0, shake - 40 * dt);
   if (cam.tw) { const w = cam.tw; w.t += dt / w.d; const u = clamp(w.t, 0, 1), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; cam.x = lerp(w.x0, w.x1, e); cam.y = lerp(w.y0, w.y1, e); cam.z = lerp(w.z0, w.z1, e); prender(); if (u >= 1) cam.tw = null; }
-  else if (ptr.size === 0 && (Math.abs(cam.vx) > 6 || Math.abs(cam.vy) > 6)) { cam.x += cam.vx * dt; cam.y += cam.vy * dt; const k = Math.exp(-dt * 4.2); cam.vx *= k; cam.vy *= k; const px = cam.x, py = cam.y; prender(); if (px !== cam.x) cam.vx = 0; if (py !== cam.y) cam.vy = 0; }
-  else prender();
+  else if (!ptr.size && (Math.abs(cam.vx) > 6 || Math.abs(cam.vy) > 6)) { cam.x += cam.vx * dt; cam.y += cam.vy * dt; const k = Math.exp(-dt * 4.2); cam.vx *= k; cam.vy *= k; const px = cam.x, py = cam.y; prender(); if (px !== cam.x) cam.vx = 0; if (py !== cam.y) cam.vy = 0; }
 }
-let faltando = 0;
 function desenhar() {
-  quadro++; if (!cenAtual) return;
-  const s = DPR * cam.z, sh = shake ? (Math.random() - .5) * shake : 0, sv = shake ? (Math.random() - .5) * shake : 0;
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = cenAtual.corFundo || '#0e0b09'; g.fillRect(0, 0, cv.width, cv.height);
-  g.setTransform(s, 0, 0, s, DPR * (VW / 2 - cam.x * cam.z + sh), DPR * (VH / 2 - cam.y * cam.z + sv));
-  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  const x0 = cam.x - VW / 2 / cam.z, x1 = cam.x + VW / 2 / cam.z, y0 = cam.y - VH / 2 / cam.z, y1 = cam.y + VH / 2 / cam.z;
-  faltando = pintarMundo(x0, y0, x1, y1, J.estado === 'jogo' ? 9 : 40); podarTiles();
-  if (cenAtual.dinamico) { g.save(); cenAtual.dinamico(g, tAnim, x0, y0, x1, y1); g.restore(); }
-  // marcas dos objetos achados
+  if (!foto || J.estado === 'menu' || J.estado === 'carregando') return;
+  const s = DPR * cam.z, q = shake ? (Math.random() - .5) * shake : 0, e = foto.width / W; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = cena.riscos ? '#e9e8e4' : '#0d0e0f'; g.fillRect(0, 0, cv.width, cv.height);
+  g.setTransform(s, 0, 0, s, DPR * (VW / 2 - cam.x * cam.z + q), DPR * (VH / 2 - cam.y * cam.z)); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const a = Math.max(X0, cam.x - VW / 2 / cam.z - 12), b = Math.max(Y0, cam.y - VH / 2 / cam.z - 12), c = Math.min(X1, cam.x + VW / 2 / cam.z + 12), d = Math.min(Y1, cam.y + VH / 2 / cam.z + 12); g.drawImage(foto, a * e, b * e, (c - a) * e, (d - b) * e, a, b, c - a, d - b);
   for (const it of ITENS) if (it.achado || it.popT >= 0) {
-    const u = it.popT >= 0 ? clamp(it.popT / .5, 0, 1) : 1, r = it.r * (1 + (1 - u) * .8);
-    g.strokeStyle = it.popT >= 0 ? `rgba(255,233,168,${1 - u * .3})` : 'rgba(111,191,115,.85)'; g.lineWidth = 3 / cam.z * (cam.z < .6 ? 1.6 : 1); g.beginPath(); g.arc(it.x, it.y, r, 0, TAU); g.stroke();
-    if (it.popT >= 0) { g.fillStyle = `rgba(255,233,168,${.35 * (1 - u)})`; g.beginPath(); g.arc(it.x, it.y, r * 1.5, 0, TAU); g.fill(); }
+    const u = it.popT >= 0 ? clamp(it.popT / .45, 0, 1) : 1, rx = it.bw / 2 + 12, ry = it.bh / 2 + 12, cx = it.bx + it.bw / 2, cy = it.by + it.bh / 2;
+    if (cena.riscos) { g.globalCompositeOperation = 'multiply'; g.globalAlpha = .75 * u; g.drawImage(tinta(it), it.bx, it.by, it.bw, it.bh); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if (u >= 1) continue; }
+    const k = 1 + (1 - u) * .7; g.lineWidth = 3 / cam.z; g.strokeStyle = u < 1 ? '#f4b63f' : 'rgba(95,194,126,.9)'; g.beginPath(); g.ellipse(cx, cy, rx * k, ry * k, 0, 0, TAU); g.stroke();
   }
-  if (dica) { const fade = clamp((8 - dica.t) / 1.2, 0, 1); for (let k = 0; k < 3; k++) { const u = (dica.t * .55 + k / 3) % 1, r = 40 + u * 330; g.strokeStyle = `rgba(212,169,90,${(1 - u) * .9 * fade})`; g.lineWidth = (8 * (1 - u) + 2) / Math.max(cam.z, .35); g.beginPath(); g.arc(dica.x, dica.y, r, 0, TAU); g.stroke(); } g.fillStyle = `rgba(212,169,90,${.07 * fade})`; g.beginPath(); g.arc(dica.x, dica.y, 330, 0, TAU); g.fill(); }
-  for (const o of ondas) { const u = o.t / .6, a = 1 - u, rr = 14 / cam.z; g.strokeStyle = `rgba(224,87,63,${a})`; g.lineWidth = 3 / cam.z; g.beginPath(); g.arc(o.x, o.y, rr + u * 46 / cam.z, 0, TAU); g.stroke(); line(g, o.x - rr * .6, o.y - rr * .6, o.x + rr * .6, o.y + rr * .6, `rgba(224,87,63,${a})`, 4 / cam.z); line(g, o.x + rr * .6, o.y - rr * .6, o.x - rr * .6, o.y + rr * .6, `rgba(224,87,63,${a})`, 4 / cam.z); }
-  for (const p of particulas) { g.save(); g.globalAlpha = Math.max(0, 1 - p.l / p.d); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; const q = p.s / Math.max(cam.z, .4); g.fillRect(-q / 2, -q / 4, q, q / 2); g.restore(); }
-  // camada em coordenadas de tela
+  if (dica) { const fa = clamp((8 - dica.t) / 1.2, 0, 1); for (let k = 0; k < 3; k++) { const u = (dica.t * .55 + k / 3) % 1; g.strokeStyle = `rgba(244,160,30,${(1 - u) * .95 * fa})`; g.lineWidth = (6 * (1 - u) + 2) / cam.z; g.beginPath(); g.arc(dica.x, dica.y, 40 + u * 290, 0, TAU); g.stroke(); } }
+  for (const o of ondas) { const u = o.t / .6, r = 13 / cam.z; g.strokeStyle = `rgba(239,90,60,${1 - u})`; g.lineCap = 'round'; g.lineWidth = 4 / cam.z; g.beginPath(); g.moveTo(o.x - r, o.y - r); g.lineTo(o.x + r, o.y + r); g.moveTo(o.x + r, o.y - r); g.lineTo(o.x - r, o.y + r); g.stroke(); }
+  for (const p of particulas) { g.save(); g.globalAlpha = Math.max(0, 1 - p.l / p.d); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; const z = p.s / Math.max(cam.z, .4); g.fillRect(-z / 2, -z / 4, z, z / 2); g.restore(); }
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const vin = cenAtual.vinheta == null ? .4 : cenAtual.vinheta, ch = VW + 'x' + VH + ':' + vin;
-  if (vin > 0) { if (vinChave !== ch || !gVinheta) { vinChave = ch; gVinheta = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * .3, VW / 2, VH / 2, Math.hypot(VW, VH) / 2); gVinheta.addColorStop(0, 'rgba(0,0,0,0)'); gVinheta.addColorStop(1, `rgba(0,0,0,${vin})`); } g.fillStyle = gVinheta; g.fillRect(0, 0, VW, VH); }
-  for (const v of voos) {
-    const rc = chips[v.it.id].getBoundingClientRect(), tx = rc.left + rc.width / 2, ty = rc.top + 26, u = clamp(v.t / .9, 0, 1), e = u * u * (3 - 2 * u);
-    const x = lerp(v.sx, tx, e), y = lerp(v.sy, ty, e) - Math.sin(u * Math.PI) * 130, esc = Math.max(lerp(1.5, .5, e) * v.it.s * Math.max(cam.z, .5) * .8, .3);
-    g.save(); g.translate(x, y); g.rotate(u * 6.28); g.scale(esc, esc); g.shadowColor = '#ffe9a8'; g.shadowBlur = 22; cenAtual.DES[v.it.id](g); g.restore();
-  }
-  if (dica) { const p = paraTela(dica.x, dica.y), m = 56; if (p.x < m || p.x > VW - m || p.y < 70 || p.y > VH - 110) {
-    const cx = VW / 2, cy = VH / 2 - 20, a = Math.atan2(p.y - cy, p.x - cx), k = Math.min((VW / 2 - m) / Math.abs(Math.cos(a) || .001), (VH / 2 - 120) / Math.abs(Math.sin(a) || .001)), ax = cx + Math.cos(a) * k, ay = cy + Math.sin(a) * k, pul = 1 + Math.sin(tAnim * 8) * .1;
-    g.save(); g.translate(ax, ay); g.scale(pul, pul); g.fillStyle = 'rgba(30,23,18,.92)'; g.beginPath(); g.arc(0, 0, 26, 0, TAU); g.fill(); g.strokeStyle = '#d4a95a'; g.lineWidth = 3; g.stroke(); g.rotate(a); poly(g, [[16, 0], [-9, -12], [-4, 0], [-9, 12]], '#d4a95a'); g.restore(); } }
+  for (const v of voos) { const r = chips[v.it.id].getBoundingClientRect(), u = clamp(v.t / .75, 0, 1), k = u * u * (3 - 2 * u), t = lerp(clamp(Math.max(v.it.bw, v.it.bh) * cam.z * 1.3, 90, 190), 54, k); g.save(); g.translate(lerp(v.sx, r.left + r.width / 2, k), lerp(v.sy, r.top + 32, k) - Math.sin(u * Math.PI) * 90); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 16; icone(g, v.it, t); g.restore(); }
+  if (dica) { const p = paraTela(dica.x, dica.y), m = 50; if (p.x < m || p.x > VW - m || p.y < 80 || p.y > VH - 130) { const x = clamp(p.x, m, VW - m), y = clamp(p.y, 90, VH - 140), t = Math.atan2(p.y - y, p.x - x); g.save(); g.translate(x, y); g.fillStyle = '#f4b63f'; g.beginPath(); g.arc(0, 0, 22 + Math.sin(tAnim * 8) * 2, 0, TAU); g.fill(); g.rotate(t); g.strokeStyle = '#1b1405'; g.lineWidth = 4; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(-4, -8); g.lineTo(5, 0); g.lineTo(-4, 8); g.stroke(); g.restore(); } }
 }
-let ult = performance.now();
-function laco(now) { requestAnimationFrame(laco); const dt = Math.min(.05, (now - ult) / 1000); ult = now; atualizar(dt); desenhar(); }
-
-/* ---------- partida ---------- */
-redimensionar(); addEventListener('resize', () => { redimensionar(); prender(); });
-Som.setMudo(!!Save.d.mudo); $('bsom').textContent = Som.mudo ? '🔇' : '🔊';
-{ const o = ordemFases(); if (o.length) { carregar(o[0]); aplicarDif(Save.d.dif); prepararBase(); montarBarra(); hud(); cam.z = zMin() * 1.35; cam.x = (WX0 + WX1) / 2; cam.y = (WY0 + WY1) / 2; prender(); } }
-listaFases();
+let ult = performance.now(); function laco(n) { requestAnimationFrame(laco); const dt = Math.min(.05, (n - ult) / 1000); ult = n; atualizar(dt); desenhar(); }
+redimensionar(); addEventListener('resize', () => { redimensionar(); prender(); }); Som.setMudo(!!Save.d.mudo); pintarSom(); menu(); estadoBaixar(); requestAnimationFrame(laco);
 document.addEventListener('visibilitychange', () => { ult = performance.now(); });
-requestAnimationFrame(laco);
-window.__acheme = { J, DIFS, get DIF() { return DIF; }, get TODOS() { return TODOS; }, aplicarDif, get ITENS() { return ITENS; }, cam, CENARIOS, paraTela, paraMundo, focar, toque, achar, usarLupa, novoJogo, carregar, listaFases,
-  get pendentes() { return faltando; }, get cenAtual() { return cenAtual; }, prender, zMin,
-  passo(s) { for (let i = 0; i < s * 20; i++) atualizar(.05); desenhar(); },
-  esconderHud(v) { for (const id of ['hud', 'foco', 'zoom', 'barra', 'lupa', 'msg']) $(id).style.display = v ? 'none' : ''; } };
+window.__acheme = { J, cam, CENAS, get ITENS() { return ITENS; }, get cena() { return cena; }, get foto() { return foto; }, paraTela, paraMundo, prender, novoJogo, toque, distancia, Save, zMin, zMax, abrirMenu };
