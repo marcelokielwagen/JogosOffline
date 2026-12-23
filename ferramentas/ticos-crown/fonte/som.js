@@ -1,8 +1,8 @@
 'use strict';
-// Efeitos sonoros gerados na hora (Web Audio). A música e o motor completo de áudio entram na Fase 5.
+// Efeitos sonoros e música gerados na hora (Web Audio), sem arquivos. Desde a repaginada: sinos, tambores, madeira, metal e pedra, com o eco de um salão.
 const Som = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  let ctx = null, mestre = null, ruidoBuf = null, ultimaQueda = 0, amb = null;
+  let ctx = null, mestre = null, eco = null, ruidoBuf = null, ultimaQueda = 0, amb = null;
   let ligado = (() => { try { return localStorage.getItem('tico:som') !== '0'; } catch (e) { return true; } })();
   function init() {
     if (!ctx) {
@@ -10,6 +10,7 @@ const Som = (() => {
       mestre = ctx.createGain(); mestre.gain.value = ligado ? .8 : 0;
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
       mestre.connect(comp); comp.connect(ctx.destination);
+      { const m = Math.floor(ctx.sampleRate * 1.7), q = ctx.createBuffer(2, m, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = q.getChannelData(c); let u = 0; for (let i = 0; i < m; i++) { u += (Math.random() * 2 - 1 - u) * (.75 - .55 * i / m); d[i] = u * (1 - i / m) ** 3.2; } } const cv = ctx.createConvolver(), g = ctx.createGain(); cv.buffer = q; g.gain.value = .5; eco = ctx.createGain(); eco.connect(cv); cv.connect(g); g.connect(mestre); } // eco de salão de pedra
       const n = ctx.sampleRate * 2; ruidoBuf = ctx.createBuffer(1, n, ctx.sampleRate);
       const d = ruidoBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       // destrava o som no celular: toca um silêncio dentro do toque
@@ -18,6 +19,12 @@ const Som = (() => {
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     if (temaPendente) { const t = temaPendente; temaPendente = null; iniciarMusica(t); }
   }
+  function saida(no, v) { const g = ctx.createGain(); g.gain.value = v; no.connect(g); g.connect(eco); }
+  // sino: parciais fora do tom, como bronze de verdade; os agudos somem primeiro
+  function sino(f, dur, vol, q = 0) { [[.5, .5, 1], [1, 1, .8], [1.19, .55, .6], [1.5, .35, .5], [2, .6, .42], [2.74, .3, .28], [4.1, .16, .16]].forEach(([k, v, d]) => tom(f * k, dur * d, { vol: vol * v, q, at: .003, eco: .5 })); ruido(.02, { tipo: 'highpass', f: 3000, vol: vol * .3, q }); }
+  // trompa de guerra
+  function trompa(f, dur, vol, q = 0) { for (const k of [1, 1.004, .5]) tom(f * k, dur, { tipo: 'sawtooth', vol: vol * (k === .5 ? .7 : 1), lp: 900 + f, q, at: .07, eco: .45 }); }
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {}); }); // tela apagada ou outro app: silêncio
   const ok = () => ctx && ligado && ctx.state === 'running';
   function tom(f, dur, o = {}) {
     if (!ok()) return;
@@ -27,7 +34,7 @@ const Som = (() => {
     const v = o.vol ?? .2, at = o.at ?? .005;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + at); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     os.connect(g);
-    if (o.lp) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp; g.connect(fl); fl.connect(mestre); } else g.connect(mestre);
+    if (o.lp) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp; g.connect(fl); fl.connect(mestre); if (o.eco) saida(fl, o.eco); } else { g.connect(mestre); if (o.eco) saida(g, o.eco); }
     os.start(t); os.stop(t + dur + .05);
   }
   function ruido(dur, o = {}) {
@@ -44,15 +51,15 @@ const Som = (() => {
   // Cada tema: tom, escala, andamento, progressão de 4 compassos e "pegada" da bateria. A melodia é sorteada com semente
   // fixa a partir das notas do acorde, então cada tema é sempre a mesma música (gruda no ouvido) e muda a cada modo.
   const TEMAS = {
-    mapa: { base: 196, maior: true, bpm: 96, acordes: [0, 3, 0, 4], bat: 'leve', sem: 3 },
-    joias: { base: 262, maior: true, bpm: 112, acordes: [0, 4, 5, 3], bat: 'pop', sem: 7 },
-    resgate: { base: 220, maior: false, bpm: 128, acordes: [0, 5, 2, 6], bat: 'tensa', sem: 11 },
-    pintura: { base: 349, maior: true, bpm: 104, acordes: [0, 5, 1, 4], bat: 'pula', sem: 9 },
-    saida: { base: 233, maior: true, bpm: 116, acordes: [0, 5, 3, 4], bat: 'pop', sem: 33 },
-    torre: { base: 392, maior: true, bpm: 136, acordes: [0, 3, 5, 4], bat: 'marcha', sem: 29 },
-    pino: { base: 277, maior: false, bpm: 110, acordes: [0, 3, 4, 0], bat: 'pula', sem: 25 },
-    buraco: { base: 330, maior: true, bpm: 124, acordes: [0, 5, 3, 4], bat: 'pula', sem: 21 },
-    portoes: { base: 247, maior: true, bpm: 132, acordes: [0, 4, 5, 3], bat: 'marcha', sem: 17 },
+    mapa: { base: 147, maior: false, bpm: 66, acordes: [0, 5, 3, 4], bat: 'leve', sem: 3 },
+    joias: { base: 147, maior: false, bpm: 88, acordes: [0, 5, 3, 4], bat: 'sombria', sem: 7 },
+    resgate: { base: 165, maior: false, bpm: 116, acordes: [0, 5, 2, 6], bat: 'tensa', sem: 11 },
+    pintura: { base: 196, maior: false, bpm: 90, acordes: [0, 5, 1, 4], bat: 'leve', sem: 9 },
+    saida: { base: 175, maior: false, bpm: 96, acordes: [0, 6, 5, 4], bat: 'taverna', sem: 33 },
+    torre: { base: 196, maior: false, bpm: 124, acordes: [0, 5, 6, 4], bat: 'tensa', sem: 29 },
+    pino: { base: 156, maior: false, bpm: 78, acordes: [0, 3, 5, 4], bat: 'masmorra', sem: 25 },
+    buraco: { base: 165, maior: false, bpm: 108, acordes: [0, 1, 5, 4], bat: 'sombria', sem: 21 },
+    portoes: { base: 147, maior: false, bpm: 112, acordes: [0, 5, 6, 0], bat: 'marcha', sem: 17 },
   };
   const MAIOR = [0, 2, 4, 5, 7, 9, 11], MENOR = [0, 2, 3, 5, 7, 8, 10];
   let mus = null, musGain = null, musTimer = null, intens = 0, temaPendente = null;
@@ -73,11 +80,15 @@ const Som = (() => {
     const nota = (f, dur, o) => tomEm(f, dur, quando, o), ruidoQ = (dur, o) => ruidoEm(dur, quando, o);
     // bateria
     const bt = T.bat, forte = .55 + intens * .45;
-    if (bt === 'marcha') { if (s % 4 === 0) bumbo(quando, .5); if (s === 4 || s === 12) caixa(quando, .22); if (s % 2 === 1 && intens > .3) ruidoQ(.03, { tipo: 'highpass', f: 8000, vol: .03 }); }
+    if (bt === 'marcha') { if (s % 8 === 0) { bumbo(quando, .6); ruidoQ(.2, { tipo: 'lowpass', f: 220, vol: .16 }); } if (s === 6 || s === 14) bumbo(quando, .35); if (s === 4 || s === 12 || compasso === 3 && s > 12) caixa(quando, .16); if (s === 0 && compasso === 0) { nota(grau(0, -1), 1.6, { tipo: 'sawtooth', vol: .035, lp: 700, at: .1 }); nota(grau(4, -1), 1.6, { tipo: 'sawtooth', vol: .025, lp: 700, at: .1 }); } }
+    else if (bt === 'taverna') { if (s === 0 || s === 8) bumbo(quando, .35); if (s === 4 || s === 12 || s === 14) ruidoQ(.05, { f: 900, Q: 2, vol: .07 }); if (s % 4 === 2) ruidoQ(.03, { tipo: 'highpass', f: 6000, vol: .014 }); }
+    else if (bt === 'masmorra') { if (s === 0) { bumbo(quando, .4); ruidoQ(.3, { tipo: 'lowpass', f: 160, vol: .12 }); } if (s === 6 || s === 11 && compasso % 2) { const f = 1500 + (compasso * 7 + s) % 5 * 170; nota(f, .09, { vol: .02 }); nota(f * 1.5, .06, { vol: .012 }); } }
     else if (bt === 'tensa') { if (s % 4 === 0 || s === 10) bumbo(quando, .55); if (s === 4 || s === 12) caixa(quando, .2); if (s % (intens > .5 ? 1 : 2) === 0) ruidoQ(.025, { tipo: 'highpass', f: 8500, vol: .025 * forte }); }
-    else if (bt === 'pula') { if (s === 0 || s === 6 || s === 8) bumbo(quando, .4); if (s === 4 || s === 12) caixa(quando, .14); if (s % 2 === 0) ruidoQ(.025, { tipo: 'highpass', f: 9000, vol: .02 }); }
-    else if (bt === 'pop') { if (s === 0 || s === 8 || s === 10) bumbo(quando, .45); if (s === 4 || s === 12) caixa(quando, .16); if (s % 2 === 0) ruidoQ(.02, { tipo: 'highpass', f: 9000, vol: .022 }); }
-    else { if (s === 0) bumbo(quando, .3); if (s === 8) ruidoQ(.12, { f: 6000, Q: .8, vol: .02 }); }
+    else if (bt === 'sombria') { // tambor grave, sino distante e coro baixo; aperta com a intensidade
+      if (s === 0 || s === 10 || intens > .4 && s % 4 === 0) { bumbo(quando, .5); ruidoQ(.18, { tipo: 'lowpass', f: 180, vol: .12 }); } if (intens > .4 && s % 4 === 2) ruidoQ(.04, { tipo: 'highpass', f: 5000, vol: .02 });
+      if (s === 0 && compasso % 2 === 0) for (const [k, v] of [[1, .035], [2.02, .022], [2.98, .014], [4.17, .008]]) nota(grau(ac, 1) * k, 2.6 / k ** .4, { vol: v });
+    }
+    else if (s === 0) { bumbo(quando, .3); if (compasso === 0) for (const [k, v] of [[1, .04], [1.19, .022], [2, .02], [2.74, .01]]) nota(grau(0, 0) * k, 3 / k ** .5, { vol: v }); }
     // baixo
     if (s % 4 === 0 || (bt !== 'leve' && s === 14)) nota(grau(ac, -2), seg * 3, { tipo: 'triangle', vol: .14, lp: 700 });
     // acordes (pad) no começo do compasso
@@ -86,7 +97,7 @@ const Som = (() => {
     if (s % 2 === 1 || bt === 'leve' && s % 4 === 2) { const g = [ac, ac + 2, ac + 4, ac + 7][(s >> 1) % 4]; nota(grau(g, 0), seg * 2.5, { vol: .03 }); }
     // melodia (na segunda metade da frase sobe uma oitava em parte)
     const loop = Math.floor(p / 64);
-    for (const n of m.mel) if (n.passo === p % 64) { const oit = loop === 1 && n.passo >= 32 ? 1 : 0; nota(grau(n.g, oit), n.dur, { tipo: 'square', vol: .035, lp: 2600 }); nota(grau(n.g, oit), n.dur, { tipo: 'triangle', vol: .05 }); }
+    for (const n of m.mel) if (n.passo === p % 64) { const oit = loop === 1 && n.passo >= 32 ? 1 : 0; const f = grau(n.g, oit); nota(f, n.dur * 3.2, { tipo: 'triangle', vol: .055, at: .004 }); nota(f * 2, n.dur * 1.6, { vol: .02, at: .003 }); nota(f * 3.01, n.dur * .7, { vol: .009, at: .002 }); } // alaúde: corda beliscada que soa e morre
   }
   function tomEm(f, dur, t, o = {}) {
     const os = ctx.createOscillator(), g = ctx.createGain(); os.type = o.tipo || 'sine'; os.frequency.setValueAtTime(f, t);
@@ -100,41 +111,55 @@ const Som = (() => {
   }
   function bumbo(t, v) { const os = ctx.createOscillator(), g = ctx.createGain(); os.frequency.setValueAtTime(140, t); os.frequency.exponentialRampToValueAtTime(42, t + .14); g.gain.setValueAtTime(v * .5, t); g.gain.exponentialRampToValueAtTime(.0001, t + .2); os.connect(g); g.connect(musGain); os.start(t); os.stop(t + .22); }
   function caixa(t, v) { ruidoEm(.13, t, { f: 1900, Q: .7, vol: v * .5 }); tomEm(190, .08, t, { tipo: 'triangle', vol: v * .3 }); }
+  // vento distante em todas as telas (muito baixo) e, de vez em quando, um estalo de fogueira
+  let vento = null;
+  function ventar() {
+    if (vento) return; const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), og = ctx.createGain(), o2 = ctx.createOscillator(), g2 = ctx.createGain();
+    s.buffer = ruidoBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 1.6; o.frequency.value = .07; og.gain.value = 190; o.connect(og); og.connect(f.frequency); g.gain.value = .032; o2.frequency.value = .11; g2.gain.value = .016; o2.connect(g2); g2.connect(g.gain); s.connect(f); f.connect(g); g.connect(mestre); s.start(); o.start(); o2.start(); vento = g;
+  }
   function agendar() {
+    if (vento && ok() && Math.random() < .02) ruido(.02 + Math.random() * .03, { f: 1200 + Math.random() * 2600, Q: 2, vol: .03 + Math.random() * .04 });
     if (!mus || !ctx || ctx.state !== 'running') return;
     const seg = 60 / mus.T.bpm / 4; if (mus.prox < ctx.currentTime) mus.prox = ctx.currentTime + .05;
     while (mus.prox < ctx.currentTime + .15) { tocarPasso(mus, mus.prox); mus.prox += seg; mus.passo++; }
   }
   function iniciarMusica(nome) {
     if (!ctx) { temaPendente = nome; return; }
-    if (!musGain) { musGain = ctx.createGain(); musGain.gain.value = 0; musGain.connect(mestre); }
-    if (mus && mus.nome === nome) return;
+    if (!musGain) { musGain = ctx.createGain(); musGain.gain.value = 0; musGain.connect(mestre); saida(musGain, .32); }
+    ventar(); if (mus && mus.nome === nome) return;
     musGain.gain.cancelScheduledValues(ctx.currentTime); musGain.gain.setTargetAtTime(0, ctx.currentTime, .05);
     const novo = nome ? montarTema(nome) : null;
-    setTimeout(() => { mus = novo; if (mus) { mus.prox = ctx.currentTime + .05; musGain.gain.setTargetAtTime(.9, ctx.currentTime, .3); } }, 180);
+    setTimeout(() => { mus = novo; if (mus) { mus.prox = ctx.currentTime + .05; musGain.gain.setTargetAtTime(1.3, ctx.currentTime, .3); } }, 180);
     if (!musTimer) musTimer = setInterval(agendar, 30);
   }
   const ESC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26];
+  const ESC_MENOR = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27];
   const nota = (b, s) => b * 2 ** (s / 12);
   return {
     musica(nome) { iniciarMusica(nome); }, intensidade(v) { intens = clamp(v, 0, 1); }, get tema() { return mus ? mus.nome : null; }, get passos() { return mus ? mus.passo : 0; },
     medir() { if (!musGain) return 0; if (!this._an) { this._an = ctx.createAnalyser(); this._an.fftSize = 2048; musGain.connect(this._an); } const d = new Float32Array(2048); this._an.getFloatTimeDomainData(d); let q = 0; for (const v of d) q += v * v; return Math.sqrt(q / d.length); },
+    ouvido() { init(); const a = ctx.createAnalyser(); a.fftSize = 8192; mestre.connect(a); return a; }, // só para os testes de volume
     init, ligado: () => ligado,
     alternar() { ligado = !ligado; try { localStorage.setItem('tico:som', ligado ? '1' : '0'); } catch (e) {} if (mestre) mestre.gain.value = ligado ? .8 : 0; return ligado; },
-    clique() { tom(990, .07, { tipo: 'triangle', vol: .1 }); },
-    buzina(i) { tom(200 + i * 45, .18, { tipo: 'square', vol: .05, lp: 1300, f2: 260 + i * 45 }); tom(300 + i * 45, .12, { tipo: 'square', vol: .03, lp: 1300, q: .05 }); },
-    pino() { tom(380, .22, { tipo: 'square', vol: .04, lp: 2200, f2: 1100 }); ruido(.18, { tipo: 'highpass', f: 3500, vol: .08 }); },
-    pop() { tom(520 + Math.random() * 380, .06, { tipo: 'triangle', vol: .06, f2: 900 }); },
-    portao(bom) { if (bom) { tom(660, .1, { tipo: 'triangle', vol: .07 }); tom(990, .14, { tipo: 'triangle', vol: .07, q: .06 }); } else { tom(260, .12, { tipo: 'square', vol: .05, lp: 1200, f2: 150 }); } },
-    selecao() { tom(1320, .06, { tipo: 'sine', vol: .07 }); },
+    corvo() { for (let i = 0; i < 2; i++) { tom(620 - i * 60, .17, { tipo: 'sawtooth', vol: .05, lp: 1700, f2: 390, q: i * .2, at: .015 }); ruido(.16, { f: 1500, f2: 900, Q: 2.5, vol: .16, q: i * .2, at: .015 }); } },
+    corvos() { for (let i = 0; i < 9; i++) ruido(.09, { f: 500 + Math.random() * 500, Q: .8, vol: .12, q: i * .075 + Math.random() * .03 }); this.corvo(); for (let i = 0; i < 3; i++) tom(480 + Math.random() * 260, .15, { tipo: 'sawtooth', vol: .03, lp: 1500, f2: 330, q: .5 + i * .23 }); },
+    trovao(v = 1) { ruido(2.6, { tipo: 'lowpass', f: 420, f2: 45, Q: .6, vol: .4 * v, at: .06 }); ruido(.5, { tipo: 'lowpass', f: 900, f2: 120, Q: .7, vol: .22 * v, q: .25, at: .05 }); },
+    furiaPronta() { [0, 3, 7].forEach((s, i) => tom(nota(147, s), 1.4, { tipo: 'sawtooth', vol: .05, lp: 900, q: i * .08, at: .12 })); this.corvo(); },
+    combo(n) { tom(nota(73, ESC[Math.min(n, 11)] / 2), .5, { tipo: 'triangle', vol: .28 }); ruido(.25, { tipo: 'lowpass', f: 300 + n * 120, vol: .16 }); },
+    clique() { tom(420, .06, { tipo: 'triangle', vol: .12, f2: 250 }); ruido(.03, { f: 1700, Q: 2, vol: .14 }); },
+    buzina(i) { for (let k = 0; k < 3; k++) { ruido(.05, { f: 420 + i * 35, Q: 3, vol: .2, q: k * .085 }); tom(150 + i * 12, .06, { tipo: 'triangle', vol: .1, f2: 95, q: k * .085 }); } ruido(.3, { f: 700 + i * 60, f2: 460, Q: 9, vol: .1, q: .04 }); },
+    pino() { ruido(.24, { f: 1600, f2: 3600, Q: 5, vol: .2 }); tom(190, .12, { tipo: 'triangle', vol: .14, f2: 90 }); [740, 1610, 2480].forEach((f, i) => tom(f, .4 - i * .1, { vol: .05 / (i + 1), q: .12, eco: .5 })); },
+    pop() { const f = 230 + Math.random() * 160; tom(f, .07, { tipo: 'triangle', vol: .1, f2: f * .6 }); ruido(.025, { f: 1300, Q: 1.5, vol: .07 }); },
+    portao(bom) { if (bom) { sino(330, .9, .07); tom(98, .25, { tipo: 'triangle', vol: .16, f2: 60 }); } else { ruido(.3, { tipo: 'lowpass', f: 700, f2: 120, vol: .3 }); tom(130, .3, { tipo: 'sawtooth', vol: .06, lp: 600, f2: 70 }); } },
+    selecao() { tom(880, .09, { vol: .06 }); tom(1870, .05, { vol: .025 }); },
     troca() { ruido(.15, { f: 700, f2: 2400, Q: 2, vol: .1 }); tom(520, .1, { vol: .05, f2: 820 }); },
-    nao() { tom(240, .1, { tipo: 'square', vol: .05, lp: 900 }); tom(190, .14, { tipo: 'square', vol: .05, lp: 900, q: .1 }); },
+    nao() { tom(130, .13, { tipo: 'triangle', vol: .17, f2: 95 }); tom(110, .16, { tipo: 'triangle', vol: .15, f2: 80, q: .11 }); ruido(.05, { f: 500, vol: .14 }); },
     encaixe(n = 1) { // estalo cristalino que sobe a cada cascata
-      const f = nota(880, ESC[Math.min(n - 1, ESC.length - 1)]);
-      tom(f, .4, { vol: .16 }); tom(f * 2, .28, { vol: .07 }); tom(f * 3.01, .2, { tipo: 'triangle', vol: .035 });
+      const f = nota(587, ESC_MENOR[Math.min(n - 1, ESC_MENOR.length - 1)]);
+      tom(f, .5, { vol: .15, eco: .4 }); tom(f * 2, .28, { vol: .05 }); tom(f * 3.01, .2, { tipo: 'triangle', vol: .035 });
       ruido(.07, { tipo: 'highpass', f: 6500, vol: .07 });
     },
-    especial() { [0, 4, 7, 12].forEach((s, i) => tom(nota(660, s), .32, { tipo: 'triangle', vol: .1, q: i * .05 })); ruido(.45, { f: 3000, f2: 9000, Q: .7, vol: .07 }); },
+    especial() { sino(294, 1.3, .1); sino(441, 1, .06, .07); ruido(.45, { f: 3000, f2: 9000, Q: .7, vol: .07 }); },
     foguete() { ruido(.55, { f: 500, f2: 4000, Q: 1.4, vol: .2 }); tom(260, .5, { tipo: 'sawtooth', vol: .045, f2: 1300, lp: 2200 }); },
     explosao(forte) { ruido(forte ? 1.2 : .7, { tipo: 'lowpass', f: 2600, f2: 55, Q: .8, vol: forte ? .75 : .5 }); tom(120, forte ? .9 : .5, { vol: .55, f2: 32 }); ruido(.05, { tipo: 'highpass', f: 3000, vol: .2 }); },
     raio(i) { tom(1100 + ((i * 173) % 1000), .14, { tipo: 'triangle', vol: .05 }); },
@@ -145,14 +170,15 @@ const Som = (() => {
     queda() { const a = performance.now(); if (a - ultimaQueda < 80) return; ultimaQueda = a; tom(320 + Math.random() * 90, .07, { vol: .04 }); },
     pavio() { ruido(.3, { tipo: 'highpass', f: 5000, vol: .08 }); },
     vitoria() {
-      [0, 4, 7, 12, 7, 12, 16, 19].forEach((s, i) => { tom(nota(392, s), .38, { tipo: 'sawtooth', vol: .065, lp: 2600, q: i * .12 }); tom(nota(392, s) * 1.005, .38, { tipo: 'square', vol: .025, lp: 1800, q: i * .12 }); });
-      [0, 4, 7, 12].forEach(s => tom(nota(784, s), 1.5, { tipo: 'sawtooth', vol: .05, lp: 3200, q: 1, at: .03 }));
-      tom(98, 1.5, { tipo: 'triangle', vol: .2, q: 1 }); ruido(1.3, { f: 7000, Q: .5, vol: .05, q: 1 });
+      [[0, 0, .28], [0, .3, .14], [0, .46, .14], [3, .62, .3], [7, .95, .3], [12, 1.28, 1.5]].forEach(([n, q, d]) => trompa(nota(147, n), d + .12, .055, q)); // trompas; o último acorde abre em maior
+      for (const n of [0, 4, 7]) trompa(nota(147, n), 1.7, .035, 1.28);
+      for (const q of [0, .62, .95, 1.28]) { tom(82, .5, { tipo: 'triangle', vol: .3, f2: 45, q }); ruido(.3, { tipo: 'lowpass', f: 260, vol: .25, q }); }
+      sino(294, 2.4, .1, 1.28); sino(441, 2, .05, 1.42);
     },
-    derrota() { [7, 4, 0, -5].forEach((s, i) => tom(nota(330, s), .5, { tipo: 'triangle', vol: .13, q: i * .24 })); },
-    estrela(i) { const s = [0, 4, 7][i] || 0; tom(nota(1046, s), .55, { tipo: 'triangle', vol: .14 }); tom(nota(2093, s), .4, { vol: .05 }); ruido(.3, { f: 8000, vol: .04 }); },
-    moeda() { tom(1318, .08, { tipo: 'square', vol: .045, lp: 6000 }); tom(1760, .28, { tipo: 'square', vol: .045, lp: 6000, q: .07 }); },
-    uau() { [0, 7, 12, 16, 19, 24].forEach((s, i) => tom(nota(523, s), .3, { tipo: 'triangle', vol: .08, q: i * .04 })); },
+    derrota() { [[7, 0], [5, .4], [3, .8], [0, 1.2]].forEach(([n, q]) => { trompa(nota(110, n), n ? .42 : 1.4, .08, q); }); sino(110, 2.4, .1, 1.2); tom(60, .9, { tipo: 'triangle', vol: .3, f2: 38, q: 1.2 }); },
+    estrela(i) { sino(nota(392, [0, 3, 7][i] || 0), 1.5, .13); },
+    moeda() { const f = 1900 + Math.random() * 260; for (const q of [0, .065]) [1, 1.52, 2.31].forEach((k, i) => tom(f * k * (q ? 1.17 : 1), .22 - i * .05, { vol: .09 / (i + 1), q, at: .002, eco: .25 })); },
+    uau() { [0, 3, 7, 12].forEach((n, i) => tom(nota(147, n), 1.1, { tipo: 'sawtooth', vol: .035, lp: 1100, q: i * .03, at: .16, eco: .6 })); sino(588, 1, .06, .1); },
     // ---- resgate ----
     perigo(tipo) {
       if (tipo === 'agua') { tom(240, .35, { vol: .14, f2: 110 }); for (let i = 0; i < 4; i++) tom(500 + Math.random() * 500, .08, { vol: .05, f2: 1400, q: .08 + i * .07 }); }
@@ -173,8 +199,8 @@ const Som = (() => {
     apagar() { ruido(.5, { f: 3200, f2: 400, Q: 2, vol: .14 }); tom(640, .45, { tipo: 'sawtooth', f2: 150, vol: .04, lp: 1500 }); },
     porta() { ruido(.5, { f: 400, f2: 1200, Q: 6, vol: .12 }); tom(140, .4, { tipo: 'triangle', vol: .1, f2: 90 }); },
     cadeado() { tom(2100, .05, { tipo: 'square', vol: .05, lp: 6000 }); tom(1500, .06, { tipo: 'square', vol: .05, lp: 6000, q: .06 }); ruido(.1, { tipo: 'highpass', f: 5000, vol: .1 }); },
-    chave() { [0, 7, 12, 19].forEach((s, i) => tom(nota(784, s), .4, { tipo: 'triangle', vol: .1, q: i * .06 })); },
-    libertar() { [0, 4, 7, 12, 16].forEach((s, i) => tom(nota(523, s), .5, { tipo: 'sawtooth', vol: .06, lp: 2800, q: i * .07 })); ruido(.8, { f: 6000, Q: .5, vol: .06 }); },
+    chave() { [0, 7, 12].forEach((n, i) => sino(nota(392, n), .8, .07, i * .08)); },
+    libertar() { [0, 7, 12].forEach((n, i) => trompa(nota(147, n), .9, .05, i * .12)); sino(294, 1.8, .1, .3); ruido(.6, { tipo: 'lowpass', f: 400, vol: .2 }); },
     ambiente(tipo) {
       if (amb) { const a = amb; amb = null; try { a.g.gain.setTargetAtTime(0, ctx.currentTime, .2); setTimeout(() => { try { a.s.stop(); a.o.stop(); } catch (e) {} }, 900); } catch (e) {} }
       if (!tipo || !ctx) return;
@@ -184,6 +210,6 @@ const Som = (() => {
       o.connect(og); og.connect(f.frequency); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(mestre); s.start(); o.start(); amb = { s, g, o };
     },
     ambienteNivel(v) { if (amb && ctx) amb.g.gain.setTargetAtTime(ligado ? .03 + v * .2 : 0, ctx.currentTime, .3); },
-    susto() { tom(880, .25, { tipo: 'square', vol: .05, lp: 3000, f2: 1400 }); tom(660, .3, { tipo: 'square', vol: .04, lp: 3000, q: .12, f2: 990 }); },
+    susto() { for (const n of [0, 1, 6]) tom(nota(233, n), .5, { tipo: 'sawtooth', vol: .035, lp: 1500, at: .02, f2: nota(247, n), eco: .5 }); tom(70, .35, { tipo: 'triangle', vol: .25, f2: 42 }); },
   };
 })();

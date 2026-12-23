@@ -1,0 +1,7 @@
+// Abre e fecha fases várias vezes: conta figuras que sobram na memória e a parada mais longa na primeira abertura do resgate.   node memoria.mjs [resgate|memoria]
+import { abrir, dorme } from '../nascente/nav.mjs';
+const q = process.argv[2] || 'memoria', p = await abrir({ w: 390, h: 844, movel: true, dpr: 1, url: '/jogos/ticos-crown/index.html#manifest' }), av = p.av; for (let k = 0; k < 100 && !await av('!!window.__pronto').catch(() => 0); k++) await dorme(200);
+await av('Storage.prototype.setItem=()=>{};__tico.S.vidas=5;__tico.S.nivel=300;__tico.irInicio();1'); await dorme(2500);
+if (q === 'resgate') for (const n of [4, 1, 23]) console.log('nível', n, await av(`(async()=>{const l=[];let u=performance.now(),vai=true;const f=()=>{const a=performance.now();l.push(a-u);u=a;if(vai)requestAnimationFrame(f)};requestAnimationFrame(f);const t=performance.now();__tico.abrirNivel(${n});await __tico.Patio.cena.userData.quente;await new Promise(r=>setTimeout(r,1500));vai=false;return 'parada mais longa '+Math.round(Math.max(...l))+' ms'})()`));
+else for (const [m, ns] of Object.entries({ portoes: [13, 19], buraco: [12, 18], saida: [17, 22], pino: [21, 27], torre: [20, 26], joias: [3, 4] })) { const c = []; for (let v = 0; v < 5; v++) { for (const n of ns) { await av(`__tico.abrirNivel(${n})`); await dorme(450); } c.push(await av('(i=>i.textures+"/"+i.geometries)(__tico.R.info.memory)')); } console.log(m, 'figuras/formas por volta:', c.join('  ')); }
+console.log('erros:', [...new Set(p.erros)].join('\n') || 'nenhum'); p.fim();

@@ -25,21 +25,22 @@ const Torre = (() => {
     const a1 = S * .955, sh = new THREE.Shape(); sh.moveTo(RI * Math.cos(0), RI * Math.sin(0)); sh.lineTo(RO, 0); sh.absarc(0, 0, RO, 0, a1, false); sh.lineTo(RI * Math.cos(a1), RI * Math.sin(a1)); sh.absarc(0, 0, RI, a1, 0, true);
     const g = new THREE.ExtrudeGeometry(sh, { depth: ESP - .08, bevelEnabled: true, bevelThickness: .04, bevelSize: .025, bevelSegments: 2, curveSegments: 6 }); g.translate(0, 0, .04); g.rotateX(-Math.PI / 2); g.translate(0, -ESP, 0); return g;
   })();
-  const MAT_COR = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .3, metalness: 0, clearcoat: .9, clearcoatRoughness: .15 });
-  const MAT_TRAP = new THREE.MeshStandardMaterial({ color: 0x14121c, roughness: .4, metalness: .5, emissive: 0xff1a2a, emissiveIntensity: .45, envMapIntensity: 1 });
-  const MAT_POSTE = new THREE.MeshStandardMaterial({ color: 0xc8b8e8, roughness: .5, metalness: .3 });
+  const MAT_COR = fotografar(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .38, metalness: .1, clearcoat: .6, clearcoatRoughness: .3 }), 'pedra', .5, .85, .06);
+  const MAT_TRAP = MF(0x1c1616, 'metal', { esc: .8, roughness: .4, metalness: .6, emissive: 0xff3010, emissiveIntensity: .4 });
+  const MAT_POSTE = MF(0x83786c, 'pedra', { esc: .5, forca: .95, relevo: .08 });
 
-  // bola real
+  // bola real: ferro negro com brasa correndo nas rachaduras
+  const uBola = { value: 0 }, MAT_BOLA = MF(0x2a2222, 'metal', { esc: 1.4, metalness: .85, roughness: .35, envMap: ENV_SOMBRIO, envMapIntensity: 1.8 }); { const ant = MAT_BOLA.onBeforeCompile; MAT_BOLA.onBeforeCompile = s => { ant(s); s.uniforms.uB = uBola; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uB;' + RUIDO_GLSL).replace('#include <emissivemap_fragment>', 'vec3 q=vGp*5.;float n=fb(q.xy+q.z)+fb(q.yz*1.3-q.x)-.95;totalEmissiveRadiance+=vec3(3.,.85,.12)*smoothstep(.055,.0,abs(n))*(.7+.3*sin(uB*3.+q.y*4.));'); }; MAT_BOLA.customProgramCacheKey = () => 'bolaReal'; }
   const bola = new THREE.Group(); cena.add(bola);
-  const corpoBola = new THREE.Mesh(new THREE.SphereGeometry(RB, 24, 18), MAT.ouro); bola.add(corpoBola);
+  const corpoBola = new THREE.Mesh(new THREE.SphereGeometry(RB, 28, 20), MAT_BOLA); bola.add(corpoBola);
   const coroa = new THREE.Mesh(new THREE.CylinderGeometry(.17, .13, .14, 6), MAT.ouro); coroa.position.y = RB + .06; bola.add(coroa);
   for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.ConeGeometry(.035, .1, 5), MAT.ouro); const a = i / 5 * 6.283; p.position.set(Math.cos(a) * .15, RB + .17, Math.sin(a) * .15); bola.add(p); }
   const fogo = new THREE.Mesh(new THREE.SphereGeometry(RB * 1.45, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: .5, toneMapped: false, depthWrite: false })); fogo.visible = false; bola.add(fogo);
   const marcador = new THREE.Mesh(new THREE.RingGeometry(.2, .3, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, toneMapped: false, depthTest: false, side: THREE.DoubleSide })); marcador.renderOrder = 30; cena.add(marcador);
 
   const st = { ativo: false, nv: null, L: 0, aneis: [], imCor: null, imTrap: null, psi: 0, y: 1.6, vy: 0, kc: 0, aperta: false, dedo: false, ultX: 0, serie: 0, fogo: false, t: 0, fim: false, vidasPerdidas: 0, fala: 0, camY: 3, tremor: 0, somT: 0, plat: null, venceu: false, quicou: false, enf: null, enfD: [], tm: cenario('vila') };
-  const dummy = new THREE.Object3D(), col = new THREE.Color();
-  const topoY = k => -k * SP, FERRO = new THREE.Color(0x707c94);
+  const MAT_DETRITO = matPedra(0xffffff); const dummy = new THREE.Object3D(), col = new THREE.Color();
+  const topoY = k => -k * SP, FERRO = new THREE.Color(0x4a4644);
   const rotA = A => A && A.vel ? A.rot0 + A.vel * st.t : 0;
   function semente(s) { return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
   function limpar() { soltar(torre); soltar(mundo); st.aneis = []; st.imCor = st.imTrap = null; st.enf = null; }
@@ -47,7 +48,7 @@ const Torre = (() => {
   function carregar(nv) {
     limpar(); st.ativo = true; st.nv = nv; st.L = nv.aneis; st.psi = 0; st.y = 1.9; st.vy = 0; st.kc = 0; st.aperta = st.dedo = false; st.serie = 0; st.fogo = false; st.t = 0; st.fim = false; st.vidasPerdidas = 0; st.camY = 3; st.tremor = 0; st.venceu = false; st.quicou = false; st.pausa = 0;
     const r = semente(nv.semente || 3), tm = st.tm = cenario(nv.tema, nv.hora), pal = tm.pal.map(c => { const q = new THREE.Color(c); return Math.min(q.r, q.g, q.b) > .55 ? hexMix(c, tm.telha, .6) : c; }), L = st.L, mx = L * N;
-    ceu.userData.pintar(tm); luz.pintar(tm); clima.pintar(tm); matNuvem.color.setHex(tm.nuvem); nuvens.visible = !tm.mar && tm.id !== 'lua'; MAT_POSTE.color.setHex(tm.muro);
+    ceu.userData.pintar(tm); luz.pintar(tm); clima.pintar(tm); matNuvem.color.setHex(hexMix(tm.nuvem, tm.ceuH, .3)); matNuvem.opacity = .5; nuvens.visible = !tm.mar && tm.id !== 'lua'; MAT_POSTE.color.setHex(tm.muro);
     st.imCor = new THREE.InstancedMesh(geoSetor, MAT_COR, mx); st.imTrap = new THREE.InstancedMesh(geoSetor, MAT_TRAP, mx); st.imCor.frustumCulled = st.imTrap.frustumCulled = false; for (const m of [st.imCor, st.imTrap]) m.castShadow = m.receiveShadow = true; torre.add(st.imCor, st.imTrap);
     let nc = 0, nt = 0;
     for (let k = 0; k < L; k++) {
@@ -65,8 +66,8 @@ const Torre = (() => {
     }
     st.imCor.count = nc; st.imTrap.count = nt; st.imCor.instanceMatrix.needsUpdate = st.imTrap.instanceMatrix.needsUpdate = true; if (st.imCor.instanceColor) st.imCor.instanceColor.needsUpdate = true;
     // enfeites flutuando em volta da torre (cristais que giram devagar)
-    { const n = 60 + Math.min(L, 30) * 2; st.enf = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.35, 0), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .15, clearcoat: 1, flatShading: true, envMap: ENV, envMapIntensity: 1.2 }), n); st.enf.frustumCulled = false; st.enfD = [];
-      for (let i = 0; i < n; i++) { const a = r() * 6.283, rr = 4.5 + r() * 6; st.enfD.push({ x: Math.cos(a) * rr * 1.15, y: 3 - r() * (L * SP + 6), z: Math.sin(a) * rr - 2, s: .5 + r() * 1.1, v: .5 + r() * 1.5, f: r() * 6 }); st.enf.setColorAt(i, col.setHex([tm.copa, tm.copa2, tm.pal[i % 5]][i % 3])); }
+    { const n = 60 + Math.min(L, 30) * 2; st.enf = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.32, 0), MAT_DETRITO, n); st.enf.frustumCulled = false; st.enfD = [];
+      for (let i = 0; i < n; i++) { const a = r() * 6.283, rr = 4.5 + r() * 6; st.enfD.push({ x: Math.cos(a) * rr * 1.15, y: 3 - r() * (L * SP + 6), z: -Math.abs(Math.sin(a)) * rr - 1.6, s: .5 + r() * 1.1, v: .5 + r() * 1.5, f: r() * 6 }); st.enf.setColorAt(i, col.setHex(hexMix(tm.muro, tm.monte, (i % 5) / 5))); }
       st.enf.instanceColor.needsUpdate = true; mundo.add(st.enf); }
     // ilhas flutuantes com as árvores do lugar, dos dois lados da torre
     { const li = [], la = [], n = Math.ceil(L * SP / 3.2) + 2; for (let i = 0; i < n; i++) { const lado = i % 2 ? 1 : -1, x = lado * (3.9 + r() * 2.6), y = 1.5 - i * 3.2 - r(), z = -3 - r() * 5, s = .8 + r() * .7; li.push([x, y, z, s, r() * 6]); for (let j = 0; j < 3; j++) la.push([x + (j - 1) * .75 * s, y + .1, z + (j % 2) * .5 * s - .1, s * (.42 + r() * .2), r() * 6]); }
@@ -74,7 +75,7 @@ const Torre = (() => {
     // poste, altar de ouro no fim
     const poste = new THREE.Mesh(new THREE.CylinderGeometry(RI - .02, RI - .02, L * SP + 3, 18), MAT_POSTE); poste.position.y = -(L * SP) / 2 + 1.5; mundo.add(poste);
     const altar = new THREE.Group(); const base = new THREE.Mesh(new THREE.CylinderGeometry(RO + .3, RO + .5, .7, 28), MAT.ouro); base.position.y = -.35; altar.add(base);
-    const bau = new THREE.Mesh(new THREE.BoxGeometry(.9, .5, .6), new THREE.MeshStandardMaterial({ color: 0xb8642a, roughness: .6 })); bau.position.set(.9, .25, .3); altar.add(bau);
+    const bau = new THREE.Mesh(new THREE.BoxGeometry(.9, .5, .6), MAT_MADEIRA); bau.position.set(.9, .25, .3); altar.add(bau);
     for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(.18, 0), MAT.gema[i % MAT.gema.length]); m.position.set(Math.cos(i * 1.3) * 1.2, .2, Math.sin(i * 1.3) * 1.2 - .2); altar.add(m); }
     altar.position.y = topoY(L); sombrear(altar); mundo.add(altar); st.plat = altar;
     T.jogadas = T.jogadasIni = nv.vidas; T.pontos = 0; T.modo = 'tor'; T.ocupado = false; T.metas = [{ t: 'torre', n: L, falta: L }];
@@ -167,7 +168,7 @@ const Torre = (() => {
       const k = st.kc; if (k <= st.L && !st.fim) { const t = tipoSob(k); marcador.visible = true; marcador.position.set(bola.position.x, topoY(k) + .02, bola.position.z); marcador.material.color.setHex(t === 0 ? 0x66ff99 : t === 2 ? 0xff3344 : t === 9 ? 0xffd34d : 0xffffff); marcador.scale.setScalar(1 + Math.sin(st.t * 8) * .12); } else marcador.visible = false;
       // câmera acompanha a descida
       st.camY = lerp(st.camY, st.y + 2.7, Math.min(1, dt * 7)); const tz = 8.6, tr = st.tremor > 0 ? (st.tremor -= dt, rnd(-1, 1) * st.tremor * .15) : 0;
-      cam.position.set(tr, st.camY + 1.2, tz); cam.lookAt(0, st.camY - 2.8, 0); ceu.position.copy(cam.position); ceu.userData.tick(dt); luz.seguir(0, st.camY - 3, 0); clima.tick(dt, 0, st.camY - 2, 0);
+      uBola.value += dt; cam.position.set(tr, st.camY + 1.2, tz); cam.lookAt(0, st.camY - 2.8, 0); ceu.position.copy(cam.position); ceu.userData.tick(dt); luz.seguir(0, st.camY - 3, 0); clima.tick(dt, 0, st.camY - 2, 0);
       fx.tick(dt); fxC.tick(dt); fxB.tick(dt);
     },
   };

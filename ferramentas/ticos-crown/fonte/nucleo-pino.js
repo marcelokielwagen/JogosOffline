@@ -71,20 +71,19 @@ const PinoNucleo = (() => {
     })(e0);
     return { pinos: ids.length, melhor, ordensMelhor: qtd, conjuntos: conj.size, vitorias: vit, tentativas: tot };
   }
-  // dica: primeiro pino da menor sequência que vence a partir do estado atual (busca por aprofundamento; poucos pinos, é rápido)
-  function proximo(e0) {
-    const ids = Object.keys(e0.pinos).map(Number);
-    for (let prof = 1; prof <= ids.length; prof++) {
-      let achou = null;
-      (function rec(e, d, primeiro) {
-        for (const id of Object.keys(e.pinos).map(Number)) {
-          if (achou) return; const f = copia(e); puxar(f, id); simular(f); const p0 = primeiro ?? id;
-          if (ganhou(f)) { achou = p0; return; } if (d < prof && !f.perdeu && !impossivel(f)) rec(f, d + 1, p0);
-        }
-      })(e0, 1, null);
-      if (achou) return achou;
+  // menor sequência de pinos que vence a partir do estado atual: busca por camadas, sem repetir estados iguais (rápida até com 9 pinos)
+  function solucao(e0, max = 9) {
+    let camada = [copia(e0)]; const base = e0.ordem.length, ja = new Set();
+    for (let p = 0; p < max && camada.length; p++) {
+      const prox = [];
+      for (const e of camada) for (const id in e.pinos) {
+        const f = copia(e); puxar(f, +id); simular(f); if (ganhou(f)) return f.ordem.slice(base);
+        if (f.perdeu || impossivel(f)) continue; const ch = f.g.join('') + '|' + f.ouro; if (!ja.has(ch)) { ja.add(ch); prox.push(f); }
+      }
+      camada = prox;
     }
     return null;
   }
-  return { VAZIO, PAREDE, PINO, OURO, LAVA, AGUA, MONSTRO, REI, OBS, BARRIL, criar, copia, puxar, passo, simular, ganhou, impossivel, resolver, proximo };
+  const proximo = e0 => solucao(e0)?.[0] ?? null; // dica
+  return { VAZIO, PAREDE, PINO, OURO, LAVA, AGUA, MONSTRO, REI, OBS, BARRIL, criar, copia, puxar, passo, simular, ganhou, impossivel, resolver, solucao, proximo };
 })();

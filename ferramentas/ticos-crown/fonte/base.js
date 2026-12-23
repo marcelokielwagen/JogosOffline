@@ -85,7 +85,7 @@ class Particulas {
 const corRGB = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 
 // ---------- camada de cima (tela inteira, em pixels): confete ----------
-const cenaOver = new THREE.Scene(), camOver = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
+const cenaOver = new THREE.Scene(), camOver = new THREE.OrthographicCamera(-1, 1, 1, -1, -300, 300);
 const Confete = (() => {
   const MAX = 320, m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }), MAX);
   m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3); m.count = 0; m.frustumCulled = false; cenaOver.add(m);

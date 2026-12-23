@@ -9,37 +9,37 @@ const Pino = (() => {
   const luz = criarLuz(cena, 11, 40), clima = criarClima(cena, [26, 24, 5], 110);
   const fx = new Particulas(cena, 1200, TEX_PONTO), fxC = new Particulas(cena, 600, TEX_CACO, false), fxB = new Particulas(cena, 300, TEX_BRILHO);
   const STEP = .075; // segundos por passo da simulação
-  const MV = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, ...o });
+  const MV = (c, o = {}) => MF(c, 'pedra', { esc: .5, ...o });
   const G = new THREE.Group(); cena.add(G);
 
   // fundo: a paisagem do lugar atrás e o castelo em corte na frente (parede de tijolos, torres, ameias e bandeiras)
   const cvPais = document.createElement('canvas'); cvPais.width = 768; cvPais.height = 1024; const texPais = new THREE.CanvasTexture(cvPais); texPais.colorSpace = THREE.SRGBColorSpace;
   const fundo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texPais, toneMapped: false })); fundo.position.z = -5; cena.add(fundo);
-  const texTij = texCanvas(256, 256, () => {}), texPed = texCanvas(128, 128, () => {}); texTij.wrapS = texTij.wrapT = THREE.RepeatWrapping;
-  const MAT_PAREDE = new THREE.MeshStandardMaterial({ map: texPed, roughness: .85 }), MAT_TIJ = new THREE.MeshStandardMaterial({ map: texTij, roughness: .95 });
+  const texTij = texCanvas(512, 512, () => {}); texTij.wrapS = texTij.wrapT = THREE.RepeatWrapping;
+  const MAT_PAREDE = MF(0x83786c, 'pedra', { esc: .3, forca: .95, relevo: .12 }), norTij = Foto.tex('pedra-nor'), MAT_TIJ = new THREE.MeshStandardMaterial({ map: texTij, normalMap: norTij, roughness: .95 }), fogoT = matFogo();
   function aplicarTema(nv, sem) {
-    const T = cenario(nv.tema, nv.hora); luz.pintar(T); luz.sol.intensity = T.sol * .9; clima.pintar(T); pintarPaisagem(cvPais, T, { hz: .56, sem, castelo: false }); texPais.needsUpdate = true;
-    const g = texTij.image.getContext('2d'), esc = hexMix(hexMix(T.muro, T.ceuT, .35), 0x120a30, .58); g.fillStyle = cssH(hexMix(esc, 0, .35)); g.fillRect(0, 0, 256, 256); calcar(g, 0, 0, 256, 250, 64, esc); texTij.needsUpdate = true;
-    const p = texPed.image.getContext('2d'), c = new THREE.Color(T.muro).lerp(new THREE.Color(0xffffff), .16); p.fillStyle = cssH(c.clone().multiplyScalar(.55)); p.fillRect(0, 0, 128, 128); calcar(p, 0, 0, 128, 126, 64, c.getHex()); texPed.needsUpdate = true; T.tocha = T.tocha || (T.neve ? 0x8ad8ff : T.arv === 'morta' ? 0x8aff8a : 0xffa838); return T;
+    const T = cenario(nv.tema, nv.hora); luz.pintar(T); luz.sol.intensity = T.sol * .9; clima.pintar(T); pintarPaisagem(cvPais, T, { hz: .56, sem, castelo: false }, () => { texPais.needsUpdate = true; });
+    calcar(texTij.image.getContext('2d'), 0, 0, 512, 512, 128, hexMix(T.muro, 0x0e0a0a, .55), 'pedra'); texTij.needsUpdate = true; MAT_PAREDE.color.setHex(hexMix(T.muro, 0xffffff, .16)); fogoT.uniforms.uK.value = T.fogo ? 1 : 0; fogoT.uniforms.uC.value.setHex(T.tocha); return T;
   }
   function castelo(T, W, H) {
-    const dentro = new THREE.Mesh(new THREE.PlaneGeometry(W, H), MAT_TIJ); dentro.position.set(0, H / 2, -.6); texTij.repeat.set(W / 4, H / 4); dentro.receiveShadow = true; G.add(dentro);
-    const m = [], mt = new THREE.MeshStandardMaterial({ color: T.muro, roughness: .85 }), te = new THREE.MeshStandardMaterial({ color: T.telha, roughness: .5 }); for (let x = -W / 2 + .5; x < W / 2; x += 1.6) m.push([x, H + .3, 0, 1, 0]); espalhar(G, new THREE.BoxGeometry(.8, .6, .9), mt, m);
-    for (const s of [-1, 1]) { const t = new THREE.Group(), c = new THREE.Mesh(Gx.cil(.95, 1.05, H + 2.2, 18), mt); c.position.y = (H + 2.2) / 2 - .4; const a = new THREE.Mesh(Gx.cil(1.2, 1.05, .5, 18), mt); a.position.y = H + 1.8; const k = new THREE.Mesh(Gx.cone(1.35, 2.3, 18), te); k.position.y = H + 3.2; const b = new THREE.Mesh(new THREE.PlaneGeometry(1, .6), new THREE.MeshStandardMaterial({ color: 0xffd34d, side: THREE.DoubleSide })); b.position.set(.5, H + 4.7, 0); const h = new THREE.Mesh(Gx.cil(.04, .04, 1, 5), MAT.ouro); h.position.y = H + 4.6; t.add(c, a, k, b, h); for (const y of [.35, .7]) { const j = new THREE.Mesh(new THREE.BoxGeometry(.4, .7, .1), new THREE.MeshBasicMaterial({ color: 0xffd86a })); j.position.set(0, H * y, 1.02); t.add(j); } t.position.set(s * (W / 2 + .75), 0, -1); sombrear(t); G.add(t); st.band.push(b); }
+    const dentro = new THREE.Mesh(new THREE.PlaneGeometry(W, H), MAT_TIJ); dentro.position.set(0, H / 2, -.6); texTij.repeat.set(W / 5, H / 5); norTij.repeat.copy(texTij.repeat); dentro.receiveShadow = true; G.add(dentro);
+    const m = [], mt = matPedra(T.muro), te = MF(T.telha, 'madeira', { esc: .4 }); for (let x = -W / 2 + .5; x < W / 2; x += 1.6) m.push([x, H + .3, 0, 1, 0]); espalhar(G, new THREE.BoxGeometry(.8, .6, .9), mt, m);
+    for (const s of [-1, 1]) { const t = new THREE.Group(), c = new THREE.Mesh(Gx.cil(.95, 1.05, H + 2.2, 18), mt); c.position.y = (H + 2.2) / 2 - .4; const a = new THREE.Mesh(Gx.cil(1.2, 1.05, .5, 18), mt); a.position.y = H + 1.8; const k = new THREE.Mesh(Gx.cone(1.35, 2.3, 18), te); k.position.y = H + 3.2; const b = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .7), Criaturas.PANO); b.position.set(.5, H + 4.7, 0); const h = new THREE.Mesh(Gx.cil(.04, .04, 1, 5), MAT.ouro); h.position.y = H + 4.6; t.add(c, a, k, b, h); for (const y of [.35, .7]) { const j = new THREE.Mesh(new THREE.BoxGeometry(.32, .75, .1), JANELA); j.position.set(0, H * y, 1.02); t.add(j); } t.position.set(s * (W / 2 + .75), 0, -1); sombrear(t); G.add(t); st.band.push(b); }
     // chão em corte: grama em cima, terra em camadas com pedras, ossinhos e joias enterradas
-    const tt = texCanvas(1024, 512, (g, w, h) => { const te = hexMix(hexMix(T.chao, 0x7a4a2a, T.neve || T.id === 'nuvens' ? .55 : .75), 0x2a1430, .18); for (let i = 0; i < 6; i++) { g.fillStyle = cssH(hexMix(te, 0x12081e, i * .13)); g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 16) g.lineTo(x, i * 84 + (i ? Math.sin(x / w * 12.566 + i * 2) * 11 + 6 : 0)); g.lineTo(w, h); g.fill(); }
-      for (let i = 0; i < 90; i++) { const x = Math.random() * w, y = 50 + Math.random() * (h - 60), r = 5 + Math.random() * 13; g.fillStyle = cssH(hexMix(hexMix(T.muro, te, .35), 0, Math.random() * .3)); g.beginPath(); g.ellipse(x, y, r * 1.3, r, Math.random(), 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(x - r * .3, y - r * .35, r * .6, r * .3, 0, 0, 7); g.fill(); }
-      for (let i = 0; i < 16; i++) { const x = Math.random() * w, y = 90 + Math.random() * (h - 130), s = 12; g.fillStyle = cssH(T.pal[i % 5]); g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.fill(); g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y); g.fill(); }
-      g.fillStyle = cssH(T.chao); g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= w; x += 8) g.lineTo(x, 26 + (x / 8 % 2) * 13 + Math.sin(x * .05) * 5); g.lineTo(w, 0); g.fill(); g.fillStyle = cssH(hexMix(T.chao, 0xffffff, .28)); g.fillRect(0, 0, w, 9); });
-    tt.wrapS = THREE.RepeatWrapping; tt.repeat.x = 3; const ch = new THREE.Mesh(new THREE.PlaneGeometry(72, 12), new THREE.MeshBasicMaterial({ map: tt, toneMapped: false })); ch.position.set(0, -6, .55); G.add(ch);
-    const cc = new THREE.Mesh(new THREE.BoxGeometry(72, .3, 6), new THREE.MeshStandardMaterial({ color: T.chao, roughness: 1 })); cc.position.set(0, -.16, -2.5); cc.receiveShadow = true; G.add(cc);
+    const tt = texCanvas(1024, 512, (g, w, h) => { const te = hexMix(T.chao, 0x5a4432, .65); Foto.pintar(g, 'chao', 0, 0, w, h, 512, te); Foto.pintar(g, 'pedra', 0, 210, w, h, 512, hexMix(T.muro, 0x0c0808, .3)); const jt = g.createLinearGradient(0, 150, 0, 260); jt.addColorStop(0, cssH(hexMix(te, 0, .25))); jt.addColorStop(1, cssH(hexMix(te, 0, .25)) + '00'); g.fillStyle = jt; g.fillRect(0, 150, w, 110);
+      for (let i = 0; i < 9; i++) { const x = 60 + i * 110 + Math.random() * 40, y = 95 + Math.random() * 90; g.save(); g.translate(x, y); g.rotate(Math.random() * 6); g.fillStyle = 'rgba(168,154,128,.8)'; if (i % 3) { g.fillRect(-20, -3, 40, 6); for (const a of [-20, 20]) for (const b of [-4, 4]) { g.beginPath(); g.arc(a, b, 5, 0, 7); g.fill(); } } else { g.beginPath(); g.arc(0, 0, 15, 0, 7); g.fill(); g.fillRect(-9, 8, 18, 13); g.fillStyle = '#140c0a'; for (const a of [-6, 6]) { g.beginPath(); g.arc(a, 1, 4.4, 0, 7); g.fill(); } } g.restore(); }
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.55, 'rgba(6,3,4,.2)'); gr.addColorStop(1, 'rgba(6,3,4,.95)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = cssH(hexMix(T.chao, 0xffffff, .06)); g.beginPath(); g.moveTo(0, 0); for (let x = 0; x <= w; x += 5) g.lineTo(x, 13 + Math.abs(Math.sin(x * 1.7)) * 12 + Math.sin(x * .05) * 4); g.lineTo(w, 0); g.fill(); });
+    tt.wrapS = THREE.RepeatWrapping; tt.repeat.x = 3; const ch = new THREE.Mesh(new THREE.PlaneGeometry(72, 12), new THREE.MeshBasicMaterial({ map: tt, toneMapped: false })); ch.position.set(0, -6, .55); ch.userData.proprio = true; const fd = new THREE.Mesh(new THREE.PlaneGeometry(72, 30), new THREE.MeshBasicMaterial({ color: 0x060304 })); fd.position.set(0, -26.9, .54); G.add(ch, fd);
+    const cc = new THREE.Mesh(new THREE.BoxGeometry(72, .3, 6), MF(T.chao, 'chao', { esc: .25 })); cc.position.set(0, -.16, -2.5); cc.receiveShadow = true; G.add(cc);
     const l = [], fl = [[], []]; for (let i = 0; i < 9; i++) l.push([(i % 2 ? 1 : -1) * (W / 2 + 2.4 + (i >> 1) * 1.5), 0, -2 - (i % 3) * .5, 1 + (i % 3) * .3, i]); espalhar(G, geoArvore(T), matArv(T), l); for (let i = 0; i < 40; i++) fl[i % 2].push([(i / 39 - .5) * (W + 14), 0, .2 + (i % 3) * .15, 1.3, i]); fl.forEach((q, i) => espalhar(G, geoMiudo(T, i + 1), MAT_VERT, q, false));
   }
-  const MAT_OBS = new THREE.MeshStandardMaterial({ color: 0x1a1426, metalness: .6, roughness: .25, envMap: ENV, envMapIntensity: 1.2 });
-  const MAT_OURO = MAT.ouro.clone(), MAT_BAR = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .5 });
-  const MAT_LAVA = new THREE.MeshStandardMaterial({ color: 0x8a1c00, emissive: 0xff5a00, emissiveIntensity: .8, roughness: .35 });
-  const MAT_AGUA = new THREE.MeshPhysicalMaterial({ color: 0x3aa8ff, emissive: 0x1060c0, emissiveIntensity: .35, roughness: .1, transparent: true, opacity: .82, clearcoat: 1 });
-  const MAT_MON = MV(0x6bd04a), MAT_OLHO = MV(0xffffff), MAT_PUPILA = MV(0x111111);
+  const MAT_OBS = MF(0x1c181c, 'pedra', { esc: .5, metalness: .4, roughness: .2, envMap: ENV_SOMBRIO, envMapIntensity: 1.8 });
+  const MAT_OURO = MAT.ouro.clone(), MAT_BAR = fotografar(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .7 }), 'madeira', .8, .8, .03);
+  // lava e água: a textura corre pelo mundo, então as bolas juntas viram um líquido só
+  const uLiq = { value: 0 }, liquido = (m, glsl) => { m.onBeforeCompile = s => { s.uniforms.uL = uLiq; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(instanceMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform float uL;' + RUIDO_GLSL).replace('#include <emissivemap_fragment>', 'vec2 q=vW.xy*1.5;float n=fb(q+vec2(0.,uL*.35)+fb(q*1.6-uL*.12)*1.5);' + glsl); }; m.customProgramCacheKey = () => glsl; return m; };
+  const MAT_LAVA = liquido(new THREE.MeshStandardMaterial({ color: 0x1c0a06, roughness: .5 }), 'float cr=smoothstep(.36,.62,n);totalEmissiveRadiance=mix(vec3(1.05,.2,.015),vec3(.07,.008,.002),cr)+vec3(.9,.5,.08)*smoothstep(.34,.2,n);');
+  const MAT_AGUA = liquido(new THREE.MeshPhysicalMaterial({ color: 0x1c6070, roughness: .06, transparent: true, opacity: .84, clearcoat: 1, envMap: ENV_SOMBRIO, envMapIntensity: 1.4 }), 'totalEmissiveRadiance=mix(vec3(.02,.12,.17),vec3(.3,.62,.7),smoothstep(.55,.75,n));');
+  const MAT_MON = Criaturas.pele(), MAT_OLHO = MAT_BRASA, MAT_PUPILA = new THREE.MeshBasicMaterial({ color: 0x140404 });
 
   const st = { ativo: false, e: null, W: 0, H: 0, im: {}, pinos: [], rei: null, cx: 0, tAcc: 0, t: 0, ocioso: 0, dicaId: null, dicaVista: false, fim: false, fala: 0, quieto: 0, alerta: 0, perdeuT: 0, pulo: 0, nv: null, tochas: [], pilha: null, nPilha: 0, tremor: 0, camD: 10, tm: null, comboT: 0, comboN: 0, band: [] };
   const dummy = new THREE.Object3D(), rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -49,18 +49,7 @@ const Pino = (() => {
   function limpar() { soltar(G); st.band = []; st.pinos = []; st.im = {}; st.rei = null; st.e = null; st.tochas = []; st.pilha = null; }
 
   function criarRei() {
-    const g = new THREE.Group(), azul = MV(0x2a5bd8), pele = MV(0xffd2b0), vermelho = MV(0xd8203c, { side: THREE.DoubleSide });
-    const corpo = new THREE.Mesh(new THREE.CylinderGeometry(.38, .46, .8, 14), azul); corpo.position.y = .8;
-    const cinto = new THREE.Mesh(new THREE.TorusGeometry(.43, .06, 8, 20).rotateX(Math.PI / 2), MAT_OURO); cinto.position.y = .85;
-    const capa = new THREE.Mesh(new THREE.BoxGeometry(.9, 1, .08), vermelho); capa.position.set(0, .85, -.42);
-    const cab = new THREE.Mesh(new THREE.SphereGeometry(.42, 16, 12), pele); cab.position.y = 1.5;
-    const cabelo = new THREE.Mesh(new THREE.SphereGeometry(.44, 16, 8, 0, 6.283, 0, 1.2), MV(0xff9a30)); cabelo.position.y = 1.55;
-    const coroa = new THREE.Mesh(new THREE.CylinderGeometry(.3, .24, .22, 6), MAT_OURO); coroa.position.set(.05, 2, 0); coroa.rotation.z = .2;
-    const olho = x => { const o = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), MAT_PUPILA); o.position.set(x, 1.52, .38); return o; };
-    const boca = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), MV(0xc03030)); boca.position.set(0, 1.36, .39); boca.scale.set(1.4, .8, .6);
-    const pe = x => { const o = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), MV(0x6a3a1a)); o.position.set(x, .22, .08); o.scale.set(1, .6, 1.3); return o; };
-    const braco = x => { const o = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .6, 8), azul); o.position.set(x, .85, 0); o.rotation.z = x * -.6; return o; };
-    g.add(corpo, cinto, capa, cab, cabelo, coroa, olho(-.15), olho(.15), boca, pe(-.2), pe(.2), braco(-.5), braco(.5)); g.userData.cab = cab; g.userData.boca = boca; return g;
+    return Criaturas.reizinho();
   }
 
   function criarPino(p) {
@@ -85,14 +74,14 @@ const Pino = (() => {
     const e = P.criar(nv.mapa, nv.meta); e.ev = []; st.e = e; st.W = e.W; st.H = e.H; st.tm = aplicarTema(nv, e.W * 7 + T.nivel); castelo(st.tm, e.W, e.H); st.tremor = 0; st.nPilha = 0; st.comboT = 0; st.comboN = 0;
     const n = e.W * e.H, cel = new THREE.BoxGeometry(1, 1, .9);
     st.im.parede = malha(cel, MAT_PAREDE, n); st.im.obs = malha(cel, MAT_OBS, n);
-    st.im.ouro = malha(new THREE.CylinderGeometry(.44, .44, .2, 18).rotateX(Math.PI / 2 - .35), MAT_OURO, n); st.im.barril = malha(juntaGeo([[Gx.cil(.36, .36, .86, 12), 0xc8302a, [0, 0, 0]], [Gx.cil(.42, .42, .4, 12), 0xd83a30, [0, 0, 0]], [Gx.cil(.4, .4, .08, 12), 0xffc83a, [0, .3, 0]], [Gx.cil(.4, .4, .08, 12), 0xffc83a, [0, -.3, 0]], [Gx.cil(.05, .05, .2, 5), 0xfff0c0, [0, .5, 0]]], false), MAT_BAR, n); st.im.lava = malha(new THREE.SphereGeometry(.62, 10, 8), MAT_LAVA, n); st.im.agua = malha(new THREE.SphereGeometry(.62, 10, 8), MAT_AGUA, n);
-    st.im.mon = malha(new THREE.SphereGeometry(.52, 12, 10), MAT_MON, n); st.im.olho = malha(new THREE.SphereGeometry(.14, 8, 6), MAT_OLHO, n * 2); st.im.pup = malha(new THREE.SphereGeometry(.07, 6, 5), MAT_PUPILA, n * 2);
+    st.im.ouro = malha(new THREE.CylinderGeometry(.44, .44, .2, 18).rotateX(Math.PI / 2 - .35), MAT_OURO, n); st.im.barril = malha(juntaGeo([[Gx.cil(.36, .36, .86, 12), 0x7c4a2c, [0, 0, 0]], [Gx.cil(.42, .42, .4, 12), 0x8a5432, [0, 0, 0]], [Gx.cil(.41, .41, .08, 12), 0x3a3433, [0, .3, 0]], [Gx.cil(.41, .41, .08, 12), 0x3a3433, [0, -.3, 0]], [Gx.cil(.13, .13, .02, 12), 0xd8641c, [0, 0, .42], [1.57, 0, 0]], [Gx.cil(.03, .03, .2, 5), 0xffb060, [0, .5, 0]]], false), MAT_BAR, n); st.im.lava = malha(new THREE.SphereGeometry(.62, 10, 8), MAT_LAVA, n); st.im.agua = malha(new THREE.SphereGeometry(.62, 10, 8), MAT_AGUA, n);
+    st.im.mon = malha(Criaturas.geoDiabrete(), MAT_MON, n); st.im.olho = malha(new THREE.SphereGeometry(.085, 8, 6).scale(1.2, .75, .6), MAT_OLHO, n * 2); st.im.pup = malha(new THREE.SphereGeometry(.035, 6, 5).scale(.6, 1.5, 1), MAT_PUPILA, n * 2);
     for (const id in e.pinos) st.pinos.push(criarPino(e.pinos[id]));
     st.rei = criarRei(); const [rx] = celXY(e.rei[0]), ry = celXY(Math.max(...e.rei))[1]; st.rei.position.set(rx, ry - .5, .1); st.rei.scale.setScalar(1.15); G.add(st.rei); st.reiY = ry - .5;
     // tochas nas paredes e pilha de ouro do Rei (cresce a cada moeda juntada)
     for (const [fx0, fy0] of [[2.5, st.H - .5], [st.W - 2.5, st.H - .5], [.5, st.H * .55], [st.W - .5, st.H * .55]]) {
       const tx = fx0 - st.W / 2, h = new THREE.Mesh(new THREE.CylinderGeometry(.07, .12, .5, 8), MV(0x4a3020)); h.position.set(tx, fy0 - .2, .55);
-      const ch = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), new THREE.MeshBasicMaterial({ color: st.tm.tocha })); ch.position.set(tx, fy0 + .15, .55); G.add(h, ch); st.tochas.push({ x: tx, y: fy0 + .15, m: ch });
+      const ch = new THREE.Mesh(GEO_FOGO, fogoT); ch.position.set(tx, fy0, .62); ch.renderOrder = 8; G.add(h, ch); st.tochas.push({ x: tx, y: fy0 + .15, m: ch });
     }
     st.pilha = malha(new THREE.CylinderGeometry(.3, .3, .14, 14).rotateX(.5), MAT_OURO, 60); for (const k in st.im) if (k !== 'agua' && k !== 'lava') st.im[k].castShadow = st.im[k].receiveShadow = true; sombrear(st.rei); for (const q of st.pinos) sombrear(q.g);
     T.jogadas = T.jogadasIni = st.pinos.length; T.pontos = 0; T.modo = 'pno'; T.ocupado = false; T.metas = [{ t: 'ouro', n: e.meta, falta: e.meta }];
@@ -108,7 +97,7 @@ const Pino = (() => {
       if (t === PAREDE) poe(im.parede, 'parede', x, y, z); else if (t === OBS) poe(im.obs, 'obs', x, y, z);
       else if (t === OURO) poe(im.ouro, 'ouro', x, y, .1, 1, i * .7); else if (t === BARRIL) poe(im.barril, 'barril', x, y, .05);
       else if (t === LAVA) poe(im.lava, 'lava', x, y, -.05, 1 + Math.sin(st.t * 4 + i) * .04); else if (t === AGUA) poe(im.agua, 'agua', x, y, -.05, 1 + Math.sin(st.t * 3 + i) * .03);
-      else if (t === MONSTRO) { poe(im.mon, 'mon', x, y, 0, 1 + Math.sin(st.t * 5 + i) * .05); for (const s of [-1, 1]) { poe(im.olho, 'olho', x + s * .2, y + .12, .42); poe(im.pup, 'pup', x + s * .2, y + .12, .53); } }
+      else if (t === MONSTRO) { poe(im.mon, 'mon', x, y, 0, 1 + Math.sin(st.t * 5 + i) * .05); for (const s of [-1, 1]) { poe(im.olho, 'olho', x + s * .13, y + .09, .29); poe(im.pup, 'pup', x + s * .13, y + .09, .34); } }
     }
     for (const k in cont) im[k].count = cont[k]; for (const k in cont) im[k].instanceMatrix.needsUpdate = true;
   }
@@ -144,9 +133,9 @@ const Pino = (() => {
     cena, cam, fx: [fx, fxC, fxB, clima], get ativo() { return st.ativo; }, carregar, sair,
     enquadrar() {
       if (!st.W) return; const a = L.tab.w / L.tab.h, tg = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); cam.aspect = a;
-      const dV = (st.H * 1.1 / (a < 1 ? .66 : .74)) / (2 * tg), dH = (st.W * 1.2) / (2 * tg * a), d = Math.max(dV, dH);
+      const dV = (st.H * 1.1 / (a < 1 ? .66 : .74)) / (2 * tg), dH = (st.W * (L.paisagem ? 1.7 : 1.2)) / (2 * tg * a), d = Math.max(dV, dH);
       { const df = d + 5, hF = 2 * df * tg * 1.7; fundo.scale.set(Math.max(hF * a, hF * .75), hF, 1); fundo.position.y = st.H / 2 + hF * .02; }
-      st.camD = d; cam.position.set(0, st.H / 2, d); cam.lookAt(0, st.H / 2, 0); cam.clearViewOffset(); cam.setViewOffset(L.tab.w, L.tab.h, 0, L.tab.h * (a < 1 ? .15 : .1), L.tab.w, L.tab.h); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      st.camD = d; cam.position.set(0, st.H / 2, d); cam.lookAt(0, st.H / 2, 0); cam.clearViewOffset(); cam.setViewOffset(L.tab.w, L.tab.h, L.paisagem ? -L.tab.w * .09 : 0, L.tab.h * (a < 1 ? .15 : .1), L.tab.w, L.tab.h); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     },
     async entrada() { const f = cam.fov; await Anim.add(.9, k => { cam.fov = lerp(f * 1.5, f, k); cam.updateProjectionMatrix(); }, Ease.out); cam.fov = f; this.enquadrar(); },
     toque(tipo, e) {
@@ -188,11 +177,11 @@ const Pino = (() => {
       }
       if (st.dicaId) { const q = st.pinos.find(z => z.id === st.dicaId && z.vivo); if (q) { const k = .5 + .5 * Math.sin(st.t * 8); q.mat.emissive.setRGB(.9 * k + .3, .6 * k + .2, .05); q.g.scale.setScalar(1 + k * .12); } }
       pintar();
-      for (const tc of st.tochas) { const k = 1 + Math.sin(st.t * 14 + tc.x * 3) * .18 + Math.sin(st.t * 23 + tc.y) * .1; tc.m.scale.set(k * .9, k * 1.25, k); if (Math.random() < .5) fx.emitir(tc.x + rnd(-.06, .06), tc.y + .1, .6, { cor: [1, .6, .2], tam: .3, tamF: .02, vy: rnd(.6, 1.6), vida: rnd(.3, .6), arr: .5 }); }
+      for (const tc of st.tochas) { const k = 1 + Math.sin(st.t * 14 + tc.x * 3) * .18 + Math.sin(st.t * 23 + tc.y) * .1; tc.m.scale.set(.62, .6 + k * .25, 1); if (Math.random() < .5) fx.emitir(tc.x + rnd(-.06, .06), tc.y + .1, .6, { cor: [1, .6, .2], tam: .3, tamF: .02, vy: rnd(.6, 1.6), vida: rnd(.3, .6), arr: .5 }); }
       if (st.pilha && st.nPilha !== e.ouro) { st.nPilha = Math.min(e.ouro, 60); let q = 0; const bx = st.rei.position.x + 1.4; for (let k = 0; k < st.nPilha; k++) { const row = Math.floor((Math.sqrt(8 * k + 1) - 1) / 2), col = k - row * (row + 1) / 2; dummy.position.set(bx + (col - row / 2) * .5, st.reiY + .15 + row * .38, .2); dummy.rotation.set(0, k * .9, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); st.pilha.setMatrixAt(q++, dummy.matrix); } st.pilha.count = q; st.pilha.instanceMatrix.needsUpdate = true; }
       { const L0 = e.lava || 0; if (Math.random() < .35) { const i = (Math.random() * e.W * e.H) | 0; const t = e.g[i]; if (t === OURO) { const [gx, gy] = celXY(i); fxB.emitir(gx + rnd(-.3, .3), gy + rnd(-.3, .3), .5, { tam: .7, vida: .35, cor: [1, .9, .5] }); } else if (t === LAVA) { const [lx, ly] = celXY(i); fx.emitir(lx + rnd(-.3, .3), ly + .3, .3, { cor: [1, .4, .1], tam: .25, tamF: .02, vy: rnd(.8, 1.8), vida: rnd(.4, .8), arr: .4 }); } } }
       st.tremor = Math.max(0, st.tremor - dt * .6); if (st.W) { const a = st.tremor * .9; cam.position.x = Math.sin(st.t * 60) * a * .3; cam.position.y = st.H / 2 + Math.cos(st.t * 53) * a * .3; cam.lookAt(0, st.H / 2, 0); cam.updateMatrixWorld(); }
-      clima.tick(dt, 0, st.H / 2, -2.6); luz.seguir(0, st.H / 2, 0); for (const b of st.band) b.rotation.y = Math.sin(st.t * 3 + b.position.y) * .5;
+      fogoT.uniforms.uT.value = uLiq.value = st.t; clima.tick(dt, 0, st.H / 2, -2.6); luz.seguir(0, st.H / 2, 0); for (const b of st.band) b.rotation.y = Math.sin(st.t * 3 + b.position.y) * .5;
       const R = st.rei; if (R) {
         const aler = !st.fim && perto(); R.position.y = st.reiY + (st.pulo > 0 ? Math.abs(Math.sin(st.t * 14)) * .5 : 0); st.pulo = Math.max(0, st.pulo - dt);
         if (aler) { R.position.x += Math.sin(st.t * 40) * .01; R.rotation.z = Math.sin(st.t * 30) * .06; if (!st.alertou) { st.alertou = true; Rei.reagir('susto'); } } else { R.rotation.z = 0; st.alertou = false; }

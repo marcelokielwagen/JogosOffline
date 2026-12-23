@@ -1,11 +1,11 @@
 // Teste da Saída Real: o robô pergunta ao motor qual veículo liberar e toca nele (dedo de verdade). ALEATORIO=1 toca em veículos ao acaso.   node saida.mjs pasta nivel [celular] [semfoto]
 import { abrir, dorme } from '../nascente/nav.mjs';
 const [d, n = '35', cel, semFoto] = process.argv.slice(2), movel = cel === 'celular';
-const p = await abrir({ w: movel ? 390 : 1280, h: movel ? 844 : 760, movel, dpr: movel ? 2 : 1, url: '/jogos/ticos-crown/index.html#manifest' });
+const p = await abrir({ w: movel ? (process.env.DEITADO ? 667 : 390) : 1280, h: movel ? (process.env.DEITADO ? 375 : 844) : 760, movel, dpr: movel ? 2 : 1, url: '/jogos/ticos-crown/index.html#manifest' });
 const av = p.av, F = x => `${d}/${movel ? 'c' : ''}s${n}-${x}.png`, foto = async x => { if (!semFoto) await p.foto(F(x)); };
 const toca = async (x, y) => { if (movel) { await p.cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await dorme(60); await p.cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); } else { await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }); for (const t of ['mousePressed', 'mouseReleased']) await p.cmd('Input.dispatchMouseEvent', { type: t, x, y, button: 'left', clickCount: 1 }); } };
-await dorme(1500); await av(`localStorage.clear();__tico.S.nivel=38;__tico.VEL.v=${process.env.VEL || 1};__tico.abrirNivel(${n})`); await dorme(700); await foto('1-objetivo');
-await av('__tico.comecarNivel()'); await dorme(2200); await foto('2-inicio');
+for (let k = 0; k < 400 && !await av('!!window.__pronto').catch(() => 0); k++) await dorme(150); await av(`localStorage.clear();__tico.S.nivel=38;__tico.VEL.v=${process.env.VEL || 1};__tico.abrirNivel(${n})`); await dorme(700); await foto('1-objetivo');
+await av('__tico.comecarNivel()'); for (let k = 0; k < 100 && !await av('__tico.T.ativo'); k++) await dorme(100); await dorme(300); await foto('2-inicio');
 let k = 0;
 while (await av('__tico.T.ativo && !__tico.Saida.estado().fim') && k < 60) {
   const est = await av('__tico.Saida.estado()'); const id = process.env.ALEATORIO ? est.vivos[Math.floor(Math.random() * est.vivos.length)] : await av('__tico.Saida.melhor()'); if (id === null || id === undefined) break;

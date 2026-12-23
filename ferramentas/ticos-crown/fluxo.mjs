@@ -1,7 +1,7 @@
 // Percorre o caminho de quem joga, com toques de verdade: mapa, Mundos, cartão do nível, vencer, baú, próximo.   node fluxo.mjs pasta celular|pc
 import { abrir, dorme } from '../nascente/nav.mjs';
 const [d, tipo] = process.argv.slice(2), movel = tipo === 'celular', pre = movel ? 'c' : 'p';
-const p = await abrir({ w: movel ? 390 : 1280, h: movel ? 844 : 760, movel, dpr: movel ? 1.5 : 1, url: '/jogos/ticos-crown/index.html#manifest' }), av = p.av; for (let k = 0; k < 60 && !await av('!!window.__tico'); k++) await dorme(150);
+const p = await abrir({ w: movel ? 390 : 1280, h: movel ? 844 : 760, movel, dpr: movel ? 1.5 : 1, url: '/jogos/ticos-crown/index.html#manifest' }), av = p.av; for (let k = 0; k < 400 && !await av('!!window.__pronto').catch(() => 0); k++) await dorme(150);
 const est = Object.fromEntries(Array.from({ length: 79 }, (_, i) => [i + 1, 1 + i % 3])), baus = Object.fromEntries([8, 20, 34, 48, 62, 70].map(b => [b, true]));
 await av(`localStorage.setItem('tico:v1', ${JSON.stringify(JSON.stringify({ v: 6, nivel: 80, moedas: 900, vidas: 5, estrelas: est, baus, reforcos: { martelo: 1, flecha: 1, canhao: 1 } }))});Storage.prototype.setItem=()=>{};location.reload()`); await dorme(2500);
 const tela = () => av(`[...document.querySelectorAll('.tela')].filter(e=>!e.hidden&&e.offsetParent!==null||getComputedStyle(e).display!=='none'&&!e.hidden).map(e=>e.id).join()`);

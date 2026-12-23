@@ -2,10 +2,13 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#2a1366">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#140d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="../../js/suite.js"></script>
+<script>
+/*TRAVA*/
+</script>
 <title>Crown &amp; Chaos</title>
 <style>
 /*ESTILO*/
@@ -32,8 +35,10 @@
 <div id="balao" aria-live="polite"></div>
 <div id="flutua"></div>
 <div id="grito"></div>
+<div id="combo"></div>
 
 <section id="telaInicio" class="tela">
+  <div class="bruma" aria-hidden="true"><i></i><i></i></div>
   <div id="mapa"><div id="mapaTrechos"></div><div id="mapaNos"></div></div>
   <div class="logo" id="logo"><h1>Crown &amp;<b>Chaos</b></h1><p>300 desafios do reino</p></div>
   <button id="bMundos" class="botao dourado">Mundos</button>
@@ -82,6 +87,7 @@
 
 <div id="potes" hidden></div>
 <div id="reforcos" hidden>
+  <button data-r="furia" title="Fúria do Rei: os corvos arrancam várias peças"><svg viewBox="0 0 40 40"><path d="M3 15c5-1 8 1 11 4 0-5 3-9 7-10 3-1 6 0 8 2l8 2-7 2c1 6-2 12-8 15l1 6-4-5-4 5v-6C9 28 5 22 3 15z" fill="#1a1216" stroke="#e8b060" stroke-width="1.8" stroke-linejoin="round"/><circle cx="26" cy="13" r="1.8" fill="#ff5a1a"/></svg></button>
   <button data-r="dica" title="Dica: mostra uma boa jogada"><svg viewBox="0 0 40 40"><path d="M20 4a11 11 0 0 0-6 20c1 1 2 3 2 5h8c0-2 1-4 2-5a11 11 0 0 0-6-20z" fill="#ffe066" stroke="#a46a00" stroke-width="2"/><rect x="15" y="30" width="10" height="6" rx="2" fill="#c8ced8" stroke="#6a7686" stroke-width="1.5"/><path d="M16 13a6 6 0 0 1 5-4" stroke="#fff" stroke-width="2.5" fill="none"/></svg><b>3</b></button>
   <button data-r="martelo" title="Martelo: quebra uma peça"><svg viewBox="0 0 40 40"><rect x="17" y="14" width="6" height="24" rx="2" fill="#a0602a" stroke="#5a3010" stroke-width="2"/><rect x="6" y="5" width="28" height="12" rx="3" fill="#ffc83a" stroke="#8a5a00" stroke-width="2"/><rect x="8" y="7" width="8" height="3" fill="#fff" opacity=".5"/></svg><b>0</b></button>
   <button data-r="flecha" title="Flecha: limpa uma linha"><svg viewBox="0 0 40 40"><path d="M4 20h26" stroke="#8a5a2a" stroke-width="4"/><path d="M28 12l9 8-9 8z" fill="#e0e6ef" stroke="#5a6676" stroke-width="2"/><path d="M4 14l6 6-6 6M9 14l6 6-6 6" fill="none" stroke="#ff2f55" stroke-width="3"/></svg><b>0</b></button>
@@ -96,6 +102,6 @@
 /*THREE*/
 /*JOGO*/
 </script>
-<script src="../../js/versao.js" data-v="8"></script>
+<script src="../../js/versao.js" data-v="9"></script>
 </body>
 </html>

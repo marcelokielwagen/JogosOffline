@@ -140,3 +140,35 @@ cenários amplos; (3) Buraco do Mago lento e "não acompanha o dedo": corrigir p
   sem medida; `gera-300.mjs` sem nada refaz TUDO. Conferir: `calibra-300.mjs conferir 1 150` e `151 300` ao mesmo tempo (~1 min cada).
 - Salvamento v6: os 64 primeiros continuam no lugar; quem tinha vencido o 64 segue no 65 (`migra.mjs`). Nível 54 suavizado.
 - Testes: `vitrine.mjs` (fotos e quadros por segundo), `fluxo.mjs` (mapa, Mundos, jogar, vencer, baú, com toques reais). Falta: OK para publicar (commit só deste jogo + cache do sw.js).
+
+## Repaginada sombria — etapa A (23/12/2026, sem commit, sem publicar)
+- Só as fases de joias e resgate do mundo 1 (níveis 1, 2, 3, 4, 6, 10, 16) têm o visual e o tamanho novos. O rei, os botões, as joias, os combos e a Fúria já valem no jogo todo.
+- `fonte/sombrio.js` (fotos, fogo, corvos, reflexos), `fonte/patio.js` (cenário 3D de tela cheia), `fonte/rei.js` refeito, `js/trava-zoom.js` (contra o zoom de dois toques).
+- Fúria: `usarFuria()` em `tabuleiro.js`, 6 alvos na meta + 8 ao acaso. Trocar peças enquanto outras caem: `trocaJunto()`.
+- Medir jogadas do robô sem gravar: `node calibra-300.mjs contar 1 20 joias,resgate`.
+- **Retomada:** com o OK dele, etapa B (outros 6 tipos, mapa e 14 mundos), C (fases maiores e 300 recalibrados), D (sons, capa, versão, publicar).
+
+## Repaginada sombria — etapa B (23/12/2026, sem commit, sem publicar)
+- Visual da etapa A levado para os 15 mundos (`cenarios.js`: nomes, cores, árvores, céu, água), o pátio 3D em todas as fases de joias, os outros 6 tipos de fase e o mapa. Regras, fases e dificuldade não mudaram.
+- `sombrio.js`: `fotografar`/`MF` (grão e relevo de foto em qualquer peça), `esculpir` (monstros de pele lisa), `Retrato` (3D para figura do mapa e cartões), `aquecer` (prepara os materiais em segundo plano). `criaturas.js`: ogro, dragão, cavalo, Rei pequeno, diabrete.
+- Cuidado: conta inválida num material (pow de negativo, normalize de zero) apaga a tela inteira por causa do brilho; usar clamp.
+- `window.__semFoto` faz os robôs pularem as fotos dos cartões.
+- Falta olhar na etapa D: primeira abertura do resgate parada ~3 s no cartão (só na primeira vez) e textura de etiqueta que fica na memória a cada abertura.
+- **Retomada:** com o OK dele, etapa C (fases maiores e 300 recalibrados) e D (sons, capa, versão, publicar).
+
+## Repaginada sombria — etapas C e D (23/12/2026, v1.9)
+- **C, fases maiores:** joias até 10×13, resgate 10×12, pátio da Saída até 10×13 (retangular: `m` em niveis; `NucleoSaida.criar(N, vs, M)`), castelos do Pino até 3×3 e 4×2 câmaras, torres até 42 andares,
+  pontes até 5 etapas e mapa do Buraco 34×50. Os primeiros níveis continuam fáceis (1, 2, 3, 4, 5, 6, 8, 10 e 16 acertados à mão). A numeração não mudou: o progresso salvo vale igual.
+- **300 recalibrados** com o robô (`calibra.json`): joias e resgate com 10 a 20 partidas por fase, percentil 90, teto de 46 jogadas; portões e buraco com 5 medidas.
+  Comandos: `calibra-300.mjs medir 65 300 "" 2` → `gera-300.mjs aplicar` → `gera-300.mjs aplicar64` → `montar.mjs` → `calibra-300.mjs conferir 1 100` (depois 101 200 e 201 300).
+  `LIM` = tempo máximo em ms; `TUDO=1` mostra cada nível. Não rodar `gera-300.mjs maior64` de novo.
+- **Cuidado com o robô:** se duas janelas caem na mesma página (porta sorteada igual), os dois robôs brigam e reprovam dezenas de níveis bons. Agora ele avisa e para: é só rodar de novo.
+- **D, sons:** `som.js` refeito (eco de salão, sino, trompas, alaúde, vento, estalos de fogueira; temas em tom menor); fica mudo com a tela apagada. Teste: `sons.mjs` (mede o volume de tudo).
+- **D, memória:** a figura da etiqueta agora é descartada (`userData.proprio` em cenarios.js). Teste: `memoria.mjs memoria`.
+- **D, primeira abertura do resgate:** luz da tocha sempre na cena, `aquecer(..., true)` para a tela, e `ensaiar()` em jogo.js, que prepara as peças com o mapa já aberto. Teste: `memoria.mjs resgate`.
+- **D, deitado e PC:** Pino e Saída ficam afastados do painel; o pátio é visto de lado na tela deitada.
+- **D, capa:** `capa.mjs pasta gravar` (com o computador folgado; sobrecarregado, sai com o tabuleiro incompleto).
+- **Testes da montagem final:** robô venceu os 300 (`conferir`, sem erros); `fluxo.mjs` celular e pc; `saida.mjs` 63 e `pino.mjs` 21 com `DEITADO=1` (toque real, celular deitado); fotos em 320×568, 568×320, 667×375 e PC
+  (`vitrine.mjs pasta celular:320x568 0 4 64`); `migra.mjs`; `sons.mjs`; `offline.mjs` (menu → jogo sem internet).
+- **Retomada:** tudo pronto SEM commit. Com o OK dele: reler `sw.js` e subir o cache (último visto: v168; nenhum arquivo novo na lista, o jogo é um HTML só), commit só de `jogos/ticos-crown`, `ferramentas/ticos-crown`,
+  `capas/ticos-crown.webp` e `sw.js`, conferir com `git show --stat` e publicar. Depois, esperar o teste dele no celular.

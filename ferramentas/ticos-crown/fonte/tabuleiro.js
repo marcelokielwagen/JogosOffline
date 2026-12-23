@@ -1,36 +1,38 @@
 'use strict';
 // Modo 1: tabuleiro de joias 3D (match-3). Regras, quedas, especiais, combos e obstáculos.
-const cenaTab = new THREE.Scene(); cenaTab.environment = ENV;
+const cenaTab = new THREE.Scene(); cenaTab.environment = ENV_SOMBRIO;
 const camTab = new THREE.PerspectiveCamera(30, 1, .1, 100);
-cenaTab.add(new THREE.HemisphereLight(0xffffff, 0x4a2a7a, .9));
-{ const a = new THREE.DirectionalLight(0xffffff, 1.7); a.position.set(-3, 5, 9); cenaTab.add(a); const b = new THREE.DirectionalLight(0xffc0f0, .6); b.position.set(4, -3, 6); cenaTab.add(b); }
+cenaTab.add(new THREE.HemisphereLight(0xfff0e0, 0x3a2420, .9));
+{ const a = new THREE.DirectionalLight(0xffe2c0, 2); a.position.set(-3, 5, 9); cenaTab.add(a); const b = new THREE.DirectionalLight(0xff8a4a, .8); b.position.set(4, -3, 6); cenaTab.add(b); }
 const tabG = new THREE.Group(); cenaTab.add(tabG);
 const fundoG = new THREE.Group(), pecasG = new THREE.Group(); tabG.add(fundoG, pecasG);
-const fxTab = new Particulas(cenaTab, 1600, TEX_PONTO), fxBr = new Particulas(cenaTab, 500, TEX_BRILHO), fxCaco = new Particulas(cenaTab, 700, TEX_CACO, false);
+const fxTab = new Particulas(cenaTab, 1600, TEX_PONTO), fxBr = new Particulas(cenaTab, 500, TEX_BRILHO), fxCaco = new Particulas(cenaTab, 700, TEX_CACO, false), bandoTab = new Bando(cenaTab, 26);
 const V3 = THREE.Vector3;
 
 const T = { Nr: 8, Nc: 8, cel: [], cores: 5, jogadas: 0, metas: [], pontos: 0, ocupado: false, ativo: false, sel: null, fila: [], cascata: 0,
-  mov: { removidas: 0, especiais: 0 }, ocioso: 0, dica: null, dicaT: 0, tremor: 0, nivel: 1, tempo: 0 };
+  mov: { removidas: 0, especiais: 0 }, ocioso: 0, dica: null, dicaT: 0, tremor: 0, nivel: 1, tempo: 0, furia: 0, calor: 0, trocas: 0, resolvendo: false, prefere: [] };
 
-const MAT_CASA = [0x17206e, 0x1f2b88].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: .45, metalness: .15, envMapIntensity: .7 }));
+const COR_CASA = [new THREE.Color(0x2a2220), new THREE.Color(0x362c29)], MAT_CASA = new THREE.MeshStandardMaterial({ roughness: .55, metalness: .2, envMapIntensity: .6 });
+const MAT_MOLD = Foto.mat('metal', { color: 0x574c49, metalness: .8, rep: [.35, .35], relevo: 1.2 }), MAT_FIO = new THREE.MeshStandardMaterial({ color: 0xc08a3c, metalness: 1, roughness: .3, emissive: 0xff5a10, emissiveIntensity: 0 }), MAT_ESPINHO = new THREE.MeshStandardMaterial({ color: 0x2c2729, metalness: .9, roughness: .35 }), GEO_ESPINHO = new THREE.ConeGeometry(.13, .5, 6);
 // as casas e a moldura pegam a cor do lugar do nível
-function corDoTabuleiro(T3) { const b = hexMix(hexMix(T3.ceuT, 0x2a1a8a, .45), 0x0c0638, .52); MAT_CASA[0].color.setHex(b); MAT_CASA[1].color.setHex(hexMix(b, 0xffffff, .11)); MAT_BASE.color.setHex(hexMix(b, 0, .35)); }
+function corDoTabuleiro(T3) { const b = hexMix(hexMix(T3.muro, 0x4a3c38, .8), 0x120c0c, .62); COR_CASA[0].setHex(b); COR_CASA[1].setHex(hexMix(b, 0xffe8d0, .1)); MAT_BASE.color.setHex(hexMix(b, 0, .5)); }
 const GEO_CASA = extrudar(retRedondo(.95, .95, .13), .06, .025);
 const MAT_BASE = new THREE.MeshStandardMaterial({ color: 0x1a0c52, roughness: .5 });
 const posCel = (r, c) => ({ x: c - (T.Nc - 1) / 2, y: (T.Nr - 1) / 2 - r });
 const celula = (r, c) => (r >= 0 && r < T.Nr && c >= 0 && c < T.Nc && T.cel[r][c].existe) ? T.cel[r][c] : null;
-const corEm = (r, c) => { const k = celula(r, c); return k && k.gema && k.gema.tipo === 'n' ? k.gema.cor : -1; };
-const movel = k => !!(k && k.gema && !k.corrente && !k.bloco && !k.gema.ativando);
+const corEm = (r, c) => { const k = celula(r, c); return k && k.gema && k.gema.tipo === 'n' && !k.gema.trocando ? k.gema.cor : -1; };
+const movel = k => !!(k && k.gema && !k.corrente && !k.bloco && !k.gema.ativando && !k.gema.preso && !k.gema.trocando);
 const vizinhos = k => [celula(k.r - 1, k.c), celula(k.r + 1, k.c), celula(k.r, k.c - 1), celula(k.r, k.c + 1)].filter(Boolean);
 const todas = () => T.cel.flat().filter(k => k.existe);
 
+const doFundo = new THREE.Object3D();
 function montarFundo() {
-  for (const o of [...fundoG.children]) { fundoG.remove(o); if (o.geometry !== GEO_CASA) o.geometry.dispose(); }
-  for (const k of todas()) { const p = posCel(k.r, k.c), m = new THREE.Mesh(GEO_CASA, MAT_CASA[(k.r + k.c) % 2]); m.position.set(p.x, p.y, -.36); fundoG.add(m); }
-  const base = new THREE.Mesh(extrudar(retRedondo(T.Nc + .3, T.Nr + .3, .3), .1, .03), MAT_BASE); base.position.z = -.46; fundoG.add(base);
-  const s = retRedondo(T.Nc + .75, T.Nr + .75, .45); s.holes.push(retRedondo(T.Nc + .14, T.Nr + .14, .22, new THREE.Path()));
-  const moldura = new THREE.Mesh(extrudar(s, .16, .06, 3), MAT.ouro); moldura.position.z = -.36; fundoG.add(moldura);
-  for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const j = new THREE.Mesh(GEO.gema[0], MAT.gema[(x + 1) / 2 + (y + 1)]); j.scale.setScalar(.5); j.position.set(x * (T.Nc / 2 + .2), y * (T.Nr / 2 + .2), -.15); fundoG.add(j); }
+  for (const o of [...fundoG.children]) { fundoG.remove(o); if (o.isInstancedMesh) o.dispose(); else if (o.geometry !== GEO_ESPINHO && o.geometry !== GEO.gema[0]) o.geometry.dispose(); }
+  const cs = todas(), casas = new THREE.InstancedMesh(GEO_CASA, MAT_CASA, cs.length); cs.forEach((k, i) => { const p = posCel(k.r, k.c); doFundo.position.set(p.x, p.y, -.36); doFundo.updateMatrix(); casas.setMatrixAt(i, doFundo.matrix); casas.setColorAt(i, COR_CASA[(k.r + k.c) % 2]); }); casas.frustumCulled = false; fundoG.add(casas);
+  const base = new THREE.Mesh(extrudar(retRedondo(T.Nc + .3, T.Nr + .3, .2), .1, .03), MAT_BASE); base.position.z = -.46; fundoG.add(base);
+  const anelM = (f, d, raio) => { const s = retRedondo(T.Nc + f, T.Nr + f, raio); s.holes.push(retRedondo(T.Nc + d, T.Nr + d, .12, new THREE.Path())); return s; };
+  const moldura = new THREE.Mesh(extrudar(anelM(.66, .14, .16), .16, .05, 2), MAT_MOLD); moldura.position.z = -.36; const fio = new THREE.Mesh(extrudar(anelM(.24, .1, .12), .1, .03, 2), MAT_FIO); fio.position.z = -.24; fundoG.add(moldura, fio);
+  for (const x of [-1, 1]) for (const y of [-1, 1]) { for (const g of [-.5, 0, .5]) { const e = new THREE.Mesh(GEO_ESPINHO, MAT_ESPINHO); e.position.set(x * (T.Nc / 2 + .22), y * (T.Nr / 2 + .22), -.2); e.rotation.z = Math.atan2(-x, y) + g * x * y; e.translateY(.2); if (g) e.scale.setScalar(.75); fundoG.add(e); } const j = new THREE.Mesh(GEO.gema[0], MAT.gema[0]); j.scale.setScalar(.42); j.position.set(x * (T.Nc / 2 + .2), y * (T.Nr / 2 + .2), -.08); fundoG.add(j); }
 }
 
 function novaGema(k, cor, tipo = 'n') {
@@ -74,7 +76,7 @@ function carregarNivel(nv) {
   Resgate.preparar(nv);
   const conta = { gosma: todas().filter(k => k.bloco && k.bloco.tipo === 'gosma').length, entulho: Resgate.total, gelo: todas().filter(k => k.gelo).length, caixa: todas().filter(k => k.bloco && k.bloco.tipo === 'caixa').length, cofre: todas().filter(k => k.bloco && k.bloco.tipo === 'cofre').length, corrente: todas().filter(k => k.corrente).length, cadeado: todas().filter(k => k.bloco && k.bloco.tipo === 'cadeado').length };
   T.metas = nv.metas.map(m => ({ ...m, n: m.n || conta[m.t], falta: m.n || conta[m.t] }));
-  T.avisoGosma = false; T.jogadas = nv.jogadas; T.pontos = 0; T.jogadasIni = nv.jogadas;
+  T.avisoGosma = false; T.furia = 0; T.calor = 0; T.trocas = 0; T.resolvendo = false; T.prefere = []; bandoTab.limpar(); T.jogadas = nv.jogadas; T.pontos = 0; T.jogadasIni = nv.jogadas;
   montarFundo(); enquadrarTab();
 }
 async function entradaPecas() {
@@ -124,7 +126,7 @@ function contar(t, cor) {
 const metasFeitas = () => T.metas.every(m => m.falta <= 0);
 
 // ---------- dano ----------
-function removerGema(k) {
+function removerGema(k) { 
   const g = k.gema; if (!g) return; k.gema = null; T.mov.removidas++; pontuar(40 * Math.max(1, T.cascata));
   if (g.tipo === 'n') contar('cor', g.cor); estourar(g);
 }
@@ -188,10 +190,10 @@ function decidirEspecial(gr, prefer) {
 async function limparGrupos(grupos, prefer) {
   const remover = new Map(), criar = [];
   for (const gr of grupos) { const e = decidirEspecial(gr, prefer); if (e) criar.push(e); for (const k of gr.cels) if (!remover.has(k)) remover.set(k, e); }
-  Som.encaixe(T.cascata);
+  Som.encaixe(T.cascata); esquentar(T.cascata);
   const adj = new Set(); for (const k of remover.keys()) for (const v of vizinhos(k)) if (v.bloco) adj.add(v);
   for (const gr of grupos) { let x = 0, y = 0; gr.cels.forEach(k => { const p = posCel(k.r, k.c); x += p.x; y += p.y; }); const n = gr.cels.size; flutuar('+' + 40 * n * Math.max(1, T.cascata), x / n, y / n, n >= 5); }
-  const proms = [];
+  const proms = []; for (const e of criar) if (e.cel.gema) e.cel.gema.preso = true;
   for (const [k, e] of remover) {
     if (k.corrente) { quebrarCorrente(k); danificarGelo(k); continue; }
     danificarGelo(k);
@@ -214,11 +216,12 @@ async function limparGrupos(grupos, prefer) {
 }
 
 // ---------- queda ----------
-const fixo = k => !!(k.bloco || (k.gema && k.corrente));
+const fixo = k => !!(k.bloco || (k.gema && (k.corrente || k.gema.trocando)));
 const abertoAcima = k => { for (let r = k.r - 1; r >= 0; r--) { const q = T.cel[r][k.c]; if (q.existe && fixo(q)) return false; } return true; };
 async function gravidade() {
+  const cel0 = T.cel;
   for (let rodada = 0; rodada < 60; rodada++) {
-    const movs = [];
+    if (T.cel !== cel0) return; const movs = [];
     for (let c = 0; c < T.Nc; c++) {
       const segs = []; let seg = [];
       for (let r = T.Nr - 1; r >= 0; r--) { const k = T.cel[r][c]; if (!k.existe) continue; if (fixo(k) || (k.gema && k.gema.ativando)) { segs.push({ cels: seg, topo: false }); seg = []; } else seg.push(k); }
@@ -244,7 +247,7 @@ async function gravidade() {
     if (!movs.length) break;
     await Promise.all(movs.map(({ g, k }) => {
       const p = posCel(k.r, k.c), m = g.mesh, x0 = m.position.x, y0 = m.position.y, d = Math.hypot(p.x - x0, p.y - y0);
-      return Anim.add(.06 + Math.sqrt(d) * .085, t => { m.position.x = lerp(x0, p.x, t); m.position.y = lerp(y0, p.y, t); }, Ease.inn).then(() => { Som.queda(); quique(m); });
+      return Anim.add(.05 + Math.sqrt(d) * .07, t => { m.position.x = lerp(x0, p.x, t); m.position.y = lerp(y0, p.y, t); }, Ease.inn).then(() => { Som.queda(); quique(m); });
     }));
   }
 }
@@ -274,7 +277,7 @@ async function linhaFoguete(r, c, dir, origem) {
   await anda; pecas.forEach(({ m }) => tabG.remove(m));
 }
 async function explodir(r, c, raio) {
-  const p = posCel(r, c); Som.explosao(raio > 2); tremerTela(raio > 2 ? .4 : .22); anel(p, raio); anel(p, raio * .6, 0xffffff);
+  const p = posCel(r, c); Som.explosao(raio > 2); impacto(raio > 2 ? .11 : .055); tremerTela(raio > 2 ? .4 : .22); T.calor = Math.max(T.calor, raio > 2 ? 1 : .6); Patio.calor(raio > 2 ? 1 : .6); anel(p, raio); anel(p, raio * .6, 0xffffff);
   fxTab.explosao(p.x, p.y, .4, 30 + raio * 12, { cor: [1, .65, .2], tam: .55, tamF: .1, v0: 2, v1: 5 + raio * 1.5, vida0: .3, vida1: .7 });
   fxBr.emitir(p.x, p.y, .6, { tam: 2 + raio, tamF: .3, vida: .35, cor: [1, .9, .7] });
   const alvos = [];
@@ -323,10 +326,10 @@ async function combo(ka, kb) {
   ka.gema = null; kb.gema = null; A.ativando = B.ativando = true; T.mov.especiais++;
   const p = posCel(kb.r, kb.c), p0 = A.mesh.position.clone();
   await Anim.add(.18, t => { A.mesh.position.lerpVectors(p0, new V3(p.x, p.y, .3), t); A.mesh.scale.setScalar(1 + t * .3); B.mesh.scale.setScalar(1 + t * .3); A.mesh.rotation.z = B.mesh.rotation.z = t * 3; }, Ease.inn);
-  Som.uau(); tremerTela(.25); fxBr.emitir(p.x, p.y, .6, { tam: 3, tamF: .3, vida: .45, cor: [1, .95, .8] });
+  Som.uau(); impacto(.09); tremerTela(.25); Rei.calor(1); fxBr.emitir(p.x, p.y, .6, { tam: 3, tamF: .3, vida: .45, cor: [1, .95, .8] });
   const ta = A.tipo, tb = B.tipo, r = kb.r, c = kb.c, f = t => t === 'fh' || t === 'fv';
   if (ta === 'disco' && tb === 'disco') {
-    pecasG.remove(A.mesh); estourar(B); Jogo.grito('Arco-íris total!'); Som.explosao(true); tremerTela(.5);
+    pecasG.remove(A.mesh); estourar(B); Jogo.grito('Apocalipse!'); if (Patio.ativo) { Patio.relampago(); Som.trovao(); } Som.explosao(true); tremerTela(.5);
     const maxD = Math.max(T.Nr, T.Nc);
     for (let d = 0; d <= maxD; d++) { todas().filter(k => Math.max(Math.abs(k.r - r), Math.abs(k.c - c)) === d).forEach(k => { atingir(k); const q = posCel(k.r, k.c); raioLuz(p, q, pega(COR_HEX)); }); await espera(.05); }
   } else if (ta === 'disco' || tb === 'disco') {
@@ -367,24 +370,56 @@ async function animTroca(ka, kb) {
 const trocar = (ka, kb) => { [ka.gema, kb.gema] = [kb.gema, ka.gema]; };
 function inicioJogada() { T.cascata = 0; T.mov = { removidas: 0, especiais: 0 }; T.ocioso = 0; T.ofereceu = false; pararDica(); Jogo.esconderDica(); }
 function gastar() { T.jogadas--; HUD.jogadas(); Resgate.jogada(); }
+// se o jogador sai para outro nível no meio de uma queda, o que sobrou da jogada antiga para aqui e não mexe no tabuleiro novo
 async function resolver(prefer = []) {
-  for (let i = 0; i < 60; i++) {
-    await processarFila(); await gravidade();
-    const gr = acharGrupos(); if (!gr.length) { if (T.fila.length) continue; break; }
-    T.cascata++; await limparGrupos(gr, prefer); prefer = [];
+  const c = T.cel; T.resolvendo = true;
+  for (let i = 0; i < 120;) {
+    if (T.cel !== c) return;
+    await processarFila(); if (T.cel !== c) return; await gravidade(); if (T.cel !== c) return; prefer = [...prefer, ...T.prefere]; T.prefere = [];
+    const gr = acharGrupos(); if (!gr.length) { if (T.fila.length) continue; if (T.trocas) { await espera(.03); continue; } break; }
+    i++; T.cascata++; await limparGrupos(gr, prefer); prefer = [];
   }
+  if (T.cel === c) T.resolvendo = false;
+}
+// jogar sem esperar: enquanto um lado ainda cai, peças já paradas podem ser trocadas
+const parada = k => { const p = posCel(k.r, k.c), q = k.gema.mesh.position; return Math.abs(q.x - p.x) < .02 && Math.abs(q.y - p.y) < .02; };
+const formaTrio = k => { const c = corEm(k.r, k.c); if (c < 0) return false; const n = (dr, dc) => { let q = 0; for (let i = 1; corEm(k.r + dr * i, k.c + dc * i) === c; i++) q++; return q; }; return n(0, 1) + n(0, -1) >= 2 || n(1, 0) + n(-1, 0) >= 2; };
+const podeJunto = () => T.ativo && T.ocupado && T.resolvendo && T.jogadas > 0 && !metasFeitas();
+async function trocaJunto(ka, kb) {
+  if (!podeJunto() || !movel(ka) || !movel(kb) || ka.gema.tipo !== 'n' || kb.gema.tipo !== 'n' || !parada(ka) || !parada(kb)) return false;
+  const c = T.cel, ga = ka.gema, gb = kb.gema; T.trocas++; ga.trocando = gb.trocando = true; Som.troca(); const vale = () => ka.gema === ga && kb.gema === gb;
+  await animTroca(ka, kb); if (T.cel !== c) return false; let ok = vale() && T.ativo;
+  if (ok) { trocar(ka, kb); ga.trocando = gb.trocando = false; ok = T.jogadas > 0 && (formaTrio(ka) || formaTrio(kb)); if (ok) { gastar(); T.prefere.push(ka, kb); } else { ga.trocando = gb.trocando = true; Som.nao(); await animTroca(ka, kb); if (T.cel !== c) return false; if (ka.gema === gb && kb.gema === ga) trocar(ka, kb); } }
+  ga.trocando = gb.trocando = false; for (const k of [ka, kb]) if (k.gema && (k.gema === ga || k.gema === gb)) { const p = posCel(k.r, k.c); k.gema.mesh.position.set(p.x, p.y, 0); }
+  T.trocas--; return ok;
+}
+// ---------- ritmo: pausa de impacto, calor do combo e a Fúria do Rei ----------
+const Pausa = { t: 0 }; function impacto(s) { Pausa.t = Math.max(Pausa.t, s); }
+function esquentar(n) {
+  if (n < 2) return; const v = Math.min(1, n / 6); T.calor = Math.max(T.calor, v); Patio.calor(v); Rei.calor(v); Som.combo(n); if (n >= 3) { tremerTela(.04 * n); const e = $('#combo'); e.textContent = `Combo ×${n}`; e.className = ''; void e.offsetWidth; e.className = 'ver'; e.style.fontSize = Math.min(24 + n * 4, 52) + 'px'; }
+}
+function encherFuria() { if (T.furia >= 1) return; const m = T.mov; T.furia = Math.min(1, T.furia + .05 + Math.min(.13, Math.max(0, m.removidas - 3) * .003 + m.especiais * .015 + Math.max(0, T.cascata - 1) * .01)); Jogo.furia(); if (T.furia >= 1) { Som.furiaPronta(); Jogo.balao('A Fúria está pronta! Toque no corvo.', 2.8); } }
+async function usarFuria() {
+  if (T.ocupado || !T.ativo || T.furia < 1) return false; const c0 = T.cel; T.furia = 0; T.reforco = null; Jogo.furia(); T.ocupado = true; desselecionar(); inicioJogada(); Rei.reagir('combo'); Rei.calor(1.5); Patio.calor(1); T.calor = 1; Som.corvos(); Jogo.grito('Fúria do Rei!'); if (Patio.ativo) { Patio.relampago(); Som.trovao(.8); }
+  const cores = new Set(T.metas.filter(m => m.t === 'cor' && m.falta > 0).map(m => m.cor)), nota = k => (k.bloco ? 3 : 0) + (k.gelo ? 2.5 : 0) + (k.corrente ? 2.5 : 0) + (k.gema && cores.has(k.gema.cor) ? 1.6 : 0) + Math.random() * 1.5;
+  const ordem = todas().filter(k => k.bloco || k.gema && k.gema.tipo === 'n').map(k => [nota(k), k]).sort((a, b) => b[0] - a[0]).map(q => q[1]), resto = ordem.slice(6).filter(k => !k.bloco && !k.gelo && !k.corrente).sort(() => Math.random() - .5), alvos = [...ordem.slice(0, 6), ...resto.slice(0, 8)], alto = T.Nr / 2 + 4; // 6 na meta, 8 ao acaso: ajuda, mas não vence sozinha
+  await Promise.all(alvos.map((k, i) => { const p = posCel(k.r, k.c), lado = i % 2 ? 1 : -1, x0 = lado * rnd(2, T.Nc / 2 + 3); let pegou = false;
+    return bandoTab.voar(1.05, (t, v) => { if (t < .5) { const e = Ease.inOut(t * 2); v.set(lerp(x0, p.x, e), lerp(alto, p.y, e * e), 2.6 - e * 2); } else { if (!pegou) { pegou = true; fxBr.emitir(p.x, p.y, .6, { tam: 1.3, vida: .3, cor: [1, .6, .3] }); atingir(k); tremerTela(.09); } const e = (t - .5) * 2; v.set(p.x - lado * e * e * (T.Nc * .8), p.y + e * alto * 1.1, .6 + e * 2.6); } }, 1.45, i * .055); }));
+  if (T.cel !== c0) return false; impacto(.06); await resolver(); if (T.cel !== c0) return false; T.furiaUsada = true; await fimJogada(); return true;
 }
 async function tentarTroca(ka, kb) {
+  if (T.ocupado && ka && kb) { await trocaJunto(ka, kb); return; }
   if (T.ocupado || !T.ativo || !ka || !kb) return;
   if (!movel(ka) || !movel(kb)) { if (ka.gema) balancar(ka.gema.mesh); Som.nao(); return; }
   T.ocupado = true; desselecionar(); inicioJogada(); Som.troca();
-  await animTroca(ka, kb); trocar(ka, kb);
-  if (ka.gema.tipo !== 'n' || kb.gema.tipo !== 'n') { gastar(); await combo(ka, kb); await resolver(); }
+  const c0 = T.cel; await animTroca(ka, kb); if (T.cel !== c0) return; trocar(ka, kb);
+  if (ka.gema.tipo !== 'n' || kb.gema.tipo !== 'n') { gastar(); await combo(ka, kb); if (T.cel !== c0) return; await resolver(); }
   else if (acharGrupos().length) { gastar(); await resolver([ka, kb]); }
-  else { Som.nao(); await animTroca(ka, kb); trocar(ka, kb); T.ocupado = false; return; }
-  await fimJogada();
+  else { Som.nao(); await animTroca(ka, kb); if (T.cel !== c0) return; trocar(ka, kb); T.ocupado = false; return; }
+  if (T.cel === c0) await fimJogada();
 }
 async function tocarEspecial(k) {
+  if (podeJunto() && k.gema && k.gema.tipo !== 'n' && !k.corrente && !k.gema.ativando && !k.gema.preso && !k.gema.trocando && parada(k)) { gastar(); k.gema.ativando = true; T.fila.push(k); return; }
   if (T.ocupado || !T.ativo || !k.gema || k.gema.tipo === 'n' || k.corrente) return;
   T.ocupado = true; desselecionar(); inicioJogada(); gastar();
   k.gema.ativando = true; T.fila.push(k); await resolver(); await fimJogada();
@@ -398,15 +433,16 @@ async function espalharGosma() {
   const m = T.metas.find(m => m.t === 'gosma'); if (m) { m.falta++; HUD.meta(m); } await surgir(k.bloco.mesh, .4); if (!T.avisoGosma) { T.avisoGosma = true; Jogo.balao('A gosma cresceu! Junte joias ao lado dela.', 2.4); }
 }
 async function fimJogada() {
-  if (!metasFeitas() && T.jogadas > 0) await espalharGosma();
+  const c0 = T.cel; if (!metasFeitas() && T.jogadas > 0) await espalharGosma(); if (T.cel !== c0) return;
+  if (T.furiaUsada) T.furiaUsada = false; else encherFuria();
   Jogo.reagirJogada();
   if (metasFeitas()) { await Jogo.vencer(); return; }
   if (T.jogadas <= 0) { Jogo.perder(); return; }
   if (!existeJogada()) await embaralhar();
-  T.ocupado = false;
+  if (T.cel === c0) T.ocupado = false;
 }
 async function embaralhar() {
-  Jogo.balao('Opa, sem jogadas! Vou embaralhar!'); await espera(.5);
+  Jogo.balao('Sem jogadas... que o caos embaralhe tudo!'); await espera(.5);
   const ks = todas().filter(k => movel(k) && k.gema.tipo === 'n'), gs = ks.map(k => k.gema);
   for (let t = 0; t < 200; t++) {
     for (let i = gs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [gs[i], gs[j]] = [gs[j], gs[i]]; }
@@ -417,11 +453,11 @@ async function embaralhar() {
   await Promise.all(ks.map(k => { const m = k.gema.mesh, a = m.position.clone(), p = posCel(k.r, k.c); return Anim.add(.5, t => { m.position.set(lerp(a.x, p.x, t), lerp(a.y, p.y, t), Math.sin(t * Math.PI) * 1.2); m.rotation.z = t * Math.PI * 2; }, Ease.inOut); }));
 }
 async function festaReal() {
-  if (T.jogadas > 0) { Jogo.grito('Festa Real!'); Jogo.balao('Jogadas que sobraram viram foguetes!'); await espera(.6); }
+  if (T.jogadas > 0) { Jogo.grito('Caos final!'); Jogo.balao('As jogadas que sobraram viram destruição!'); await espera(.5); } let sobra = 0;
   while (T.jogadas > 0) {
     const ks = todas().filter(k => movel(k) && k.gema.tipo === 'n'); if (!ks.length) break;
-    const k = pega(ks); T.jogadas--; HUD.jogadas(); virarEspecial(k.gema, Math.random() < .5 ? 'fh' : 'fv'); Som.especial(); pontuar(400);
-    const p = posCel(k.r, k.c); fxBr.emitir(p.x, p.y, .5, { tam: 1.6, vida: .3 }); await espera(.12);
+    const k = pega(ks); T.jogadas--; HUD.jogadas(); virarEspecial(k.gema, sobra % 4 === 3 ? 'din' : Math.random() < .5 ? 'fh' : 'fv'); Som.encaixe(++sobra); pontuar(400);
+    const p = posCel(k.r, k.c); fxBr.emitir(p.x, p.y, .5, { tam: 1.6, vida: .3 }); await espera(Math.max(.035, .13 - sobra * .008));
   }
   for (let i = 0; i < 25; i++) {
     const esp = todas().filter(k => k.gema && k.gema.tipo !== 'n' && !k.corrente); if (!esp.length) break;
@@ -472,6 +508,6 @@ function tickTabuleiro(dt) {
   if (T.tremor > 0 && camTab.userData.base) { T.tremor = Math.max(0, T.tremor - dt * .9); const a = T.tremor * .5; camTab.position.copy(camTab.userData.base).add(new V3(rnd(-a, a), rnd(-a, a), 0)); }
   else if (camTab.userData.base) camTab.position.copy(camTab.userData.base);
   for (const k of todas()) if (k.bloco && k.bloco.tipo === 'gosma' && k.bloco.mesh) { const q = k.bloco.mesh.userData.corpo, s = Math.sin(t * 3 + k.c * 1.7 + k.r); q.scale.set(1 + s * .05, 1 - s * .05, 1); }
-  MAT.disco.emissiveIntensity = .12 + Math.sin(t * 4) * .06;
+  ORBE_T.value = t; T.calor = Math.max(0, T.calor - dt * .5); MAT_FIO.emissiveIntensity = T.calor * 2.6 + (T.furia >= 1 ? .5 + Math.sin(t * 5) * .3 : 0); bandoTab.tick(dt);
   fxTab.tick(dt); fxBr.tick(dt); fxCaco.tick(dt);
 }

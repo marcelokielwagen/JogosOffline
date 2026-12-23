@@ -1,5 +1,5 @@
 'use strict';
-// Modo: Buraco do Mago (jogo de engolir), versão 2 — mapa GRANDE com câmera que segue o portal.
+// Modo: Buraco do Mago (jogo de engolir), versão 2 — mapa GRANDE (34 x 50) com câmera que segue o portal.
 // O portal acompanha o dedo na hora (velocidade alta, sem arrasto). Cada nível abre um cenário novo (vila, feira, fazenda,
 // floresta, deserto, neve, vulcão, pântano, cristais, covil do dragão) com centenas de coisas para engolir: moedas, gemas,
 // espadas, barris, caixotes, baús, árvores, estátuas, torres, casas, moinhos e castelos. Cada coisa engolida faz o portal
@@ -11,65 +11,65 @@ const Buraco = (() => {
   const luz = criarLuz(cena, 17, 70), ceu = criarCeu(cena), clima = criarClima(cena, [30, 14, 30], 150);
   const fx = new Particulas(cena, 1600, TEX_PONTO), fxC = new Particulas(cena, 900, TEX_CACO, false), fxB = new Particulas(cena, 400, TEX_BRILHO);
   // meia-largura do mapa, limites em z, raio inicial do portal, folga para caber, posição do dragão
-  const AX = 14, ZA = -26, ZB = 14, R0 = .72, CABE = .85, Z_CHEFE = -36, X0 = 0, Z0 = 7;
+  const AX = 17, ZA = -34, ZB = 16, R0 = .72, CABE = .85, Z_CHEFE = -44, X0 = 0, Z0 = 7;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-  const MV = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .6, ...o });
+  const MV = (c, o = {}) => MF(c, 'pedra', { esc: .35, forca: .9, relevo: .08, ...o });
   const G = new THREE.Group(); cena.add(G); // tudo o que muda de nível mora aqui
   const css = h => '#' + new THREE.Color(h).getHexString();
 
   // ---------- cenário fixo: céu, chão do mundo, arena, muralha ----------
-  const mundo = new THREE.Mesh(new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: TEX_CHAO, roughness: .95 })); mundo.position.y = -.05; mundo.receiveShadow = true; cena.add(mundo);
+  const mundo = new THREE.Mesh(new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), matChao()); mundo.position.y = -.05; mundo.receiveShadow = true; cena.add(mundo);
   const LARG = AX * 2 + 1.6, PROF = ZB - ZA + 2.4, ZC = (ZA + ZB) / 2;
   const arenaCv = document.createElement('canvas'); arenaCv.width = 1024; arenaCv.height = Math.round(1024 * PROF / LARG);
   const arenaTex = new THREE.CanvasTexture(arenaCv); arenaTex.colorSpace = THREE.SRGBColorSpace; arenaTex.anisotropy = 4;
-  const arena = new THREE.Mesh(new THREE.PlaneGeometry(LARG, PROF).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: arenaTex, roughness: .9 })); arena.position.set(0, 0, ZC); arena.receiveShadow = true; cena.add(arena);
+  const arena = new THREE.Mesh(new THREE.PlaneGeometry(LARG, PROF).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: arenaTex, bumpMap: arenaTex, bumpScale: 3, roughness: .85 })); arena.position.set(0, 0, ZC); arena.receiveShadow = true; cena.add(arena);
   function pintarCenario(T) {
     ceu.userData.pintar(T); luz.pintar(T); clima.pintar(T); texChao(T); TEX_CHAO.repeat.set(60, 60); cena.fog = new THREE.Fog(T.ceuH, 60, 170);
     const g = arenaCv.getContext('2d'), W = arenaCv.width, H = arenaCv.height, px = x => (x + LARG / 2) / LARG * W, pz = z => (z - (ZC - PROF / 2)) / PROF * H, ux = W / LARG;
-    pintarChao(g, W, H, T, 7);
+    pintarChao(g, W, H, T, 5, 300);
     // ruas calçadas com pedras: avenida, duas travessas e a praça redonda
-    const borda = cssH(new THREE.Color(T.rua).multiplyScalar(.62)), forma = f => { g.beginPath(); g.rect(px(-2.6) - f, -9, 5.2 * ux + f * 2, H + 18); g.rect(-9, pz(-7.4) - f, W + 18, 4.8 * ux + f * 2); g.rect(-9, pz(5.2) - f, W + 18, 3.4 * ux + f * 2); g.moveTo(px(5.8) + f, pz(-5)); g.arc(px(0), pz(-5), 5.8 * ux + f, 0, 7); };
-    g.shadowColor = 'rgba(20,10,50,.45)'; g.shadowBlur = 14; g.fillStyle = borda; forma(5); g.fill(); g.shadowBlur = 0; g.save(); forma(0); g.clip(); calcar(g, 0, 0, W, H, 34, T.rua); g.restore();
-    for (const [rr, c] of [[5.1, T.telha], [3.2, T.copa2], [1.5, T.telha]]) { g.beginPath(); g.arc(px(0), pz(-5), rr * ux, 0, 7); g.globalAlpha = .55; g.strokeStyle = cssH(c); g.lineWidth = 12; g.stroke(); } g.globalAlpha = 1;
-    if (T.lava) for (const [x, z, r] of [[-9, -17, 2.4], [10, -20, 2.8], [-11, 1, 2], [11, 10, 2.2], [-8, -23, 2]]) { const q = g.createRadialGradient(px(x), pz(z), 0, px(x), pz(z), r * ux); q.addColorStop(0, '#ffe06a'); q.addColorStop(.6, '#ff7a1a'); q.addColorStop(.88, '#c8300a'); q.addColorStop(1, '#2a1418'); g.fillStyle = q; g.beginPath(); for (let i = 0; i <= 20; i++) { const an = i / 20 * 6.283, k = r * ux * (.88 + .12 * Math.sin(an * 5 + x)); g.lineTo(px(x) + Math.cos(an) * k, pz(z) + Math.sin(an) * k); } g.fill(); }
+    const borda = cssH(new THREE.Color(T.rua).multiplyScalar(.62)), forma = f => { g.beginPath(); g.rect(px(-2.6) - f, -9, 5.2 * ux + f * 2, H + 18); g.rect(-9, pz(-7.4) - f, W + 18, 4.8 * ux + f * 2); g.rect(-9, pz(5.2) - f, W + 18, 3.4 * ux + f * 2); g.rect(-9, pz(-24) - f, W + 18, 3.4 * ux + f * 2); g.moveTo(px(5.8) + f, pz(-5)); g.arc(px(0), pz(-5), 5.8 * ux + f, 0, 7); };
+    g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 26; g.fillStyle = borda; forma(5); g.fill(); g.shadowBlur = 0; g.save(); forma(0); g.clip(); calcar(g, 0, 0, W, H, 34, T.rua); g.restore();
+    g.save(); g.translate(px(0), pz(-5)); g.strokeStyle = 'rgba(14,8,8,.6)'; g.lineWidth = 7; for (const rr of [5.1, 4.5, 1.9]) { g.beginPath(); g.arc(0, 0, rr * ux, 0, 7); g.stroke(); } g.lineWidth = 5; g.beginPath(); for (let i = 0; i <= 7; i++) { const a = i * 3 / 7 * 6.283 - 1.57; g.lineTo(Math.cos(a) * 4.5 * ux, Math.sin(a) * 4.5 * ux); } g.stroke(); g.restore(); // círculo ritual gravado na pedra
+    if (T.lava) for (const [x, z, r] of [[-10, -17, 2.4], [12, -15, 2.8], [-13, 1, 2], [13, 11, 2.2], [-9, -29, 2.4], [11, -30, 2]]) { const q = g.createRadialGradient(px(x), pz(z), 0, px(x), pz(z), r * ux); q.addColorStop(0, '#ffe06a'); q.addColorStop(.6, '#ff7a1a'); q.addColorStop(.88, '#c8300a'); q.addColorStop(1, '#2a1418'); g.fillStyle = q; g.beginPath(); for (let i = 0; i <= 20; i++) { const an = i / 20 * 6.283, k = r * ux * (.88 + .12 * Math.sin(an * 5 + x)); g.lineTo(px(x) + Math.cos(an) * k, pz(z) + Math.sin(an) * k); } g.fill(); }
     arenaTex.needsUpdate = true;
   }
 
   // ---------- peças desenhadas por tipo: geometrias unidas com cor por vértice ----------
-  const junta = juntaGeo;
+  const junta = juntaGeo, MAT_LONGE = fotografar(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: .9 }), 'pedra', .2, .95, .16);
   const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), cil = (...a) => new THREE.CylinderGeometry(...(a.length < 4 ? [...a, 10] : a)), cone = (r, h, n = 10) => new THREE.ConeGeometry(r, h, n), esf = (r, a = 9, b = 7) => new THREE.SphereGeometry(r, a, b);
-  const OURO = 0xffc83a, OURO2 = 0xd8941a, PRATA = 0xdfe6ef, MADEIRA = 0xa4642a, MADEIRA2 = 0x7a4418, PEDRA = 0xb4a9c8, PEDRA2 = 0xcfc6e0;
+  const OURO = 0xd8a040, OURO2 = 0x8a6430, PRATA = 0xb8bcc0, MADEIRA = 0x7c5232, MADEIRA2 = 0x3c2a20, PEDRA = 0x82786e, PEDRA2 = 0x9a9086;
   // r = raio de colisão, val = valor (pontos e tamanho do crescimento), gira = gira sozinho, metal = brilho de metal, cores = cor sorteada por peça
   const TIPOS = {
-    moeda: { r: .3, val: 1, cor: 0xffd34d, gira: 1, metal: 1, parte: () => [[cil(.3, .3, .09, 16), OURO, [0, .36, 0], [Math.PI / 2, 0, 0]], [cil(.2, .2, .1, 12), 0xffe58a, [0, .36, 0], [Math.PI / 2, 0, 0]]] },
-    gema: { r: .3, val: 2, cor: 0x7fe0ff, gira: 1, metal: 1, cores: [0xff3b6a, 0x3a8bff, 0x2fe08a, 0xffd23a, 0xb45aff, 0xff8a3a], parte: () => [[new THREE.OctahedronGeometry(.32, 0), 0xffffff, [0, .42, 0], [0, 0, 0], [1, 1.35, 1]]] },
+    moeda: { r: .3, val: 1, cor: 0xffd34d, gira: 1, metal: 1, parte: () => [[cil(.3, .3, .09, 16), OURO, [0, .36, 0], [Math.PI / 2, 0, 0]], [cil(.2, .2, .1, 12), 0xb88030, [0, .36, 0], [Math.PI / 2, 0, 0]]] },
+    gema: { r: .3, val: 2, cor: 0x7fe0ff, gira: 1, metal: 1, cores: [0xd01c3c, 0x2f7ce0, 0x18a860, 0xe0a428, 0x8c3cd8, 0xd86428], parte: () => [[new THREE.OctahedronGeometry(.32, 0), 0xffffff, [0, .42, 0], [0, 0, 0], [1, 1.35, 1]]] },
     espada: { r: .36, val: 2, cor: 0xdfe6ef, parte: () => [[bx(.12, 1.1, .04), PRATA, [0, .85, 0]], [bx(.46, .08, .08), OURO, [0, .3, 0]], [cil(.04, .04, .26, 6), OURO2, [0, .15, 0]], [esf(.07, 6, 5), OURO, [0, .0, 0]]] },
-    barril: { r: .5, val: 3, cor: 0xc87a38, parte: () => [[cil(.4, .4, .8, 12), MADEIRA, [0, .4, 0]], [cil(.43, .43, .07, 12), OURO2, [0, .18, 0]], [cil(.43, .43, .07, 12), OURO2, [0, .62, 0]]] },
-    caixote: { r: .55, val: 3, cor: 0xd8a458, parte: () => [[bx(.9, .9, .9), 0xd8a458, [0, .45, 0]], [bx(.96, .12, .96), MADEIRA2, [0, .12, 0]], [bx(.96, .12, .96), MADEIRA2, [0, .78, 0]], [bx(.12, .96, .96), MADEIRA2, [-.4, .45, 0]], [bx(.12, .96, .96), MADEIRA2, [.4, .45, 0]]] },
-    bau: { r: .7, val: 5, cor: 0xffb03a, parte: () => [[bx(1.1, .6, .72), 0xb8642a, [0, .3, 0]], [cil(.36, .36, 1.1, 12, 1, false, 0, Math.PI), 0xd07a34, [0, .6, 0], [0, 0, Math.PI / 2]], [bx(.16, .26, .76), OURO, [0, .5, 0]], [bx(1.14, .1, .76), OURO2, [0, .56, 0]]] },
+    barril: { r: .5, val: 3, cor: 0xc87a38, parte: () => [[cil(.4, .4, .8, 12), MADEIRA, [0, .4, 0]], [cil(.43, .43, .07, 12), 0x3a3433, [0, .18, 0]], [cil(.43, .43, .07, 12), 0x3a3433, [0, .62, 0]]] },
+    caixote: { r: .55, val: 3, cor: 0xd8a458, parte: () => [[bx(.9, .9, .9), 0x8a6440, [0, .45, 0]], [bx(.96, .12, .96), MADEIRA2, [0, .12, 0]], [bx(.96, .12, .96), MADEIRA2, [0, .78, 0]], [bx(.12, .96, .96), MADEIRA2, [-.4, .45, 0]], [bx(.12, .96, .96), MADEIRA2, [.4, .45, 0]]] },
+    bau: { r: .7, val: 5, cor: 0xffb03a, parte: () => [[bx(1.1, .6, .72), 0x6c4228, [0, .3, 0]], [cil(.36, .36, 1.1, 12, 1, false, 0, Math.PI), 0x7c4c2c, [0, .6, 0], [0, 0, Math.PI / 2]], [bx(.16, .26, .76), OURO, [0, .5, 0]], [bx(1.14, .1, .76), OURO2, [0, .56, 0]]] },
     arvore: { r: .9, val: 6, cor: 0x3f9e3a, parte: T => ARVORES[T.arv](T) },
     estatua: { r: .9, val: 7, cor: 0xb4a9c8, parte: () => [[bx(1, .5, 1), PEDRA, [0, .25, 0]], [cil(.24, .33, 1, 9), PEDRA2, [0, 1, 0]], [esf(.25, 9, 7), PEDRA2, [0, 1.7, 0]], [cil(.22, .17, .16, 6), OURO, [0, 1.95, 0]]] },
-    torre: { r: 1.1, val: 10, cor: 0xe03050, parte: T => [[cil(.78, .9, 1.7, 14), T.muro, [0, .85, 0]], [cone(1.05, 1.3, 14), T.telha, [0, 2.35, 0]], [bx(.28, .46, .1), 0x2a1a52, [0, 1, .85]]] },
-    ovelha: { r: .6, val: 4, cor: 0xffffff, foge: 1, parte: () => [[esf(.42, 9, 7), 0xffffff, [0, .62, 0], [0, 0, 0], [1, .9, 1.25]], [esf(.2, 7, 6), 0xffffff, [.25, .85, .1]], [esf(.2, 7, 6), 0xffffff, [-.25, .85, -.1]], [esf(.21, 8, 6), 0x3a2a34, [0, .78, .58], [0, 0, 0], [.85, 1, 1.1]], [esf(.17, 7, 5), 0xffffff, [0, .96, .52]], ...[[-.2, .25], [.2, .25], [-.2, -.28], [.2, -.28]].map(([x, z]) => [cil(.06, .05, .34, 5), 0x3a2a34, [x, .17, z]])] },
-    casa: { r: 1.5, val: 16, cor: 0xe8dcc0, parte: T => [[bx(2.3, 1.5, 1.9), T.parede, [0, .75, 0]], [cone(1.9, 1.2, 4), T.telha, [0, 2.05, 0], [0, Math.PI / 4, 0], [1.1, 1, .9]], [bx(.42, .8, .1), MADEIRA2, [0, .4, .96]], [bx(.4, .4, .1), 0x7fc8ff, [-.75, .9, .96]], [bx(.4, .4, .1), 0x7fc8ff, [.75, .9, .96]], [bx(.3, .7, .3), PEDRA, [.7, 2.3, -.3]]] },
-    moinho: { r: 1.9, val: 28, cor: 0xf6ecd4, parte: T => [[cil(.9, 1.3, 3.2, 12), T.parede, [0, 1.6, 0]], [cone(1.25, 1.2, 12), T.telha, [0, 3.8, 0]], [bx(.5, .9, .1), MADEIRA2, [0, .45, 1.28]], ...[0, 1, 2, 3].map(i => [bx(.28, 3.2, .06), 0xf4f0e0, [0, 3, 1.45], [0, 0, i * Math.PI / 2 + .4]])] },
-    castelo: { r: 2.9, val: 70, cor: 0xb4a9c8, parte: T => [[bx(4.2, 2.4, 3.4), T.muro, [0, 1.2, 0]], ...[[-1.9, -1.4], [1.9, -1.4], [-1.9, 1.4], [1.9, 1.4]].flatMap(([x, z]) => [[cil(.62, .7, 3.6, 12), T.muro, [x, 1.8, z]], [cone(.85, 1.2, 12), T.telha, [x, 4.2, z]]]), [cil(.9, 1, 4.4, 12), PEDRA2, [0, 2.2, 0]], [cone(1.25, 1.6, 12), T.telha, [0, 5.2, 0]], [bx(.8, 1.2, .12), MADEIRA2, [0, .6, 1.72]], [bx(.12, .8, .06), 0xffe066, [0, 6.2, 0]]] },
+    torre: { r: 1.1, val: 10, cor: 0xe03050, parte: T => [[cil(.78, .9, 1.7, 14), T.muro, [0, .85, 0]], [cone(1.05, 1.3, 14), T.telha, [0, 2.35, 0]], [cil(.95, .8, .3, 14), T.muro, [0, 1.75, 0]]], jan: [[0, 1.05, .9, 1.7]] },
+    ovelha: { r: .6, val: 4, cor: 0xffffff, foge: 1, parte: () => [[esf(.42, 9, 7), 0x8c847a, [0, .62, 0], [0, 0, 0], [1, .9, 1.25]], [esf(.2, 7, 6), 0x9c9488, [.25, .85, .1]], [esf(.2, 7, 6), 0x9c9488, [-.25, .85, -.1]], [esf(.21, 8, 6), 0x3a2a34, [0, .78, .58], [0, 0, 0], [.85, 1, 1.1]], [esf(.17, 7, 5), 0x8c847a, [0, .96, .52]], ...[[-.2, .25], [.2, .25], [-.2, -.28], [.2, -.28]].map(([x, z]) => [cil(.06, .05, .34, 5), 0x3a2a34, [x, .17, z]])] },
+    casa: { r: 1.5, val: 16, cor: 0xe8dcc0, jan: JAN_CASA, geo: geoCasa },
+    moinho: { r: 1.9, val: 28, cor: 0xf6ecd4, parte: T => [[cil(.9, 1.3, 3.2, 12), T.parede, [0, 1.6, 0]], [cone(1.25, 1.5, 12), T.telha, [0, 3.95, 0]], [bx(.5, .9, .1), MADEIRA2, [0, .45, 1.28]], ...[0, 1].map(i => [bx(.09, 4.4, .07), MADEIRA2, [0, 3, 1.5], [0, 0, i * Math.PI / 2 + .4]]), ...[0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + .4; return [bx(.5, 1.5, .03), 0x9c8c70, [Math.cos(a) * .22 - Math.sin(a) * 1.35, 3 + Math.sin(a) * .22 + Math.cos(a) * 1.35, 1.52], [0, 0, a]]; })], jan: [[0, 1.8, 1.16, 1.6]] },
+    castelo: { r: 2.9, val: 70, cor: 0x8a7c70, jan: JAN_CAST, geo: geoCastelo },
   };
   // o relógio (ampulheta de +4 s) é peça única, desenhada à parte
   function relogioMesh() { const g = new THREE.Group(), v = new THREE.Mesh(new THREE.OctahedronGeometry(.45, 0), new THREE.MeshPhysicalMaterial({ color: 0x7fe0ff, emissive: 0x2a9cd0, emissiveIntensity: .9, roughness: .1, transparent: true, opacity: .92 })); v.scale.y = 1.5; v.position.y = .8; g.add(v); g.userData.gira = v; return g; }
   // bomba: se o portal engolir, perde 3 segundos (não encolhe). Fica parada, piscando
   function bombaMesh() { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(.42, 16, 12), new THREE.MeshPhysicalMaterial({ color: 0x22202e, roughness: .25, clearcoat: 1, emissive: 0xff1a2a, emissiveIntensity: .2 })); b.position.y = .45; const c = new THREE.Mesh(cil(.12, .14, .14, 10), MAT.ouro); c.position.y = .88; const f = new THREE.Mesh(esf(.09), new THREE.MeshBasicMaterial({ color: 0xffd04a, toneMapped: false })); f.position.y = 1.06; const an = new THREE.Mesh(new THREE.RingGeometry(.62, .76, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3344, toneMapped: false, transparent: true, opacity: .8 })); an.position.y = .04; g.add(b, c, f, an); g.userData = { gira: c, corpo: b, faisca: f }; return sombrear(g); }
-  const MAT_I = MV(0xffffff, { vertexColors: true, roughness: .68 }), MAT_M = MV(0xffffff, { vertexColors: true, metalness: .75, roughness: .28, envMap: ENV_METAL, envMapIntensity: 1 });
+  const MAT_I = MAT_VERT, MAT_M = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: .8, roughness: .25, envMap: ENV_SOMBRIO, envMapIntensity: 2, emissive: 0x3a2008, emissiveIntensity: .6 });
 
   // ---------- etiquetas ----------
   function etiqueta(w, h, escala) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false, fog: false })); s.scale.set(escala * w / h, escala, 1); s.renderOrder = 25;
-    s.userData.mudar = (txt, cor = '#fff', fundo = 'rgba(20,16,50,.78)') => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, toneMapped: false, fog: false })); s.scale.set(escala * w / h, escala, 1); s.renderOrder = 25; s.userData.proprio = true; /* a figura do número é só desta etiqueta: soltar() apaga junto */
+    s.userData.mudar = (txt, cor = '#fff', fundo = 'rgba(16,10,11,.86)') => {
       const u = s.userData; if (u.txt === txt && u.cor === cor) return; u.txt = txt; u.cor = cor;
       g.clearRect(0, 0, w, h);
       if (fundo) { g.fillStyle = fundo; g.beginPath(); g.roundRect ? g.roundRect(4, 4, w - 8, h - 8, h * .3) : g.rect(4, 4, w - 8, h - 8); g.fill(); g.lineWidth = 5; g.strokeStyle = cor; g.stroke(); }
-      g.font = `900 ${Math.round(h * (fundo ? .62 : .78))}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `900 ${Math.round(h * (fundo ? .62 : .78))}px 'Palatino Linotype', Palatino, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       if (!fundo) { g.lineWidth = h * .14; g.strokeStyle = 'rgba(30,10,60,.9)'; g.lineJoin = 'round'; g.strokeText(txt, w / 2, h / 2 + h * .04); }
       g.fillStyle = cor; g.fillText(txt, w / 2, h / 2 + h * .04); t.needsUpdate = true;
     };
@@ -82,13 +82,13 @@ const Buraco = (() => {
   // ---------- portal e bolas de bombardeio ----------
   const portal = new THREE.Group(); cena.add(portal);
   const espiral = texCanvas(256, 256, (g, w, h) => {
-    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, '#000'); r.addColorStop(.55, '#12062e'); r.addColorStop(1, '#2a0e5a'); g.fillStyle = r; g.fillRect(0, 0, w, h);
-    g.translate(w / 2, h / 2); for (let a = 0; a < 4; a++) { g.beginPath(); for (let i = 0; i < 90; i++) { const k = i / 90, an = k * 5.5 + a * 1.571, rr = k * w * .48; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.strokeStyle = 'rgba(190,120,255,.55)'; g.lineWidth = 7; g.stroke(); }
+    const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, '#000'); r.addColorStop(.5, '#140406'); r.addColorStop(1, '#5a1408'); g.fillStyle = r; g.fillRect(0, 0, w, h);
+    g.translate(w / 2, h / 2); for (let a = 0; a < 4; a++) { g.beginPath(); for (let i = 0; i < 90; i++) { const k = i / 90, an = k * 5.5 + a * 1.571, rr = k * w * .48; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.strokeStyle = 'rgba(255,110,40,.6)'; g.lineWidth = 7; g.stroke(); }
   });
   const discoGeo = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2);
   const disco = new THREE.Mesh(discoGeo, new THREE.MeshBasicMaterial({ map: espiral, toneMapped: false, fog: false })); disco.position.y = .05; portal.add(disco);
-  const aro = new THREE.Mesh(new THREE.TorusGeometry(1, .06, 10, 56).rotateX(Math.PI / 2), MAT.ouro); aro.position.y = .08; portal.add(aro);
-  const brilho = new THREE.Mesh(new THREE.RingGeometry(.6, 1.12, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xa94dff, transparent: true, opacity: .5, side: THREE.DoubleSide, toneMapped: false, depthWrite: false, fog: false })); brilho.position.y = .06; portal.add(brilho);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(1, .07, 10, 56).rotateX(Math.PI / 2), MAT_FERRO2); aro.position.y = .08; portal.add(aro);
+  const brilho = new THREE.Mesh(new THREE.RingGeometry(.6, 1.12, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a1a, transparent: true, opacity: .5, side: THREE.DoubleSide, toneMapped: false, depthWrite: false, fog: false })); brilho.position.y = .06; portal.add(brilho);
   const estrelas = new THREE.Group(); portal.add(estrelas);
   for (let i = 0; i < 6; i++) { const e = new THREE.Mesh(new THREE.OctahedronGeometry(.07, 0), new THREE.MeshBasicMaterial({ color: 0xffe9a0, toneMapped: false, fog: false })); e.userData.a = i / 6 * 6.283; estrelas.add(e); }
   const rotPortal = etiqueta(150, 80, .8); rotPortal.visible = false; cena.add(rotPortal);
@@ -97,25 +97,10 @@ const Buraco = (() => {
   // ---------- chefe: Dragão Guloso ----------
   function criarChefe(hp, T) {
     const B = { hp, hp0: hp, mesh: new THREE.Group(), flash: 0, mats: [], rot: etiqueta(220, 100, 1.6) };
-    const pele = MV(0xd8423a), pele2 = MV(0xffd9a0), asa = MV(0xa02a6a, { side: THREE.DoubleSide }); B.mats = [pele];
-    const corpo = new THREE.Mesh(new THREE.SphereGeometry(1.7, 24, 16), pele); corpo.scale.set(1.05, 1, 1.25); corpo.position.y = 1.9;
-    const barriga = new THREE.Mesh(new THREE.SphereGeometry(1.3, 20, 14), pele2); barriga.scale.set(.9, 1, .6); barriga.position.set(0, 1.7, 1.3);
-    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), pele); cabeca.position.set(0, 3.8, 1);
-    const foc = new THREE.Mesh(new THREE.SphereGeometry(.6, 16, 12), pele); foc.scale.set(1.1, .8, 1.2); foc.position.set(0, 3.55, 2.0);
-    const narina = x => { const n = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), MV(0x300808)); n.position.set(x, 3.7, 2.55); return n; };
-    const olho = x => { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.SphereGeometry(.27, 12, 10), MV(0xffffff)), p = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), MV(0x1a1a1a)); p.position.z = .22; g.add(b, p); g.position.set(x, 4.2, 1.75); return g; };
-    const chifre = x => { const c = new THREE.Mesh(new THREE.ConeGeometry(.2, .75, 8), MV(0xf0e6c8)); c.position.set(x, 4.9, .8); c.rotation.z = -x * .6; return c; };
-    const coroa = new THREE.Mesh(new THREE.CylinderGeometry(.42, .34, .3, 6), MAT.ouro); coroa.position.set(0, 5, 1); coroa.rotation.x = .25;
-    const bocaG = new THREE.Mesh(new THREE.BoxGeometry(1.1, .2, .3), MV(0x300808)); bocaG.position.set(0, 3.25, 2.4);
-    B.mesh.add(corpo, barriga, cabeca, foc, narina(-.2), narina(.2), olho(-.45), olho(.45), chifre(-.6), chifre(.6), coroa, bocaG);
-    for (const s of [-1, 1]) {
-      const a = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.2, 3), asa); a.position.set(s * 2.4, 3.2, -.3); a.rotation.set(0, 0, -s * 1.1); B.mesh.add(a);
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, 1.2, 10), pele); p.position.set(s * 1, .6, .3); B.mesh.add(p); const pe = new THREE.Mesh(new THREE.SphereGeometry(.65, 12, 8), pele2); pe.scale.set(1, .5, 1.3); pe.position.set(s * 1, .2, .7); B.mesh.add(pe);
-    }
-    const cauda = new THREE.Mesh(new THREE.ConeGeometry(.7, 3.2, 10), pele); cauda.position.set(0, 1.1, -2.6); cauda.rotation.x = -1.3; B.mesh.add(cauda);
-    const dais = new THREE.Mesh(new THREE.CylinderGeometry(5, 5.6, .5, 24), MV(T.muro)); dais.position.set(0, -.2, Z_CHEFE); G.add(dais);
+    const dg = Criaturas.dragao(); B.mats = dg.mats; B.mesh.add(dg.g); B.asas = dg.g.children.filter(o => o.name === 'asa');
+    const dais = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 7, .5, 28), MV(T.muro)); dais.position.set(0, -.2, Z_CHEFE); G.add(dais);
     B.mesh.scale.setScalar(1.6); B.mesh.position.set(0, .05, Z_CHEFE); B.rot.position.set(0, 10.4, Z_CHEFE + 2);
-    B.rotular = () => B.rot.userData.mudar('👑 ' + Math.max(0, Math.ceil(B.hp)), '#fff', 'rgba(110,20,30,.9)'); B.rotular(); sombrear(B.mesh); G.add(B.mesh, B.rot); return B;
+    B.rotular = () => B.rot.userData.mudar('👑 ' + Math.max(0, Math.ceil(B.hp)), '#fff', 'rgba(70,12,16,.92)'); B.rotular(); sombrear(B.mesh); G.add(B.mesh, B.rot); return B;
   }
 
   // ---------- estado ----------
@@ -124,7 +109,7 @@ const Buraco = (() => {
   function semente(s) { return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
   const radio = () => Math.sqrt(R0 * R0 + st.cresce * st.total), VMAX = () => 16 + st.hr * 2.4, GANHO = 11;
   function limpar() {
-    for (const o of [...G.children]) { G.remove(o); if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose(); } }
+    soltar(G);
     st.itens = []; st.tipos = {}; st.comendo = []; st.comido = []; st.B = null; for (const b of bolas) { b.mesh.visible = false; b.livre = true; } rotPortal.visible = false; for (const p of pops) { p.t = 9; p.s.visible = false; }
   }
   const _m = new THREE.Object3D();
@@ -141,15 +126,16 @@ const Buraco = (() => {
     for (let z = ZA - .7; z <= ZB + .75; z += 1) for (const s of [-1, 1]) { d.position.set(s * (AX + .7), .35, z); d.updateMatrix(); mer.setMatrixAt(k++, d.matrix); }
     mer.count = k; mer.frustumCulled = false; mer.castShadow = mer.receiveShadow = true; G.add(mer);
     const r = semente(nv.semente || 7);
-    { const l = [], fl = [[], [], []]; for (let i = 0; i < 130; i++) { const lado = r() < .5 ? -1 : 1; l.push([lado * (AX + 3 + r() * 20), 0, ZA - 14 + r() * (ZB - ZA + 30), .9 + r() * 1.5, r() * 6]); } espalhar(G, geoArvore(Tm), matArv(Tm), l);
-      for (let i = 0; i < 260; i++) { const x = (r() * 2 - 1) * AX, z = ZA + r() * (ZB - ZA); if (Math.abs(x) < 2.9 || (z > -7.7 && z < -2.3) || (z > 4.9 && z < 8.9) || Math.hypot(x, z + 5) < 6.1) continue; fl[i % 3].push([x, 0, z, 1 + r() * .7, r() * 6]); } fl.forEach((q, i) => espalhar(G, geoMiudo(Tm, i), MAT_VERT, q, false)); }
-    for (const [x, z, s] of [[-40, -30, 18], [38, -34, 16], [-14, -60, 22], [48, -62, 24], [-60, -10, 16], [60, 0, 18]]) { const m = new THREE.Mesh(new THREE.SphereGeometry(s, 24, 12), MV(Tm.monte, { roughness: 1 })); m.scale.y = .5; m.position.set(x, -.4, z); G.add(m); }
-    for (const [x, z, h, rr] of [[-18, -52, 14, 2.6], [-6, -58, 19, 3], [8, -56, 16, 2.8], [20, -50, 12, 2.4], [0, -64, 22, 3.4]]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr * 1.08, h, 14), MV(Tm.muro)); t.position.set(x, h / 2, z); G.add(t); const c3 = new THREE.Mesh(new THREE.ConeGeometry(rr * 1.25, rr * 2, 14), MV(Tm.telha)); c3.position.set(x, h + rr, z); G.add(c3); const jn = new THREE.Mesh(new THREE.BoxGeometry(rr * .4, rr * .7, .1), new THREE.MeshBasicMaterial({ color: Tm.estrelas > .5 ? 0xffd86a : 0x5a4a8a })); jn.position.set(x, h * .8, z + rr); G.add(jn); }
+    { const l = [], fl = [[], [], []]; for (let i = 0; i < 150; i++) { const lado = r() < .5 ? -1 : 1; l.push([lado * (AX + 3 + r() * 20), 0, ZA - 14 + r() * (ZB - ZA + 30), .9 + r() * 1.5, r() * 6]); } espalhar(G, geoArvore(Tm), matArv(Tm), l);
+      for (let i = 0; i < 380; i++) { const x = (r() * 2 - 1) * AX, z = ZA + r() * (ZB - ZA); if (Math.abs(x) < 2.9 || (z > -7.7 && z < -2.3) || (z > 4.9 && z < 8.9) || (z > -24.3 && z < -20.3) || Math.hypot(x, z + 5) < 6.1) continue; fl[i % 3].push([x, 0, z, 1 + r() * .7, r() * 6]); } fl.forEach((q, i) => espalhar(G, geoMiudo(Tm, i), MAT_VERT, q, false)); }
+    { const l = [], jan = [], mu = Tm.muro; for (const [x, z, h, rr] of [[-18, -60, 14, 2.6], [-6, -66, 19, 3], [8, -64, 16, 2.8], [20, -58, 12, 2.4], [0, -72, 23, 3.4], [-29, -58, 10, 2.4], [30, -62, 13, 2.6]]) { l.push([cil(rr, rr * 1.08, h, 16), mu, [x, h / 2, z]], [cil(rr * 1.2, rr, rr * .5, 16), mu, [x, h, z]], [cone(rr * 1.15, rr * 2.6, 16), Tm.telha, [x, h + rr * 1.5, z]]); for (const k of [.5, .8]) jan.push([x, h * k, z + rr * 1.1, rr * .8]); } l.push([bx(66, 6, 2), mu, [0, 3, -56]]); for (let x = -32; x < 33; x += 2) l.push([bx(1.1, 1, 1.6), mu, [x, 6.4, -56]]);
+      for (const [x, z, s] of [[-44, -48, 11], [40, -52, 12], [-20, -82, 18], [52, -80, 17], [-64, -28, 12], [64, -18, 12]]) for (const k of [0, 1, 2]) l.push([new THREE.ConeGeometry(s * (1 - k * .2), s * (1.4 - k * .3), 7), Tm.monte, [x + k * s * .7, s * .5 - 2, z + k * 3], [0, k + x, .06]]);
+      G.add(new THREE.Mesh(junta(l, false), MAT_LONGE), new THREE.Mesh(geoJanelas(jan, .34), JANELA)); }
     // as coisas engolíveis: grandes primeiro, depois as pequenas
     const ordem = [...nv.itens].sort((a, b) => (TIPOS[b[0]]?.r ?? 0) - (TIPOS[a[0]]?.r ?? 0)), pos = [];
     for (const [t, n] of ordem) {
       if (t === 'relogio' || t === 'bomba') continue;
-      const tp = { mesh: new THREE.InstancedMesh(junta(TIPOS[t].parte(Tm)), TIPOS[t].metal ? MAT_M : MAT_I, n), n: 0, sujo: true, def: TIPOS[t] }; tp.mesh.frustumCulled = false; tp.mesh.castShadow = tp.mesh.receiveShadow = true; G.add(tp.mesh); st.tipos[t] = tp;
+      const tp = { mesh: new THREE.InstancedMesh(TIPOS[t].geo ? TIPOS[t].geo(Tm) : junta(TIPOS[t].parte(Tm)), TIPOS[t].metal ? MAT_M : t === 'arvore' ? matArv(Tm) : MAT_I, n), n: 0, sujo: true, def: TIPOS[t] }; if (TIPOS[t].jan) { const j = new THREE.InstancedMesh(geoJanelas(TIPOS[t].jan), JANELA, n); j.instanceMatrix = tp.mesh.instanceMatrix; j.frustumCulled = false; G.add(j); tp.jan = j; } tp.mesh.frustumCulled = false; tp.mesh.castShadow = tp.mesh.receiveShadow = true; G.add(tp.mesh); st.tipos[t] = tp;
     }
     const livre = (x, z, rr) => Math.abs(x) <= AX - rr - .2 && z >= ZA + rr + .2 && z <= ZB - rr - .2 && Math.hypot(x - X0, z - Z0) > 1.7 + rr && pos.every(p => Math.hypot(p.x - x, p.z - z) > p.r + rr + .12);
     const cor = new THREE.Color();
@@ -164,7 +150,7 @@ const Buraco = (() => {
         continue;
       }
       const T0 = TIPOS[t]; let feitos = 0, tent = 0;
-      while (feitos < n && tent < n * 40) {
+      while (feitos < n && tent < n * 60) {
         tent++;
         if (t === 'moeda') { // as moedas vêm em fileirinhas, que mostram o caminho
           const cx = (r() * 2 - 1) * (AX - 1.5), cz = ZA + 1.5 + r() * (ZB - ZA - 3), an = r() * 3.14, m = 5 + Math.floor(r() * 5);
@@ -172,7 +158,7 @@ const Buraco = (() => {
         } else { const x = (r() * 2 - 1) * (AX - T0.r), z = ZA + T0.r + r() * (ZB - ZA - 2 * T0.r); if (livre(x, z, T0.r)) { novo(t, x, z); feitos++; } }
       }
     }
-    for (const t in st.tipos) { const tp = st.tipos[t]; tp.mesh.count = tp.n; tp.mesh.instanceMatrix.needsUpdate = true; if (tp.mesh.instanceColor) tp.mesh.instanceColor.needsUpdate = true; }
+    for (const t in st.tipos) { const tp = st.tipos[t]; tp.mesh.count = tp.n; if (tp.jan) tp.jan.count = tp.n; tp.mesh.instanceMatrix.needsUpdate = true; if (tp.mesh.instanceColor) tp.mesh.instanceColor.needsUpdate = true; }
     const soma = st.itens.reduce((a, i) => a + i.val, 0), hp = nv.chefe.hp || Math.round(soma * nv.chefe.frac);
     st.B = criarChefe(hp, Tm); st.soma = soma;
     T.jogadas = T.jogadasIni = nv.tempo; T.pontos = 0; T.modo = 'bur'; T.ocupado = false;
@@ -296,7 +282,7 @@ const Buraco = (() => {
       }
       for (const it of st.itens) { if (it.t === 'bomba') { const k = .5 + .5 * Math.sin(st.t * 7 + it.fase); it.mesh.userData.corpo.material.emissiveIntensity = k * .7; it.mesh.userData.faisca.scale.setScalar(.7 + Math.random() * .9); it.mesh.scale.setScalar(1 + k * .06); } else if (it.bonus) { it.mesh.userData.gira.rotation.y += dt * 2.5; it.mesh.position.y = Math.sin(st.t * 3 + it.fase) * .12; } else if (it.tp.def.gira) { it.rot += dt * 2.2; colocar(it, it.x, Math.sin(st.t * 3 + it.fase) * .06, it.z); } }
       for (const t in st.tipos) { const tp = st.tipos[t]; if (tp.sujo) { tp.mesh.instanceMatrix.needsUpdate = true; tp.sujo = false; } }
-      if (B) { B.mesh.position.x = Math.sin(st.t * .7) * .1; B.mesh.scale.y = 1.6 + Math.sin(st.t * 2) * .03; if (B.flash > 0) { B.flash -= dt; for (const m of B.mats) m.emissive.setHex(B.flash > 0 ? 0x992200 : 0); } }
+      if (B) { B.mesh.position.x = Math.sin(st.t * .7) * .1; B.mesh.scale.y = 1.6 + Math.sin(st.t * 2) * .03; B.asas.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * (.1 + Math.sin(st.t * 1.6) * .16); }); if (B.flash > 0) { B.flash -= dt; for (const m of B.mats) m.emissive.setHex(B.flash > 0 ? 0x992200 : 0); } }
       // portal: na hora do bombardeio ele se abre diante do dragão
       const nb = st.noChefe, px = nb ? 0 : st.hx, pz = nb ? Z_CHEFE + 13 : st.hz, pr = nb ? 2.4 : st.hr, pu = st.pulso > 0 ? 1 + Math.sin(st.pulso * 6.28) * .12 : 1; if (st.pulso > 0) st.pulso -= dt;
       portal.position.set(px, 0, pz); portal.scale.set(pr * pu, 1, pr * pu); disco.rotation.y += dt * 2.6; estrelas.rotation.y += dt * 2; for (const e of estrelas.children) e.position.set(Math.cos(e.userData.a) * .84, .1, Math.sin(e.userData.a) * .84);

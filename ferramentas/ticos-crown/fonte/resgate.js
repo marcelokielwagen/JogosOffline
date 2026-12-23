@@ -12,9 +12,9 @@ const Resgate = (() => {
     for (let i = 0; i < 300; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},.07)`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
     c.strokeStyle = '#4a4656'; c.lineWidth = 4; for (let y = 0; y <= h; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); for (let x = (y / 32) % 2 ? 0 : 32; x < w; x += 64) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 32); c.stroke(); } }
   });
-  const mParede = new THREE.MeshStandardMaterial({ map: tp, color: 0xb0aac8, roughness: .85 });
-  const mFundo = new THREE.MeshStandardMaterial({ map: tp, color: 0x7a7298, roughness: .9 });
-  const mFundo2 = new THREE.MeshStandardMaterial({ map: tp, color: 0x4e4668, roughness: .9 });
+  const mParede = Foto.mat('pedra', { color: 0xb0aac8, rep: [.8, .8] });
+  const mFundo = Foto.mat('pedra', { color: 0x7a7298, rep: [1.6, 1.4] });
+  const mFundo2 = Foto.mat('pedra', { color: 0x4e4668, rep: [1.6, 1.4] });
   const mChao = new THREE.MeshStandardMaterial({ map: TEX_CAIXA[0], color: 0xd0a070, roughness: .8 });
   const mPorta = new THREE.MeshStandardMaterial({ map: TEX_CAIXA[0], roughness: .7 });
   const mFogo = new THREE.MeshBasicMaterial({ color: 0xffb030, toneMapped: false });
@@ -24,7 +24,7 @@ const Resgate = (() => {
     bolas: { geo: new THREE.SphereGeometry(.16, 14, 10), mat: new THREE.MeshStandardMaterial({ metalness: 1, roughness: .22, envMapIntensity: 1.5 }), cores: [0xdfe5ee, 0xb8c0cc, 0xeef1f6, 0xa8b0bc], n: 13 },
     cubos: { geo: extrudar(retRedondo(.3, .3, .07), .22, .03), mat: new THREE.MeshPhysicalMaterial({ roughness: .3, clearcoat: .8 }), cores: [0xff7ab8, 0x6aa8ff, 0xb48cff, 0x8fd6ff, 0xffa8d8], n: 9 },
   };
-  let est = null, inst = null, portaG = null, perigoG = null, agua = null, luzTocha = null;
+  let est = null, inst = null, portaG = null, perigoG = null, agua = null; const luzTocha = new THREE.PointLight(0xffa040, 0, 7, 1.2); cenaTab.add(luzTocha); // sempre na cena: luz que entra e sai obriga a refazer todos os materiais (era a parada de 3 s)
   const dummy = new THREE.Object3D(), corT = new THREE.Color();
   const FALAS = {
     espinhos: ['Uma parede de espinhos vem chegando!', 'Rápido, tire o entulho!', 'Socorro! Os espinhos estão nas minhas costas!'],
@@ -65,7 +65,7 @@ const Resgate = (() => {
     const tocha = new THREE.Group(); tocha.position.set(xE + .55, y0 + 2.4, -.8); est.add(tocha);
     const cabo = new THREE.Mesh(new THREE.CylinderGeometry(.05, .035, .45, 8), MAT.ferro); tocha.add(cabo);
     const chama = new THREE.Mesh(new THREE.ConeGeometry(.11, .3, 10), mFogo); chama.position.y = .35; tocha.add(chama); tocha.userData.chama = chama;
-    luzTocha = new THREE.PointLight(0xffa040, 2.5, 5, 1.5); luzTocha.position.set(xE + .8, y0 + 2.3, .2); est.add(luzTocha); est.userData.tocha = tocha;
+    luzTocha.position.set(xE + .8, y0 + 2.3, .2); est.userData.tocha = tocha;
     // armadilha
     perigoG = new THREE.Group(); est.add(perigoG); agua = null;
     const geoE = new THREE.ConeGeometry(.11, .45, 8);
@@ -127,13 +127,13 @@ const Resgate = (() => {
         for (let v = 1; v <= R.reserva; v++) slots.push({ r: null, y: st.y0 + v - .5 });
         return { c, x: posCel(0, c).x, slots, units: slots.map(s => novaUnidade(s.y)) };
       });
-      { const T3 = temaDe(T.nivel); mParede.color.setHex(hexMix(T3.muro, 0xffffff, .25)); mFundo.color.setHex(hexMix(T3.muro, 0x3a2a6a, .45)); mFundo2.color.setHex(hexMix(T3.muro, 0x1a1040, .65)); }
+      { const T3 = temaDe(T.nivel); mParede.color.setHex(hexMix(T3.muro, 0xa89a90, .8)); mFundo.color.setHex(hexMix(T3.muro, 0x7a6a60, .85)); mFundo2.color.setHex(hexMix(T3.muro, 0x3a302c, .85)); }
       st.total = restante(); construir(); st.cols.forEach(aplicar); tickEntulho(0);
       Rei.moverPara(G, st.xRei, st.y0, .95); zerarExtra(); ex.ry = .75; Rei.palcoVisivel(false);
       G.visible = true; Som.ambiente(/agua|lava/.test(st.perigo) ? 'agua' : 'espinhos');
     },
     sair() {
-      if (!st.ativo) return; st.ativo = false; G.visible = false; Rei.moverPara(null, 0, 0, 1); Rei.palcoVisivel(true); zerarExtra(); ex.ry = 0; Som.ambiente(null);
+      if (!st.ativo) return; st.ativo = false; luzTocha.intensity = 0; G.visible = false; Rei.moverPara(null, 0, 0, 1); Rei.palcoVisivel(true); zerarExtra(); ex.ry = 0; Som.ambiente(null);
     },
     fala(i) { return FALAS[st.perigo][i]; },
     jogada() {
@@ -169,7 +169,7 @@ const Resgate = (() => {
       tickPerigo(st.p, t, dt); tickEntulho(dt);
       const pressao = reserva() > 0 && !st.livre;
       portaG.rotation.z = pressao ? Math.sin(t * 6) * .012 : 0; portaG.position.x = st.xPorta + (pressao ? Math.abs(Math.sin(t * 3)) * -.02 : 0);
-      const ch = est.userData.tocha.userData.chama; ch.scale.set(1 + Math.sin(t * 17) * .1, 1 + Math.sin(t * 11) * .15, 1); luzTocha.intensity = 2.3 + Math.sin(t * 13) * .3;
+      const ch = est.userData.tocha.userData.chama; ch.scale.set(1 + Math.sin(t * 17) * .1, 1 + Math.sin(t * 11) * .15, 1); luzTocha.intensity = 9 + Math.sin(t * 13) * 1.4;
       if (T.emNivel && !st.livre && !st.fim) Rei.base(st.alvo >= .65 ? 'panico' : pressao ? 'esforco' : 'normal');
       Som.ambienteNivel(st.livre ? 0 : st.p); Som.intensidade(st.livre ? 0 : st.p);
     },

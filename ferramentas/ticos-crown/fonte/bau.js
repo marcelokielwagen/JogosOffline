@@ -1,18 +1,18 @@
 'use strict';
 // Baú Real em 3D: cai na tela, treme, a tampa abre com raios de luz e jorram moedas. Desenhado por cima de tudo.
 const Bau = (() => {
-  const cena = new THREE.Scene(); cena.environment = ENV;
+  const cena = new THREE.Scene(); cena.environment = ENV_SOMBRIO;
   const cam = new THREE.PerspectiveCamera(34, 1, .1, 60); cam.position.set(0, 1.7, 6.2); cam.lookAt(0, .55, 0);
-  cena.add(new THREE.HemisphereLight(0xfff4e0, 0x5a3a8a, 1.2));
+  cena.add(new THREE.HemisphereLight(0xffe8d0, 0x4a2a20, 1.1));
   { const a = new THREE.DirectionalLight(0xffffff, 2.2); a.position.set(3, 6, 5); cena.add(a); }
   const brilho = new THREE.PointLight(0xffd060, 0, 8, 1.2); brilho.position.set(0, 1.3, .6); cena.add(brilho);
-  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ color: 0x0c0428, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ color: 0x0a0506, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
   fundo.position.z = -4; cena.add(fundo);
   const texRaios = texCanvas(256, 256, (g, w, h) => { g.translate(128, 128); for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); const gr = g.createLinearGradient(0, 0, 0, -128); gr.addColorStop(0, 'rgba(255,230,140,.9)'); gr.addColorStop(1, 'rgba(255,230,140,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(-6, 0); g.lineTo(-18, -128); g.lineTo(18, -128); g.lineTo(6, 0); g.fill(); } });
   const raios = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ map: texRaios, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   raios.position.set(0, 1, -1); cena.add(raios);
   const bau = new THREE.Group(); cena.add(bau);
-  const mMad = new THREE.MeshStandardMaterial({ map: TEX_CAIXA[1], roughness: .6, color: 0xc8783a });
+  const mMad = MF(0x5c3a26, 'madeira', { esc: .9, relevo: .04 });
   const mVeludo = new THREE.MeshStandardMaterial({ color: 0x8a0c2a, roughness: .8 });
   const base = new THREE.Mesh(new THREE.BoxGeometry(1.7, .9, 1.05), mMad); base.position.y = .45; bau.add(base);
   for (const x of [-.86, .86]) for (const z of [-.53, .53]) { const q = new THREE.Mesh(new THREE.BoxGeometry(.12, .92, .12), MAT.ouro); q.position.set(x, .45, z); bau.add(q); }

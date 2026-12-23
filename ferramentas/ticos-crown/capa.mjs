@@ -1,16 +1,11 @@
-// Tico's Crown: gera capas/ticos-crown.webp (720x900): o Rei Tico comemorando em cima de um tabuleiro de joias explodindo.   node capa.mjs [pasta para ver em png]
-import { writeFileSync } from 'node:fs';
-import { abrir, dorme } from '../nascente/nav.mjs';
-const p = await abrir({ w: 360, h: 450, dpr: 2, url: '/jogos/ticos-crown/index.html#manifest' }), av = p.av; await dorme(2000);
-await av(`localStorage.clear();__tico.S.nivel=22;__tico.abrirNivel(1)`); await dorme(300); await av('__tico.comecarNivel()'); await dorme(2200);
-await av(`(()=>{for(const e of document.body.children)if(/^v\\d/.test(e.textContent)&&e.tagName==='DIV')e.style.display='none';for(const s of ['#topo','#painel','#balao','#reforcos','#grito','#flutua'])document.querySelector(s).style.display='none';
-  const t=__tico;t.dispor=null;removeEventListener('resize',()=>{});
-  const L=t.L;L.rei={x:20,y:28,w:320,h:250};L.tab={x:-10,y:205,w:380,h:255};t.Rei.enquadrar(L.rei,false);t.enquadrarTab();
-  t.T.ativo=false;t.Rei.reagir('vitoria');})()`);
-await dorme(900);
-await av(`(()=>{const t=__tico;for(const [r,c,tp] of [[3,2,'fh'],[5,5,'din'],[2,6,'disco']]){const k=t.celula(r,c);k.gema.mesh.parent.remove(k.gema.mesh);t.novaGema(k,0,tp);}
-  t.VEL.v=.12;const k=t.celula(5,5);k.gema.ativando=true;t.T.fila.push(k);t.processarFila();})()`);
-await dorme(3100);
-const r = await p.cmd('Page.captureScreenshot', { format: 'webp', quality: 90 }); writeFileSync('C:/Users/Minhoca/Projetos/JogosOffline/capas/ticos-crown.webp', Buffer.from(r.data, 'base64'));
-if (process.argv[2]) { const q = await p.cmd('Page.captureScreenshot', { format: 'png' }); writeFileSync(process.argv[2] + '/capa-ticos-crown.png', Buffer.from(q.data, 'base64')); }
+// Gera a capa do cartão (720x900): o Rei Amaldiçoado no pátio, com o corvo, e as joias.   node capa.mjs pasta [gravar]
+import { writeFileSync } from 'node:fs'; import { abrir, dorme } from '../nascente/nav.mjs';
+const [d, grava] = process.argv.slice(2), p = await abrir({ w: 360, h: 450, dpr: 2, url: '/jogos/ticos-crown/index.html#manifest' }), av = p.av; for (let k = 0; k < 80 && !await av('!!window.__pronto').catch(() => 0); k++) await dorme(200);
+await av(`Storage.prototype.setItem=()=>{};__tico.S.vidas=5;__tico.S.nivel=22;__tico.abrirNivel(3)`); await dorme(300); await av('__tico.comecarNivel()'); for (let k = 0; k < 80 && !await av('__tico.T.ativo'); k++) await dorme(200);
+await av(`(()=>{const e=document.createElement('style');e.textContent='body>*:not(canvas){visibility:hidden!important}';document.head.append(e);const t=__tico,L=t.L;
+  L.rei={x:22,y:4,w:360,h:262};L.tab={x:-46,y:232,w:452,h:586};t.Rei.enquadrar(L.rei,'busto');t.enquadrarTab();t.Patio.enquadrar(360,450,.6);t.T.ativo=false;t.Rei.base('normal');t.Rei.calor(.6);
+  for(const [r,c,tp] of [[1,2,'fh'],[2,7,'disco'],[3,5,'din']]){const k=t.celula(r,c);if(k.gema)k.gema.mesh.parent.remove(k.gema.mesh);t.novaGema(k,0,tp);}t.Patio.calor(1);})()`);
+await dorme(900); await av(`(()=>{const t=__tico;t.Rei.calor(.6);t.Patio.calor(1);})()`); await dorme(500);
+const q = await p.cmd('Page.captureScreenshot', { format: 'png' }); writeFileSync(d + '/capa.png', Buffer.from(q.data, 'base64'));
+if (grava) { const r = await p.cmd('Page.captureScreenshot', { format: 'webp', quality: 88 }); writeFileSync('C:/Users/Minhoca/Projetos/JogosOffline/capas/ticos-crown.webp', Buffer.from(r.data, 'base64')); console.log('gravada', r.data.length * .75 / 1024 | 0, 'KB'); }
 console.log('erros:', p.erros.join('\n') || 'nenhum'); p.fim();

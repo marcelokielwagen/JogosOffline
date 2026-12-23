@@ -8,75 +8,63 @@ const Saida = (() => {
   const cam = new THREE.PerspectiveCamera(40, 1, .1, 300);
   const luz = criarLuz(cena, 11, 50), ceu = criarCeu(cena, 220), clima = criarClima(cena, [20, 11, 20], 120);
   const fx = new Particulas(cena, 900, TEX_PONTO), fxC = new Particulas(cena, 900, TEX_CACO, false), fxB = new Particulas(cena, 300, TEX_BRILHO);
-  const MV = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .55, ...o });
+  const MV = (c, o = {}, f = 'madeira') => MF(c, f, { esc: .8, forca: .75, relevo: .03, ...o });
   const G = new THREE.Group(); cena.add(G);
-  const CORES = [0xe8453c, 0x3a7bff, 0x2fbf6a, 0xff9a2a, 0xa95cf0, 0xff6fb0, 0x20c4d0, 0xf0d040];
-  const MAT_ROD = MV(0x3a2a24), MAT_CREME = MV(0xfff0d0), MAT_PELE = MV(0xffd2b0);
+  const CORES = [0xb03038, 0x3a6c98, 0x3c7c50, 0xc07c2c, 0x6c4494, 0x9c4460, 0x2c8088, 0xb89c48];
+  const MAT_ROD = MV(0x33241c);
 
   // cenário: chão do lugar, céu, clima
-  const chao = new THREE.Mesh(new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: TEX_CHAO, roughness: .95 })); chao.position.y = -.35; chao.receiveShadow = true; cena.add(chao);
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(500, 500).rotateX(-Math.PI / 2), matChao()); chao.position.y = -.35; chao.receiveShadow = true; cena.add(chao);
   function temaCenario(nome, hora) { const tm = cenario(nome, hora); ceu.userData.pintar(tm); luz.pintar(tm); clima.pintar(tm); texChao(tm); TEX_CHAO.repeat.set(75, 75); cena.fog = new THREE.Fog(tm.ceuH, 40, 120); return tm; }
   // enfeites em volta do pátio: árvores/cactos/pinheiros/rochas (instanciados) e 4 torres nos cantos
-  function enfeites(tm, N) {
+  function enfeites(tm, N, M) {
     let s = N * 97 + 13; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, l = [], fl = [[], [], []];
-    for (let i = 0; i < 90; i++) { const a = r() * 6.283, rr = N / 2 * 1.42 + 1.6 + r() * 13; l.push([Math.cos(a) * rr, -.35, Math.sin(a) * rr, .75 + r() * .6, r() * 6]); } espalhar(G, geoArvore(tm), matArv(tm), l);
-    for (let i = 0; i < 210; i++) { const x = (r() * 2 - 1) * (N / 2 + 7), z = (r() * 2 - 1) * (N / 2 + 7); if (Math.max(Math.abs(x), Math.abs(z)) < N / 2 + .7) continue; fl[i % 3].push([x, -.35, z, 1.1 + r() * .7, r() * 6]); } fl.forEach((q, i) => espalhar(G, geoMiudo(tm, i), MAT_VERT, q, false));
+    for (let i = 0; i < 90; i++) { const a = r() * 6.283, rr = 1.6 + r() * 13; l.push([Math.cos(a) * (N / 2 * 1.42 + rr), -.35, Math.sin(a) * (M / 2 * 1.42 + rr), .75 + r() * .6, r() * 6]); } espalhar(G, geoArvore(tm), matArv(tm), l);
+    for (let i = 0; i < 210; i++) { const x = (r() * 2 - 1) * (N / 2 + 7), z = (r() * 2 - 1) * (M / 2 + 7); if (Math.abs(x) < N / 2 + .7 && Math.abs(z) < M / 2 + .7) continue; fl[i % 3].push([x, -.35, z, 1.1 + r() * .7, r() * 6]); } fl.forEach((q, i) => espalhar(G, geoMiudo(tm, i), MAT_VERT, q, false));
     // mureta baixa em volta do pátio (a frente fica aberta para os veículos passarem por cima da linha dourada)
-    const m = []; for (let k = -N / 2 - .3; k <= N / 2 + .31; k += .6) for (const q of [-1, 1]) { m.push([k, -.25, q * (N / 2 + .42), 1, 0]); m.push([q * (N / 2 + .42), -.25, k, 1, 0]); } espalhar(G, new THREE.BoxGeometry(.5, .3, .4), MV(tm.muro), m);
-    const torres = []; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const g = new THREE.Group(), x = sx * (N / 2 + 1.1), z = sz * (N / 2 + 1.1); const corpo = new THREE.Mesh(cil(.55, .65, 2.6, 12), MV(tm.muro)); corpo.position.y = .95; const teto = new THREE.Mesh(new THREE.ConeGeometry(.78, 1, 12), MV(tm.telha)); teto.position.y = 2.75; const ban = new THREE.Mesh(new THREE.PlaneGeometry(.45, .3), MV(0xffd34d, { side: THREE.DoubleSide })); ban.position.set(.3, 3.45, 0); g.add(corpo, teto, ban); g.position.set(x, -.35, z); sombrear(g); G.add(g); torres.push({ x, z, ban }); }
+    const m = []; for (let k = -N / 2 - .3; k <= N / 2 + .31; k += .6) for (const q of [-1, 1]) m.push([k, -.25, q * (M / 2 + .42), 1, 0]); for (let k = -M / 2 - .3; k <= M / 2 + .31; k += .6) for (const q of [-1, 1]) m.push([q * (N / 2 + .42), -.25, k, 1, 0]); espalhar(G, new THREE.BoxGeometry(.5, .3, .4), matPedra(tm.muro), m);
+    const torres = []; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const g = new THREE.Group(), x = sx * (N / 2 + 1.1), z = sz * (M / 2 + 1.1); const corpo = new THREE.Mesh(cil(.55, .65, 2.6, 12), matPedra(tm.muro)); corpo.position.y = .95; const am = new THREE.Mesh(cil(.72, .56, .3, 14), matPedra(tm.muro)); am.position.y = 2.2; g.add(am); const jn = new THREE.Mesh(geoJanelas([[0, 1.3, .64, 1]]), JANELA); g.add(jn); const teto = new THREE.Mesh(new THREE.ConeGeometry(.74, 1.5, 14), MV(tm.telha)); teto.position.y = 3.05; const ban = new THREE.Mesh(new THREE.PlaneGeometry(.55, .32), Criaturas.PANO); ban.position.set(.3, 3.95, 0); g.add(corpo, teto, ban); g.position.set(x, -.35, z); sombrear(g); G.add(g); torres.push({ x, z, ban }); }
     return torres;
   }
 
   // ---------- veículos ----------
   const cil = (r1, r2, h, seg = 12) => new THREE.CylinderGeometry(r1, r2, h, seg);
-  function rodas(g, xs, zs, r) { for (const x of xs) for (const z of zs) { const w = new THREE.Mesh(cil(r, r, .1, 14).rotateX(Math.PI / 2), MAT_ROD); w.position.set(x, r, z); g.add(w); const h = new THREE.Mesh(cil(r * .45, r * .45, .12, 8).rotateX(Math.PI / 2), MAT.ouro); h.position.set(x, r, z); g.add(h); } }
-  function seta(g, x, y) { const s = new THREE.Mesh(new THREE.ConeGeometry(.13, .34, 3).rotateZ(-Math.PI / 2), MAT.ouro); s.position.set(x, y, 0); g.add(s); }
+  function rodas(g, xs, zs, r) { for (const x of xs) for (const z of zs) { const w = new THREE.Mesh(new THREE.TorusGeometry(r * .88, r * .13, 7, 20), MAT_ROD); w.position.set(x, r, z); g.add(w); for (let k = 0; k < 4; k++) { const e = new THREE.Mesh(cil(.018, .018, r * 1.8, 5), MAT_ROD); e.position.set(x, r, z); e.rotation.z = k * .785; g.add(e); } const h = new THREE.Mesh(cil(r * .45, r * .45, .12, 8).rotateX(Math.PI / 2), MAT.ouro); h.position.set(x, r, z); g.add(h); } }
+  function seta(g, x, y) { const s = new THREE.Mesh(new THREE.ConeGeometry(.15, .4, 3).rotateZ(-Math.PI / 2), MAT.ouro); s.position.set(x, y, 0); g.add(s); }
   function modelo(t, l, cor) {
     let g = new THREE.Group(); const raiz = g, main = MV(cor), mats = [main];
+    const pg = (geo, mat, p = [0, 0, 0], r = [0, 0, 0], e = 1) => { const o = Criaturas.malha(geo, mat, p, r, e); g.add(o); return o; };
+    const lanterna = (x, z) => { pg(new THREE.BoxGeometry(.11, .17, .11), MAT_FERRO2, [x, .56, z]); pg(new THREE.SphereGeometry(.062, 8, 6), MAT_BRASA, [x, .56, z], [0, 0, 0], [1.05, 1.1, 1.05]); };
     if (t === 'carroca') {
-      const corpo = new THREE.Mesh(new THREE.BoxGeometry(l * .86, .3, .66), MV(0x9a5a2a)); corpo.position.y = .4; g.add(corpo);
-      const toldo = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, l * .66, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), main); toldo.position.set(-.05, .55, 0); g.add(toldo);
-      rodas(g, [-l * .28, l * .28], [-.36, .36], .22); const lan = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), MAT.ouro); lan.position.set(l * .45, .55, .2); g.add(lan); seta(g, l * .28, .98);
+      for (const s of [-1, 0, 1]) pg(new THREE.BoxGeometry(l * .86, .09, .205), MAT_MADEIRA, [0, .32, s * .22]); for (const s of [-1, 1]) for (const y of [.42, .54]) pg(new THREE.BoxGeometry(l * .86, .09, .05), MAT_MADEIRA, [0, y, s * .335]); for (const x of [-1, 1]) pg(new THREE.BoxGeometry(.06, .3, .68), MAT_MADEIRA, [x * l * .42, .46, 0]);
+      const n = Math.round(l * 3), tl = new THREE.CylinderGeometry(.37, .37, l * .7, 18, n * 3, true, 0, Math.PI).rotateZ(Math.PI / 2), a = tl.attributes.position; for (let i = 0; i < a.count; i++) { const k = 1 - .1 * Math.abs(Math.sin((a.getX(i) / (l * .7) + .5) * n * Math.PI)); a.setY(i, a.getY(i) * k * 1.12); a.setZ(i, a.getZ(i) * (1 - (1 - k) * .5)); } tl.computeVertexNormals(); main.side = THREE.DoubleSide; pg(tl, main, [-.04, .56, 0]); for (let i = 0; i <= n; i += 1) pg(new THREE.TorusGeometry(.385, .018, 6, 18, Math.PI).rotateY(Math.PI / 2), MAT_FERRO2, [-.04 - l * .35 + i * l * .7 / n, .56, 0], [0, 0, 0], [1, 1.12, 1]);
+      rodas(g, [-l * .28, l * .28], [-.38, .38], .24); lanterna(l * .45, .2); seta(g, l * .18, 1.08);
     } else if (t === 'dragao') {
-      const g0 = g; g = new THREE.Group(); g0.add(g); g.position.x = -.22; // cabeça e focinho não passam da borda da casa
-      const n = l * 2 - 1; for (let i = 0; i < n; i++) { const k = i / (n - 1), r = lerp(.19, .33, 1 - Math.abs(k - .35) * 1.2), b = new THREE.Mesh(new THREE.SphereGeometry(Math.max(.16, r), 12, 10), main); b.position.set(-l / 2 + .5 + k * (l - 1.2), .38, 0); g.add(b); if (i % 2 === 0) { const e = new THREE.Mesh(new THREE.ConeGeometry(.07, .18, 5), MAT_CREME); e.position.set(b.position.x, .38 + r + .05, 0); g.add(e); } }
-      const cab = new THREE.Mesh(new THREE.SphereGeometry(.36, 14, 12), main); cab.position.set(l / 2 - .22, .5, 0); g.add(cab);
-      const foc = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), main); foc.scale.set(1.2, .8, 1); foc.position.set(l / 2 + .1, .44, 0); g.add(foc);
-      for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), MAT_CREME); o.position.set(l / 2 - .05, .62, s * .2); g.add(o); const p = new THREE.Mesh(new THREE.SphereGeometry(.035, 6, 5), MV(0x111111)); p.position.set(l / 2 + .0, .62, s * .24); g.add(p); const h = new THREE.Mesh(new THREE.ConeGeometry(.06, .22, 6), MAT_CREME); h.position.set(l / 2 - .3, .85, s * .15); g.add(h); const asa = new THREE.Mesh(new THREE.ConeGeometry(.28, .6, 3), MV(0xf5c0e0, { side: THREE.DoubleSide })); asa.position.set(-.05, .62, s * .34); asa.rotation.set(s * .9, 0, 0); g.add(asa); }
-      seta(g, l / 2 - .62, .95);
+      main.vertexColors = true; main.roughness = .5; pg(Criaturas.serpente(l), main); const hx = l / 2 - .62; for (const s of [-1, 1]) { pg(new THREE.SphereGeometry(.035, 8, 6), MAT_BRASA, [hx + .34, .56, s * .12]); const ag = new THREE.Group(); ag.add(Criaturas.asaMorcego(s)); ag.rotation.y = 1.57; ag.position.set(-.1, .5, 0); ag.scale.setScalar(.105); g.add(ag); } for (let i = 0; i < l * 4; i++) { const k = i / (l * 4 - 1); pg(new THREE.ConeGeometry(.04, .15, 4), Criaturas.OSSO, [-l / 2 + .3 + k * (l - 1), .5 + Math.sin(k * 3.1) * .1, Math.sin(k * 7) * .09 * (1 - k)], [0, 0, .5]); } seta(g, l / 2 - .85, .92);
     } else if (t === 'cavalo') {
-      const corpo = new THREE.Mesh(new THREE.BoxGeometry(l * .62, .34, .42), MV(0xf4f0e8)); corpo.position.set(-.02, .6, 0); g.add(corpo);
-      for (const x of [-.32, .3]) for (const z of [-.14, .14]) { const p = new THREE.Mesh(cil(.045, .04, .45, 6), MV(0xe8e0d0)); p.position.set(x, .24, z); g.add(p); }
-      const pesc = new THREE.Mesh(new THREE.BoxGeometry(.2, .46, .22), MV(0xf4f0e8)); pesc.position.set(l * .33, .85, 0); pesc.rotation.z = -.5; g.add(pesc);
-      const cab = new THREE.Mesh(new THREE.BoxGeometry(.34, .2, .2), MV(0xf4f0e8)); cab.position.set(l * .33 + .22, 1.0, 0); cab.rotation.z = -.2; g.add(cab);
-      const cauda = new THREE.Mesh(new THREE.ConeGeometry(.08, .4, 6), MV(0x6a4a2a)); cauda.position.set(-l * .33, .55, 0); cauda.rotation.z = 2.2; g.add(cauda);
-      const tor = new THREE.Mesh(cil(.13, .17, .38, 10), main); tor.position.set(-.05, .99, 0); g.add(tor);
-      const el = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), MAT.prata); el.position.set(-.05, 1.28, 0); g.add(el); const pl = new THREE.Mesh(new THREE.ConeGeometry(.06, .22, 6), main); pl.position.set(-.05, 1.46, 0); g.add(pl);
-      const esc = new THREE.Mesh(new THREE.BoxGeometry(.06, .3, .22), main); esc.position.set(-.05, .95, .27); g.add(esc); seta(g, l * .1, 1.7);
-    } else { // carruagem real
-      const corpo = new THREE.Mesh(new THREE.BoxGeometry(l * .86, .4, .72), MAT.ouro); corpo.position.y = .45; g.add(corpo);
-      const telhado = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, l * .62, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), MV(0xd8203c)); telhado.position.set(-.05, .68, 0); g.add(telhado);
-      const rei = new THREE.Mesh(new THREE.SphereGeometry(.2, 12, 10), MAT_PELE); rei.position.set(-.05, .78, 0); g.add(rei); const co = new THREE.Mesh(cil(.14, .1, .1, 6), MAT.ouro); co.position.set(-.05, 1.0, 0); g.add(co);
-      const cor2 = new THREE.Mesh(cil(.1, .06, .22, 6), MAT.ouro); cor2.position.set(-.05, 1.2, 0); g.add(cor2);
-      rodas(g, [-l * .28, l * .28], [-.42, .42], .27); for (const s of [-1, 1]) { const lan = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff0a0, toneMapped: false })); lan.position.set(l * .45, .55, s * .25); g.add(lan); }
-      seta(g, l * .3, 1.1);
+      const mc = Criaturas.pele(); mats.push(mc); pg(Criaturas.cavalo(l), mc, [-.02, 0, 0]); main.side = THREE.DoubleSide; pg(new THREE.CylinderGeometry(.25, .25, .6, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), main, [-.12, .7, 0]); for (const s of [-1, 1]) pg(new THREE.PlaneGeometry(.6, .34), main, [-.12, .54, s * .252]);
+      pg(new THREE.ConeGeometry(.1, .34, 8), MAT_FERRO2, [.72, 1.07, 0], [0, 0, -2.1]); pg(cil(.11, .16, .34, 10), MAT_FERRO2, [-.1, 1.06, 0]); for (const s of [-1, 1]) { pg(new THREE.SphereGeometry(.085, 10, 8), MAT_FERRO2, [-.1, 1.2, s * .16]); pg(cil(.05, .06, .34, 8), MAT_FERRO2, [-.02, .8, s * .24], [0, 0, .3]); } pg(new THREE.SphereGeometry(.12, 14, 10), MAT_FERRO2, [-.1, 1.36, 0], [0, 0, 0], [1, 1.15, 1]); pg(new THREE.BoxGeometry(.05, .03, .16), MAT_BRASA, [.0, 1.37, 0]); pg(new THREE.ConeGeometry(.05, .3, 7), main, [-.16, 1.56, 0], [0, 0, .5]); pg(cil(.015, .02, 1.3, 6), MAT_MADEIRA, [.15, 1, .28], [0, 0, -1.2]); pg(new THREE.ConeGeometry(.04, .18, 6), MAT_ACO, [.8, 1.25, .28], [0, 0, -1.2]); pg(cil(.16, .16, .04, 14).rotateX(Math.PI / 2), main, [-.08, 1, -.25]); seta(g, -.1, 1.86);
+    } else { // carruagem real: negra e dourada, com o Rei dentro
+      const ng = MF(0x221a1c, 'madeira', { esc: .8, roughness: .35 }); pg(new THREE.BoxGeometry(l * .8, .16, .6), ng, [0, .38, 0]); pg(new THREE.BoxGeometry(l * .8 + .05, .05, .66), MAT.ouro, [0, .48, 0]); for (const x of [-1, 1]) for (const z of [-1, 1]) { pg(cil(.03, .03, .62, 7), MAT.ouro, [-.08 + x * l * .27, .78, z * .27]); pg(new THREE.ConeGeometry(.045, .2, 6), MAT_FERRO2, [-.08 + x * l * .27, 1.24, z * .3]); }
+      const tt = new THREE.CylinderGeometry(.38, .38, l * .62, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2); pg(tt, MV(0x6c1420), [-.08, 1.08, 0], [0, 0, 0], [1, .45, 1]); const co = Criaturas.coroa(.17); co.position.set(-.08, 1.3, 0); g.add(co); const rei = Criaturas.reizinho(); rei.scale.setScalar(.4); rei.position.set(-.02, .42, 0); rei.rotation.y = 1.57; g.add(rei);
+      rodas(g, [-l * .28, l * .28], [-.38, .38], .29); for (const s of [-1, 1]) lanterna(l * .43, s * .24); seta(g, l * .3, 1.2);
     }
     raiz.userData.mats = mats; return raiz;
   }
 
-  const TEX_ZZZ = texCanvas(160, 100, g => { g.font = '900 64px system-ui, sans-serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#2a1366'; g.fillStyle = '#9fe4ff'; for (const [t, x, y, s] of [['Z', 42, 84, 1], ['z', 88, 62, .85], ['z', 124, 40, .65]]) { g.save(); g.translate(x, y); g.scale(s, s); g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); } });
-  const st = { ativo: false, N: 5, vs: [], e: null, real: -1, nv: null, t: 0, ocioso: 0, dica: null, fim: false, fala: 0, vez: 0, tm: null, torres: [] };
+  const TEX_ZZZ = texCanvas(160, 100, g => { g.font = '900 64px Georgia, serif'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#1a0e10'; g.fillStyle = '#e8d8b0'; for (const [t, x, y, s] of [['Z', 42, 84, 1], ['z', 88, 62, .85], ['z', 124, 40, .65]]) { g.save(); g.translate(x, y); g.scale(s, s); g.strokeText(t, 0, 0); g.fillText(t, 0, 0); g.restore(); } });
+  const st = { ativo: false, N: 5, M: 5, vs: [], e: null, real: -1, nv: null, t: 0, ocioso: 0, dica: null, fim: false, fala: 0, vez: 0, tm: null, torres: [] };
   const rc = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  const mundoX = cx => cx - st.N / 2 + .5, mundoZ = cy => cy - st.N / 2 + .5;
+  const mundoX = cx => cx - st.N / 2 + .5, mundoZ = cy => cy - st.M / 2 + .5;
   function limpar() { soltar(G); st.vs = []; st.e = null; }
   function carregar(nv) {
-    limpar(); st.ativo = true; st.fim = false; st.t = 0; st.ocioso = 0; st.dica = null; st.nv = nv; st.N = nv.n; const N = st.N; st.tm = temaCenario(nv.tema, nv.hora); st.torres = enfeites(st.tm, N);
-    const e = U.criar(N, nv.veic.map(([t, x, y, l, eixo, d, dorme]) => ({ t, x, y, l, h: eixo === 'h', d, dorme: !!dorme }))); st.e = e; st.real = e.v.findIndex(q => q.t === 'real');
+    limpar(); st.ativo = true; st.fim = false; st.t = 0; st.ocioso = 0; st.dica = null; st.nv = nv; st.N = nv.n; st.M = nv.m || nv.n; const N = st.N, M = st.M; st.tm = temaCenario(nv.tema, nv.hora); st.torres = enfeites(st.tm, N, M);
+    const e = U.criar(N, nv.veic.map(([t, x, y, l, eixo, d, dorme]) => ({ t, x, y, l, h: eixo === 'h', d, dorme: !!dorme })), M); st.e = e; st.real = e.v.findIndex(q => q.t === 'real');
     // pátio
-    const PX = 72, tp = texCanvas(N * PX, N * PX, (x, w, h) => { const b = new THREE.Color(st.tm.rua), q = new THREE.Color(); x.fillStyle = cssH(b.clone().multiplyScalar(.6)); x.fillRect(0, 0, w, h);
-      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { q.copy(b).multiplyScalar((i + j) % 2 ? .93 : 1.06).multiplyScalar(.97 + Math.random() * .06); x.fillStyle = cssH(q); x.beginPath(); x.roundRect(i * PX + 2, j * PX + 2, PX - 4, PX - 4, 9); x.fill(); x.fillStyle = 'rgba(255,255,255,.16)'; x.fillRect(i * PX + 9, j * PX + 5, PX - 18, 3); x.fillStyle = 'rgba(40,20,60,.12)'; x.fillRect(i * PX + 9, j * PX + PX - 8, PX - 18, 3); } });
-    const patio = new THREE.Mesh(new THREE.BoxGeometry(N, .3, N), new THREE.MeshStandardMaterial({ map: tp, roughness: .85 })); patio.position.y = -.17; patio.receiveShadow = true; G.add(patio);
-    const moldura = new THREE.Mesh(new THREE.BoxGeometry(N + .4, .22, N + .4), MAT.ouro); moldura.position.y = -.32; G.add(moldura);
+    const PX = 96, tp = texCanvas(N * PX, M * PX, (x, w, h) => { const b = new THREE.Color(st.tm.rua), q = new THREE.Color(); Foto.pintar(x, 'calcada', 0, 0, w, h, PX * 3, hexMix(st.tm.rua, 0xffffff, .04));
+      for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { x.fillStyle = (i + j) % 2 ? 'rgba(8,4,4,.24)' : 'rgba(255,235,205,.05)'; x.fillRect(i * PX, j * PX, PX, PX); x.strokeStyle = 'rgba(6,3,3,.62)'; x.lineWidth = 3; x.strokeRect(i * PX + 1, j * PX + 1, PX - 2, PX - 2); } });
+    const patio = new THREE.Mesh(new THREE.BoxGeometry(N, .3, M), new THREE.MeshStandardMaterial({ map: tp, bumpMap: tp, bumpScale: 2.5, roughness: .8 })); patio.position.y = -.17; patio.receiveShadow = true; patio.userData.proprio = true; G.add(patio);
+    const moldura = new THREE.Mesh(new THREE.BoxGeometry(N + .4, .22, M + .4), MAT.ouro); moldura.position.y = -.32; G.add(moldura);
     for (const q of e.v) {
       const cor = q.t === 'real' ? 0xffc83a : CORES[(q.x * 3 + q.y * 5 + q.l) % CORES.length], m = modelo(q.t, q.l, cor), cs = U.celulas(q), cx = cs.reduce((a, c) => a + c[0], 0) / q.l, cy = cs.reduce((a, c) => a + c[1], 0) / q.l;
       m.position.set(mundoX(cx), 0, mundoZ(cy)); m.rotation.y = q.h ? (q.d > 0 ? 0 : Math.PI) : (q.d > 0 ? -Math.PI / 2 : Math.PI / 2); m.scale.setScalar(.98);
@@ -120,9 +108,9 @@ const Saida = (() => {
   return {
     cena, cam, fx: [fx, fxC, fxB, clima], get ativo() { return st.ativo; }, carregar, sair,
     enquadrar() {
-      if (!st.e) return; const a = L.tab.w / L.tab.h, tg = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); cam.aspect = a; const N = st.N;
-      const dV = (N * 1.15 / .74) / (2 * tg) * .86, dH = (N * 1.2) / (2 * tg * a), d = Math.max(dV, dH) + 1.2;
-      cam.position.set(0, d * .86, d * .5); cam.lookAt(0, 0, 0); cam.clearViewOffset(); cam.setViewOffset(L.tab.w, L.tab.h, 0, L.tab.h * .09, L.tab.w, L.tab.h); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      if (!st.e) return; const a = L.tab.w / L.tab.h, tg = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); cam.aspect = a; const deitado = L.paisagem && st.M > st.N, N = deitado ? st.M : st.N, M = deitado ? st.N : st.M; // tela deitada: a câmera olha o pátio de lado, e ele fica largo
+      const dV = (M * 1.15 / .74) / (2 * tg) * .86, dH = (N * (L.paisagem ? 1.62 : 1.2)) / (2 * tg * a), d = Math.max(dV, dH) + 1.2; // deitada: sobra lugar à esquerda para o painel e o Rei
+      cam.position.set(deitado ? d * .5 : 0, d * .86, deitado ? 0 : d * .5); cam.lookAt(0, 0, 0); cam.clearViewOffset(); cam.setViewOffset(L.tab.w, L.tab.h, L.paisagem ? -L.tab.w * .1 : 0, L.tab.h * (L.paisagem ? .02 : .09), L.tab.w, L.tab.h); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     },
     async entrada() {
       for (const v of st.vs) { v.m.scale.setScalar(.01); v.sy = st.e.v[v.id].dorme ? .72 : 1; }
