@@ -73,7 +73,7 @@ export function onibus(M, x, z, ry) {
 
 // ---------- céu ----------
 const CEU_FRAG = /* glsl */`
-  varying vec3 vDir; uniform sampler2D tRuido; uniform vec3 uSol, uAlto, uMeio, uBaixo, uNuvem, uNuvemS, uDiscoC, uCid; uniform float uTam, uCobre, uT;
+  varying vec3 vDir; uniform sampler2D tRuido; uniform vec3 uSol, uAlto, uMeio, uBaixo, uNuvem, uNuvemS, uDiscoC, uCid; uniform float uTam, uCobre, uT, uVeu; uniform vec3 uVeuC;
   float fbm(vec2 q) { return texture2D(tRuido, q).r * .56 + texture2D(tRuido, q * 2.7 + .31).r * .26 + texture2D(tRuido, q * 7.1 + .7).r * .12 + texture2D(tRuido, q * 15.).g * .06; }
   void main() {
     vec3 d = normalize(vDir); float h = d.y, s = max(0., dot(d, uSol));
@@ -89,11 +89,12 @@ const CEU_FRAG = /* glsl */`
     float a = atan(d.x, -d.z), topo = 0.; for (int k = 0; k < 2; k++) { float e = k == 0 ? 46. : 27., b = floor(a * e + float(k) * .4), pr = fract(sin(b * 12.98 + float(k)) * 4375.5), pr2 = fract(sin(b * 4.1 + 2.) * 911.7); topo = max(topo, .006 + .045 * pr * pr2); }
     c = mix(c, mix(uCid, uBaixo, .45), (1. - smoothstep(topo - .0012, topo + .0012, h)) * .85);
     if (h < 0.) c = mix(c, uCid * .55, smoothstep(0., -.25, h));
+    c = mix(c, uVeuC, uVeu);
     gl_FragColor = vec4(c, 1.);
     #include <colorspace_fragment>
   }`;
 function ceu(ruido) {
-  const C = () => ({ value: new THREE.Color() }), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, uniforms: { tRuido: { value: ruido }, uSol: { value: SOL }, uAlto: C(), uMeio: C(), uBaixo: C(), uNuvem: C(), uNuvemS: C(), uDiscoC: C(), uCid: C(), uTam: { value: .996 }, uCobre: { value: .5 }, uT: { value: 0 } }, vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: CEU_FRAG });
+  const C = () => ({ value: new THREE.Color() }), m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false, uniforms: { tRuido: { value: ruido }, uSol: { value: SOL }, uAlto: C(), uMeio: C(), uBaixo: C(), uNuvem: C(), uNuvemS: C(), uDiscoC: C(), uCid: C(), uTam: { value: .996 }, uCobre: { value: .5 }, uT: { value: 0 }, uVeu: { value: 0 }, uVeuC: C() }, vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: CEU_FRAG });
   const o = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), m); o.frustumCulled = false; o.renderOrder = -10; return o;
 }
 
@@ -190,17 +191,18 @@ export function criarCenario(cena, renderer, tx, ruido, qual) {
 
   // ---------- o lugar da fase: três trechos iguais que andam com o pelotão ----------
   const gPista = new THREE.PlaneGeometry(LARG * 2 + .4, PERIODO); gPista.rotateX(-Math.PI / 2); gPista.translate(0, 0, -PERIODO / 2); D(gPista);
-  const trechos = [0, 1, 2].map(() => { const g = new THREE.Group(); cena.add(g); return g; });
-  let lugar = '', info = {}, doLugar = [];
+  // cada lugar montado fica guardado: a bifurcação troca de um para outro sem parar o jogo
+  let trechos = [], lugar = '', info = {}; const prontos = new Map(); let corNevoa = new THREE.Color(), perto0 = 40, longe0 = 250;
   // chamas do cenário: fogo de desenho que sobe devagar
   const gQ = D(new THREE.PlaneGeometry(1, 1)); gQ.translate(0, .5, 0);
   const mFogo = D(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { tRuido: { value: ruido }, uT: { value: 0 } },
     vertexShader: 'attribute vec4 aF; varying vec2 vU; varying float vS; void main(){ vU = uv; vS = fract(aF.x * .37 + aF.z * .17); vec3 c = (modelMatrix * vec4(aF.xyz, 1.)).xyz, r = normalize(vec3(viewMatrix[0][0], 0., viewMatrix[2][0])); vec3 p = c + r * position.x * aF.w * 1.1 + vec3(0., position.y * aF.w * 1.7, 0.); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }',
     fragmentShader: 'uniform sampler2D tRuido; uniform float uT; varying vec2 vU; varying float vS; void main(){ vec2 u = vec2(vU.x * 2. - 1., vU.y); float n = texture2D(tRuido, vec2(u.x * .14 + vS, u.y * .26 - uT * .24 + vS * 3.)).r * .6 + texture2D(tRuido, vec2(u.x * .42 + vS * 2., u.y * .66 - uT * .5)).r * .4; float x = u.x + (n - .5) * 1.7 * u.y, l = .8 * pow(max(0., 1. - u.y), .7) * smoothstep(-.02, .1, u.y); float k = 1. - smoothstep(0., max(l, .01), abs(x) + max(0., .62 - n) * u.y * 1.5); if (k < .01) discard; vec3 c = mix(vec3(.9, .1, .01), vec3(1., .42, .06), smoothstep(.1, .5, k)); c = mix(c, vec3(1., .82, .42), smoothstep(.5, .95, k)); float a = smoothstep(0., .34, k) * (1. - u.y * .5); gl_FragColor = vec4(c * (1. + k * 1.5), a); \n#include <colorspace_fragment>\n gl_FragColor = vec4(gl_FragColor.rgb * a, a * .35); }' })); mFogo.blending = THREE.CustomBlending; mFogo.blendSrc = THREE.OneFactor; mFogo.blendDst = THREE.OneMinusSrcAlphaFactor;
   function chamas(lista) { const g = new THREE.InstancedBufferGeometry(); g.index = gQ.index; g.setAttribute('position', gQ.attributes.position); g.setAttribute('uv', gQ.attributes.uv); g.setAttribute('aF', new THREE.InstancedBufferAttribute(new Float32Array(lista.flat()), 4)); g.instanceCount = lista.length; return g; }
-  function montar(nome) {
-    if (nome === lugar) return; lugar = nome; for (const o of doLugar) o.dispose(); doLugar = []; for (const g of trechos) { g.clear(); g.userData.s = undefined; }
-    const M = { conc: new Mescla(), aco: new Mescla(), lata: new Mescla(), vidro: new Mescla(), cid: new Mescla() }; info = (LUGARES[nome] || ponteSuspensa)(M, semente(4242));
+  function largar(nome) { const p = prontos.get(nome); if (!p) return; for (const o of p.doLugar) o.dispose(); for (const g of p.trechos) { g.clear(); g.removeFromParent(); } prontos.delete(nome); }
+  function construir(nome) {
+    if (prontos.has(nome)) return prontos.get(nome);
+    const doLugar = [], trechos = [0, 1, 2].map(() => new THREE.Group()), M = { conc: new Mescla(), aco: new Mescla(), lata: new Mescla(), vidro: new Mescla(), cid: new Mescla() }, info = (LUGARES[nome] || ponteSuspensa)(M, semente(4242));
     if (!info.ponte) M.conc.caixa(0, -.62, -60, LARG * 2 + .4, 1.2, 120, { cor: .5 });
     const L = [[gPista, mAsf, false]]; for (const [k, m, p] of [['conc', mConc, true], ['aco', mAco, true], ['lata', mLata, true], ['vidro', mVidro, false], ['cid', mCid, nome === 'ruinas']]) if (M[k].p.length) { const g = M[k].pronta(); doLugar.push(g); L.push([g, m, p]); }
     let gF = null; if (info.fogos?.length) doLugar.push(gF = chamas(info.fogos));
@@ -208,6 +210,10 @@ export function criarCenario(cena, renderer, tx, ruido, qual) {
       for (const [geo, mat, proj] of L) { const m = new THREE.Mesh(geo, mat); if (proj === 'b') m.userData.borda = true; else { m.receiveShadow = mat !== mCid; m.castShadow = proj && qual > 0; m.userData.semSombra = !proj; } g.add(m); }
       if (gF) { const m = new THREE.Mesh(gF, mFogo); m.frustumCulled = false; m.renderOrder = 2; m.userData.borda = true; g.add(m); }
     }
+    const p = { doLugar, trechos, info }; prontos.set(nome, p); return p;
+  }
+  function montar(nome) {
+    if (nome === lugar) return; for (const g of trechos) g.removeFromParent(); lugar = nome; ({ trechos, info } = construir(nome)); for (const g of trechos) { g.userData.s = undefined; cena.add(g); }
     uTipo.value = info.piso || 0; agua.visible = !info.lava && (info.ponte || info.mar !== undefined); agua.position.y = info.mar ?? -46; for (const n of nevoas) n.visible = !!info.ponte; for (const c of cidades) c.visible = !!info.cidade; for (const x of fumos) x.visible = !info.perto;
     chao.visible = info.terra >= 0 && !info.ponte; chao.scale.x = info.mar !== undefined ? .18 : 1; lava.visible = !!info.lava; cai.visible = !!info.cai; if (info.cai) { const [cor, cor2, vy, vx, tam] = { neve: ['#f4f8fa', '#dfe8ee', -2.2, .9, .075], cinza: ['#6a625c', '#ff8a2a', -.7, .7, .055], brasa: ['#ffb040', '#ff5a1a', 1.5, .5, .05] }[info.cai]; const u = mCai.uniforms; u.uC1.value.set(cor); u.uC2.value.set(cor2); u.uV.value.set(vx, vy, .4); u.uTam.value = tam; }
   }
@@ -279,15 +285,19 @@ export function criarCenario(cena, renderer, tx, ruido, qual) {
       for (const n of nevoas) n.position.z = -d - 120;
     },
     // muda as cores do lugar: cada nível tem seu clima
-    clima(nome, de, tempo) {
+    clima(nome, de, tempo, corre) {
       const c = CLIMAS[nome] || CLIMAS.tarde, L = CLIMAS[de] || c; montar(L.lugar); if (L.terra || c.terra) mChao.color.set(L.terra || c.terra); const u = domo.material.uniforms; u.uAlto.value.set(c.alto); u.uMeio.value.set(c.meio); u.uBaixo.value.set(c.baixo); u.uNuvem.value.set(c.nuvem); u.uNuvemS.value.set(c.nuvemS); u.uDiscoC.value.set(c.disco); u.uCid.value.set(c.cidade); u.uTam.value = c.tamDisco; u.uCobre.value = c.cobre;
       const chove = c.chuva || tempo === 'chuva', nevoa = tempo === 'neblina', a = mAgua.uniforms, piso = L.lugar === 'neve' ? L : c; if (chove && !c.chuva) u.uCobre.value = .32;
-      cena.fog.color.set(c.nevoa); cena.fog.near = nevoa ? 14 : c.longe[0]; cena.fog.far = nevoa ? 88 : chove ? Math.min(160, c.longe[1]) : c.longe[1];
+      corNevoa.set(c.nevoa); if (!corre) cena.fog.color.copy(corNevoa); perto0 = nevoa ? 14 : c.longe[0]; longe0 = nevoa ? 88 : chove ? Math.min(160, c.longe[1]) : c.longe[1]; cena.fog.near = perto0; cena.fog.far = longe0;
       mAsf.color.set(piso.asfalto); uFaixa.value.set(piso.faixa); uPoste.value = L.lugar === 'avenida' ? 1.6 * Math.min(1, c.noite + .15) : 0; uMolha.value = chove ? .95 : c.molhado; uChuva.value = chove ? 1 : 0; chuva.visible = !!chove && L.lugar !== 'neve'; mCh.uniforms.uC.value.set(c.baixo).lerp(new THREE.Color('#ffffff'), .35);
       a.uCor.value.set(c.agua); a.uCeuA.value.set(c.alto); a.uCeuB.value.set(c.baixo); a.uSolC.value.set(c.disco); mCid.color.set(c.predio); mCid.emissiveIntensity = c.noite; mAco.color.set(c.aco); mConc.color.set(c.conc); mNev.uniforms.uCor.value.set(c.nevoa); refletirCeu(); return c;
     },
+    // monta antes os lugares da partida (nomes de clima) e larga os que não servem mais
+    guardar(nomes) { const L = new Set(nomes.map(n => CLIMAS[n].lugar)); for (const n of [...prontos.keys()]) if (!L.has(n) && n !== lugar) largar(n); for (const n of L) construir(n); },
+    // neblina que fecha na troca de caminho: v de 0 a 1; dist = distância da câmera ao pelotão
+    cortina(v, dist, dt) { const f = cena.fog; f.color.lerp(corNevoa, Math.min(1, dt * 5)); const q = v * v * (3 - 2 * v); f.near = perto0 + (dist - 9 - perto0) * q; f.far = longe0 + (dist + 9 - longe0) * Math.pow(q, .35); const u = domo.material.uniforms; u.uVeu.value = q; u.uVeuC.value.copy(f.color); },
     sombras(sim) { ligado = sim; },
     get lugar() { return info; },
-    dispose() { ambiente(null); alvoCeu?.dispose(); pmrem?.dispose(); for (const o of [...lixo, ...doLugar]) o.dispose(); cena.fog = null; },
+    dispose() { ambiente(null); alvoCeu?.dispose(); pmrem?.dispose(); for (const n of [...prontos.keys()]) largar(n); for (const o of lixo) o.dispose(); cena.fog = null; },
   };
 }

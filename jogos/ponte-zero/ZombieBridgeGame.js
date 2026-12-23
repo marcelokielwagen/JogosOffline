@@ -5,7 +5,7 @@
 import { criarSimulacao } from './nucleo/simulacao.js';
 import { carregarRecursos, Cena } from './cena/cena.js';
 import { criarSom } from './audio/som.js';
-import { ARMAS, NIVEIS, CHEFES, DIFICULDADES } from './dados/balanco.js';
+import { ARMAS, NIVEIS, CHEFES, DIFICULDADES, ROTAS } from './dados/balanco.js';
 
 const BASE = new URL('./', import.meta.url);
 const HTML = `
@@ -59,7 +59,8 @@ export class ZombieBridgeGame {
     } catch (e) { if (!this.#vivo) return; this.#q('texto').textContent = 'Este aparelho não conseguiu abrir o jogo em 3D.'; console.error(e); throw e; }
     if (!this.#vivo) return;
     this.#q('carga').parentElement.hidden = true; this.#mostrar('jogar', true); this.#mostrar('sangue', true); this.#sangue(this.#dados.sangue !== false); this.#menu();
-    this.#ouvir(this.#q('jogar'), 'click', () => this.#comecar());
+    this.#ouvir(this.#q('jogar'), 'click', () => { // montar os caminhos leva um instante: avisa no botão antes
+      const b = this.#q('jogar'); if (b.disabled) return; this.#som.acordar(); b.disabled = true; b.textContent = 'Preparando…'; requestAnimationFrame(() => setTimeout(() => { b.disabled = false; if (this.#vivo) this.#comecar(); }, 0)); });
     this.#ouvir(this.#q('niveis'), 'click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; this.#nivel = +b.dataset.n; this.#som.acordar(); this.#nova(); this.#cena.noMenu = true; this.#menu(); });
     this.#ouvir(this.#q('dif'), 'click', e => { const b = e.target.closest('button'); if (!b) return; this.#dados.dif = +b.dataset.n; this.#salvar(); this.#difs(); });
     this.#ouvir(this.#q('sangue'), 'click', () => { this.#dados.sangue = this.#dados.sangue === false; this.#salvar(); this.#sangue(this.#dados.sangue); });
@@ -77,7 +78,7 @@ export class ZombieBridgeGame {
   // para testes e para o pacote mostrar informações
   get info() { const S = this.#S, i = this.#cena?.R?.info, c = S?.chefe; return S && { nivel: this.#nivel + 1, estado: S.estado, luta: S.luta, d: S.d, n: S.n, esp: S.esp, arma: S.arma, mortos: S.mortos, chefe: c && { vida: c.vida, max: c.max, d: c.d - S.d, estado: c.estado, golpe: c.golpe, fase: c.fase, marcas: S.marcas.length, meio: c.meio, etapa: c.etapa, id: c.id }, zumbis: S.zumbis.length, tiros: S.tiros.length, chamadas: i.render.calls, triangulos: i.render.triangles, memoria: { ...i.memory }, qualidade: this.#qual, jogando: !this.#parado, quadroMs: this.#lento.media }; }
   // avança o jogo na marra (testes): segundos de jogo, com piloto opcional
-  avancar(seg, piloto) { for (let t = 0; t < seg; t += 1 / 60) { piloto?.(this.#S); this.#S.passo(1 / 60); this.#cena.camera(1 / 60, this.#S); this.#cena.fx.atualizar(1 / 60, this.#S); this.#cena.atualizarChefes(1 / 60, this.#S); this.#cena.portoes.atualizar(1 / 60, t, this.#S.d); const E = this.#cena.espera; for (let i = E.length - 1; i >= 0; i--) if ((E[i][0] -= 1 / 60) <= 0) E.splice(i, 1)[0][1](); } this.#cena.quadro(1 / 60, this.#S); this.#hud(1); this.#conferirFim(0); }
+  avancar(seg, piloto) { for (let t = 0; t < seg; t += 1 / 60) { piloto?.(this.#S); this.#S.passo(1 / 60); this.#cena.camera(1 / 60, this.#S); this.#cena.fx.atualizar(1 / 60, this.#S); this.#cena.sur.atualizar(1 / 60, this.#S); this.#cena.atualizarChefes(1 / 60, this.#S); this.#cena.portoes.atualizar(1 / 60, t, this.#S.d); const E = this.#cena.espera; for (let i = E.length - 1; i >= 0; i--) if ((E[i][0] -= 1 / 60) <= 0) E.splice(i, 1)[0][1](); } this.#cena.quadro(1 / 60, this.#S); this.#hud(1); this.#conferirFim(0); }
   get sim() { return this.#S; }
   escolher(n) { this.#nivel = n; this.#nova(); this.#menu(); }
   comecar() { this.#comecar(); }
@@ -100,10 +101,10 @@ export class ZombieBridgeGame {
   }
   #difs() { const d = this.#dados; this.#mostrar('dif', true); this.#q('dif').innerHTML = DIFICULDADES.map((x, i) => `<button data-n="${i}" aria-pressed="${i === d.dif}">${x.nome}</button>`).join(''); }
   #estrela(id) { const d = this.#dados; return d.estrelas[id] || (d.medalhas[id] ? 1 : 0); }
-  #texto(N, C) { const f = this.#dados.veteranos.filter(v => !v.fora).length; this.#q('texto').innerHTML = `<b class="pz-novo">${N.novo}</b>${N.defesa ? `Mova o pelotão para o lado que quer atacar: a muralha bloqueia os tiros. ${CHEFES[N.meios[0].id].nome}, ${CHEFES[N.meios[1].id].nome} e ${C.nome} vêm pela direita, um de cada vez.` : `3 chefes: ${CHEFES[N.meios[0].id].nome}, ${CHEFES[N.meios[1].id].nome} e ${C.nome}.`}${N.heli ? ' O helicóptero ajuda.' : ''}${f ? ` ${f > 1 ? f + ' veteranos vão' : 'Um veterano vai'} com você.` : ''}`; }
+  #texto(N, C) { const f = this.#dados.veteranos.filter(v => !v.fora).length; this.#q('texto').innerHTML = `<b class="pz-novo">${N.novo}</b>${N.defesa ? `Mova o pelotão para o lado que quer atacar: a muralha bloqueia os tiros. ${CHEFES[N.meios[0].id].nome}, ${CHEFES[N.meios[1].id].nome} e ${C.nome} vêm pela direita, um de cada vez.` : `3 chefes: ${CHEFES[N.meios[0].id].nome}, ${CHEFES[N.meios[1].id].nome} e ${C.nome}.`}${N.forks ? ' A pista se divide 3 vezes: um lado é mais difícil, sem aviso.' : ''}${N.heli ? ' O helicóptero ajuda.' : ''}${f ? ` ${f > 1 ? f + ' veteranos vão' : 'Um veterano vai'} com você.` : ''}`; }
   #niveis() { const d = this.#dados; this.#difs(); this.#mostrar('niveis', true); this.#q('niveis').innerHTML = NIVEIS.map((n, i) => { const ab = i <= d.aberto, me = this.#estrela(n.chave); return `<button data-n="${i}" ${ab ? '' : 'disabled'} aria-pressed="${i === this.#nivel}" aria-label="Nível ${i + 1}, ${n.nome}${ab ? me ? `, vencido no ${DIFICULDADES[me - 1].nome}` : '' : ', bloqueado'}"><b>${ab ? i + 1 : CADEADO}</b><span>${n.nome}</span>${me ? `<i${me > 3 ? ' class="mil"' : ''}>${'★'.repeat(me)}</i>` : ''}</button>`; }).join(''); const cx = this.#q('niveis'), sel = cx.querySelector('[aria-pressed="true"]'); if (sel) cx.scrollTop = Math.max(0, sel.offsetTop - cx.offsetTop - 44); }
   #comecar() {
-    for (const n of ['entrada', 'aviso']) this.#q(n).getAnimations().forEach(a => a.cancel()); this.#som.acordar(); this.#nova(); this.#som.musica('acao');
+    for (const n of ['entrada', 'aviso']) this.#q(n).getAnimations().forEach(a => a.cancel()); this.#som.acordar(); this.#nova(); this.#cena.prepararRotas(); this.#som.musica('acao');
     this.#parado = false; this.#cena.noMenu = false; this.#dados.jogos++; this.#dados.nivel = this.#nivel; this.#salvar(); this.#mostrar('painel', false); this.#raiz.querySelector('.pz-hud').hidden = false; this.#mostrar('trilho', true); this.#mostrar('chefe', false); const T0 = this.#S.trecho; const MS = T0.defesa ? [] : T0.meios || []; this.#mostrar('marco', !!MS[0]); this.#mostrar('marco2', !!MS[1]); MS.forEach((m, i) => { this.#q(i ? 'marco2' : 'marco').style.left = `${m.d / T0.comprimento * 100}%`; }); this.#mostrar('horda', !!T0.defesa); this.#raiz.classList.toggle('defesa', !!T0.defesa); this.#mostrar('adr', !!this.#S.trecho.adrenalina); this.#mostrar('conta', true); this.#mostrar('dica', true); this.#raiz.classList.add('jogando'); this.#q('jogar').blur();
   }
   #evento(n, d) {
@@ -128,6 +129,13 @@ export class ZombieBridgeGame {
       case 'hidranteSurge': this.#uma('hid', 'Atire nos hidrantes!', true); break;
       case 'lateral': this.#uma('lateral', 'Pelas laterais!'); break;
       case 'carroVoa': this.#uma('carro', 'Exploda os carros!'); break;
+      case 'forkAbre': this.#avisar('Esquerda ou direita?', true); break;
+      case 'rota': this.#p.vibrar(40); this.#avisar(ROTAS[d.lugar].placa, true); break;
+      case 'rotaFim': this.#avisar(d.dificil ? `Era o difícil! +${d.q}` : 'Era o caminho fácil', true); break;
+      case 'doCeu': if (d.quem === 'gigante') this.#avisar('Gigante!', false); else this.#uma('ceu', 'Do céu!'); break;
+      case 'pousou': if (d.T.custo > 5) this.#p.vibrar(110); break;
+      case 'bombardeio': this.#uma('bombas', 'Bombas! Ache a faixa livre'); break;
+      case 'brota': this.#uma('brota', 'Saindo do chão!'); break;
       case 'grita': this.#uma('grita', 'Gritadora! Derrube-a'); break;
       case 'mina': this.#p.vibrar(70); this.#uma('mina', 'Cuidado com as minas!'); break;
       case 'estouro': this.#p.vibrar(25); break;

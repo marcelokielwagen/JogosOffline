@@ -30,6 +30,14 @@ export const DIFICULDADES = [
   { nome: 'Pesadelo', forca: 2, vida: 1.52, horda: 1.42, aviso: .76, perda: 1.55, vel: 1.18, pausa: .72, elite: .07, segue: 1.1, inicio: 5 },
 ];
 
+// ---------- caminhos da bifurcação ----------
+// cada lugar traz o próprio perigo; placa = nome escrito na entrada; entraY = altura de onde pulam as hordas laterais
+export const ROTAS = {
+  tarde: { placa: 'PONTE', risco: 'queda' }, manha: { placa: 'OBRA', risco: 'brota' }, noite: { placa: 'CIDADE', risco: 'bomba', entraY: 3.4 }, tempestade: { placa: 'SUCATA', risco: 'caminhao', entraY: 2.7 },
+  inverno: { placa: 'NEVE', risco: 'bola', escorrega: true }, mare: { placa: 'PRAIA', risco: 'lateral', lateral: true }, aurora: { placa: 'PORTO', risco: 'carro', entraY: 2.7 }, apocalipse: { placa: 'RUÍNAS', risco: 'meteoro', entraY: 3.4 },
+  brasa: { placa: 'FORNO', risco: 'fogo' }, eclipse: { placa: 'ABISMO', risco: 'desaba' },
+};
+
 export const ZUMBIS = {
   comum: { vida: 30, vel: 2.2, raio: .4, custo: 1, escala: 1, pontos: 1 },
   corredor: { vida: 20, vel: 5.4, raio: .38, custo: 1, escala: .96, pontos: 1 },
@@ -47,6 +55,15 @@ export const ZUMBIS = {
   // gritadora: fica atrás e apressa todos em volta até cair
   gritadora: { vida: 70, vel: 2, raio: .4, custo: 1, escala: 1.02, pontos: 4, grita: 6.5 },
   // elite: alto, rápido e resistente
+  // caçador: anda de quatro, rápido e em zigue-zague, sempre em bando
+  cacador: { vida: 26, vel: 5.6, raio: .42, custo: 1, escala: .98, pontos: 2, ziguezague: 3.4 },
+  // escavador: sai do chão bem perto do pelotão
+  escavador: { vida: 40, vel: 4.2, raio: .4, custo: 1, escala: 1.04, pontos: 2 },
+  // ninhada: ao cair solta três filhotes
+  ninhada: { vida: 120, vel: 1.9, raio: .5, custo: 2, escala: 1.22, pontos: 4, solta: 3 },
+  filhote: { vida: 14, vel: 4.8, raio: .3, custo: 1, escala: .62, pontos: 1 },
+  // gigante: despenca do céu no meio da corrida; porSoldado = vida a mais por soldado do pelotão
+  gigante: { vida: 460, vel: 1.7, raio: .95, custo: 9, escala: 2.35, pontos: 14, gordo: true, porSoldado: 24 },
   elite: { vida: 340, vel: 2.5, raio: .5, custo: 3, escala: 1.2, pontos: 7 },
 };
 

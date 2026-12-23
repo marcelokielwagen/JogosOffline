@@ -400,3 +400,9 @@ O roteiro completo das etapas está em `PROMPT.md`.
 ## Nascente: 800 fases e imagem nova (17/12/2026, publicado)
 - Capítulos M a AB (fases 401 a 800), mesmas mecânicas, gerados por `ferramentas/nascente/gerar-e.mjs 200 600`; nomes novos em `gravar.mjs`.
 - Three.js r187 do próprio site, brilho, cor e reflexo na água (cadeia própria em `jogos/nascente/index.html`, "IMAGEM FINAL"); sw v126, jogo v2.0.
+
+## Soldier Survivor v2.0: caminhos surpresa e perigos do céu (23/12/2026, publicado)
+- **Bifurcação** 3 vezes por nível (menos na Muralha): `bifurcar` em `dados/fases.js` abre o espaço; `escolherRota` em `nucleo/simulacao.js` sorteia lugares e o lado difícil a cada partida; `ROTAS` em `dados/balanco.js` diz o perigo de cada lugar. Difícil: horda maior e prêmio em soldados no fim.
+- Troca de lugar sem parar: `guardar`, `montar` e `cortina` (neblina) em `cena/ponte.js`; `prepararRotas` em `cena/cena.js` desenha tudo antes para não travar. Placas, avião e curva da estrada em `cena/surpresas.js` (novo, já na lista do `sw.js`).
+- Do céu: gigante, grupos e bombardeio (uma faixa livre). Inimigos novos: caçador, escavador, ninhada com filhotes, gigante.
+- Testes: `ferramentas/ponte-zero/bifurcacao.mjs` (fotos) e `equilibrio.mjs`.

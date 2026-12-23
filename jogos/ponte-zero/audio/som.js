@@ -83,6 +83,13 @@ export function criarSom(ligado) {
         case 'estouro': if (passou('es', .08)) tocar('gosma', { v: 1, pan: d.x / 8, vel: varia(.08) * .8 }); break;
         case 'mina': tocar('barril', { v: .9, pan: d.x / 8, vel: varia(.05) * 1.1 }); abaixar(.5, .4); break;
         case 'grita': if (passou('gr', 1.2)) tocar('grito', { v: .42, pan: d.x / 8, vel: 1.45 }); break;
+        case 'forkAbre': tocar('virou', { v: .8, vel: .8 }); break;
+        case 'rota': tocar('onda', { v: .6, vel: .7 }); break;
+        case 'rotaFim': tocar(d.dificil ? 'portaoMuito' : 'virou', { v: .9 }); if (d.q > 0) chegam(d.q, .2); break;
+        case 'doCeu': tocar('assobio', { v: .9, vel: d.quem === 'gigante' ? .7 : 1 }); break;
+        case 'pousou': if (d.T.custo > 5) { tocar('pancada', { v: 1, pan: d.x / 8, vel: .8 }); tocar('explosao2', { v: .5, vel: .7 }); tocar(RUGE.operario, { v: .8, em: .25, vel: 1.3 }); abaixar(.4, .9); } else if (passou('po', .12)) tocar('pisada', { v: .8, pan: d.x / 8, vel: varia(.1) }); break;
+        case 'bombardeio': tocar('assobio', { v: .9, em: .5 }); tocar('assobio', { v: .8, em: 1.3, vel: 1.1 }); break;
+        case 'brota': tocar('pisada', { v: .9, vel: .8 }); tocar(um('gemido', 4), { v: .7, em: .2, vel: .8 }); break;
         case 'salta': if (passou('sa', .25)) tocar(um('gemido', 4), { v: .7, pan: d.x / 8, vel: 1.35 }); break;
         case 'cuspe': if (passou('cu', .2)) tocar('cuspe', { v: .8, pan: d.x / 8, vel: varia(.1) }); break;
         case 'mergulhou': case 'emergiu': tocar('agua', { v: 1, pan: d.x / 9 }); break;

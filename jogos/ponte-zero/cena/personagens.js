@@ -79,12 +79,15 @@ const CORES = /* glsl */`
     else if (mt == 11) c = va > 0 ? K : uCamo[0] * .7;
     c *= 1. - .35 * smoothstep(.5, .05, vRep.y) * n1.g * 1.6;
   #elif TIPO == 1
+    // 9 caçador, 10 escavador, 11 ninhada, 12 filhote, 13 gigante
     // va: 0 comum, 1 corredor, 2 cuspidor, 3 escudeiro, 4 inchado, 5 rastejador, 6 saltador, 7 gritadora, 8 elite
     bool fogo = fract(vAn.w + .1) > .4;
     if (mt == 0) {
-      c = s1 < .4 ? vec3(.24, .27, .17) : s1 < .72 ? vec3(.2, .25, .22) : vec3(.33, .3, .2); if (va == 1) c = vec3(.38, .22, .15); if (va == 2) c = vec3(.27, .15, .27); if (va == 4) c = vec3(.42, .36, .1); if (va == 6) c = vec3(.27, .16, .14); if (va == 7) c = vec3(.45, .44, .42); if (va == 8) c = vec3(.17, .1, .1);
+      c = s1 < .4 ? vec3(.24, .27, .17) : s1 < .72 ? vec3(.2, .25, .22) : vec3(.33, .3, .2); if (va == 1) c = vec3(.38, .22, .15); if (va == 2) c = vec3(.27, .15, .27); if (va == 4) c = vec3(.42, .36, .1); if (va == 6) c = vec3(.27, .16, .14); if (va == 7) c = vec3(.45, .44, .42); if (va == 8) c = vec3(.17, .1, .1); if (va == 9) c = vec3(.2, .13, .12); if (va == 10) c = vec3(.3, .2, .11); if (va == 11) c = vec3(.46, .2, .24); if (va == 12) c = vec3(.55, .3, .3); if (va == 13) c = vec3(.21, .1, .085);
       c = mix(c, c * vec3(.45, .3, .34), smoothstep(.5, .62, n1.r)); float veia = 1. - smoothstep(.0, .02, abs(n2.r - .5)); c = mix(c, vec3(.1, .05, .09), veia * .45); rug = .5;
       if (va == 4) { float pu = smoothstep(.62, .7, n2.g); c = mix(c, vec3(.75, .62, .08), pu); luz = pu * .35; }
+      if (va == 11) { float pu = smoothstep(.6, .68, n2.g); c = mix(c, vec3(.85, .3, .3), pu); luz = pu * .3; }
+      if (va == 13) { float fe = 1. - smoothstep(.0, .035, abs(n1.r - .5)); c = mix(c, vec3(.95, .2, .03), fe); luz = fe * 1.1; }
     }
     else if (mt == 1) {
       // roupas de gente comum, e algumas de trabalho: polícia, enfermagem, obra, escritório
@@ -92,11 +95,11 @@ const CORES = /* glsl */`
       if (r >= 7. && r < 8.) { c = mix(c, vec3(.7, .7, .55), step(.62, fract(vRep.y * 6.5))); }
       else if (r >= 3. && r < 4.) { vec2 q = step(.55, fract(vRep.xy * 11.)); c *= .62 + .2 * (q.x + q.y); }
       else if (r < 1.) c *= .7 + .3 * step(.5, fract(vRep.y * 9.));
-      if (va == 1) c = vec3(.19, .05, .035); if (va == 2) c = vec3(.27, .3, .06); if (va == 3) c = vec3(.03, .04, .065); if (va == 7) c = vec3(.5, .48, .45); if (va == 8) c = vec3(.045, .04, .045);
+      if (va == 1) c = vec3(.19, .05, .035); if (va == 2) c = vec3(.27, .3, .06); if (va == 3) c = vec3(.03, .04, .065); if (va == 7) c = vec3(.5, .48, .45); if (va == 8) c = vec3(.045, .04, .045); if (va == 9) c = vec3(.09, .035, .03); if (va == 10) c = vec3(.25, .17, .09); if (va == 11) c = vec3(.3, .24, .28); if (va == 13) c = vec3(.05, .035, .035);
     }
     else if (mt == 2) c = s3 < .4 ? vec3(.06, .07, .1) : s3 < .7 ? vec3(.13, .1, .07) : vec3(.05, .05, .055);
     else if (mt == 6) { c = s2 < .4 ? vec3(.02, .017, .015) : s2 < .7 ? vec3(.1, .055, .03) : vec3(.25, .24, .22); if (va == 7) c = vec3(.4, .4, .38); }
-    else if (mt == 8) { c = va == 8 ? vec3(1., .1, .03) : va == 1 ? vec3(1., .4, .1) : vec3(.85, .82, .6); luz = va == 8 ? 1.6 : .35; }
+    else if (mt == 8) { c = va == 8 ? vec3(1., .1, .03) : va == 1 ? vec3(1., .4, .1) : va == 9 || va == 13 ? vec3(1., .55, .05) : vec3(.85, .82, .6); luz = va == 8 || va == 9 || va == 13 ? 1.6 : .35; }
     else if (mt == 11) c = s1 < .5 ? vec3(.25, .04, .035) : vec3(.06, .11, .2);
     if (pano) { float ras = smoothstep(.66, .7, n2.a * .5 + n1.g * .62); c = mix(c, vec3(.13, .07, .06), ras * .8); c *= .62 + .5 * n1.g; }
     if (mt <= 3 || mt == 6 || mt == 9) { float sang = smoothstep(.6, .72, n1.a * (.6 + s1 * .4) + (mt == 0 ? .05 : 0.)) * uSangue; c = mix(c, vec3(.13, .006, .006), sang); rug = mix(rug, .24, sang); }

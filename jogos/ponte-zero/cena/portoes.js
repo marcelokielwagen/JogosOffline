@@ -86,7 +86,8 @@ export function criarPortoes(cena, S, ruido) {
   const obras = new Map();
   function obra(o) {
     const g = new THREE.Group(); cena.add(g); let L = null, s = null, n = obras.size;
-    if (o.tipo === 'carro') { const m = carro(n + 1)(g); m.rotation.y = (o.caiu ? .35 : .12) * (n % 2 ? 1 : -1) + (n % 3 === 0 ? Math.PI : 0); g.position.set(o.x, 0, -o.d); ({ L, s } = rotulo()); s.position.y = 2; s.scale.set(1.3, .65, 1); g.add(s); }
+    if (o.tipo === 'ilha') { /* desenhada em surpresas.js */ }
+    else if (o.tipo === 'carro') { const m = carro(n + 1)(g); m.rotation.y = (o.caiu ? .35 : .12) * (n % 2 ? 1 : -1) + (n % 3 === 0 ? Math.PI : 0); g.position.set(o.x, 0, -o.d); ({ L, s } = rotulo()); s.position.y = 2; s.scale.set(1.3, .65, 1); g.add(s); }
     else if (o.tipo === 'escombro') { const P = new Pecas(); for (const [x, y, z, r, c] of [[0, .5, 0, .85, '#6a635a'], [.55, .35, .3, .5, '#8a8276'], [-.55, .3, .2, .5, '#544e47'], [.1, 1.1, -.1, .45, '#8a8276'], [-.3, .9, .4, .34, '#7a4a30']]) P.por(new THREE.IcosahedronGeometry(r, 1), c, { x, y, z, ry: x * 5, s: [1, .8, .9] }); com(P)(g); g.position.set(o.x, 0, -o.d); ({ L, s } = rotulo()); s.position.y = 1.9; s.scale.set(1.3, .65, 1); g.add(s); }
     else if (o.tipo === 'muralha') { // muralha comprida de concreto, com faixa amarela e preta no alto e blocos marcados
       const P = new Pecas(), c = o.d1 - o.d0, w = o.x1 - o.x0;

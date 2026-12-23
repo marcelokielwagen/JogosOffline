@@ -12,6 +12,7 @@ import { criarCenario, CLIMAS } from './ponte.js';
 import { criarEfeitos } from './efeitos.js';
 import { criarPortoes } from './portoes.js';
 import { criarHeli } from './helicoptero.js';
+import { criarSurpresas, entortar, porCurva, desvio } from './surpresas.js';
 import { ARMAS } from '../dados/balanco.js';
 import { MAX_TIROS, MAX_ZUMBIS } from '../nucleo/simulacao.js';
 
@@ -22,13 +23,13 @@ export async function carregarRecursos(base, progresso) {
 const CHAVE = new THREE.Vector3(-.72, .86, .34).normalize(); // sol de lado: dá volume e sombra comprida
 
 // roupa e corpo de cada tipo de zumbi
-const VAR = { corredor: 1, atirador: 2, escudeiro: 3, inchado: 4, rastejador: 5, saltador: 6, gritadora: 7, elite: 8 };
+const VAR = { corredor: 1, atirador: 2, escudeiro: 3, inchado: 4, rastejador: 5, saltador: 6, gritadora: 7, elite: 8, cacador: 9, escavador: 10, ninhada: 11, filhote: 12, gigante: 13 };
 
 export class Cena {
   constructor(caixa, rec, qual) {
     this.caixa = caixa; this.qual = qual; this.rec = rec;
     const R = this.R = new THREE.WebGLRenderer({ antialias: qual === 0, powerPreference: 'high-performance' });
-    R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.3; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false;
+    R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.3; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.info.autoReset = false; entortar(R.getContext());
     R.domElement.className = 'pz-tela'; caixa.prepend(R.domElement);
     this.cena = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(48, 1, .5, 480);
     const sol = this.sol = new THREE.DirectionalLight('#ffe2b0', 3.2); sol.castShadow = true; sol.shadow.mapSize.setScalar(qual > 1 ? 2048 : 1024);
@@ -41,7 +42,7 @@ export class Cena {
     this.zum = new Multidao(this.cena, M.zumbi, 'zumbi', { max: MAX_ZUMBIS + 80, tipo: 1, ruido: r, lods, limites: lz, reflexo, pal: { brilho: '#9dff3a' } });
     this.gor = new Multidao(this.cena, M.gordo, 'gordo', { max: 60, tipo: 1, ruido: r, lods, limites: lz.map(x => x + 8), reflexo });
     MODELOS.forEach(f => this.sold.acessorio(f())); ACESSORIOS_Z.forEach(f => this.zum.acessorio(f()));
-    this.fx = criarEfeitos(this.cena, r, MAX_TIROS); this.heli = criarHeli(this.cena, r);
+    this.fx = criarEfeitos(this.cena, r, MAX_TIROS); this.heli = criarHeli(this.cena, r); this.sur = criarSurpresas(this.cena, r); this.curva = 0; this.curvaRota = 0; this.cort = 0; this.luzAlvo = null;
     this.portoes = null; this.chefe = null; this.meios = []; this.nomes = []; this.t = 0; this.camX = 0; this.camD = 0; this.zoom = 1; this.tremor = 0; this.luta = 0; this.V = new THREE.Vector3(); this.comPos = qual > 0; this.espera = [];
     this.#posproc(); this.medir();
   }
@@ -62,9 +63,21 @@ export class Cena {
     const larg = this.emPe ? 8.3 : 15; this.dist = THREE.MathUtils.clamp(larg / 2 / (Math.tan(this.cam.fov * Math.PI / 360) * as), 14, 24);
   }
   novaPartida(S) {
-    this.portoes?.dispose(); this.portoes = criarPortoes(this.cena, S, this.rec.ruido); this.camX = S.x; this.camD = S.d; this.zoom = 1; this.luta = 0; this.S = S; this.noMenu = true; this.menu = this.menu ?? 1; this.fx.limpar(); this.espera.length = 0;
+    this.portoes?.dispose(); this.portoes = criarPortoes(this.cena, S, this.rec.ruido); this.camX = S.x; this.camD = S.d; this.zoom = 1; this.luta = 0; this.S = S; this.noMenu = true; this.menu = this.menu ?? 1; this.fx.limpar(); this.espera.length = 0; this.sur.limpar(); this.curva = this.curvaRota = this.cort = 0; this.escolheu = false;
     this.chefe?.dispose(); this.meios.forEach(m => m.dispose()); const novo = id => new Chefe(this.cena, this.rec.modelos, id, this.rec.ruido, this.qual); this.chefe = novo(S.trecho.chefe); this.meios = (S.trecho.meios || (S.trecho.meio ? [S.trecho.meio] : [])).map(m => novo(m.id)); this.#veteranos(S);
-    const c = this.cenario.clima(S.trecho.cenario, S.trecho.lugar, S.trecho.tempo); this.sold.mat.userData.u.uCamo.value.forEach((v, i) => v.set(FARDAS[c.farda][i])); this.portoes.corAgua(c); this.R.toneMappingExposure = 1.3 * (c.expo || 1); this.sol.color.set(c.chave); this.sol.intensity = c.forca; this.hemi.color.set(c.ceu); this.hemi.groundColor.set(c.chao); this.hemi.intensity = c.hemi * 1.25;
+    this.#lugar(S, false);
+  }
+  // céu, luz e chão do lugar; correndo, a luz muda aos poucos
+  #lugar(S, corre) {
+    const c = this.cenario.clima(S.trecho.cenario, S.trecho.lugar, S.trecho.tempo, corre); this.sold.mat.userData.u.uCamo.value.forEach((v, i) => v.set(FARDAS[c.farda][i])); this.portoes.corAgua(c); this.R.toneMappingExposure = 1.3 * (c.expo || 1); this.sol.color.set(c.chave); this.sol.intensity = c.forca; this.hemi.color.set(c.ceu); this.hemi.groundColor.set(c.chao); this.hemi.intensity = c.hemi * 1.25;
+  }
+  // monta os lugares das bifurcações antes de a partida começar
+  // e desenha cada um uma vez, para a placa de vídeo já ter tudo e a troca não travar
+  prepararRotas() {
+    const S = this.S, T = S.trecho, L = S.lugares; this.cenario.guardar(L.slice()); if (L.length < 2) return; this.sur.aquecer(S, L);
+    const pinta = () => { if (this.comp) this.comp.render(0); else this.R.render(this.cena, this.cam); };
+    for (const k of L.slice(1)) { this.#lugar({ trecho: { cenario: k, lugar: k } }, false); this.camera(0, S); pinta(); }
+    this.sur.limpar(); this.#lugar(S, false);
   }
   // plaquinha com o nome em cima de cada veterano
   #veteranos(S) {
@@ -91,6 +104,11 @@ export class Cena {
       case 'estouro': fx.estouro(d.x, -d.d, d.raio); this.tremor = Math.min(.18, this.tremor + .05); break;
       case 'mina': this.tremor = Math.min(.3, this.tremor + .14); break;
       case 'grita': fx.grito(d.x, -d.d); break;
+      case 'forkAbre': this.sur.abrir(d); break;
+      case 'rota': this.#lugar(this.S, true); this.escolheu = true; this.curvaRota = d.lado ? 1 : -1; for (let i = 0; i < 9; i++) fx.nuvem(this.S.x + (i % 3 - 1) * 2.4, .4, -(this.S.d + this.S.frente + 1 + i), 3, [.62, .6, .57], 1.1, 3.4, .8); break;
+      case 'bombardeio': this.sur.aviao(this.S.d); break;
+      case 'pousou': if (d.T.custo > 5) { fx.pouso(d.x, -d.d, 1.5); this.tremor = .5; } else { fx.nuvem(d.x, .2, -d.d, 5, [.42, .36, .29], .8, 1.8, .8); this.tremor = Math.max(this.tremor, .1); } break;
+      case 'brota': for (let i = 0; i < 7; i++) fx.nuvem((Math.random() - .5) * 8, .2, -(d.d + Math.random() * 5), 3, [.36, .28, .2], 1, 1.6, 1); this.tremor = Math.max(this.tremor, .2); break;
       case 'salta': fx.nuvem(d.x, .1, -d.d, 2, [.42, .36, .29], .5, .8, .5); break;
       case 'barril': fx.explosao(d.x, -d.d, 3.6); this.tremor = .32; break;
       case 'reforco': case 'resgate': fx.confete(d.b.x, .8, -d.b.d, 26); fx.anel(d.b.x, -d.b.d, 2.4, [.3, .9, .3], .6); if (nome === 'resgate') fx.faisca(d.b.x, 1, -d.b.d, 14, [.8, .85, .95]); break;
@@ -131,6 +149,10 @@ export class Cena {
     const lado = !pe && this.h < 480 ? Math.max(mn, fp) : 0; this.V.x -= lado * D * .3; cam.position.x -= lado * D * .3; if (pe) { this.V.y -= fp * (3.4 + D * .27); } cam.lookAt(this.V);
     const foco = -this.camD - 9; this.sol.target.position.set(this.camX * .5, 0, foco); this.sol.position.copy(this.sol.target.position).addScaledVector(CHAVE, 42);
     this.cenario.atualizar(this.camD, this.t, cam);
+    // curvas: suaves o tempo todo e uma forte para o lado escolhido na bifurcação
+    this.curvaRota *= Math.exp(-dt * .55); const anda = S.trecho.defesa || S.luta ? 0 : 1, alvoC = anda * (1 - mn) * (.0011 * Math.sin(S.d / 34 + 1) + .0008 * Math.sin(S.d / 19) + .0085 * this.curvaRota * Math.min(1, S.fork ? 0 : 1)); this.curva += (alvoC - this.curva) * Math.min(1, dt * 1.7); porCurva(cam, this.curva);
+    // neblina que fecha na chegada da bifurcação e abre no lugar novo
+    const fk = S.fork, c0 = S.d + S.frente, alvoN = fk ? THREE.MathUtils.clamp(1 - (fk.d - c0) / 13, 0, 1) : 0; if (alvoN > this.cort) this.cort = alvoN; else this.cort = Math.max(alvoN, this.cort - dt / 1.7); this.cenario.cortina(this.cort, D, dt);
   }
   quadro(dt, S) {
     this.t += dt; this.camera(dt, S); const cam = this.cam, q2 = this.qual > 1, n = S.soldados.length;
@@ -147,18 +169,18 @@ export class Cena {
     }
     for (const n of this.nomes) { const k = S.soldados.includes(n.v) && !festa; n.s.visible = k && !this.noMenu; if (k) n.s.position.set(n.v.x, 2.2, -n.v.d); }
     for (const z of S.zumbis) {
-      const e = z.esc, m = z.tipo === 'blindado' ? go : zu, clipe = z.pulo > 0 ? 'salta' : z.grita > 0 ? 'grita' : z.tipo === 'rastejador' ? 'rasteja' : z.tipo === 'corredor' || z.tipo === 'saltador' ? 'corre' : z.jeito ? 'anda1' : 'anda0';
+      const e = z.esc, m = z.tipo === 'blindado' || z.T.gordo ? go : zu, clipe = z.cai > 0 ? (m === go ? 'anda0' : 'salta') : z.tipo === 'cacador' ? 'rasteja' : z.tipo === 'filhote' || z.tipo === 'escavador' ? 'corre' : z.pulo > 0 ? 'salta' : z.grita > 0 ? 'grita' : z.tipo === 'rastejador' ? 'rasteja' : z.tipo === 'corredor' || z.tipo === 'saltador' ? 'corre' : z.jeito ? 'anda1' : 'anda0';
       // o inchado é o mesmo corpo, bem mais largo
-      m.por(z.x, z.y || 0, -z.d, z.ang, z.tipo === 'inchado' ? e * 1.5 : e, e, z.pulo > 0 ? m.quadro(clipe, 1 - z.pulo / .8, false) : m.quadro(clipe, z.fase), z.semente, z.dano, distancia(z.x, -z.d), (VAR[z.tipo] || 0) + (z.fogo > 0 ? .5 : 0), z.d - S.d < (q2 ? 34 : 22), m !== zu ? -1 : z.escudo > 0 ? 0 : z.tipo === 'atirador' ? 1 : -1);
+      m.por(z.x, z.y || 0, -z.d, z.ang, z.tipo === 'inchado' ? e * 1.5 : z.tipo === 'ninhada' ? e * 1.25 : e, e, z.cai > 0 ? m.quadro(clipe, .55, false) : z.pulo > 0 ? m.quadro(clipe, 1 - z.pulo / .8, false) : m.quadro(clipe, z.fase), z.semente, z.dano, distancia(z.x, -z.d), (VAR[z.tipo] || 0) + (z.fogo > 0 ? .5 : 0), z.d - S.d < (q2 ? 34 : 22), m !== zu ? -1 : z.escudo > 0 ? 0 : z.tipo === 'atirador' ? 1 : -1);
     }
     const leve = !q2 || S.caidos.length > 50; // muitos corpos no chão: modelo leve
     for (const c of S.caidos) {
-      if (c.tipo === 'inchado' && c.t > .12) continue; if (c.buraco && c.t > 1.4) continue; const afunda = c.buraco ? c.t * c.t * 5 : Math.max(0, c.t - 4.5) * .5, m = c.quem === 'soldado' ? so : c.tipo === 'blindado' ? go : zu, dz = leve ? Math.max(distancia(c.x, -c.d), m.limites[1] + .1) : distancia(c.x, -c.d);
+      if (c.tipo === 'inchado' && c.t > .12) continue; if (c.buraco && c.t > 1.4) continue; const afunda = c.buraco ? c.t * c.t * 5 : Math.max(0, c.t - 4.5) * .5, m = c.quem === 'soldado' ? so : c.tipo === 'blindado' || c.tipo === 'gigante' ? go : zu, dz = leve ? Math.max(distancia(c.x, -c.d), m.limites[1] + .1) : distancia(c.x, -c.d);
       if (m === so) so.por(c.x, -afunda, -c.d, Math.PI, 1, 1, so.quadro('morre_' + ARMAS[c.arma || S.arma].pegada, Math.min(1, c.t / .8), false), c.semente, 0, dz, c.vet ? 4 : c.arma ? c.arma - 2 : 0, c.t < 1.2);
       else m.por(c.x, -afunda, -c.d, c.ang || 0, c.esc, c.esc, c.tipo === 'rastejador' ? m.quadro('rasteja', c.semente) : m.quadro(c.jeito ? 'morre1' : 'morre0', Math.min(1, c.t / .75), false), c.semente, 0, dz, (VAR[c.tipo] || 0) + (c.fogo ? .5 : 0), c.t < 1.2);
     }
     so.fechar(); zu.fechar(); go.fechar();
-    this.atualizarChefes(dt, S); this.heli.atualizar(dt, S); this.#ambienteChefe(dt, S); this.fx.atualizar(dt, S); this.portoes.atualizar(dt, this.t, S.d);
+    this.atualizarChefes(dt, S); this.heli.atualizar(dt, S); this.sur.atualizar(dt, S); this.#ambienteChefe(dt, S); this.fx.atualizar(dt, S); this.portoes.atualizar(dt, this.t, S.d);
     this.R.info.reset();
     if (this.comp) { this.acab.uniforms.uT.value = (performance.now() * .001) % 10; this.comp.render(dt); } else this.R.render(this.cena, cam);
   }
@@ -173,7 +195,7 @@ export class Cena {
   // posição na tela de um ponto da pista
   naTela(x, y, d) { this.V.set(x, y, -d).project(this.cam); return [(this.V.x * .5 + .5) * this.w, (-this.V.y * .5 + .5) * this.h]; }
   dispose() {
-    this.portoes?.dispose(); this.chefe?.dispose(); this.meios.forEach(m => m.dispose()); this.heli.dispose(); this.#veteranos({ soldados: [] }); this.fx.dispose(); this.sold.dispose(); this.zum.dispose(); this.gor.dispose(); this.cenario.dispose(); this.sol.shadow.map?.dispose(); this.sol.dispose();
+    this.portoes?.dispose(); this.chefe?.dispose(); this.meios.forEach(m => m.dispose()); this.heli.dispose(); this.sur.dispose(); this.#veteranos({ soldados: [] }); this.fx.dispose(); this.sold.dispose(); this.zum.dispose(); this.gor.dispose(); this.cenario.dispose(); this.sol.shadow.map?.dispose(); this.sol.dispose();
     if (this.comp) { this.bloom.dispose(); this.out.dispose(); this.comp.dispose(); }
     const R = this.R; R.renderLists.dispose(); R.dispose(); this.restou = { ...R.info.memory }; R.forceContextLoss(); R.domElement.remove(); this.R = null;
   }
