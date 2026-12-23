@@ -8,7 +8,8 @@ const $ = id => document.getElementById(id);
 const RETAS = [[0, 1], [1, 0]], DIAG = [...RETAS, [1, 1], [-1, 1]], TODAS = [...DIAG, [0, -1], [-1, 0], [-1, -1], [1, -1]];
 // [lado do quadro, quantas palavras, direções, quantas na diagonal] de cada fase
 const FASES = [[7, 5, DIAG, 3], [8, 6, DIAG, 3], [8, 6, DIAG, 4], [8, 7, DIAG, 4], [9, 7, DIAG, 5], [9, 8, DIAG, 5], [10, 8, DIAG, 6], [10, 8, TODAS, 6], [10, 9, TODAS, 7], [11, 10, TODAS, 8]];
-const CORES = ['#8fa0ff', '#ff8aa0', '#4fd6c0', '#ffc33f', '#cf9bff', '#74d66a', '#ffa866', '#5fb8ff', '#f58fe0', '#b7d84a'];
+// tons de esmalte: escuros, para a letra dourada aparecer
+const CORES = ['#1f4f86', '#8c2436', '#1d6b4c', '#8a5a12', '#553a86', '#1d6a78', '#8f4218', '#4d6420', '#7f2f66', '#3d4656'];
 const ENCHE = 'AAAAEEEEIIOOOUURRSSTTLLMMNNCCDDPBGFVHJQXZ';
 const sorte = n => Math.floor(Math.random() * n);
 
@@ -96,7 +97,7 @@ function abrir(x) {
   listar();
   if (!tab && !criar3d()) return;
   const c = cenarioDe(x.tema);
-  tab.montar(N, x.g.map(letra => ({ letra })), x.fase - 1, c);
+  tab.montar(N, x.g.map(letra => ({ letra })), x.fase - 1, estiloDe(c)); x.p.forEach(p => { if (p.ok) tab.prender(p.a.l * N + p.a.c, p.b.l * N + p.b.c); });
   sons.pecas(N * N); sons.musica(estiloDe(c));
   const p = $('placa'); p.textContent = `Fase ${x.fase} · ${PELES[x.fase - 1].nome}`; p.classList.remove('mostra'); void p.offsetWidth; p.classList.add('mostra');
   desenhar(); salvar(); window.scrollTo(0, 0);
@@ -106,11 +107,13 @@ function soltaTudo() { ancora = null; arrastando = false; inicio = fimSel = null
 // ---------- Desenho ----------
 const casasDe = (a, b) => { const n = Math.max(Math.abs(b.l - a.l), Math.abs(b.c - a.c)), sl = Math.sign(b.l - a.l), sc = Math.sign(b.c - a.c); return Array.from({ length: n + 1 }, (_, i) => (a.l + sl * i) * N + a.c + sc * i); };
 function desenhar() {
-  const cor = {}, alt = {}, ouro = tab.pele.sel || '#ffcf33';
-  q.p.forEach((p, k) => { if (p.ok) casasDe(p.a, p.b).forEach(i => { cor[i] = CORES[k % CORES.length]; alt[i] = .13; }); });
+  const cor = {}, alt = {}, ouro = '#f0c463';
+  q.p.forEach((p, k) => { if (p.ok) casasDe(p.a, p.b).forEach(i => { cor[i] = CORES[k % CORES.length]; alt[i] = .1; }); });
   if (arrastando && inicio && fimSel) casasDe(inicio, fimSel).forEach(i => { cor[i] = ouro; alt[i] = .42; });
   if (ancora) { const i = ancora.l * N + ancora.c; cor[i] = ouro; alt[i] = .42; }
   for (let i = 0; i < N * N; i++) tab.estado(i, cor[i] || null, alt[i] || 0);
+  const de = arrastando && inicio && fimSel ? [inicio, fimSel] : ancora ? [ancora, ancora] : null;
+  if (de) tab.selecao(de[0].l * N + de[0].c, de[1].l * N + de[1].c); else tab.selecao(null);
 }
 function listar() {
   $('palavras').innerHTML = q.p.map((p, k) => `<span class="palavra${p.ok ? ' ok' : ''}" data-w="${p.w}" style="--cor:${CORES[k % CORES.length]}">${p.w}</span>`).join('');
@@ -136,8 +139,9 @@ function concluir(a, b) {
   const p = q.p.find(x => !x.ok && (x.w === s || x.w === inv));
   if (!p) { if (n > 1) { sons.nada(); cs.forEach(i => tab.tremer(i)); } return; }
   p.ok = true; p.a = a; p.b = b;
-  const cor = CORES[q.p.indexOf(p) % CORES.length], feitas = q.p.filter(x => x.ok).length;
-  cs.forEach((i, k) => { tab.pular(i, k * .05, 1.1); setTimeout(() => tab.estourar(i, cor, 9), 90 + k * 50); });
+  tab.prender(a.l * N + a.c, b.l * N + b.c, true);
+  const feitas = q.p.filter(x => x.ok).length;
+  cs.forEach((i, k) => { tab.pular(i, k * .05, .8); setTimeout(() => tab.estourar(i, 12), 90 + k * 50); });
   sons.palavra(feitas); JO.vibrar(30); listar();
   if (q.p.every(x => x.ok)) venceu();
   salvar();

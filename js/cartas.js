@@ -27,9 +27,10 @@ const Cartas = (() => {
   // o.tocar(alvo)    toque simples; devolve true se moveu
   // o.repete(alvo)   toques seguidos no mesmo lugar valem (baralho)
   // o.mover(g, p), o.falhou(g, x, y), o.aoArrastar()
+  // o.mesa           mesa de js/cartas-mesa.js: a carta na mão inclina e pousa
   function ligar(o) {
     const tab = o.tab;
-    let toque = null, quadro = 0, ultimo = { t: -1e9, x: 0, y: 0, moveu: false };
+    let toque = null, quadro = 0, antes = 0, ultimo = { t: -1e9, x: 0, y: 0, moveu: false };
     const ponto = ev => { const r = tab.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
     const emBotao = ev => ev.target.closest && ev.target.closest('button');
     const classe = (g, c, liga) => g.ids.forEach(id => o.cartas[id].classList.toggle(c, liga));
@@ -61,15 +62,23 @@ const Cartas = (() => {
         toque.lista = o.alvos(toque.g);
         if (o.aoArrastar) o.aoArrastar();
         classe(toque.g, 'arrasta', true);
+        toque.ps = toque.g.ids.map(id => { o.mesa.parar(o.cartas[id]); return { x: o.xy[id].x, y: o.xy[id].y, vx: 0, vy: 0 }; });
+        antes = performance.now();
       }
       if (!quadro) quadro = requestAnimationFrame(seguir);
     });
-    function seguir() {
+    // A primeira carta cola no dedo; as de baixo vêm logo atrás, como um leque na mão. Continua enquanto o dedo segura.
+    function seguir(t) {
       quadro = 0;
       if (!toque || !toque.arrastando) return;
-      const dx = toque.ax - toque.x, dy = toque.ay - toque.y;
-      toque.g.ids.forEach((id, k) => pos(o.cartas[id], o.xy[id].x + dx, o.xy[id].y + dy, 2000 + k));
+      const dt = Math.min(.05, Math.max(.004, (t - antes) / 1000)), dx = toque.ax - toque.x, dy = toque.ay - toque.y; antes = t;
+      toque.g.ids.forEach((id, k) => {
+        const p = toque.ps[k], q = k ? 1 - Math.exp(-dt * Math.max(16, 40 - k * 3)) : 1, nx = p.x + (o.xy[id].x + dx - p.x) * q, ny = p.y + (o.xy[id].y + dy - p.y) * q, m = 1 - Math.exp(-dt * 13);
+        p.vx += ((nx - p.x) / dt / 1000 - p.vx) * m; p.vy += ((ny - p.y) / dt / 1000 - p.vy) * m; p.x = nx; p.y = ny;
+        pos(o.cartas[id], nx, ny, 2000 + k); o.mesa.inclina(o.cartas[id], p.vx, p.vy);
+      });
       mirar(melhor());
+      quadro = requestAnimationFrame(seguir);
     }
     // Lugar válido mais coberto pela carta arrastada. O ponto do dedo também vale.
     function melhor() {
@@ -93,7 +102,7 @@ const Cartas = (() => {
     }
     function limpar(t) {
       if (t.mira) t.mira.classList.remove('mira');
-      if (t.g) { classe(t.g, 'pega', false); classe(t.g, 'arrasta', false); }
+      if (t.g) { classe(t.g, 'pega', false); classe(t.g, 'arrasta', false); if (t.arrastando) t.g.ids.forEach(id => o.mesa.soltar(o.cartas[id])); }
     }
     function voltar(t) { t.g.ids.forEach(id => pos(o.cartas[id], o.xy[id].x, o.xy[id].y)); o.voltou(t.g); }
     function cancelar() { const t = toque; toque = null; if (!t) return; limpar(t); if (t.arrastando) voltar(t); }

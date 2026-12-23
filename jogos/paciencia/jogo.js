@@ -40,7 +40,7 @@
   const salvar = Cartas.gravador(() => JO.salvar('paciencia', e));
   const podeReciclar = () => !NIVEIS[e.nivel].voltas || e.voltas < NIVEIS[e.nivel].voltas - 1;
 
-  let auto = null, festaId = 0, voa = new Set();
+  let auto = null, festaId = 0, voa = new Map(), dando = 0;
   let G = {}, onde = {};
   const xy = {};
 
@@ -89,8 +89,15 @@
     else { const c = e.c[+g.p[1]]; c.k.splice(g.i); if (c.d > 0 && c.k.length === c.d) c.d--; }
     if (p[0] === 'f') e.f[+p[1]].push(g.ids[0]); else e.c[+p[1]].k.push(...g.ids);
     e.m++;
-    if (e.f.every(x => x.length === 13)) return vitoria(g.ids);
-    JO.som('carta'); salvar(); desenhar(g.ids);
+    if (e.f.every(x => x.length === 13)) return vitoria(g.ids, p);
+    salvar(); desenhar(g.ids); efeito(g.ids, p);
+  }
+  // Som do pouso; no monte de cima, também o pó dourado.
+  function efeito(ids, p) {
+    if (p[0] !== 'f') { Mesa.som('desliza'); return Mesa.som('pousa', 200, 1); }
+    const id = ids[0], v = valor(id), { x, y } = xy[id];
+    Mesa.som('desliza'); Mesa.som('monte', 210, v); JO.vibrar(12); if (v === 12) Mesa.som('naipe', 330);
+    mesa.brilho(x + G.cw / 2, y + G.ch / 2, G.cw, G.ch, v === 12 ? 2.6 : 1, 225);
   }
   function paraFundacao(id) {
     const g = pegavel(id);
@@ -101,17 +108,17 @@
   }
   function comprar() {
     if (!e.s.length && !e.w.length) return false;
-    if (!e.s.length && !podeReciclar()) { if (!auto) JO.som('erro'); return false; }
+    if (!e.s.length && !podeReciclar()) { if (!auto) Mesa.som('erro'); return false; }
     foto();
     let ids = [];
     if (!e.s.length) { e.s = e.w.reverse(); e.w = []; e.voltas++; }
     else for (let n = 0; n < e.vira && e.s.length; n++) { const c = e.s.pop(); e.w.push(c); ids.push(c); }
-    e.m++; JO.som('carta'); salvar(); desenhar(ids);
+    e.m++; ids.length ? ids.forEach((_, k) => Mesa.som('vira', k * 55)) : Mesa.som('distribui', 0, 7, .024); salvar(); desenhar(ids);
     return true;
   }
   function desfazer() {
     if (!e.hist.length || e.ganhou || auto) return;
-    mao.cancelar(); Object.assign(e, JSON.parse(e.hist.pop())); salvar(); desenhar();
+    mao.cancelar(); Object.assign(e, JSON.parse(e.hist.pop())); Mesa.som('desliza'); Mesa.som('pousa', 180, .6); salvar(); desenhar();
   }
 
   // ---------- Completar sozinho ----------
@@ -125,82 +132,59 @@
         .filter(c => acharFund(c) >= 0).sort((a, b) => valor(a) - valor(b));
       if (topos.length) { semJogada = 0; paraFundacao(topos[0]); return; }
       if (++semJogada > e.s.length + e.w.length + 2 || !comprar()) pararAuto();
-    }, 110);
+    }, 125);
   }
   function pararAuto() { clearInterval(auto); auto = null; salvar(); desenhar(); }
 
   // ---------- Vitória ----------
-  function vitoria(ids) {
+  function vitoria(ids, p) {
     clearInterval(auto); auto = null;
     e.ganhou = true; e.hist = []; e.stats.v++;
     if (e.stats.melhor == null || e.t < e.stats.melhor) e.stats.melhor = e.t;
     const sn = e.stats.n[e.nivel]; sn.v++;
     if (sn.melhor == null || e.t < sn.melhor) sn.melhor = e.t;
-    salvar(); desenhar(ids);
-    JO.vibrar([40, 60, 120]); JO.som('vitoria');
+    salvar(); desenhar(ids); efeito(ids, p);
+    JO.vibrar([40, 60, 120]); Mesa.som('vitoria', 450);
     const id = festaId;
-    setTimeout(() => { if (id === festaId) festa(); }, 350);
+    setTimeout(() => { if (id === festaId) festa(); }, 750);
     setTimeout(() => {
       if (!e.ganhou || (id !== festaId - 1 && id !== festaId)) return;
       const sn = e.stats.n[e.nivel];
       $('vitoria-txt').textContent = `${NIVEIS[e.nivel].nome} · Tempo ${relogio(e.t)} · ${e.m} jogadas · Vitórias neste nível: ${sn.v} · Melhor tempo neste nível: ${relogio(sn.melhor)}`;
       if (!$('vitoria').open) $('vitoria').showModal();
-    }, 3200);
+    }, Mesa.calmo() ? 1200 : 4600);
   }
   function festa() {
-    const ficha = ++festaId, W = tab.clientWidth, chao = tab.clientHeight - G.ch;
-    const fila = []; for (let v = 12; v >= 0; v--) for (let n = 0; n < 4; n++) if (e.f[n][v] != null) fila.push(e.f[n][v]);
-    const ativos = []; let prox = 0, quadro = 0;
-    (function passo() {
-      if (ficha !== festaId) return;
-      if (quadro++ % 6 === 0 && prox < fila.length) {
-        const id = fila[prox++], el = cartas[id];
-        el.classList.add('arrasta'); Cartas.pos(el, xy[id].x, xy[id].y, 3000 + prox);
-        ativos.push({ el, x: xy[id].x, y: xy[id].y, vx: (Math.random() < .5 ? -1 : 1) * (1.5 + Math.random() * 3), vy: -Math.random() * 5 });
-      }
-      for (const a of ativos) {
-        if (a.fora) continue;
-        a.vy += .45; a.x += a.vx; a.y += a.vy;
-        if (a.y > chao) { a.y = chao; a.vy *= -.78; }
-        Cartas.pos(a.el, a.x, a.y);
-        if (a.x < -G.cw * 1.3 || a.x > W + G.cw * .3) { a.fora = true; a.el.style.visibility = 'hidden'; }
-      }
-      if (prox < fila.length || ativos.some(a => !a.fora)) requestAnimationFrame(passo);
-    })();
+    const minha = ++festaId, fila = []; for (let v = 12; v >= 0; v--) for (let n = 0; n < 4; n++) if (e.f[n][v] != null) fila.push(e.f[n][v]);
+    mesa.festa(fila, xy, G, () => minha === festaId);
   }
 
   function novoJogo(nivel) {
-    mao.cancelar(); festaId++; clearInterval(auto); auto = null;
+    mao.cancelar(); festaId++; clearInterval(auto); auto = null; voa.clear();
     e = nova(nivel || e.nivel, e.stats); salvar();
-    cartas.forEach(el => { el.classList.add('arrasta'); Cartas.pos(el, G.x(0), 0); el.style.visibility = ''; });
-    void tab.offsetWidth; // força o navegador a aplicar a posição antes de distribuir
-    desenhar();
+    mesa.juntar(G.x(0), G.t); dar();
   }
 
   // ---------- Tela ----------
-  const vagas = {}, cartas = [];
+  const vagas = {};
   for (const p of ['e', 'd', 'f0', 'f1', 'f2', 'f3', 'c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6']) {
     const v = document.createElement('div'); v.className = 'vaga'; v.dataset.p = p; tab.appendChild(v); vagas[p] = v;
   }
-  for (let id = 0; id < 52; id++) {
-    const el = document.createElement('div');
-    el.className = 'carta' + (vermelha(id) ? ' r' : ''); el.dataset.id = id;
-    el.innerHTML = `<span class="v${valor(id) === 9 ? ' dez' : ''}">${ROT[valor(id)]}</span><svg class="n" viewBox="0 0 24 24"><use href="#n${naipe(id)}"/></svg><svg class="g" viewBox="0 0 24 24"><use href="#n${naipe(id)}"/></svg>`;
-    tab.appendChild(el); cartas.push(el);
-  }
+  const mesa = Mesa.criar(tab), cartas = mesa.cartas;
 
   function medir() {
     // Cartas na largura toda da tela; em tela deitada ou no computador, o limite passa a ser a altura.
     const W = tab.clientWidth, livre = window.innerHeight - tab.getBoundingClientRect().top - 10, baixa = livre < 480;
     const gap = Math.max(1.5, Math.min(8, W * .006)), prop = baixa ? 1.32 : 1.6;
-    const cw = Math.max(34, Math.min((W - 6 * gap) / 7, livre / (prop * (baixa ? 3.2 : 3.6)), 150)), ch = cw * prop, y0 = ch + Math.max(6, gap * 2);
+    const cw = Math.max(34, Math.min((W - 8 * gap) / 7, livre / (prop * (baixa ? 3.2 : 3.6)), 150)), ch = cw * prop, t = 7, y0 = t + ch + Math.max(8, gap * 2.4);
     const H = Math.max(livre, y0 + ch * 2.2), x0 = (W - 7 * cw - 6 * gap) / 2;
-    G = { W, gap, cw, ch, y0, H, x0, x: j => x0 + j * (cw + gap) };
-    tab.style.height = H + 'px'; tab.style.setProperty('--v', baixa ? .5 : .6);
+    G = { W, t, gap, cw, ch, y0, H, x0, x: j => x0 + j * (cw + gap) };
+    tab.style.height = H + 'px';
+    mesa.vestir(cw, ch, baixa ? 30 : 36);
     tab.style.setProperty('--cw', cw + 'px'); tab.style.setProperty('--ch', ch + 'px');
     const pv = (p, x, y) => vagas[p].style.transform = `translate(${x}px,${y}px)`;
-    pv('e', G.x(0), 0); pv('d', G.x(1), 0);
-    for (let n = 0; n < 4; n++) pv('f' + n, G.x(3 + n), 0);
+    pv('e', G.x(0), t); pv('d', G.x(1), t);
+    for (let n = 0; n < 4; n++) pv('f' + n, G.x(3 + n), t);
     for (let j = 0; j < 7; j++) pv('c' + j, G.x(j), y0);
   }
 
@@ -208,22 +192,22 @@
 
   function desenhar(movidas) {
     if (movidas && movidas.length) {
-      voa = new Set(movidas);
-      setTimeout(() => { voa = new Set(); if (!mao.arrastando() && !e.ganhou) desenhar(); }, 220);
+      const ate = performance.now() + 320 + movidas.length * 24; movidas.forEach((id, k) => voa.set(id, { ate, k }));
+      setTimeout(() => { if (!mao.arrastando() && !e.ganhou) desenhar(); }, 330 + movidas.length * 24);
     }
+    const hora = performance.now(); for (const [id, v] of voa) if (v.ate <= hora) voa.delete(id);
     onde = {};
     const poe = (id, x, y, z, costas, p, i) => {
-      const el = cartas[id];
-      el.classList.toggle('costas', costas);
+      const el = cartas[id], v = voa.get(id), novas = movidas && movidas.includes(id);
       el.classList.remove('arrasta', 'pega', 'mira');
       if (el.style.visibility) el.style.visibility = '';
-      Cartas.pos(el, x, y, z + (voa.has(id) ? 1000 : 0));
+      mesa.por(id, x, y, z + (v ? 1000 : 0), { costas, fundo: p === 'e' && i < e.s.length - 1 || p[0] === 'f' && i < e.f[+p[1]].length - 2, voa: novas, atraso: novas ? v.k * (p === 'd' ? 55 : 24) : 0 });
       xy[id] = { x, y }; onde[id] = { p, i };
     };
-    e.s.forEach((id, i) => poe(id, G.x(0), 0, i, true, 'e', i));
+    e.s.forEach((id, i) => poe(id, G.x(0), G.t - Math.floor(i / 5), i, true, 'e', i));
     const leque = e.vira === 3 ? 3 : 1, base = Math.max(0, e.w.length - leque);
-    e.w.forEach((id, i) => poe(id, G.x(1) + Math.max(0, i - base) * G.cw * .3, 0, 100 + i, false, 'd', i));
-    e.f.forEach((pl, n) => pl.forEach((id, i) => poe(id, G.x(3 + n), 0, 200 + i, false, 'f' + n, i)));
+    e.w.forEach((id, i) => poe(id, G.x(1) + Math.max(0, i - base) * G.cw * .3, G.t, 100 + i, false, 'd', i));
+    e.f.forEach((pl, n) => pl.forEach((id, i) => poe(id, G.x(3 + n), G.t - Math.floor(i / 5), 200 + i, false, 'f' + n, i)));
     e.c.forEach((c, j) => {
       const nu = c.k.length - c.d; let od = G.ch * .2, ou = G.ch * .46;
       const total = c.d * od + Math.max(0, nu - 1) * ou + G.ch, cabe = G.H - G.y0 - 4;
@@ -240,6 +224,17 @@
     document.querySelectorAll('.modos button').forEach(b => b.classList.toggle('ativo', b.dataset.nivel === e.nivel));
     $('desfazer').disabled = !e.hist.length || e.ganhou || !!auto;
     $('completar').hidden = !podeCompletar();
+  }
+
+  // Distribui a partir do baralho: uma carta de cada vez, fileira por fileira, virando as abertas.
+  function dar() {
+    if (Mesa.calmo()) return desenhar();
+    const vez = ++dando, fila = []; for (let i = 0; i < 40; i++) e.c.forEach(c => { if (i < c.k.length) fila.push(c.k[i]); });
+    const passo = 30, ordem = new Map(fila.map((id, k) => [id, k])), por = mesa.por;
+    mesa.por = (id, x, y, z, o) => por(id, x, y, ordem.has(id) ? z + 1000 : z, ordem.has(id) ? { ...o, voa: true, atraso: ordem.get(id) * passo } : o);
+    desenhar(); mesa.por = por; Mesa.som('distribui', 0, fila.length, passo / 1000);
+    fila.forEach((id, k) => voa.set(id, { ate: performance.now() + k * passo + 300, k: 0 }));
+    setTimeout(() => { if (vez === dando && !mao.arrastando() && !e.ganhou) desenhar(); }, fila.length * passo + 340);
   }
 
   // ---------- Toque e arrasto (o dedo é lido em js/cartas.js) ----------
@@ -272,17 +267,17 @@
       for (let i = g.i - 1; i >= c.d && !p; i--) { const g2 = pegavel(c.k[i]); if (!g2) break; p = melhorLugar(g2); if (p) g = g2; }
     }
     if (p) { mover(g, p); return true; }
-    JO.som('erro'); Cartas.tremer(g.ids.map(id => cartas[id]));
+    Mesa.som('erro'); Cartas.tremer(g.ids.map(id => cartas[id]));
     return false;
   }
   function alvos(g) {
     const r = [];
-    for (let n = 0; n < 4; n++) if (podeIr(g, 'f' + n)) { const f = e.f[n]; r.push({ p: 'f' + n, x: G.x(3 + n), y: 0, w: G.cw, h: G.ch, el: f.length ? cartas[f[f.length - 1]] : vagas['f' + n] }); }
+    for (let n = 0; n < 4; n++) if (podeIr(g, 'f' + n)) { const f = e.f[n]; r.push({ p: 'f' + n, x: G.x(3 + n), y: G.t, w: G.cw, h: G.ch, el: f.length ? cartas[f[f.length - 1]] : vagas['f' + n] }); }
     for (let j = 0; j < 7; j++) if (podeIr(g, 'c' + j)) { const k = e.c[j].k; r.push({ p: 'c' + j, x: G.x(j), y: G.y0, w: G.cw, h: G.H - G.y0, el: k.length ? cartas[k[k.length - 1]] : vagas['c' + j] }); }
     return r;
   }
   const mao = Cartas.ligar({
-    tab, cartas, xy, medidas: () => G, antes() {}, achar, alvos, tocar, mover,
+    tab, cartas, xy, mesa, medidas: () => G, antes() {}, aoArrastar: () => Mesa.som('pega'), achar, alvos, tocar, mover,
     pegar: id => e.ganhou || auto ? null : pegavel(id),
     repete: alvo => alvo.p === 'e', voltou: () => desenhar(),
   });

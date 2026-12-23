@@ -9,13 +9,14 @@
 <link rel="manifest" href="../../manifest.webmanifest">
 <link rel="icon" href="../../icones/icone-192.png">
 <link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../../css/oficina.css">
 <link rel="stylesheet" href="../../css/palavras.css">
 <link rel="stylesheet" href="jogo.css">
 <script src="../../js/comum.js"></script>
-<script type="importmap">{ "imports": { "three": "../../lib/three/three.module.min.js" } }</script>
+<script type="importmap">{ "imports": { "three": "../../lib/three-novo/modulos/three.module.js" } }</script>
 <link rel="stylesheet" href="../../css/calmo.css">
 </head>
-<body>
+<body class="mesa">
 <div class="pagina">
   <header class="topo">
     <a id="voltar" class="icone-btn" href="../../index.html" aria-label="Voltar" hidden>←</a>
@@ -51,10 +52,12 @@
 
 <dialog id="vitoria"></dialog>
 
+<script src="../../js/materiais.js"></script>
+<script>Materiais.aplicar(['madeira', 'papel', 'feltro']);</script>
 <script src="../cruzadas/banco.js"></script>
 <script src="../cruzadas/banco-geral.js"></script>
 <script src="temas.js"></script>
 <script type="module" src="jogo.js"></script>
-<script src="../../js/versao.js" data-v="6"></script>
+<script src="../../js/versao.js" data-v="7"></script>
 </body>
 </html>

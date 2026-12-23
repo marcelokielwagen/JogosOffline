@@ -54,7 +54,7 @@
   e.stats = ajustarStats(e.stats);
   const salvar = Cartas.gravador(() => { e.stats.v = Object.keys(NIVEIS).reduce((s, k) => s + e.stats[k].v, 0); JO.salvar('freecell', e); });
 
-  let ocupado = null, festaId = 0, voa = new Set(), avisoT = null;
+  let ocupado = null, festaId = 0, voa = new Map(), avisoT = null, dando = 0;
   let G = {}, onde = {};
   const xy = {};
 
@@ -118,9 +118,16 @@
     foto(); tirar(g); por(g.ids, d);
     e.m++; limparDica();
     if (!e.contou) { e.contou = true; e.stats[e.nivel].j++; }
-    JO.som('carta'); salvar(); desenhar(g.ids);
+    salvar(); desenhar(g.ids); efeito(g.ids, d);
     autoSubir();
     return true;
+  }
+  // Som do pouso; no monte, também o pó dourado.
+  function efeito(ids, p) {
+    if (p[0] !== 'f') { Mesa.som('desliza'); return Mesa.som('pousa', 200, 1); }
+    const id = ids[0], v = valor(id), { x, y } = xy[id];
+    Mesa.som('desliza'); Mesa.som('monte', 210, v); JO.vibrar(12); if (v === 12) Mesa.som('naipe', 330);
+    mesa.brilho(x + G.cw / 2, y + G.ch / 2, G.cw, G.ch, v === 12 ? 2.6 : 1, 225);
   }
   // Melhor lugar para o toque simples: monte, coluna que encaixa, célula livre, coluna vazia.
   function melhorLugar(g) {
@@ -135,7 +142,7 @@
   function desfazer() {
     terminar(); mao.cancelar();
     if (!e.hist.length || e.ganhou) return;
-    Object.assign(e, JSON.parse(e.hist.pop())); limparDica(); salvar(); desenhar();
+    Object.assign(e, JSON.parse(e.hist.pop())); limparDica(); Mesa.som('desliza'); Mesa.som('pousa', 180, .6); salvar(); desenhar();
   }
 
   // ---------- Subir sozinho para os montes (só cartas que não fazem mais falta) ----------
@@ -157,9 +164,9 @@
     clearTimeout(ocupado);
     ocupado = setTimeout(function passo() {
       const g = subirUma();
-      if (g) { JO.som('carta'); desenhar(g.ids); ocupado = setTimeout(passo, 100); return; }
+      if (g) { desenhar(g.ids); efeito(g.ids, onde[g.ids[0]].p); ocupado = setTimeout(passo, 125); return; }
       fimAuto();
-    }, 140);
+    }, 240);
   }
   // Se o jogador toca antes de terminar, sobe tudo de uma vez: ninguém precisa esperar.
   function terminar() {
@@ -174,7 +181,7 @@
     if (!mao.arrastando()) desenhar();
     if (e.ganhou) return;
     if (e.f.every(x => x.length === 13)) vitoria();
-    else if (travado()) setTimeout(() => { if (!ocupado && travado() && !$('travou').open) { JO.som('derrota'); $('travou').showModal(); } }, 300);
+    else if (travado()) setTimeout(() => { if (!ocupado && travado() && !$('travou').open) { Mesa.som('triste'); $('travou').showModal(); } }, 300);
   }
   function travado() {
     if (celulaLivre() >= 0 || e.c.some(c => !c.length)) return false;
@@ -278,49 +285,30 @@
     e.ganhou = true; e.hist = []; s.v++; s.seq++; s.max = Math.max(s.max, s.seq);
     if (s.melhor == null || e.t < s.melhor) s.melhor = e.t;
     salvar(); desenhar();
-    JO.vibrar([40, 60, 120]); JO.som('vitoria');
+    JO.vibrar([40, 60, 120]); Mesa.som('vitoria', 300);
     const id = ++festaId;
-    setTimeout(() => { if (id === festaId) festa(id); }, 350);
+    setTimeout(() => { if (id === festaId) festa(id); }, 750);
     setTimeout(() => {
       if (!e.ganhou || id !== festaId) return;
       $('vitoria-txt').textContent = `${NIVEIS[e.nivel].nome} · Jogo nº ${e.n} · Tempo ${relogio(e.t)} · ${e.m} jogadas. ` +
         `Vitórias neste nível: ${s.v} de ${s.j} (${Math.round(100 * s.v / Math.max(1, s.j))}%) · Sequência: ${s.seq} · Melhor tempo: ${relogio(s.melhor)}`;
       if (!$('vitoria').open) $('vitoria').showModal();
-    }, 3400);
+    }, Mesa.calmo() ? 1200 : 4600);
   }
-  function festa(ficha) {
-    const W = tab.clientWidth, chao = tab.clientHeight - G.ch;
+  function festa(minha) {
     const fila = []; for (let v = 12; v >= 0; v--) for (let n = 0; n < 4; n++) if (e.f[n][v] != null) fila.push(e.f[n][v]);
-    const ativos = []; let prox = 0, quadro = 0;
-    (function passo() {
-      if (ficha !== festaId) return;
-      if (quadro++ % 6 === 0 && prox < fila.length) {
-        const id = fila[prox++], el = cartas[id];
-        el.classList.add('arrasta'); Cartas.pos(el, xy[id].x, xy[id].y, 3000 + prox);
-        ativos.push({ el, x: xy[id].x, y: xy[id].y, vx: (Math.random() < .5 ? -1 : 1) * (1.5 + Math.random() * 3), vy: -Math.random() * 5 });
-      }
-      for (const a of ativos) {
-        if (a.fora) continue;
-        a.vy += .45; a.x += a.vx; a.y += a.vy;
-        if (a.y > chao) { a.y = chao; a.vy *= -.78; }
-        Cartas.pos(a.el, a.x, a.y);
-        if (a.x < -G.cw * 1.3 || a.x > W + G.cw * .3) { a.fora = true; a.el.style.visibility = 'hidden'; }
-      }
-      if (prox < fila.length || ativos.some(a => !a.fora)) requestAnimationFrame(passo);
-    })();
+    mesa.festa(fila, xy, G, () => minha === festaId);
   }
 
   // ---------- Novo jogo / recomeçar / nível ----------
   function abandonar() { if (e.m > 0 && !e.ganhou) e.stats[e.nivel].seq = 0; }
   function comecar(nivel, n, mesmo) {
-    mao.cancelar(); festaId++; clearTimeout(ocupado); ocupado = null; limparDica();
+    mao.cancelar(); festaId++; clearTimeout(ocupado); ocupado = null; limparDica(); voa.clear();
     const contou = mesmo ? e.contou : false;
     if (!mesmo) abandonar();
     e = nova(nivel, n, e.stats); e.contou = contou; salvar();
     medir();
-    cartas.forEach(el => { el.classList.add('arrasta'); Cartas.pos(el, G.W / 2 - G.cw / 2, G.y0); el.style.visibility = ''; });
-    void tab.offsetWidth;
-    desenhar();
+    mesa.juntar(G.W / 2 - G.cw / 2, G.H - G.ch * 1.15); dar();
     if (!mesmo) aviso(`${NIVEIS[nivel].nome} · Jogo nº ${e.n}`, 1600);
   }
   let pendente = null;
@@ -330,32 +318,28 @@
   }
 
   // ---------- Tela ----------
-  const vagas = {}, cartas = [];
+  const vagas = {};
   for (const p of ['l0', 'l1', 'l2', 'l3', 'l4', 'f0', 'f1', 'f2', 'f3', 'c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']) {
     const v = document.createElement('div'); v.className = 'vaga'; v.dataset.p = p; tab.appendChild(v); vagas[p] = v;
   }
-  for (let id = 0; id < 52; id++) {
-    const el = document.createElement('div');
-    el.className = 'carta' + (vermelha(id) ? ' r' : ''); el.dataset.id = id;
-    el.innerHTML = `<span class="v${valor(id) === 9 ? ' dez' : ''}">${ROT[valor(id)]}</span><svg class="n" viewBox="0 0 24 24"><use href="#n${naipe(id)}"/></svg><svg class="g" viewBox="0 0 24 24"><use href="#n${naipe(id)}"/></svg>`;
-    tab.appendChild(el); cartas.push(el);
-  }
+  const mesa = Mesa.criar(tab), cartas = mesa.cartas;
 
   function medir() {
     // Cartas na largura toda da tela; em tela deitada ou no computador, o limite passa a ser a altura.
     const W = tab.clientWidth, livre = window.innerHeight - tab.getBoundingClientRect().top - 10, baixa = livre < 480;
     const gap = Math.max(1, Math.min(8, W * .005)), prop = baixa ? 1.32 : 1.68;
-    const cw = Math.max(30, Math.min((W - 7 * gap) / 8, livre / (prop * (baixa ? 4 : 4.1)), 130)), ch = cw * prop, y0 = ch + Math.max(6, gap * 2.5);
+    const cw = Math.max(30, Math.min((W - 9 * gap) / 8, livre / (prop * (baixa ? 4 : 4.1)), 130)), ch = cw * prop, t = 7, y0 = t + ch + Math.max(8, gap * 2.5);
     const H = Math.max(livre, y0 + ch * 2.4), x0 = (W - 8 * cw - 7 * gap) / 2;
-    G = { W, gap, cw, ch, y0, H, x0, x: j => x0 + j * (cw + gap) };
-    tab.style.height = H + 'px'; tab.style.setProperty('--v', baixa ? .4 : .6);
+    G = { W, t, gap, cw, ch, y0, H, x0, x: j => x0 + j * (cw + gap) };
+    tab.style.height = H + 'px';
+    mesa.vestir(cw, ch, baixa ? 30 : 38);
     tab.style.setProperty('--cw', cw + 'px'); tab.style.setProperty('--ch', ch + 'px');
     const pv = (p, x, y) => vagas[p].style.transform = `translate(${x}px,${y}px)`;
     // Com 5 células, os 4 montes ficam um pouco sobrepostos para caber na mesma linha.
     const cel = NIVEIS[e.nivel].cel;
     G.fx = n => cel > 4 ? G.x(5) + n * (G.x(7) - G.x(5)) / 3 : G.x(4 + n);
-    for (let n = 0; n < 5; n++) { pv('l' + n, G.x(n), 0); vagas['l' + n].hidden = n >= cel; }
-    for (let n = 0; n < 4; n++) pv('f' + n, G.fx(n), 0);
+    for (let n = 0; n < 5; n++) { pv('l' + n, G.x(n), t); vagas['l' + n].hidden = n >= cel; }
+    for (let n = 0; n < 4; n++) pv('f' + n, G.fx(n), t);
     for (let j = 0; j < 8; j++) pv('c' + j, G.x(j), y0);
   }
 
@@ -363,19 +347,20 @@
 
   function desenhar(movidas) {
     if (movidas && movidas.length) {
-      voa = new Set(movidas);
-      setTimeout(() => { voa = new Set(); if (!mao.arrastando() && !e.ganhou) desenhar(); }, 220);
+      const ate = performance.now() + 320 + movidas.length * 24; movidas.forEach((id, k) => voa.set(id, { ate, k }));
+      setTimeout(() => { if (!mao.arrastando() && !e.ganhou) desenhar(); }, 330 + movidas.length * 24);
     }
+    const hora = performance.now(); for (const [id, v] of voa) if (v.ate <= hora) voa.delete(id);
     onde = {};
     const poe = (id, x, y, z, p, i) => {
-      const el = cartas[id];
+      const el = cartas[id], v = voa.get(id), novas = movidas && movidas.includes(id);
       el.classList.remove('arrasta', 'pega', 'mira');
       if (el.style.visibility) el.style.visibility = '';
-      Cartas.pos(el, x, y, z + (voa.has(id) ? 1000 : 0));
+      mesa.por(id, x, y, z + (v ? 1000 : 0), { fundo: p[0] === 'f' && i < e.f[+p[1]].length - 2, voa: novas, atraso: novas ? v.k * 24 : 0 });
       xy[id] = { x, y }; onde[id] = { p, i };
     };
-    e.l.forEach((id, n) => { if (id != null) poe(id, G.x(n), 0, 100, 'l' + n, 0); });
-    e.f.forEach((pl, n) => pl.forEach((id, i) => poe(id, G.fx(n), 0, 200 + n * 20 + i, 'f' + n, i)));
+    e.l.forEach((id, n) => { if (id != null) poe(id, G.x(n), G.t, 100, 'l' + n, 0); });
+    e.f.forEach((pl, n) => pl.forEach((id, i) => poe(id, G.fx(n), G.t - Math.floor(i / 5), 200 + n * 20 + i, 'f' + n, i)));
     e.c.forEach((col, j) => {
       let ou = G.ch * .46;
       const total = Math.max(0, col.length - 1) * ou + G.ch, cabe = G.H - G.y0 - 4;
@@ -389,6 +374,17 @@
     $('dica').hidden = !NIVEIS[e.nivel].dica;
     $('dica').disabled = e.ganhou;
     document.querySelectorAll('.modos button').forEach(b => b.classList.toggle('ativo', b.dataset.nivel === e.nivel));
+  }
+
+  // Distribui fileira por fileira, virando cada carta no ar.
+  function dar() {
+    if (Mesa.calmo()) { desenhar(); return autoSubir(); }
+    const vez = ++dando, fila = []; for (let i = 0; i < 7; i++) e.c.forEach(c => { if (i < c.length) fila.push(c[i]); });
+    const passo = 19, ordem = new Map(fila.map((id, k) => [id, k])), por = mesa.por;
+    mesa.por = (id, x, y, z, o) => por(id, x, y, z + 1000, { ...o, voa: true, atraso: ordem.get(id) * passo });
+    desenhar(); mesa.por = por; Mesa.som('distribui', 0, fila.length, passo / 1000);
+    fila.forEach((id, k) => voa.set(id, { ate: performance.now() + k * passo + 300, k: 0 }));
+    setTimeout(() => { if (vez !== dando || e.ganhou || ocupado) return; if (!mao.arrastando()) desenhar(); autoSubir(); }, fila.length * passo + 340);
   }
 
   // ---------- Toque e arrasto (o dedo é lido em js/cartas.js) ----------
@@ -413,18 +409,18 @@
     let g = pegavel(alvo.id);
     if (!g) {
       const col = alvo.p[0] === 'c' ? e.c[+alvo.p[1]] : [];
-      JO.som('erro'); Cartas.tremer(col.slice(col.indexOf(alvo.id)).map(id => cartas[id]));
+      Mesa.som('erro'); Cartas.tremer(col.slice(col.indexOf(alvo.id)).map(id => cartas[id]));
       return false;
     }
     const p = melhorLugar(g);
     if (p && tentar(g, p)) return true;
-    JO.som('erro'); Cartas.tremer(g.ids.map(id => cartas[id]));
+    Mesa.som('erro'); Cartas.tremer(g.ids.map(id => cartas[id]));
     return false;
   }
   function alvos(g) {
     const r = [];
-    if (destino(g, 'f0')) { const n = acharFund(g.ids[0]); r.push({ p: 'f0', x: G.fx(0), y: 0, w: G.fx(3) + G.cw - G.fx(0), h: G.ch, el: e.f[n].length ? cartas[topo(e.f[n])] : vagas['f' + n] }); }
-    for (let n = 0; n < NIVEIS[e.nivel].cel; n++) { const d = destino(g, 'l' + n); if (d) r.push({ p: d, x: G.x(n), y: 0, w: G.cw, h: G.ch, el: vagas[d] }); }
+    if (destino(g, 'f0')) { const n = acharFund(g.ids[0]); r.push({ p: 'f0', x: G.fx(0), y: G.t, w: G.fx(3) + G.cw - G.fx(0), h: G.ch, el: e.f[n].length ? cartas[topo(e.f[n])] : vagas['f' + n] }); }
+    for (let n = 0; n < NIVEIS[e.nivel].cel; n++) { const d = destino(g, 'l' + n); if (d) r.push({ p: d, x: G.x(n), y: G.t, w: G.cw, h: G.ch, el: vagas[d] }); }
     for (let j = 0; j < 8; j++) if (destino(g, 'c' + j)) { const k = e.c[j]; r.push({ p: 'c' + j, x: G.x(j), y: G.y0, w: G.cw, h: G.H - G.y0, el: k.length ? cartas[topo(k)] : vagas['c' + j] }); }
     return r;
   }
@@ -434,9 +430,9 @@
     if (g.ids.length > max && (!col.length || encaixa(topo(col), g.ids[0]))) aviso(max === 1 ? 'Dá para mover só 1 carta de uma vez agora' : `Dá para mover só ${max} cartas de uma vez agora`);
   }
   const mao = Cartas.ligar({
-    tab, cartas, xy, medidas: () => G, antes: terminar, achar, alvos, tocar, mover: tentar, falhou,
+    tab, cartas, xy, mesa, medidas: () => G, antes: terminar, achar, alvos, tocar, mover: tentar, falhou,
     pegar: id => e.ganhou ? null : pegavel(id),
-    repete: () => false, voltou: () => desenhar(), aoArrastar: limparDica,
+    repete: () => false, voltou: () => desenhar(), aoArrastar: () => { limparDica(); Mesa.som('pega'); },
   });
 
   // ---------- Botões e relógio ----------

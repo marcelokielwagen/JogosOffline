@@ -25,7 +25,7 @@
   function totalCasas(g) { const s = new Set(); g.p.forEach(([l, c, d, p]) => { for (let i = 0; i < p.length; i++) s.add(d === 'h' ? l * g.t + c + i : (l + i) * g.t + c); }); return s.size; }
   function mostrarLista() {
     gi = -1; q = null;
-    $('lista').hidden = false; $('jogo').hidden = true; $('titulo').textContent = 'Palavras Cruzadas'; $('voltar').hidden = true;
+    $('lista').hidden = false; $('jogo').hidden = true; $('titulo').textContent = 'Palavras Cruzadas'; $('voltar').hidden = true; Papel.limpar();
     const L = $('lista'); L.innerHTML = '';
     salvo.total = GRADES.length; JO.salvar('cruzadas', salvo);
 
@@ -100,16 +100,16 @@
     ordem = palavras.map((_, wi) => wi).sort((a, b) => (palavras[a].d === palavras[b].d ? palavras[a].num - palavras[b].num : palavras[a].d === 'h' ? -1 : 1));
 
     letras = s && s.l.length === N * N ? s.l.slice() : Array(N * N).fill('');
-    rev = new Set(s ? s.rev : []); fim = !!(s && s.fim); marca = {};
+    rev = new Set(s ? s.rev : []); fim = !!(s && s.fim); marca = {}; Papel.limpar(); Papel.som('folha');
 
     const grade = $('grade'); grade.innerHTML = ''; grade.style.setProperty('--n', N); $('grade').parentNode.style.setProperty('--n', N);
     casas = sol.map((ch, x) => {
       const el = document.createElement(ch ? 'button' : 'div');
-      if (ch) { el.className = 'cel'; el.addEventListener('click', () => tocar(x)); }
+      if (ch) { el.className = 'cel'; if (num[x]) el.innerHTML = `<i>${num[x]}</i>`; el._l = letras[x] || ''; if (el._l) Papel.letra(el, x, el._l); el.addEventListener('click', () => tocar(x)); }
       grade.appendChild(el); return el;
     });
-    // As casas entram em onda.
-    casas.forEach((el, x) => sol[x] && el.animate && el.animate([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay: (Math.floor(x / N) + x % N) * 18, fill: 'backwards', easing: 'ease-out' }));
+    // A folha pousa na escrivaninha.
+    if (!Papel.calmo()) $('grade').parentNode.animate([{ opacity: 0, transform: 'perspective(900px) translate(30px,-46px) rotateX(24deg) rotate(5deg) scale(1.06)' }, { opacity: 1, offset: .4 }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.3,1)' });
     $('jogo').classList.toggle('e-rapida', !!q);
     $('c-letra').textContent = q ? '💡 Letra' : '✓ Letra'; $('c-palavra').hidden = !!q; $('limpar').hidden = !!q; $('info').hidden = !q;
     $('lista').hidden = true; $('jogo').hidden = false; $('titulo').textContent = g.n; $('voltar').hidden = false; $('aviso').textContent = '';
@@ -154,7 +154,7 @@
   function digitar(L) {
     if (fim || atual < 0) return;
     const w = palavraAtual();
-    if (!presa(atual)) { letras[atual] = L; delete marca[atual]; }
+    if (!presa(atual)) { letras[atual] = L; delete marca[atual]; Papel.som('caneta', 0, Papel.LETRA[L].length); }
     $('aviso').textContent = '';
     const novas = verCertas();
     festejar(novas);
@@ -166,7 +166,7 @@
     const k = w.cels.indexOf(atual);
     if (cheia(w)) {
       atual = w.cels.find(x => letras[x] !== sol[x]);
-      JO.som('erro'); JO.vibrar(40);
+      Papel.som('erro'); JO.vibrar(40);
       w.cels.forEach(x => casas[x].animate && casas[x].animate([{ translate: '0' }, { translate: '-4px' }, { translate: '4px' }, { translate: '0' }], 200));
       apagarErros(w.cels);
       return;
@@ -184,14 +184,14 @@
   }
   function festejar(novas) {
     if (!novas.length) return;
-    JO.som('acerto'); JO.vibrar(25);
-    novas.forEach(w => w.cels.forEach((x, k) => { delete marca[x]; casas[x].animate && casas[x].animate([{ scale: 1 }, { scale: 1.25, background: '#8ff0c0' }, { scale: 1 }], { duration: 320, delay: k * 45 }); }));
+    Papel.som('marca', 200, palavras.filter(w => w.ok).length); JO.vibrar(25);
+    novas.forEach(w => { w.cels.forEach(x => delete marca[x]); setTimeout(() => Papel.marcar(w.cels.map(x => casas[x]), w.d === 'v'), 200); });
   }
   function apagar() {
     if (fim || atual < 0) return;
     const w = palavraAtual(), k = w.cels.indexOf(atual);
-    if (letras[atual] && !presa(atual)) { letras[atual] = ''; delete marca[atual]; }
-    else if (k > 0) { atual = w.cels[k - 1]; if (!presa(atual)) { letras[atual] = ''; delete marca[atual]; } }
+    if (letras[atual] && !presa(atual)) { letras[atual] = ''; delete marca[atual]; Papel.som('borracha'); }
+    else if (k > 0) { atual = w.cels[k - 1]; if (letras[atual] && !presa(atual)) { letras[atual] = ''; delete marca[atual]; Papel.som('borracha'); } }
     guardar(); desenhar();
   }
   function darLetra() {
@@ -199,7 +199,7 @@
     const w = palavraAtual();
     if (presa(atual)) atual = w.cels.find(x => !presa(x)) ?? atual;
     if (presa(atual)) return;
-    letras[atual] = sol[atual]; rev.add(atual); delete marca[atual];
+    letras[atual] = sol[atual]; rev.add(atual); delete marca[atual]; Papel.som('caneta', 0, 2);
     festejar(verCertas());
     if (w.ok) proximaAberta(); else avancar(w);
     guardar(); desenhar(); checarFim();
@@ -207,7 +207,7 @@
   function conferir(lista) {
     let erros = 0, vistas = 0;
     lista.forEach(x => { if (letras[x]) { vistas++; marca[x] = letras[x] === sol[x] ? 'ok' : 'erro'; if (marca[x] === 'erro') erros++; } });
-    if (vistas) JO.som(erros ? 'erro' : 'acerto');
+    if (vistas) Papel.som(erros ? 'erro' : 'marca');
     $('aviso').textContent = !vistas ? 'Escreva alguma letra primeiro.' : erros ? (erros === 1 ? '1 letra errada foi apagada.' : erros + ' letras erradas foram apagadas.') : 'Tudo certo até aqui!';
     desenhar();
     if (erros) { atual = lista.find(x => letras[x] && letras[x] !== sol[x]) ?? atual; apagarErros(lista); }
@@ -222,7 +222,7 @@
     clearTimeout(apagando);
     apagando = setTimeout(() => {
       erradas.forEach(x => { if (letras[x] !== sol[x]) { letras[x] = ''; delete marca[x]; } });
-      guardar(); desenhar();
+      Papel.som('borracha'); guardar(); desenhar();
     }, 650);
   }
   function revelar() {
@@ -239,23 +239,24 @@
     fim = true; marca = {};
     if (q) return fimRapida();
     guardar(); desenhar();
-    JO.vibrar([40, 60, 120]); JO.som('vitoria');
+    selo();
     $('vitoria-txt').textContent = rev.size ? `Você completou a ${GRADES[gi].n} com ${rev.size} ${rev.size === 1 ? 'letra revelada' : 'letras reveladas'}.` : `Você completou a ${GRADES[gi].n} sem revelar nenhuma letra!`;
     $('vitoria-prox').hidden = !GRADES.some((_, i) => !(salvo.g[i] && salvo.g[i].fim));
     $('vitoria-prox').textContent = 'Próxima grade'; $('vitoria-lista').textContent = 'Ver todas as grades';
-    $('vitoria').showModal();
+    const aberta = gi; setTimeout(() => { if (gi === aberta && fim && !$('vitoria').open) $('vitoria').showModal(); }, 1900);
   }
+  // Folha pronta: carimbo.
+  function selo() { setTimeout(() => { if (!fim || $('jogo').hidden) return; Papel.carimbar('Completa'); Papel.som('carimbo', Papel.calmo() ? 0 : 255); Papel.som('vitoria', 420); JO.vibrar([0, 255, 60]); }, 800); }
   function fimRapida() {
     const m = salvo.qt[q.tam], novo = !rev.size && (m == null || q.t < m);
     if (novo) salvo.qt[q.tam] = q.t;
     salvo.qn[q.tema] = (salvo.qn[q.tema] || 0) + 1; salvo.q = null;
     JO.salvar('cruzadas', salvo); desenhar();
-    JO.vibrar([40, 60, 120]); JO.som('vitoria');
-    casas.forEach((el, x) => sol[x] && el.animate && el.animate([{ transform: 'none' }, { transform: 'translateY(-10px) rotate(6deg)' }, { transform: 'none' }], { duration: 420, delay: (Math.floor(x / N) + x % N) * 30 }));
+    selo();
     $('vitoria-txt').textContent = `${q.tema} em ${relogio(q.t)}` + (rev.size ? `, com ${rev.size} ${rev.size === 1 ? 'letra revelada' : 'letras reveladas'}.` : novo ? '. Novo melhor tempo!' : `. Melhor tempo: ${relogio(salvo.qt[q.tam])}.`);
     $('vitoria-prox').hidden = false; $('vitoria-prox').textContent = 'Outra partida'; $('vitoria-lista').textContent = 'Escolher outro tema';
     const aberta = q;
-    setTimeout(() => { if (q === aberta && !$('vitoria').open) $('vitoria').showModal(); }, 900);
+    setTimeout(() => { if (q === aberta && fim && !$('vitoria').open) $('vitoria').showModal(); }, 1900);
   }
 
   // ---------- Tela ----------
@@ -263,9 +264,12 @@
     const w = palavraAtual(), naPalavra = new Set(w.cels);
     casas.forEach((el, x) => {
       if (!sol[x]) return;
-      el.className = 'cel' + (naPalavra.has(x) ? ' pal' : '') + (x === atual ? ' atual' : '') + (marca[x] ? ' ' + marca[x] : '') + (rev.has(x) ? ' rev' : '') + (certas.has(x) ? ' certa' : '');
-      const n = palavras.find(p => p.cels[0] === x);
-      el.innerHTML = (n ? `<i>${n.num}</i>` : '') + (letras[x] || '');
+      const cls = 'cel' + (naPalavra.has(x) ? ' pal' : '') + (x === atual ? ' atual' : '') + (marca[x] ? ' ' + marca[x] : '') + (rev.has(x) ? ' rev' : '') + (certas.has(x) ? ' certa' : '');
+      if (el.className !== cls) el.className = cls;
+      // Só mexe na letra que mudou: a nova é escrita à caneta, a que saiu é apagada com a borracha.
+      const l = letras[x] || ''; if ((el._l || '') === l) return;
+      el._l = l; el.setAttribute('aria-label', l || 'vazia');
+      if (l) Papel.letra(el, x, l, true); else Papel.apagar(el);
     });
     const feitas = palavras.filter(p => p.ok).length;
     $('feitas').textContent = `${q ? q.tema + ' · ' : ''}${feitas} de ${palavras.length}`; $('info-barra').style.width = Math.round(100 * feitas / palavras.length) + '%';
@@ -294,7 +298,7 @@
       const b = document.createElement('button');
       b.className = 'tecla' + (t === '⌫' ? ' larga' : ''); b.textContent = t;
       b.setAttribute('aria-label', t === '⌫' ? 'Apagar' : t);
-      b.addEventListener('click', () => { JO.som('toque'); t === '⌫' ? apagar() : digitar(t); });
+      b.addEventListener('click', () => { Papel.som('tecla'); t === '⌫' ? apagar() : digitar(t); });
       div.appendChild(b);
     });
     $('teclado').appendChild(div);
@@ -340,5 +344,7 @@
     if (q.t % 5 === 0) JO.salvar('cruzadas', salvo);
   }, 1000);
 
+  Papel.ligar($('grade').parentNode);
   mostrarLista();
+  if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') window.__cz = { get sol() { return sol; }, get letras() { return letras; }, get palavras() { return palavras; }, get atual() { return atual; }, get dir() { return dir; }, digitar, irPara, abrir, novaRapida, revelar };
 })();

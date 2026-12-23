@@ -1,72 +1,15 @@
-body { overflow-x: hidden; }
-.pagina { max-width: 1040px; padding-left: 8px; padding-right: 8px; padding-bottom: 0; }
-
-
-.modos { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: 3px; padding: 4px; border-radius: 16px; background: var(--superficie); border: 1px solid var(--borda); }
-.modos button { min-height: 40px; border-radius: 12px; font-weight: 600; font-size: .88rem; padding: 0 2px; white-space: nowrap; color: var(--texto2); transition: background .2s, color .2s; }
-.modos button.ativo { background: var(--destaque); color: #fff; }
-
-.barra { display: flex; gap: 5px; align-items: stretch; margin: 8px 0 10px; }
-.chip { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; padding: 3px 4px; border-radius: 14px; background: var(--superficie); border: 1px solid var(--borda); }
-.chip span { font-size: .68rem; color: var(--texto2); line-height: 1.2; }
-.chip b { font-size: .98rem; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
-button.chip { border-color: color-mix(in srgb, var(--destaque) 45%, var(--borda)); }
-button.chip:active { transform: scale(.95); }
-.barra .btn { min-height: 44px; padding: 0 12px; }
-.barra .icone-btn { flex: none; }
-.barra .icone-btn:disabled { opacity: .4; }
+/* Só o que é do FreeCell; mesa, cartas e botões estão em css/cartas-mesa.css */
+.pagina { max-width: 1040px; padding-bottom: 0; }
+.barra { gap: 5px; margin-bottom: 10px; }
+.barra .btn { padding: 0 12px; }
 #dica[hidden] { display: none; }
-
-.tab { position: relative; touch-action: none; --cw: 40px; --ch: 56px; }
-.vaga, .carta { position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * .12); }
-.vaga { border: 2px dashed var(--borda); display: grid; place-items: center; color: var(--texto2); background: color-mix(in srgb, var(--superficie) 60%, transparent); }
-.vaga[data-p^="f"]::after { content: "A"; font-weight: 700; opacity: .35; font-size: calc(var(--cw) * .45); }
-.vaga[data-p^="l"] { border-style: solid; border-color: color-mix(in srgb, var(--destaque) 35%, var(--borda)); background: color-mix(in srgb, var(--destaque) 10%, var(--superficie)); }
-.vaga[hidden] { display: none; }
-
-.carta {
-  background: #fdfdfb; color: #1d2136; border: 1px solid rgba(0,0,0,.22);
-  box-shadow: 0 1px 2px rgba(0,0,0,.35); cursor: pointer;
-  transition: transform .17s cubic-bezier(.2,.75,.3,1); will-change: transform;
-}
-.carta.r { color: #d6324a; }
-.carta > * { pointer-events: none; }
-.carta .v { position: absolute; left: 5%; top: 0; font-weight: 800; font-size: calc(var(--cw) * var(--v, .6)); line-height: 1.05; letter-spacing: -.06em; }
-.carta .v.dez { letter-spacing: -.14em; transform: scaleX(.8); transform-origin: left center; }
-.carta svg { position: absolute; fill: currentColor; }
-.carta .n { right: 4%; top: 4%; width: 37%; height: auto; aspect-ratio: 1; }
-.carta .g { left: 22%; bottom: 5%; width: 56%; height: auto; aspect-ratio: 1; }
-.carta.pega { filter: brightness(.95); }
-.carta.arrasta { transition: none; filter: none; box-shadow: 0 10px 20px rgba(0,0,0,.45); }
-.carta.mira, .vaga.mira { outline: 3px solid var(--ouro); outline-offset: -1px; box-shadow: 0 0 14px color-mix(in srgb, var(--ouro) 60%, transparent); }
+.vaga[data-p^="l"] { background: rgba(0,0,0,.3); box-shadow: inset 0 3px 8px rgba(0,0,0,.55), inset 0 0 0 1.5px rgba(255,214,130,.5), 0 1px 0 rgba(255,255,255,.1); }
 .carta.dica, .vaga.dica { animation: piscaDica .5s ease-in-out 4 alternate; }
-@keyframes piscaDica { to { outline: 3px solid var(--o); outline-offset: 1px; box-shadow: 0 0 16px var(--o); } }
-
-.aviso { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5000; padding: 10px 16px; border-radius: 14px; background: var(--superficie2); border: 1px solid var(--borda); box-shadow: var(--sombra); font-size: .9rem; white-space: nowrap; animation: surgir .25s ease-out; pointer-events: none; }
+@keyframes piscaDica { to { outline: 3px solid var(--o); outline-offset: 1px; box-shadow: 0 0 18px 4px rgba(255,205,100,.75); } }
+.aviso { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5000; padding: 10px 16px; border-radius: 14px; background: var(--superficie2); color: var(--texto); border: 1px solid var(--borda); box-shadow: 0 8px 22px rgba(0,0,0,.5); font-size: .9rem; white-space: nowrap; animation: surgir .25s ease-out; pointer-events: none; }
+:root[data-tema="claro"] .aviso { color: #3b2412; }
 .aviso[hidden] { display: none; }
-
-dialog .btn + .btn { margin-top: 6px; }
 .linha-num { display: flex; gap: 8px; }
-.linha-num input { flex: 1; min-width: 0; min-height: 48px; border-radius: 14px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); font: inherit; font-size: 1.1rem; padding: 0 14px; }
+.linha-num input { flex: 1; min-width: 0; min-height: 48px; border-radius: 14px; border: 1px solid var(--borda); background: rgba(0,0,0,.18); color: var(--texto); font: inherit; font-size: 1.1rem; padding: 0 14px; }
 .linha-num .btn { width: auto; }
 .nota { font-size: .85rem; min-height: 1.2em; }
-
-/* No celular as cartas vão de ponta a ponta; só os botões têm margem. */
-@media (max-width: 600px) { .pagina { padding-left: 1px; padding-right: 1px; } .topo, .barra { margin-left: 6px; margin-right: 6px; } .modos { margin: 0 5px; } .topo { padding: 8px 0 6px; } .barra { margin-top: 6px; margin-bottom: 8px; } }
-
-/* Celular deitado: botões na lateral, cartas na altura toda */
-@media (orientation: landscape) and (max-height: 520px) {
-  .topo, .modos, .barra { margin-left: 0; margin-right: 0; }
-  .pagina { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 184px; grid-template-rows: auto auto 1fr; column-gap: 8px; padding: 0 6px 0 4px; }
-  .tab { grid-column: 1; grid-row: 1 / span 3; margin-top: 4px; }
-  .topo, .modos, .barra { grid-column: 2; }
-  .topo { flex-wrap: wrap; padding: 4px 0; gap: 5px; }
-  .topo h1 { display: none; }
-  .topo .icone-btn { height: 38px; }
-  .topo .icone-btn:not(.jo-sair) { flex: 1; width: auto; }
-  .modos { grid-template-columns: 1fr 1fr; }
-  .modos button { min-height: 34px; font-size: .8rem; }
-  .barra { flex-wrap: wrap; margin: 6px 0; align-content: start; }
-  .chip { min-width: 40%; min-height: 40px; }
-  .barra .btn { flex: 1; }
-}
