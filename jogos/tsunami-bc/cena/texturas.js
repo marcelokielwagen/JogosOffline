@@ -61,6 +61,10 @@ export function fachada(tipo, N) {
   if (tipo) { const d = g.getImageData(0, 0, N, N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = (fbm(x / N * 8, y / N * 3, 3, 8) - .5) * 16, i = (y * N + x) * 4; d.data[i] += k; d.data[i + 1] += k; d.data[i + 2] += k; } g.putImageData(d, 0, 0); }
   return { cor: tex(c), orm: tex(r, { cor: false }) };
 }
+export function iate(N) {          // fachada das torres gêmeas: 8 andares de vidro com parapeito claro
+  semente(61); const [c, g] = folha(N), b = N / 8; g.fillStyle = '#58716b'; g.fillRect(0, 0, N, N); for (let j = 0; j < 8; j++) { for (let i = 0; i < 8; i++) { const k = ale(-16, 16), v = ale() < .25; g.fillStyle = v ? `rgb(${150 + k},${158 + k},${140 + k})` : `rgb(${70 + k},${98 + k},${93 + k})`; g.fillRect(i * b, j * b, b * .94, b * .62); } g.fillStyle = '#dfe3d3'; g.fillRect(0, j * b + b * .62, N, b * .30); g.fillStyle = '#39463f'; g.fillRect(0, j * b + b * .92, N, b * .08); }
+  return tex(c);
+}
 export function mata(N) {          // copa da mata vista de longe
   semente(8); const [c, g] = folha(N); g.fillStyle = '#1d3516'; g.fillRect(0, 0, N, N);
   for (let i = 0; i < 1500; i++) { const x = ale(N), y = ale(N), r = N * ale(.012, .04), h = ale(72, 112), l = ale(17, 33); for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { if (x + ox < -r || x + ox > N + r || y + oy < -r || y + oy > N + r) continue; const q = g.createRadialGradient(x + ox - r * .3, y + oy - r * .35, 0, x + ox, y + oy, r); q.addColorStop(0, `hsl(${h},42%,${l + 10}%)`); q.addColorStop(.6, `hsl(${h},45%,${l}%)`); q.addColorStop(1, `hsla(${h},50%,${l * .35}%,0)`); g.fillStyle = q; g.beginPath(); g.arc(x + ox, y + oy, r, 0, 7); g.fill(); } }

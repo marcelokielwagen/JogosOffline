@@ -1,5 +1,5 @@
 // Marcos da paisagem: roda-gigante, molhe da Barra Norte, morro de mata, serras ao fundo, transatlântico e bandeira.
-import { ALT, RODA, orla, fbm, sua, mis, ale, semente } from './mundo.js';
+import { ALT, RODA, CADEIRA, GEMEAS, orla, fbm, sua, mis, ale, semente } from './mundo.js';
 import { Lote, copias, espalha, matriz } from './lote.js';
 import * as T from './texturas.js';
 const altMorro = (x, z) => { const q = sua(30, 62, Math.hypot(x - RODA.x, z - RODA.z)); return mis(3.4, relevo(x, z), q); };
@@ -21,6 +21,15 @@ export function criarMarcos(cena, Q, M) {
   const serra = (r, h0, h1, a0, a1, f, cor, cx, cz) => { const p = [], I = [], nn = 220; for (let i = 0; i <= nn; i++) { const t = i / nn, a = mis(a0, a1, t), h = (h0 + (h1 - h0) * Math.pow(fbm(t * f + r, 2.5, 5), 1.5) * 1.6) * sua(0, .06, t) * sua(1, .94, t); const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; p.push(x, -5, z, x + Math.cos(a) * h * 1.6, h, z + Math.sin(a) * h * 1.6); if (i < nn) { const q = i * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: cor, roughness: 1, side: THREE.DoubleSide, envMapIntensity: .5 })); cena.add(m); };
   serra(2300, 60, 330, -.05, 2.9, 14, 0x3f6a35, 600, -300); serra(3500, 120, 620, -.25, 3.2, 17, 0x466f44, 600, -300); serra(5200, 200, 900, -.3, 3.3, 20, 0x55775a, 600, -300);
   { const [x, z] = orla(3900, -120); const g2 = new THREE.PlaneGeometry(1500, 1300, 48, 44); g2.rotateX(-Math.PI / 2); const p2 = g2.attributes.position, u2 = g2.attributes.uv; for (let i = 0; i < p2.count; i++) { const a = p2.getX(i), b = p2.getZ(i), r = Math.hypot(a / 720, b / 600); p2.setY(i, 260 * Math.pow(Math.max(0, 1 - r * r), 1.1) * (.45 + .8 * fbm(a * .004 + 3, b * .004 + 8, 4)) - 6); u2.setXY(i, a / 90, b / 90); } g2.computeVertexNormals(); const m2 = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ map: mata, roughness: 1, color: 0xb8c8b0 })); m2.position.set(x + 260, 0, z - 330); cena.add(m2); }           // morro da Barra Sul
+
+  // torres gêmeas do canto sul: vidro verde-acinzentado riscado por andares, vão recuado no meio de cada uma, coroa em degraus com laje saliente e base larga clara
+  { const [x, z] = orla(GEMEAS.s, GEMEAS.z), H = GEMEAS.alt, ry = Math.atan2(x - CADEIRA.x, z - CADEIRA.z) + .30, vt = T.iate(Q.movel ? 256 : 512), vi = new THREE.MeshStandardMaterial({ map: vt, vertexColors: true, roughness: .34, metalness: .15, envMapIntensity: .8 }), A = new Lote(), B = new Lote(), base = new THREE.Matrix4().makeRotationY(ry).setPosition(x, ALT.calcada, z); A.dentro(base); B.dentro(base); const clara = 0xe6e4da, laje = 0xcfd4c8;
+    for (const k of [-1, 1]) { const c = k * 25, d = k * 5; const bloco = (px, w, y0, y1, prof, cor, pz = 0) => A.predio(c + px, y0, d + pz, w, y1 - y0, prof, cor, 0, 5.5, H / 81, 8);
+      bloco(0, 36, 14, H * .945, 32, 0x6f7c74); bloco(-11.6, 16.5, 14, H * .955, 40, 0xf2f6ea); bloco(11.6, 16.5, 14, H * .935, 40, 0xd6ddd0);          // miolo recuado e as duas alas
+      for (let i = 1; i < 27; i++) { const y = 14 + (H * .935 - 14) * i / 27; for (const p of [-11.6, 11.6]) B.caixa(c + p, y, d, 17.6, .9, 41.4, laje); }
+      B.caixa(c, H * .956, d, 41, 2.2, 42, laje); bloco(-3, 27, H * .955, H * .985, 28, 0xbfd6dc); B.caixa(c - 3, H * .988, d - 1, 38, 1.8, 38, 0xd9d6c9).caixa(c + 2, H * .997, d, 13, 6, 12, 0x9c8f7c); for (const q of [-1, 1]) B.caixa(c - 3 + q * 14.5, H * .971, d - 15, 1.6, H * .032, 1.6, 0xb9b3a2); }
+    B.caixa(0, 7, 2, 176, 14, 84, clara).caixa(-8, 17, 6, 128, 7, 70, 0xf2f1ea).caixa(4, 23, 8, 104, 6, 58, clara); for (let i = 0; i < 4; i++) B.caixa(0, 2.6 + i * 3.3, -40.5, 170, 1.5, .8, 0x7f8a88); for (let i = 0; i < 13; i++) B.caixa(-60 + i * 10, 17, -29.6, 5.5, 4, .8, 0x6b7a7a); B.caixa(66, 16, -6, 40, 5, 50, 0x8a4038);
+    cena.add(A.malha(vi, { sombra: false }), B.malha(M.mat.pintado, { sombra: false })); }
 
   // molhe de pedras com passarela
   semente(44); const L = new Lote(), cam = []; for (let i = 0; i <= 26; i++) { const t = i / 26; cam.push([-205 + 4 * Math.sin(t * 3.14) + 58 * Math.pow(t, 2.2), 62 - 262 * t - 6 * Math.sin(t * 3.14)]); } const pe = [];

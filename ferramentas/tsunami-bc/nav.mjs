@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'; import { createServer } from 'node:http'; import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import path from 'node:path';
 let RAIZ='C:/Users/Minhoca/Projetos/JogosOffline', T={'.html':'text/html',".css":"text/css",".webp":"image/webp",'.js':'text/javascript','.webmanifest':'application/manifest+json','.png':'image/png','.json':'application/json'};
 export const dorme=ms=>new Promise(r=>setTimeout(r,ms));
-export async function abrir({w=1280,h=760,movel=false,url='/jogos/tsunami-bc/index.html',dpr=1,semNet=false,raiz=null}={}){if(raiz)RAIZ=raiz;
+export async function abrir({w=1280,h=760,movel=false,url='/jogos/tsunami-bc/index.html',dpr=1,semNet=false,raiz=process.env.RAIZ||null}={}){if(raiz)RAIZ=raiz;
  const srv=createServer((q,r)=>{if(q.url.split('?')[0]==='/')q.url='/index.html';const f=path.join(RAIZ,decodeURIComponent(q.url.split('?')[0]));try{const d=readFileSync(f);r.writeHead(200,{'Content-Type':T[path.extname(f)]||'application/octet-stream'});r.end(d);}catch{r.writeHead(404);r.end();}});
  await new Promise(r=>srv.listen(0,'127.0.0.1',r));
  const perfil=mkdtempSync(path.join(tmpdir(),'tsunami-'));let porta=0;

@@ -5,6 +5,7 @@ export const ALT = { calcada: 2.5, rua: 2.36 };
 export const LIM = { s0: -186, s1: 188, z0: -9, z1: 102.3 };
 export const CADEIRA = { x: -112, z: 13.2, a: .74 };   // a = para onde a cadeira olha (à esquerda do mar aberto: roda-gigante, molhe e navio)
 export const RODA = { x: -256, z: -20 };
+export const GEMEAS = { s: 1750, z: 135, alt: 380 };        // as duas torres iguais do canto sul (maiores que as de verdade, para dominar de longe como na foto)
 export const RUAS = [-62, 62];                       // ruas transversais
 export const SOL = new THREE.Vector3(.34, .62, -.70).normalize();
 export const NEVOA = { cor: new THREE.Color(.62, .76, .88), dens: .00016 };

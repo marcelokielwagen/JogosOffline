@@ -62,7 +62,9 @@ export const RECEITAS = {
   tranca: () => { const y = novo(.95); for (const t of [0, .17, .34, .62]) { soma(y, batida(105, .04, .2), t, 1.2); soma(y, metal(.2, 640, .03), t + .012, .4); soma(y, filtra(sopro(.12, .02), 'lp', 1300), t, .8); } return nivel([y], .8); },
   porta: () => nivel([soma(soma(filtra(sopro(.7, .06, .002), 'lp', 700), batida(72, .11, .6), 0, 1.3), metal(.3, 520, .03), .03, .2)], .85),
   sino: () => nivel([soma(metal(1.4, 880, .4), metal(1.1, 660, .4), .28, .9)], .5),
-  tranco: () => nivel([soma(metal(1.6, 96, .35), filtra(sopro(.5, .06), 'lp', 900), 0, 1.6)], .9) };
+  tranco: () => nivel([soma(metal(1.6, 96, .35), filtra(sopro(.5, .06), 'lp', 900), 0, 1.6)], .9),
+  // motor do jet ski (repete sem emenda: todas as frequências cabem um número inteiro de vezes em 2 s)
+  motor: () => { const s = 2, a = roda(s, q => filtra(chia(q), 'bp', 420, .8)), y = feito(s, (t, i) => { let v = 0; for (let h = 1; h < 9; h++) v += Math.sin(PI2 * 58 * h * t + h * h) / h ** .8; return Math.tanh(v * .8) * (.8 + .2 * Math.sin(PI2 * 14.5 * t)) + a[i] * 1.3 * (.6 + .4 * Math.sin(PI2 * 29 * t)); }); return nivel([filtra(y, 'lp', 1500)], .8); } };
 // sala: eco curto usado em gritos, sirene e escada
 export const sala = () => [0, 1].map(c => { semente(900 + c); const x = feito(1.3, t => br() * Math.exp(-t / .32) * lim(t / .004)); return filtra(x, 'lp', 3400); });
 export async function gerar(respira) { const B = {}; let a = performance.now(), i = 0; for (const n in RECEITAS) { semente(1000 + 37 * i++); B[n] = RECEITAS[n](); if (performance.now() - a > 40) { await respira(); a = performance.now(); } } B.sala = sala(); return B; }

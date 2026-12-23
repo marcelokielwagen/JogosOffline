@@ -44,6 +44,7 @@ vec3 veste(){vec3 p=vR,k=c0.rgb;float ax=abs(p.x),braco=step(.205,ax)*step(p.y,1
   if(braco<.5){ if(topo>.5&&topo<2.5&&p.y>.93&&p.y<1.445)k=c1.rgb*(1.-.1*step(.5,fract(p.y*9.))*c3.a); if(topo>2.5&&topo<3.5){if(p.y>1.205&&p.y<1.318-ax*.12)k=c1.rgb;if(p.y>=1.3&&p.y<1.45&&abs(ax-.075)<.009)k=c1.rgb;} if(topo>3.5&&p.y>.9+ax*.35&&p.y<1.33&&p.y>.86)k=c1.rgb; }
   else if(topo>.5&&topo<1.5){float m=(ax-.175)*.5+(1.395-p.y)*.866;if(m<.17)k=c1.rgb;}
   if(ax<.24&&p.y<1.03){ if(baixo<.5){if(p.y>.60){k=c2.rgb;if(p.y>.995||p.y<.615)k*=.8;if(ax>.155)k=mix(k,vec3(.95),.7*c3.a);}} else if(p.y>.815+ax*.55&&p.y<.99)k=topo>3.5?c1.rgb:c2.rgb; }
+  if(c2.a>.5&&braco<.5&&p.y>.93&&p.y<1.445){float at=step(0.,p.z),es=mix(.62,1.,at);vec2 q=vec2(p.x*(at*2.-1.),p.y-mix(1.29,1.25,at))/es;if(p.y>1.405)k=c2.rgb*vec3(.1,2.2,.5);bool um=abs(q.x+.052)<.013&&abs(q.y)<.078||abs(q.x+.066)<.012&&abs(q.y-.055)<.013;vec2 z=abs(q-vec2(.028,0.));bool ze=z.x<.038&&z.y<.078&&!(z.x<.014&&z.y<.052);if(um||ze)k=vec3(.01,.16,.07);}   // camisa 10
   if(vCab>.5&&p.y<=1.46)k=c3.rgb*(.8+.35*sin(p.x*190.)*.5);
   if(p.y>1.46&&ax<.17){vec3 h=p-vec3(0.,1.62,0.);float linha=.052-.35*max(-h.z-.06,0.)+ax*.12;if(vCab>.5&&(h.z>-.028||h.y>linha))k=c3.rgb*(.8+.35*sin(p.x*190.+p.y*40.)*.5);
     else if(h.z<-.03){float e=el(vec2(ax-.031,h.y+.002),vec2(.0135,.0075+.003*vBoca));if(e<1.)k=vec3(.9);if(el(vec2(ax-.031,h.y+.002),vec2(.0062,.0066))<1.)k=vec3(.06,.035,.02);if(el(vec2(ax-.032,h.y-.021-.006*vBoca),vec2(.019,.0036))<1.)k=c3.rgb*.6;
@@ -53,7 +54,7 @@ vec3 veste(){vec3 p=vR,k=c0.rgb;float ax=abs(p.x),braco=step(.205,ax)*step(p.y,1
     this.tipos = {}; for (const t of ['homem', 'barrigudo', 'mulher', 'crianca']) { this.tipos[t] = [Q.movel ? .021 : .0165, Q.movel ? .042 : .034].map(p => { const { g, juntas, kb } = geometria(t, p), ig = new THREE.InstancedBufferGeometry(); ig.index = g.index; for (const k in g.attributes) ig.setAttribute(k, g.attributes[k]); const id = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); id.setUsage(THREE.DynamicDrawUsage); ig.setAttribute('aId', id); ig.instanceCount = 0; const m = new THREE.Mesh(ig, mat); m.customDepthMaterial = prof; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; cena.add(m); return { m, id, juntas, kb }; }); }
     this.M = Array.from({ length: 13 }, () => new Float64Array(12));
   }
-  veste(i, r) { const D = this.dados, o = (i * NC + 39) * 4, c = new THREE.Color(), p = (k, cor, a) => { c.set(cor); D[o + k * 4] = c.r; D[o + k * 4 + 1] = c.g; D[o + k * 4 + 2] = c.b; D[o + k * 4 + 3] = a; }; p(0, r.pele, r.topo); p(1, r.corTopo, r.baixo); p(2, r.corBaixo, 0); p(3, r.cabelo, r.listra); }
+  veste(i, r) { const D = this.dados, o = (i * NC + 39) * 4, c = new THREE.Color(), p = (k, cor, a) => { c.set(cor); D[o + k * 4] = c.r; D[o + k * 4 + 1] = c.g; D[o + k * 4 + 2] = c.b; D[o + k * 4 + 3] = a; }; p(0, r.pele, r.topo); p(1, r.corTopo, r.baixo); p(2, r.corBaixo, r.num || 0); p(3, r.cabelo, r.listra); }
   // P = ângulos (13 x 3) + [39] altura, [40] recuo, [41] boca; R = {x,y,z,yaw,esc}
   posa(i, tipo, P, R) {
     const J = this.tipos[tipo][0].juntas, kb = this.tipos[tipo][0].kb * R.esc, M = this.M, D = this.dados, cy = Math.cos(R.yaw), sy = Math.sin(R.yaw), e = R.esc;

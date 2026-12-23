@@ -1,0 +1,7 @@
+// Fotos do gole e da tontura.  node gole.mjs <pasta> <pc|celular|deitado> <gole|tonto> [n goles]
+import { abrir, dorme } from './nav.mjs'; const [, , pasta, modo, que, n = 6] = process.argv, p = await abrir(modo === 'celular' ? { w: 390, h: 844, movel: true, dpr: 2 } : modo === 'deitado' ? { w: 844, h: 390, movel: true, dpr: 2 } : { w: 1440, h: 810 });
+await p.av("jogo.pular();document.getElementById('bComecar').click();jogo.parado=true;jogo.V.fixar(2);document.getElementById('dica').hidden=true;for(let i=0;i<30;i++)jogo.passo(.04);1"); await dorme(500);
+if (que === 'gole') { await p.av("jogo.C.acao('gole');window.kk=0;1"); for (const s of [.6, 1.1, 1.5, 2.0]) { await p.av(`while(kk<${s}){jogo.passo(.02);kk+=.02}jogo.V.render();1`); await dorme(100); await p.foto(`${pasta}/gole-${modo}-${s}.png`); } }
+else { const v = []; for (let i = 1; i <= n; i++) { await p.av("jogo.C.acao('gole');jogo.J.bebe();for(let i=0;i<170;i++)jogo.passo(.02);jogo.V.render();1"); v.push(await p.av('+jogo.J.tont.toFixed(2)')); if (i === 1 || i === 3 || i === +n) { await dorme(100); await p.foto(`${pasta}/tonto-${modo}-${i}.png`); } } console.log('tontura por gole', v.join(' '));
+  console.log('passa em (s):', await p.av("(()=>{let s=0;while(jogo.J.tont>.05&&s<200){jogo.J.sobrio(.05);s+=.05}return s.toFixed(0)})()")); await p.av("jogo.J.alcool=jogo.J.tont=1;jogo.reinicia();1"); console.log('recomeço', await p.av('jogo.J.tont')); }
+console.log(p.erros.slice(0, 3)); p.fim();

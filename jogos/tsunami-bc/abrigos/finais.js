@@ -1,5 +1,6 @@
 // Direção das cenas finais. Assume a câmera quando o jogador entra em um abrigo.
 import { ALT, Z, lim, mis, sua, ale } from '../cena/mundo.js';
+import { CHEGA } from '../cena/onda.js';
 import { criarCenarios, BASE } from './cenarios.js';
 const base = ALT.calcada, z0 = Z.predios, PI = Math.PI;
 export function criarFinais(cena, cam, M, Q, { onda, cheia, J, corpo, veu, espuma }) {
@@ -12,8 +13,8 @@ export function criarFinais(cena, cam, M, Q, { onda, cheia, J, corpo, veu, espum
   const veuCor = (c, o) => { F.molha = c === 'agua' ? o : 0; veu.visible = o > .005; veu.material.color.set(cor[c]); veu.material.opacity = Math.min(1, o); };
   const treme = (f, t) => [Math.sin(t * 43) * f, Math.sin(t * 37 + 1) * f, Math.sin(t * 31 + 2) * f];
   F.ini = () => { F.a = null; F.k = F.pronto = F.molha = 0; F.luz = F.ritmo = 1; F.imp = 0; C.usa(null); cacos.visible = false; cheia.some(); veu.visible = false; corpo.mao.visible = true; };
-  F.entra = a => { F.a = a; F.k = 0; F.pronto = 0; F.imp = 0; F.ritmo = 1; F.x0 = cam.position.x; F.y0 = cam.position.y; F.zi = cam.position.z; F.w0 = J.yaw + J.vira; F.p0 = J.pit; J.sentado = 1; J.quer = 0; J.v = [0, 0]; F.salvo = a.fim === 'escada'; F.t2 = 0;
-    const H = a.p.H || 4, ant = a.p.a ? a.tipo === 'obra' ? base + 4 + a.p.a * 3.1 : base + H + .45 + (a.p.e === 'loja' ? 0 : 9) + a.p.a * 3 : 8; F.topo = Math.min(ant + 2.9, 61); F.zt = F.topo > ant ? z0 + 3.2 : a.tipo === 'obra' ? z0 + 2.2 : z0 + .7; };
+  F.entra = a => { F.a = a; F.k = 0; F.pronto = 0; F.imp = 0; F.ritmo = 1; F.x0 = cam.position.x; F.y0 = cam.position.y; F.zi = cam.position.z; F.w0 = J.yaw + J.vira; F.p0 = J.pit; J.sentado = 1; J.quer = 0; J.v = [0, 0]; F.salvo = a.fim === 'escada' || a.fim === 'jetski'; F.t2 = 0;
+    const H = a.p.H || 4, ant = a.p.a ? a.tipo === 'obra' ? base + 4 + a.p.a * 3.1 : base + H + .45 + (a.p.e === 'loja' || a.p.e === 'anexo' ? 0 : 9) + a.p.a * 3 : 8; F.topo = Math.min(ant + 2.9, 61); F.zt = F.topo > ant ? z0 + 3.2 : a.tipo === 'obra' ? z0 + 2.2 : z0 + .7; };
   F.pula = () => { if (F.a && !F.pronto) { if (F.salvo) { while (!F.pronto && F.k < 60) { onda.atualiza(.05 * F.ritmo, F.k, cam); F.atualiza(.05, F.k); } } else F.pronto = 1, veuCor('agua', .9); } };
   F.atualiza = (dt, t) => { const a = F.a; if (!a) return; F.k += dt; const k = F.k, f = a.fim; corpo.mao.visible = false; corpo.per.visible = false; C.tempo(t);
     if (k < .55) { const s = sua(0, .55, k), dz = a.z + (a.tipo === 'externa' ? 0 : .4); let dy = (PI - F.w0) % (2 * PI); if (dy > PI) dy -= 2 * PI; if (dy < -PI) dy += 2 * PI; olha(mis(F.x0, a.x, s), F.y0, mis(F.zi, dz, s), F.w0 + dy * s, F.p0 * (1 - s)); veuCor('preto', sua(.25, .55, k)); return; }
@@ -23,18 +24,18 @@ export function criarFinais(cena, cam, M, Q, { onda, cheia, J, corpo, veu, espum
     termina(a, f, u, dt, t, abre); };
 
   function salva(a, u, dt, t, abre) {
-    const DUR = 5.6; if (u < DUR) { if (!C.G.visible) C.usa('escada'); const h = u / .62, i = Math.floor(h), r = h - i, so = lim(r / .84), gi = sua(.5, 1, r), d = i % 2 ? -1 : 1, z = d * mis(1.62, -1.3, so) - d * Math.sin(gi * PI) * .12 - d * .32 * gi, x = mis(-.76 * d, .76 * d, sua(.7, 1, r)), y = i * 1.5 + so * 1.5, b = Math.abs(Math.sin(u * 13)) * .07, ab = sua(2.6, 3.4, u) * (1 - sua(4.4, 5.4, u) * .5), T3 = treme(.004 + ab * .02, t);
+    const jet = a.tipo === 'jetski', DUR = jet ? 0 : 5.6; if (u < DUR) { if (!C.G.visible) C.usa('escada'); const h = u / .62, i = Math.floor(h), r = h - i, so = lim(r / .84), gi = sua(.5, 1, r), d = i % 2 ? -1 : 1, z = d * mis(1.62, -1.3, so) - d * Math.sin(gi * PI) * .12 - d * .32 * gi, x = mis(-.76 * d, .76 * d, sua(.7, 1, r)), y = i * 1.5 + so * 1.5, b = Math.abs(Math.sin(u * 13)) * .07, ab = sua(2.6, 3.4, u) * (1 - sua(4.4, 5.4, u) * .5), T3 = treme(.004 + ab * .02, t);
       C.luz.lam.value.forEach((l, j) => { const n = i + j - 1; l.set(0, n * 1.5 + 3.45, (n % 2 ? 1 : -1) * 2.2, n < 0 ? 0 : 1.5); }); C.acende(ab > .1 && Math.sin(t * 37) * Math.sin(t * 11) > .15 ? .25 : 1); C.agua.escada.position.y = -1.5 + Math.max(0, u - 1.6) * 2.3;
       olha(x, BASE + y + 1.62 + b, z, -PI * (i + gi) + T3[1], .16 * (1 - Math.sin(gi * PI) * .5) + T3[0], T3[2] + Math.sin(u * 6.5) * .012); veuCor('preto', Math.max(abre, sua(DUR - .4, DUR, u))); return; }
-    if (!F.t2) { F.t2 = 1; C.usa(null); onda.T = 41.4; onda.atualiza(0, t, cam); cheia.solta(a.x); }
-    const w = u - DUR, T = onda.T; F.ritmo = T < 48.6 ? 1 : T < 78 ? 2.6 : .25; const bate = Math.exp(-Math.abs(T - 48.2) * 1.1), T3 = treme(.012 * bate + .0012, t); const n = Math.max(8.4, onda.H * 1.13 + 1.2); cheia.atualiza(dt, t, T > 44 ? n : 0, onda.frente() - onda.H * .36);
-    const pan = sua(49.5, 74, T), lado = a.x > 60 ? 1 : -1; onda.naufrago = sua(56, 60, T); F.luz = mis(1, 1.75, sua(52, 74, T));
-    olha(a.x + T3[0] * 6, F.topo + Math.sin(t * 1.4) * .03 + T3[1] * 5, F.zt, lado * mis(.12, 1.16, pan) + T3[1], mis(-.24, -.36, sua(42, 48, T)) + pan * .05 + T3[0], T3[2]); veuCor('preto', 1 - sua(0, .5, w)); if (T > 70) F.pronto = 1;
+    if (!F.t2) { F.t2 = 1; C.usa(null); if (!jet) onda.T = CHEGA + 3.4; onda.atualiza(0, t, cam); cheia.solta(a.x); }
+    const w = u - DUR, T = onda.T - CHEGA; F.ritmo = T < 10.6 ? 1 : T < 40 ? 2.6 : .25; const bate = Math.exp(-Math.abs(T - 10.2) * 1.1), T3 = treme(.012 * bate + .0012, t); const n = Math.max(8.4, onda.H * 1.13 + 1.2); cheia.atualiza(dt, t, T > 6 ? n : 0, onda.frente() - onda.H * .36);
+    const pan = sua(11.5, 36, T), lado = a.x > 60 ? 1 : -1; onda.naufrago = sua(18, 22, T); F.luz = mis(1, 1.75, sua(14, 36, T));
+    olha(a.x + T3[0] * 6, F.topo + Math.sin(t * 1.4) * .03 + T3[1] * 5, F.zt, lado * mis(.12, 1.16, pan) + T3[1], mis(-.24, -.36, sua(4, 10, T)) + pan * .05 + T3[0], T3[2]); veuCor('preto', 1 - sua(0, .5, w)); if (T > 32) F.pronto = 1;
   }
   function caixa(a, f, u, dt, t, abre) { if (!C.G.visible) { C.usa(f); C.luz.lam.value.forEach((l, j) => l.set(0, f === 'elevador' ? 2.3 : 2.5, 0, j ? 0 : 2.4)); } const x = C.xis[f], el = f === 'elevador', H = el ? 2.4 : 2.7, cai = el ? 1.7 : 2.2, sob = lim((u - cai - .5) / 3.7), tr = treme(u > cai && u < cai + .7 ? .05 : .006 + sob * .012, t);
     C.acende(u < cai ? 1 : u < cai + .5 ? (Math.sin(t * 60) > 0 ? .8 : .05) : .16 + .06 * Math.sin(t * 9)); C.luz.amb.value = u < cai ? .1 : .055; C.agua[f].position.y = -.2 + sob * (H + .3); const ny = 1.62 + lim(sob * (H + .1) - 1.35, 0, H - 1.8) + Math.sin(t * 3) * .03 * sob, olhar = el ? Math.sin(u * 1.7) * .35 * sua(cai, cai + 1, u) : mis(2.6, 0, sua(.7, 1.7, u));
     olha(x + tr[0], BASE + ny, el ? .5 : .8, olhar + tr[1], mis(-.02, -.55, sua(cai + .5, cai + 1.4, u)) + sua(.55, .9, sob) * .95 + tr[0], tr[2] + Math.sin(t * 2) * .05 * sob); const sub = sua(.80, .97, sob); veuCor(sub > abre ? 'agua' : 'preto', Math.max(abre, sub * .93)); if (u > cai + 4.7) F.pronto = 1; }
-  function termina(a, f, u, dt, t, abre) { const s = a.s; if (!F.t2) { F.t2 = 1; onda.T = f === 'corrente' ? 43.2 : Math.max(44.4, Math.min(onda.T, 45.4)); onda.atualiza(0, t, cam); } const fr = onda.frente();
+  function termina(a, f, u, dt, t, abre) { const s = a.s; if (!F.t2) { F.t2 = 1; onda.T = CHEGA + (f === 'corrente' ? 5.2 : Math.max(6.4, Math.min(onda.T - CHEGA, 7.4))); onda.atualiza(0, t, cam); } const fr = onda.frente();
     let P; if (f === 'subsolo') P = [s - 1, base + .28, z0 + 9.8, 0, .08]; else if (f === 'ferrugem') P = [a.x + 3, base + 10.7, z0 - 1.2, .25, -.08]; else if (f === 'desaba') P = [s - .5, base + 8.9, z0 + 6.4, .05, -.05]; else P = [a.tipo === 'loja' ? s + .4 : s + .6, base + 1.62, z0 + mis(4, 8.6, sua(.5, 4, u)), 0, .06];
     if (f === 'corrente') { const v = sua(1.9, 2.5, u), pt = a.porta; P = [mis(pt.x - .1, pt.x - 1.4, v), base + 1.62, pt.z - 1.75 + v * -.6, mis(PI, 2 * PI - .28, v) + (u < 1.9 ? Math.sin(u * 19) * .012 : 0), mis(-.12, .05, v)]; }
     const alvo = f === 'ferrugem' ? z0 - 2.4 : z0, dd = P[2] - fr, med = lim(1 - (alvo - fr) / 30), tr = treme(.003 + med * .012 + (F.imp ? .05 * Math.exp(-F.imp * 1.6) : 0), t);
