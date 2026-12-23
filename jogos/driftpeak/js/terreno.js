@@ -76,7 +76,10 @@ function materialNeve() {
         float ing=1.-wn.y,g=vPi.y,per=smoothstep(60.,6.,dist);
         float pista=smoothstep(9.2,7.6,abs(vPi.x));
         vec2 gr=(a.xy-.5)*mix(.55,.30,pista)+(b.xy-.5)*.55+(c.xy-.5)*.38*per;
-        float fr=vPi.x*15.7,fw=fwidth(fr);gr.x+=cos(fr)*.26*pista*smoothstep(2.2,.5,fw)*smoothstep(.36,.56,b.w+.12)*(1.-g*.8);
+        float fr=vPi.x*52.,fw=fwidth(fr),solta=smoothstep(.40,.62,b.w*.6+a.w*.4);            // sulcos finos da máquina, cobertos aqui e ali por neve solta
+        gr.x+=cos(fr)*.30*pista*smoothstep(2.4,.6,fw)*(1.-solta)*(1.-g*.8);
+        vec4 vt=texture2D(tRu,vec2(q.x*.34+q.y*.05,q.y*.075));gr+=(vt.xy-.5)*vec2(.42,.16)*mix(1.,.5,pista);   // ondas compridas do vento
+        gr+=(texture2D(tRu,q*2.9).xy-.5)*.30*smoothstep(16.,3.,dist);                                          // grão da neve de perto
         vec4 pa=texture2D(tRu,vec2(vW.x+vW.z,vW.y*1.7)*.045),pb=texture2D(tRu,vec2(vW.x-vW.z,vW.y*1.4)*.19);
         gPed=smoothstep(.30,.42,ing+(pa.w-.5)*.35+(b.w-.5)*.15)*(1.-pista);
         vec3 rn=vec3((pa.xy-.5)*2.4+(pb.xy-.5)*1.6,0.);
@@ -84,12 +87,12 @@ function materialNeve() {
         vec3 rocha=mix(vec3(.10,.095,.095),vec3(.30,.275,.25),pa.w*.65+pb.w*.45);
         vec3 azul=mix(vec3(.16,.42,.60),vec3(.62,.84,.93),pa.w*.8+pb.w*.35);
         vec3 neve=mix(vec3(.80,.86,.94),vec3(.95,.965,.985),a.w*.6+b.w*.5);
-        neve*=1.-.06*pista*(1.-c.w);gAz=g*max(gPed,pista*smoothstep(.50,.60,b.w)*.75);
+        neve*=1.-.07*pista*(1.-c.w)-.05*pista*(1.-solta);gAz=g*max(gPed,pista*smoothstep(.50,.60,b.w)*.75);
         diffuseColor.rgb=mix(mix(neve,rocha,gPed),azul,gAz);
         roughnessFactor=mix(mix(.80,.92,gPed),.16+.25*c.w,gAz);
         // cristais que faíscam conforme a câmera anda
-        vec3 ce=floor(vW*34.);float f=hh(ce)*step(length(fract(vW*34.)-.5),.42);vec3 V=normalize(cameraPosition-vW);float al=pow(max(0.,dot(normalize(vec3(hh(ce+3.)-.5,.9,hh(ce+7.)-.5)),normalize(V+uSolD))),90.);
-        totalEmissiveRadiance+=vec3(1.,.97,.9)*step(.955,f)*al*7.*uBrilhoNeve*smoothstep(26.,4.,dist)*(1.-gPed);
+        vec3 ce=floor(vW*58.);float f=hh(ce)*step(length(fract(vW*58.)-.5),.42);vec3 V=normalize(cameraPosition-vW);float al=pow(max(0.,dot(normalize(vec3(hh(ce+3.)-.5,.9,hh(ce+7.)-.5)),normalize(V+uSolD))),90.);
+        totalEmissiveRadiance+=vec3(1.,.97,.9)*step(.955,f)*al*5.*uBrilhoNeve*smoothstep(17.,3.,dist)*(1.-gPed);
         totalEmissiveRadiance+=vec3(.05,.20,.30)*gAz*.55*uBrilhoNeve;
       }`)
       // luz que atravessa a neve: a sombra fica azulada, nunca cinza

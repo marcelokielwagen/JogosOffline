@@ -11,6 +11,8 @@ const HORAS = [
   { zen: '#241f3d', hor: '#6a5a86', nev: '#4d4569', sol: '#c9cdff', forca: 1.25, ceuL: '#8d86c9', chaoL: '#5d5680', hemi: .95, dir: [-.38, .52, -.66], expo: 1.12, dens: .0021, noite: 1, nuv: .30, env: .5 },
 ].map(h => ({ ...h, zen: C(h.zen), hor: C(h.hor), nev: C(h.nev), sol: C(h.sol), ceuL: C(h.ceuL), chaoL: C(h.chaoL), dir: V(...h.dir).normalize() }));
 
+// serra com cristas arredondadas pelo tempo (sem pontas de agulha)
+const serra = (x, y) => { let s = 0, a = .5, p = 1; for (let i = 0; i < 6; i++) { const n = ruido(x, y), r = 1.06 - Math.sqrt(n * n + .014), k = r * r; s += a * k * p; p = Math.min(1, k * 1.05); x = x * 2.07 + 3.7; y = y * 2.07 + 11.9; a *= .47; } return s; };
 export function criarCeu(cena, R, movel) {
   const u = { cZ: { value: C('#000') }, cH: { value: C('#000') }, cS: { value: C('#000') }, uD: { value: V(0, 1, 0) }, uNo: { value: 0 }, uNu: { value: .5 }, uT: { value: 0 }, uHdr: { value: 1 } };
   const mat = new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false,
@@ -34,7 +36,7 @@ export function criarCeu(cena, R, movel) {
 
   // cordilheira de verdade ao redor (relevo em anel), que acompanha a câmera
   const NA = movel ? 260 : 420, NR = movel ? 26 : 40, pos = [], idx = [];
-  for (let j = 0; j <= NR; j++) for (let i = 0; i <= NA; i++) { const a = i / NA * Math.PI * 2, r = 560 + j / NR * 820, x = Math.cos(a) * r, z = Math.sin(a) * r, t = j / NR, vale = .40 + .60 * (1 - Math.exp(-((Math.atan2(x, -z)) ** 2) / .16)); pos.push(x, (cristas(x * .0031 + 40, z * .0031, 6) * 560 - 110) * Math.sin(Math.min(1, t * 1.5) * Math.PI / 2) * vale * (1 - suave(.8, 1, t) * .5) - (j ? mis(290, 60, suave(0, .42, t)) : 620), z); }
+  for (let j = 0; j <= NR; j++) for (let i = 0; i <= NA; i++) { const a = i / NA * Math.PI * 2, r = 560 + j / NR * 820, x = Math.cos(a) * r, z = Math.sin(a) * r, t = j / NR, vale = .40 + .60 * (1 - Math.exp(-((Math.atan2(x, -z)) ** 2) / .16)); pos.push(x, (serra(x * .0024 + 40, z * .0024) * 500 - 95) * Math.sin(Math.min(1, t * 1.5) * Math.PI / 2) * vale * (1 - suave(.8, 1, t) * .5) - (j ? mis(290, 60, suave(0, .42, t)) : 620), z); }
   for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const k = j * (NA + 1) + i; idx.push(k, k + NA + 1, k + 1, k + 1, k + NA + 1, k + NA + 2); }
   const gp = new THREE.BufferGeometry(); gp.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gp.setIndex(idx); gp.computeVertexNormals();
   const picos = new THREE.Mesh(gp, new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, uniforms: { ...u, tRu: { value: texRuido() }, cL: { value: C('#fff') }, cN: { value: C('#fff') } },
@@ -61,7 +63,7 @@ export function criarCeu(cena, R, movel) {
       cena.fog.color.lerpColors(A.nev, B.nev, t); cena.fog.density = mis(A.dens, B.dens, t); picos.material.uniforms.cN.value.copy(cena.fog.color).lerp(u.cH.value, .35); picos.material.uniforms.cL.value.lerpColors(A.ceuL, B.ceuL, t).multiplyScalar(mis(1, .42, u.uNo.value));
       hemi.color.lerpColors(A.ceuL, B.ceuL, t); hemi.groundColor.lerpColors(A.chaoL, B.chaoL, t); hemi.intensity = mis(A.hemi, B.hemi, t); sol.color.copy(u.cS.value); sol.intensity = mis(A.forca, B.forca, t);
       const i = t < .5 ? a : b; if (agora.i !== i) { agora.i = i; cena.environment = hdr[i]; } cena.environmentIntensity = mis(A.env, B.env, t);
-      agora.noite = uNoiteG.value = u.uNo.value; agora.expo = mis(A.expo, B.expo, t); agora.dir.copy(u.uD.value); agora.nev.copy(cena.fog.color); agora.luz.copy(cena.fog.color).lerp(C('#fff'), .45 * (1 - agora.noite)); uNeve.uSolD.value.copy(agora.dir); uNeve.uBrilhoNeve.value = 1 - agora.noite * .72; farol.intensity = Math.max(0, agora.noite - .3) * 330;
+      agora.noite = uNoiteG.value = u.uNo.value; agora.expo = mis(A.expo, B.expo, t); agora.dir.copy(u.uD.value); agora.nev.copy(cena.fog.color); agora.luz.copy(cena.fog.color).lerp(C('#fff'), .45 * (1 - agora.noite)); uNeve.uSolD.value.copy(agora.dir); uNeve.uBrilhoNeve.value = 1 - agora.noite * .72; farol.intensity = Math.max(0, agora.noite - .3) * 160;
     },
     seguir(cam, alvo, t) {
       u.uT.value = t; ceu.position.copy(cam.position); picos.position.set(cam.position.x, cam.position.y, cam.position.z);
@@ -75,7 +77,7 @@ function geoPinheiro(alto, andares, porAndar, semente, seg) {
   for (let a = 0; a < andares; a++) {
     const t = a / (andares - 1), y = alto * (.10 + .86 * t), L = alto * .30 * (1 - t) ** .82 + .28, n = Math.max(3, Math.round(porAndar * (1 - t * .45)));
     for (let k = 0; k < n; k++) {
-      const an = (k + r() * .6) / n * 6.283 + a * 1.9, l = L * (.78 + r() * .4), ca = Math.cos(an), sa = Math.sin(an), cai = .24 + .30 * (1 - t) + r() * .12, sobe = .18 + t * .5, w = l * .36, tor = (r() - .5) * .5, b = P.length / 3;
+      const an = (k + r() * .6) / n * 6.283 + a * 1.9, l = L * (.78 + r() * .4), ca = Math.cos(an), sa = Math.sin(an), cai = .24 + .30 * (1 - t) + r() * .12, sobe = .18 + t * .5, w = l * .44, tor = (r() - .5) * .5, b = P.length / 3;
       for (let j = 0; j <= seg; j++) { const q = j / seg, R = l * q, yy = y + R * sobe * (1 - q) - l * cai * q * q; for (const e of [-1, 1]) { const ox = -sa * e * w, oz = ca * e * w, yb = yy - Math.abs(w) * .22 + e * tor * w; P.push(ca * R + ox, yb, sa * R + oz); const nx = ca * (.25 + R * .5) + ox * .7, nz = sa * (.25 + R * .5) + oz * .7, ny = 1.0, m = 1 / Math.hypot(nx, ny, nz); N.push(nx * m, ny * m, nz * m); U.push(q, e * .5 + .5); const o = .42 + .58 * q; K.push(o, o, o); } if (j < seg) { const v = b + j * 2; I.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); } }
     }
   }
@@ -112,7 +114,14 @@ function geoCabine() { const L = [[caixa(1.7, .5, 1.5, 0, -2.75, 0), '#b8452a'],
 // ---------- coisas da pista ----------
 export function modelos() {
   const M = { madeira: material({ grao: 'madeira', neve: .55 }), pedra: material({ grao: 'pedra', neve: .62, rug: .92 }), liso: material({ neve: 0, rug: .55 }), neve: material({ neve: 0, rug: .85 }) };
-  const gelo = new THREE.MeshPhysicalMaterial({ color: '#d3ebf7', roughness: .14, metalness: 0, vertexColors: true, clearcoat: 1, clearcoatRoughness: .15, emissive: '#0f4a66', emissiveIntensity: .30, normalMap: null });
+  const gelo = new THREE.MeshPhysicalMaterial({ color: '#d3ebf7', roughness: .14, metalness: 0, vertexColors: true, clearcoat: 1, clearcoatRoughness: .15, emissive: '#0f4a66', emissiveIntensity: .22, normalMap: null });
+  // gelo: miolo azul fundo, bolhas e veios claros, geada por cima
+  gelo.onBeforeCompile = s => { s.uniforms.tRu = { value: texRuido() }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vL;uniform sampler2D tRu;').replace('#include <normal_fragment_maps>', `{
+      vec2 q=vec2(vL.x+vL.z,vL.y);vec4 a=texture2D(tRu,q*vec2(.55,.16)),b=texture2D(tRu,vec2(vL.x-vL.z,vL.y*.7)*.9);float fz=max(0.,dot(normal,normalize(vViewPosition)));
+      normal=normalize(normal+vec3((a.xy-.5)*.55+(b.xy-.5)*.30,0.));float veio=smoothstep(.045,.0,abs(a.w-.52))*.55+smoothstep(.66,.80,b.w)*.35;
+      vec3 c=mix(vec3(.62,.83,.93),vec3(.10,.38,.56),fz*fz*(.55+.45*a.w));c=mix(c,vec3(.90,.96,1.),veio);float cima=(vec4(normal,0.)*viewMatrix).y,ge=smoothstep(.30,.62,cima+(b.w-.5)*.5)+smoothstep(.55,.0,vL.y)*.7;ge=clamp(ge,0.,1.);
+      diffuseColor.rgb=mix(c,vec3(.90,.94,.98),ge);roughnessFactor=mix(.10+.22*b.w,.8,ge);}`); };
   const tronco = (c, r, x = 0, y = 0) => { const g = new THREE.CylinderGeometry(r, r * 1.12, c, 14, 18), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + ruido(p.getY(i) * .7, Math.atan2(p.getZ(i), p.getX(i)) * 1.2) * .12; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return g.rotateZ(Math.PI / 2).translate(x, y, 0); };
   const toco = (x, y, s, r) => [new THREE.CylinderGeometry(r * .5, r * .8, .5, 7).rotateZ(s * .7).translate(x, y, 0), '#7d5f49'];
   const cerca = L => { for (let i = 0; i < 4; i++) L.push([caixa(.16, 1.35, .16, -2.4 + i * 1.6, .5, 0, 0, 0, (i % 2 - .5) * .05), '#6a4b34']); for (const y of [.42, .88]) L.push([caixa(5.1, .17, .07, 0, y, .1, 0, 0, (y - .6) * .04), '#7d5a3e']); return L; };
@@ -132,14 +141,15 @@ export function modelos() {
   // bola de neve que rola
   G.bola = junta([[(() => { const g = new THREE.IcosahedronGeometry(1.15, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + fbm(p.getX(i) * 1.6, p.getY(i) * 1.6 + p.getZ(i) * 2, 3) * .13; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.computeVertexNormals(); return g; })(), '#e9eef6']]);
   // coluna de gelo
-  { const L = []; for (const [x, z, h, r] of [[0, 0, 3.6, .62], [.6, .25, 2.2, .42], [-.55, .2, 2.7, .42], [.1, -.5, 1.8, .4], [-.3, .6, 1.2, .3]]) { const g = new THREE.CylinderGeometry(r * .12, r, h, 7, 6).toNonIndexed(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setX(i, p.getX(i) * (1 + ruido(y * 1.3, x * 9) * .3) + (y / h + .5) * x * .35); p.setZ(i, p.getZ(i) * (1 + ruido(y * 1.1, z * 9 + 4) * .3)); } g.computeVertexNormals(); L.push([g.translate(x, h / 2 - .3, z), '#dff2ff']); } G.gelo = junta(L); }
+  { const L = []; for (const [x, z, h, r] of [[0, 0, 3.6, .62], [.6, .25, 2.2, .42], [-.55, .2, 2.7, .42], [.1, -.5, 1.8, .4], [-.3, .6, 1.2, .3]]) { const Q = 26, A = 30, g = new THREE.CylinderGeometry(1, 1, h, Q, A, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = y / h + .5, cx = p.getX(i), cz = p.getZ(i), R = r * Math.max(0, 1 - Math.max(0, t) ** 1.5) ** .8 * (1 + ruido(cx * 1.5 + x * 9, cz * 1.5 + y * .35) * .42 + fbm(cx * 2.6 + z * 7, cz * 2.6 + y * 1.5, 3) * .30 + .07 * Math.sin(y * 7 + ruido(cx, cz + x) * 4)); p.setX(i, cx * R + t * x * .35 + ruido(y * .8, x * 9) * .10); p.setZ(i, cz * R + ruido(y * .8, z * 9 + 4) * .10); } g.computeVertexNormals();
+    const n = g.attributes.normal, v = V(); for (let j = 0; j <= A; j++) { const a = j * (Q + 1), b = a + Q; v.set(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, v.x, v.y, v.z); n.setXYZ(b, v.x, v.y, v.z); } L.push([g.translate(x, h / 2 - .3, z), '#dff2ff']); } G.gelo = junta(L); }
   // encomenda embrulhada, com barbante e etiqueta
   G.pacote = junta([[caixa(.62, .44, .5), '#b3814f'], [caixa(.64, .46, .07), '#e9e1d0'], [caixa(.08, .46, .52), '#e9e1d0'], [caixa(.2, .02, .13, .16, .235, .13), '#c83a28']]);
   // guizo dourado (o "dinheiro" do jogo)
   G.guizo = (() => { const g = new THREE.SphereGeometry(.27, 22, 16), p = g.attributes.position; return junta([[g, '#f2b134'], [new THREE.TorusGeometry(.275, .028, 8, 26).rotateX(1.571), '#ffd36b'], [new THREE.TorusGeometry(.07, .022, 6, 14).translate(0, .32, 0), '#ffd36b'], [caixa(.30, .05, .05, 0, -.245, 0), '#3a2408'], [caixa(.05, .05, .30, 0, -.245, 0), '#3a2408']]); })();
   // portal de chegada da região, onde as encomendas são entregues
   { const L = []; for (const s of [-1, 1]) { L.push([tronco(7.6, .34).rotateZ(1.571).translate(s * 10.6, 3, 0), '#93704f']); L.push([caixa(.3, 4.2, .3, s * 9.4, 4.6, 0, 0, 0, s * .62), '#93704f']); L.push([caixa(.3, .42, .3, s * 10.6, 4.2, .55), '#ffc46b', 1.6]); } L.push([tronco(23.5, .36, 0, 6.5), '#93704f']); L.push([caixa(11, 1.5, .22, 0, 5.2, 0), '#6b4a30']); for (const y of [4.75, 5.2, 5.65]) L.push([caixa(11.04, .04, .24, 0, y, 0), '#38251a']); for (let i = 0; i < 12; i++) L.push([new THREE.SphereGeometry(.12, 8, 6).translate(-9 + i * 1.64, 6.05 - .0 - Math.sin(((i * 1.64) % 4.9) / 4.9 * 3.14) * .35, .42), '#ffcf7a', 2]); G.portal = junta(L); }
-  const ouro = material({ neve: 0, rug: .24, metal: 1 });
+  const ouro = material({ neve: 0, rug: .36, metal: 1 });
   return { G, M, gelo, ouro, mat: k => ({ tronco: M.madeira, cerca: M.madeira, passagem: M.madeira, portal: M.madeira, pacote: M.liso, gelo, guizo: ouro, rampa: M.neve }[k] || M.neve) };
 }
 
@@ -148,7 +158,7 @@ export class Cenario {
   constructor(cena, mod, movel) {
     this.cena = cena; this.movel = movel; this.vivos = new Map(); this.livres = [];
     const galho = new THREE.MeshStandardMaterial({ map: texGalho(), alphaTest: .42, side: THREE.DoubleSide, vertexColors: true, roughness: .95, envMapIntensity: .7 });
-    if (!movel) galho.alphaToCoverage = true; this.galho = galho;
+    galho.alphaToCoverage = true; this.galho = galho;
     galho.onBeforeCompile = s => { s.uniforms.uT = this.uT = { value: 0 }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
       float fs=instanceMatrix[3].x*.3+instanceMatrix[3].z*.2;transformed.y+=sin(uT*1.7+fs+position.x*1.3)*.05*length(position.xz);transformed.x+=sin(uT*1.1+fs)*.004*position.y*position.y;

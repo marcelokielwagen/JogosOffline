@@ -20,13 +20,13 @@ export function texGalho() {
   if (tG) return tG; const W = 512, H = 256, [c, g] = tela(W, H); let s = 77; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   g.lineCap = 'round';
   const ramo = (x, y, an, l, esp) => { // um raminho com agulhas dos dois lados
-    const n = Math.floor(l / 2.1); for (let i = 0; i < n; i++) { const t = i / n, px = x + Math.cos(an) * l * t, py = y + Math.sin(an) * l * t; for (const k of [-1, 1]) { const a = an + k * (.55 + r() * .45), L = (9 + r() * 7) * (1 - t * .45), v = 34 + r() * 46; g.strokeStyle = `rgb(${v * .55 | 0},${v | 0},${v * .62 | 0})`; g.lineWidth = 1.9; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(a) * L, py + Math.sin(a) * L); g.stroke(); } }
+    const n = Math.floor(l / 2.1); for (let i = 0; i < n; i++) { const t = i / n, px = x + Math.cos(an) * l * t, py = y + Math.sin(an) * l * t; for (const k of [-1, 1]) { const a = an + k * (.55 + r() * .45), L = (11 + r() * 8) * (1 - t * .45), v = 34 + r() * 46; g.strokeStyle = `rgb(${v * .55 | 0},${v | 0},${v * .62 | 0})`; g.lineWidth = 1.9; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(a) * L, py + Math.sin(a) * L); g.stroke(); } }
     g.strokeStyle = '#3a2a1e'; g.lineWidth = esp; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); g.stroke();
   };
   const lista = []; for (let i = 0; i < 19; i++) { const t = .04 + i / 19 * .9, x = t * W * .96, l = (1 - t) ** .75 * 118 * (.8 + r() * .35) + 14; for (const k of [-1, 1]) lista.push([x, 128, k * (.85 - t * .3 + r() * .15), l]); }
   for (const a of lista) ramo(...a, 2.5); ramo(0, 128, 0, W * .95, 5);
   // neve: montinhos ao longo dos ramos
-  for (const [x, y, an, l] of [...lista, [0, 128, 0, W * .9]]) { const n = l / 5; for (let i = 1; i < n; i++) if (r() < .72) { const t = i / n, px = x + Math.cos(an) * l * t, py = y + Math.sin(an) * l * t, R = (3 + r() * 6) * (1.1 - t * .5), v = 226 + r() * 29 | 0; g.fillStyle = `rgba(${v - 8},${v - 2},${v},${.75 + r() * .25})`; g.beginPath(); g.ellipse(px, py, R * 1.35, R, an, 0, 7); g.fill(); } }
+  for (const [x, y, an, l] of [...lista, [0, 128, 0, W * .9]]) { const n = l / 8; for (let i = 1; i < n; i++) if (r() < .66) { const t = i / n, px = x + Math.cos(an) * l * t, py = y + Math.sin(an) * l * t, R = (5 + r() * 7) * (1.1 - t * .5), v = 222 + r() * 26 | 0; g.fillStyle = `rgba(${v - 8},${v - 2},${v},${.75 + r() * .25})`; g.beginPath(); g.ellipse(px, py, R * 1.35, R, an, 0, 7); g.fill(); } }
   // cor por baixo da transparência (evita borda escura ao longe)
   const im = g.getImageData(0, 0, W, H), D = im.data; for (let i = 0; i < D.length; i += 4) if (D[i + 3] < 8) { D[i] = 70; D[i + 1] = 88; D[i + 2] = 84; } else D[i + 3] = Math.min(255, D[i + 3] * 1.3);
   tG = new THREE.DataTexture(new Uint8Array(D.buffer.slice(0)), W, H); tG.colorSpace = THREE.SRGBColorSpace; tG.generateMipmaps = true; tG.minFilter = THREE.LinearMipmapLinearFilter; tG.magFilter = THREE.LinearFilter; tG.anisotropy = 8; tG.needsUpdate = true; return tG;
@@ -50,6 +50,7 @@ export function material({ neve = .6, grao = 'liso', rug = .8, metal = 0, ...o }
         vec3 an=abs(vNL);vec2 q=an.y>max(an.x,an.z)?vL.xz:an.x>an.z?vL.zy:vL.xy;
         ${grao === 'pedra' ? 'vec4 a=texture2D(tRu,q*.16),b=texture2D(tRu,q*.7);vec2 gr=(a.xy-.5)*1.5+(b.xy-.5)*1.1;diffuseColor.rgb*=.45+.8*a.w+.35*b.w;'
         : grao === 'madeira' ? 'vec4 a=texture2D(tRu,vec2(q.x*.22,q.y*2.6)),b=texture2D(tRu,q*.9);vec2 gr=vec2(0.,(a.y-.5)*.9)+(b.xy-.5)*.25;diffuseColor.rgb*=.5+.75*a.w+.25*b.w;'
+        : grao === 'tecido' ? 'vec4 a=texture2D(tRu,q*1.9),b=texture2D(tRu,q*13.);vec2 gr=(a.xy-.5)*.75+(b.xy-.5)*.55;diffuseColor.rgb*=.74+.30*a.w+.22*b.w;float pel=1.-max(0.,dot(normal,normalize(vViewPosition)));diffuseColor.rgb+=diffuseColor.rgb*pel*pel*.55;'
         : 'vec4 a=texture2D(tRu,q*1.7),b=a;vec2 gr=(a.xy-.5)*.10;'}
         vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz);wn=normalize(wn+vec3(gr.x,gr.y*.5,gr.y)*.55);
         float k=uNv>0.?smoothstep(1.02-uNv*.75,1.16-uNv*.75,wn.y+(a.w-.5)*.45)*(1.-step(.01,vBr)):0.;
