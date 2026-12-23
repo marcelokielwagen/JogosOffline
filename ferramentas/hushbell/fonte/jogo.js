@@ -17,6 +17,7 @@ for (const n of [[-6, -9, 22, 40, 11, .85, 1], [9, -11, 20, 38, 12, .9, 4], [-9,
 
 // nuvens grandes que atravessam o céu bem devagar (e voltam pelo outro lado)
 for (const [x, y, fundo2, l, a, f, sem, v] of [[-30, -4, 18, 30, 7, .5, 11, .32], [10, 7, 22, 26, 6, .38, 21, .22], [24, -7, -18, 34, 8, .55, 31, .4], [-12, 12, 26, 22, 5, .3, 41, .18]]) { const m = criarNevoa(x, y, fundo2, l, a, f, sem); m.userData.vento = { x, y, fundo: fundo2, v }; fundo.add(m); }
+const vulto = criarVulto(); cena.add(vulto.grupo); let proxVulto = 14;
 const poeira = criarPoeira(), brilhos = criarBrilhos(); cena.add(poeira, brilhos);
 
 /* ---------- mundos: a tela inicial (o monumento) e os níveis ---------- */
@@ -112,6 +113,8 @@ function pegarPeca(g, x, y) {
 function tremer(p) { p.treme = .35; }
 // teclado: Q/E (ou , .) giram a peça escolhida; Tab troca de peça
 function girarPorTecla(p, dq) { if (!p || trocando || venceu) return; const g = { peca: p }; pegarPeca(g, null, null); if (!g.ativo) return; Som.girar(4 + quarto(dq), 0); soltarPeca(g, dq); }
+// toque numa peça vermelha aonde não dá para ir andando: ela gira um quarto (para o lado que couber)
+function girarPorToque(p) { const g = { peca: p }; pegarPeca(g, null, null); if (!g.ativo) return; Som.girar(5, 0); soltarPeca(g, [1, 3, 2]); }
 let escolhida = -1;
 const giraveis = () => mundo.pecas.filter(p => !p.travada);
 function moverPeca(g, x, y) {
@@ -124,7 +127,7 @@ function soltarPeca(g, forcado = null) {
   g.ativo = false; const p = g.peca, puxou = (p.ang - g.ang0.get(p)) / QUARTO, q0 = Math.sign(puxou) * Math.floor(Math.abs(puxou) + .68), livres = [];
   if (!g.monta) { const n = andar.no; livres.push(n.rampa ? [n.x, n.y, n.z] : [n.x, n.y + 1, n.z]); }
   const cabe = dq => g.membros.every(m => { const s = mundo.ocupadas(m); for (const b of livres) s.add(K3(...b)); const c = celulasPeca(m, quarto(m.rot + dq)); return [...c.blocos, ...c.rampas.map(r => [r.x, r.y, r.z])].every(b => !s.has(K3(...b))); });
-  const dq = (forcado !== null ? [forcado, 0] : [q0, q0 + 1, q0 - 1, q0 + 2, q0 - 2]).find(cabe) ?? 0; g.faltam = g.membros.length; g.mudou = dq !== 0;
+  const dq = (forcado !== null ? [].concat(forcado, 0) : [q0, q0 + 1, q0 - 1, q0 + 2, q0 - 2]).find(cabe) ?? 0; g.faltam = g.membros.length; g.mudou = dq !== 0;
   if (forcado !== null && !dq) { Som.nao(); tremer(p); }
   for (const m of g.membros) Object.assign(m, { alvo: g.ang0.get(m) + dq * QUARTO, soltando: true, vel: 0, rotNova: quarto(m.rot + dq) });
 }
@@ -159,7 +162,7 @@ function quadroRealce(dt) {
   tempoNivel += dt; const G = giraveis(), esc = G[escolhida] || null, dicaAtiva = mundo !== casa && !girosNoNivel && tempoNivel > 1.5 && !trocando;
   for (const p of mundo.pecas) {
     const ativa = p.giro || (pegou && pegou.peca === p), dono = mundo.pecas.find(q => q.move && q.move.includes(p));
-    const alvo = ativa || (dono && dono.giro) ? 1 : p === pairar || p === esc ? .7 : dicaAtiva && (!p.travada) ? .45 + .4 * Math.sin(T * 2.6) : 0;
+    const alvo = ativa || (dono && dono.giro) ? 1 : p === pairar || p === esc ? .7 : dicaAtiva && (!p.travada) ? .55 + .45 * Math.sin(T * 2.6) : p.travada ? 0 : .16;   // o que dá para girar nunca apaga de todo
     p.realce += (alvo - p.realce) * Math.min(1, dt * 6); p.mat.userData.uRealce.value = Math.max(0, p.realce);
   }
   // mãozinha: no nível 1 depois de 3 s, nos outros depois de 12 s sem nenhum giro
@@ -268,6 +271,7 @@ function tocar(x, y, dedo) {
   if (tipo && tipo.startsWith('sino')) { mundo.sinos[a.object.userData.sino].userData.vel += tipo === 'sinoGrande' ? 1.1 : 3; return depois(() => tipo === 'sinoGrande' ? Som.sinoGrande() : Som.sininho(a.object.userData.sino, pan)); }
   if (tipo === 'agua') { onde(p); return depois(() => Som.agua(pan)); }
   let n = !venceu && (deFrente() ? mundo.escolher(raio, a) : mundo.noPerto3D(p));
+  if (chao && rodaTocada && !rodaTocada.travada && !rodaTocada.move && (!n || !mundo.caminho(andar.proximo(), n))) return girarPorToque(rodaTocada);
   if (chao && (!n || !mundo.caminho(andar.proximo(), n))) n = casaPerto(x, y, folga) || n;
   if (chao && (!n || !mundo.caminho(andar.proximo(), n))) { const r = giraveis().find(q => q.move && Math.hypot(...naTelaPx(q.centro.clone().add(RODA_TOPO)).map((v, i) => v - [x, y][i])) < folga); if (r) return tocarRoda(r); }
   if (n) { onde(n.centro); if (n === andar.no && !andar.andando()) return depois(() => Som.passo(3, pan)); if (!irPara3D(n)) return depois(Som.nao); return; }
@@ -291,6 +295,7 @@ andar.aoChegar = n => { if (mundo.meta && n.id === mundo.meta && !venceu) { if (
 
 /* ---------- níveis, progresso e viagem entre eles ---------- */
 const ROMANO = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII'];
+const DICAS = ['gire o que é vermelho e leve o sininho até a luz', 'a ponte só vira sem o sininho em cima', 'a roda dourada gira a ponte de longe', 'suba na escada e gire com ele em cima', 'a roda gira a viga lá no alto', 'a ponte pode levar o sininho', 'uma roda, duas pontes', 'uma ponte de cada vez', 'a ponte cai para os dois lados', 'roda, pontes e a luz no fim'];
 let viagem = null, vistaAgora = casa.vista, relNivel = 0;
 // ficha: se a pessoa sair durante a comemoração, os temporizadores dela não fazem mais nada
 let fichaVitoria = 0; const seAinda = (n, f) => () => { if (n === fichaVitoria) f(); };
@@ -326,7 +331,7 @@ function quadroViagem(dt) {
     if (k >= 1) {
       mundo.grupo.position.y = 0; viagem = null; trocando = false; vistaAgora = mundo.vista; andar.desenhar(); girosNoNivel = 0; tempoNivel = 0; escolhida = -1;
       const casaAgora = mundo === casa; $('bJogar').classList.toggle('some', !casaAgora); $('pontos').classList.toggle('some', !casaAgora); $('bCasa').hidden = casaAgora; $('bDica').hidden = casaAgora;
-      if (!casaAgora) letreiro(ROMANO[nivelAtual] + '  ·  ' + NIVEIS[nivelAtual].nome + (clima ? '\n' + clima.nome : '') + (NIVEIS[nivelAtual].dica ? '\n' + NIVEIS[nivelAtual].dica : ''));
+      if (!casaAgora) letreiro(ROMANO[nivelAtual] + '  ·  ' + NIVEIS[nivelAtual].nome + (clima ? '\n' + clima.nome : '') + '\n' + (NIVEIS[nivelAtual].dica || (mundo.notas ? 'pise nas notas em ordem, depois vá até a luz' : DICAS[nivelAtual] || 'leve o sininho até a luz')), 6000);
     }
   }
 }
@@ -352,7 +357,8 @@ function definirClima(nome) {
 const CLARAO = [[0, 0], [.04, 1], [.1, .22], [.17, .85], [.3, .12], [.45, .3], [.62, 0]];
 function dispararRaio(forte) {
   const perto = forte ? .35 + Math.random() * .6 : .08 + Math.random() * .2;
-  U.uRaioX.value = .12 + Math.random() * .76; U.uRaioSem.value = Math.random(); clarao = { t: 0, f: forte ? .7 + perto * .3 : .35, bolt: forte };
+  U.uRaioX.value = .12 + Math.random() * .76; U.uRaioSem.value = Math.random(); if (!trocando && !venceu && Math.random() < .5 && !vulto.ativo) aparecer(1.1);
+  clarao = { t: 0, f: forte ? .7 + perto * .3 : .35, bolt: forte };
   setTimeout(() => { Som.trovao(perto); const m = mundo; for (const s of m.sinos) s.userData.vel += .5 + perto * 1.2; if (perto > .75 && !trocando) heroi.pular(); }, 180 + (1 - perto) * 2400);
 }
 function quadroClima(dt) {
@@ -386,6 +392,18 @@ addEventListener('keydown', e => {
 });
 addEventListener('resize', medir); addEventListener('orientationchange', () => setTimeout(medir, 200));
 
+/* ---------- sombras: luz do sininho, luz da chegada e o vulto ---------- */
+const altoLuz = new THREE.Vector3(0, .7, 0), alvoLuz = new THREE.Vector3();
+function quadroSombra(dt) {
+  U.uLamp.value.copy(heroi.grupo.position).add(altoLuz); if (!heroi.grupo.visible) U.uLamp.value.y -= 60; cam.getWorldDirection(U.uOlho.value).negate();
+  const nota = mundo.notas && mundo.notas[mundo.vez], n = mundo !== casa && mundo.meta && mundo.no(nota ? nota.id : mundo.meta), a = U.uAlvo.value; if (n) { alvoLuz.copy(n.centro).add(mundo.grupo.position); a.set(alvoLuz.x, alvoLuz.y, alvoLuz.z, a.w + ((venceu ? 1.7 : .8 + .2 * Math.sin(T * 2)) - a.w) * Math.min(1, dt * 3)); } else a.w *= 1 - Math.min(1, dt * 4);
+  // o vulto só assusta: escolhe uma casa longe do sininho, fica parado olhando e some se ele chega perto
+  vulto.quadro(dt); if (trocando || venceu) { vulto.sumir(); return; }
+  if (vulto.ativo && vulto.grupo.position.distanceTo(heroi.grupo.position) < 2.6) vulto.sumir();
+  if ((proxVulto -= dt) < 0 && !vulto.ativo) { proxVulto = 22 + Math.random() * 26; aparecer(3.5); }
+}
+function aparecer(seg) { const ph = naTelaPx(andar.no.centro), L = [...mundo.nos.values()].filter(n => !n.rampa && !n.peca && n.id !== mundo.meta && n.h > -1 && Math.hypot(...naTelaPx(n.centro).map((v, i) => v - ph[i])) > Math.min(innerWidth, innerHeight) * .28); if (!L.length) return; const n = L[Math.random() * L.length | 0]; vulto.surgir(n.centro.clone().addScalar(n.lift).add(mundo.grupo.position), seg); Som.assombro(); }
+
 /* ---------- quadro a quadro ---------- */
 let t0 = 0, T = 0, primeiro = 3;
 function passo(dt) {
@@ -396,6 +414,7 @@ function passo(dt) {
   Cam.vaz += ((Cam.alvoAz - Cam.az) * mola - Cam.vaz * atrito) * dt; Cam.vel += ((Cam.alvoEl - Cam.el) * mola - Cam.vel * atrito) * dt; Cam.az += Cam.vaz * dt; Cam.el += Cam.vel * dt;
   if (!Cam.alvoAz && !Cam.alvoEl && Math.abs(Cam.az) + Math.abs(Cam.el) + Math.abs(Cam.vaz) + Math.abs(Cam.vel) < .0008) Cam.az = Cam.el = Cam.vaz = Cam.vel = 0;
   Cam.intro = Math.min(1, Cam.intro + dt / 3.2); const s = 1 - Math.pow(1 - Cam.intro, 3); Cam.zoom += (Cam.alvoZoom * (.9 + .1 * s) - Cam.zoom) * Math.min(1, dt * 7);
+  quadroSombra(dt);
   if (mundo.esc) { const e = mundo.esc, f = Math.min(1, U.uRaio.value * 2.4); if (f > .5) e.ghost = Math.max(e.ghost, .32); e.mat.userData.uLonge.value = 1 - (e.ghost + (1 - e.ghost) * f); }   // pedras do relâmpago: quase invisíveis, o raio as acende
   if (mundo.notas) mundo.notas.forEach((n, i) => { n.anel.visible = i >= mundo.vez; n.anel.scale.setScalar(i === mundo.vez ? 1 + .14 * Math.sin(T * 4) : .8); });
   for (const b of mundo.sinos) { const u = b.userData, g = 9 / u.len; u.vel += (-g * u.ang - .35 * u.vel + Math.sin(T * .9 + u.fase) * .05) * dt; u.ang += u.vel * dt; b.rotation.set(u.ang * .4, 0, u.ang); }
@@ -416,4 +435,4 @@ function quadro(t) {
 }
 Cam.zoom = .9; medir(); mirar(); requestAnimationFrame(quadro);
 tela.addEventListener('webglcontextlost', e => e.preventDefault()); tela.addEventListener('webglcontextrestored', () => { primeiro = 3; });
-if (['localhost', '127.0.0.1'].includes(location.hostname)) window.__hushbell = { resolver, pedirDica, paraFrente, get dica() { return dicaPedida; }, THREE, R, cena, cam, Cam, Som, U, monumento, heroi, andar, passo, mudarHora, alvoEm, HORAS, CLIMAS, definirClima, dispararRaio, get clima() { return clima; }, irPara, celulasPeca, NIVEIS, get viagem() { return viagem; }, get nivel() { return nivelAtual; }, get girosNoNivel() { return girosNoNivel; }, poeira, get mundo() { return mundo; }, get venceu() { return venceu; }, casa };
+if (['localhost', '127.0.0.1'].includes(location.hostname)) window.__hushbell = { aparecer, vulto, resolver, pedirDica, paraFrente, get dica() { return dicaPedida; }, THREE, R, cena, cam, Cam, Som, U, monumento, heroi, andar, passo, mudarHora, alvoEm, HORAS, CLIMAS, definirClima, dispararRaio, get clima() { return clima; }, irPara, celulasPeca, NIVEIS, get viagem() { return viagem; }, get nivel() { return nivelAtual; }, get girosNoNivel() { return girosNoNivel; }, poeira, get mundo() { return mundo; }, get venceu() { return venceu; }, casa };

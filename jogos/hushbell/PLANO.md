@@ -62,3 +62,11 @@ Fase 6 sem commit e sem subir o número do cache em `sw.js` (perguntar ao dono).
 - **Cliques:** folga maior para peça e casa, toque no sino da chegada anda até ele, toque na roda gira um quarto, giro completa com um terço do caminho.
 - **Dica** (lâmpada): `resolver()` em `jogo.js` procura o próximo passo a partir do estado atual (círculo onde tocar, ou caminho do dedo na peça; na roda, um toque gira o tanto certo).
 - Testado: as 16 fases resolvidas só com a dica (tela de celular no PC), `jogar.mjs celular`, `teclado.mjs`. `jogar-todos.mjs`/`planos.json` ainda são de 10 fases (o "volta ao início" falha por isso).
+
+## Tema sombrio (22/12/2026, pedidos: "3d bem obscuro, terror, mais fácil de entender, realismo" e depois "perdeu a essência, é aquele 3d estilo monument valley, arruma deixando mais sombrio") — v1.6, sem commit
+- **Rejeitado:** a primeira tentativa, em primeira pessoa num convento (cópia em `guardados/hushbell-convento/`). A essência é a arquitetura impossível vista de cima. O visual claro anterior (papel e bambu) está em `guardados/hushbell-bambu/`. As duas pastas só existem neste PC.
+- **Visual:** quatro noites no lugar das horas do dia (`HORAS`: lua cheia, lua de sangue, neblina, meia-noite), pedra velha com blocos e rachaduras (`pedra()`), arcos ogivais, árvores mortas, lápides, olhos nos vãos escuros.
+- **Luz:** o sininho ilumina em volta (`uLamp`) e o destino brilha (`uAlvo`; nas fases de melodia, a próxima nota). A distância é medida como se vê na tela, para não entregar a ilusão.
+- **Vulto:** só assusta, não atrapalha: `aparecer()` em `jogo.js`, longe do sininho, some se ele chega perto.
+- **Mais fácil de entender:** vermelho = gira, frase de objetivo em cada fase (`DICAS`), toque numa peça vermelha sem caminho até ela gira um quarto.
+- **Testes:** `campanha.mjs <de-ate> [celular] [pasta]` joga só com a dica (rodar até 3 fases por vez); `fotos-niveis.mjs pasta [celular] [de-ate]`.

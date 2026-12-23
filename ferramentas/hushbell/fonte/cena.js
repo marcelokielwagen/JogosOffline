@@ -1,21 +1,21 @@
 /* Cena: luz, céu, névoa, água e o monumento da abertura. As cores são pintadas por direção
    (topo, face esquerda, face direita), como numa gravura, e mudam com a hora do dia. */
 THREE.ColorManagement.enabled = false;
-const HORAS = [
-  { id: 'entardecer', nome: 'entardecer', ceu: ['#8fa79b', '#e7c79f', '#f1d9b8'], topo: '#fff0d6', esq: '#f6c8a2', dir: '#b57c70', nada: '#7d5350', sombra: '#b77f78', nevoa: '#eccfa9', sol: '#fff4d8', solPos: [.6, .66, .15], borda: .2, janela: '#ffd98a', aguaA: '#5f9a92', aguaB: '#a8d0bd', tinta: '#6b4438' },
-  { id: 'alvorada', nome: 'alvorada', ceu: ['#c5d8cb', '#efe3cf', '#f6e8d6'], topo: '#fffaf0', esq: '#f4d9c6', dir: '#c3a39c', nada: '#94807c', sombra: '#c3aaa6', nevoa: '#f1e1cc', sol: '#ffffff', solPos: [.3, .56, .1], borda: .22, janela: '#ffeebf', aguaA: '#7fb5a8', aguaB: '#cfe6d6', tinta: '#7a5a4c' },
-  { id: 'crepusculo', nome: 'crepúsculo', ceu: ['#75758a', '#bd8d8c', '#e9b18a'], topo: '#f3c7a6', esq: '#dd9a80', dir: '#7f6076', nada: '#51405a', sombra: '#80607a', nevoa: '#dfa283', sol: '#ffd9a0', solPos: [.36, .5, .13], borda: .17, janela: '#ffc66b', aguaA: '#57727c', aguaB: '#d0a39c', tinta: '#4b2f3d' },
-  { id: 'luar', nome: 'luar', ceu: ['#3d5a58', '#6f928a', '#a9bfa8'], topo: '#d3dcc9', esq: '#a6b5a3', dir: '#647a74', nada: '#43544f', sombra: '#5f7570', nevoa: '#93ad9b', sol: '#f6f3dc', solPos: [.62, .7, .085], borda: .16, janela: '#ffd27a', aguaA: '#3f736d', aguaB: '#a8c7b5', tinta: '#22403c' }
+const HORAS = [   // as "horas" agora são quatro noites
+  { id: 'luar', nome: 'lua cheia', ceu: ['#0b0e0d', '#1c2321', '#414b45'], topo: '#8f9a92', esq: '#565d58', dir: '#292d2b', nada: '#151817', sombra: '#5c625e', nevoa: '#2b322f', sol: '#e6e6d2', solPos: [.66, .74, .1], borda: .13, janela: '#ffb04e', aguaA: '#0f1a18', aguaB: '#33443e', tinta: '#d3ccb8' },
+  { id: 'sangue', nome: 'lua de sangue', ceu: ['#0f0605', '#2f100c', '#64241a'], topo: '#a5847a', esq: '#6b443c', dir: '#2f1c19', nada: '#190e0c', sombra: '#6a4a44', nevoa: '#38150f', sol: '#e8552f', solPos: [.62, .72, .13], borda: .13, janela: '#ffb04e', aguaA: '#240a08', aguaB: '#5e1f17', tinta: '#dcc4b2' },
+  { id: 'neblina', nome: 'neblina', ceu: ['#1d201d', '#3a3f39', '#5f655b'], topo: '#a0a596', esq: '#686c62', dir: '#383b36', nada: '#22241f', sombra: '#666a60', nevoa: '#4d5249', sol: '#c9ccb6', solPos: [.36, .7, .06], borda: .1, janela: '#ffb75c', aguaA: '#1e2621', aguaB: '#4d584f', tinta: '#ddd8c6' },
+  { id: 'meianoite', nome: 'meia-noite', ceu: ['#050505', '#100f0e', '#262320'], topo: '#6d6a63', esq: '#3f3c38', dir: '#1c1a19', nada: '#0e0d0c', sombra: '#53504b', nevoa: '#161413', sol: '#b9b09a', solPos: [.3, .8, .035], borda: .11, janela: '#ffa53f', aguaA: '#0b0c0b', aguaB: '#262722', tinta: '#cfc5b0' }
 ];
-/* Climas das noites chuvosas (não entram na roda do botão de hora): verde-acinzentado, nada de azul-escuro; as janelas ficam acesas.
-   chuva: 0 a 1, quantidade de chuva; raios: se há trovoada. */
+/* Climas das noites molhadas (não entram na roda do botão de noite). chuva: 0 a 1; raios: se há trovoada. */
 const CLIMAS = {
-  chuva: { id: 'chuva', nome: 'noite chuvosa', chuva: .6, raios: false, ceu: ['#3a4f50', '#62797a', '#93a398'], topo: '#b9c6b6', esq: '#93a89d', dir: '#5b716d', nada: '#3d4e4a', sombra: '#536663', nevoa: '#82968c', sol: '#cfdac8', solPos: [.64, .74, .045], borda: .15, janela: '#ffd27e', aguaA: '#35655f', aguaB: '#84ab9d', tinta: '#223e3a' },
-  tempestade: { id: 'tempestade', nome: 'tempestade', chuva: 1, raios: true, ceu: ['#2d3d3e', '#4d6060', '#7a8982'], topo: '#a3b3a8', esq: '#7d9189', dir: '#485b5c', nada: '#2f3e3d', sombra: '#415251', nevoa: '#6a7e77', sol: '#bcc9b9', solPos: [.4, .78, .02], borda: .12, janela: '#ffc769', aguaA: '#2d5753', aguaB: '#6e978b', tinta: '#1c3532' }
+  chuva: { id: 'chuva', nome: 'noite chuvosa', chuva: .6, raios: false, ceu: ['#0c100f', '#1d2523', '#36403b'], topo: '#7f8b84', esq: '#4b5450', dir: '#252a28', nada: '#141716', sombra: '#565d59', nevoa: '#272f2c', sol: '#aab5a8', solPos: [.64, .76, .045], borda: .12, janela: '#ffb04e', aguaA: '#0e1817', aguaB: '#2f403b', tinta: '#cfcab8' },
+  tempestade: { id: 'tempestade', nome: 'tempestade', chuva: 1, raios: true, ceu: ['#070909', '#141a19', '#29302d'], topo: '#6f7a75', esq: '#414946', dir: '#1f2322', nada: '#101312', sombra: '#4f5653', nevoa: '#1c2220', sol: '#8f9b90', solPos: [.4, .8, .02], borda: .11, janela: '#ffa947', aguaA: '#0a1211', aguaB: '#283632', tinta: '#cbc7b6' }
 };
 const U = { uTempo: { value: 0 } }, NOMES_COR = ['topo', 'esq', 'dir', 'nada', 'sombra', 'nevoa', 'sol', 'janela', 'aguaA', 'aguaB'];
 for (const n of NOMES_COR) U['c_' + n] = { value: new THREE.Color() };
 U.c_ceu = { value: [new THREE.Color(), new THREE.Color(), new THREE.Color()] }; U.uSol = { value: new THREE.Vector3() }; U.uBorda = { value: .2 }; U.uAspecto = { value: 1 };
+U.uLamp = { value: new THREE.Vector3(0, -99, 0) }; U.uAlvo = { value: new THREE.Vector4(0, -99, 0, 0) }; U.uOlho = { value: new THREE.Vector3(1, 1, 1).normalize() };   // luz do sininho, luz da chegada, de onde a câmera olha
 U.uOndas = { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -99, 0, 9)) };   // toques: ponto e idade
 U.uChuva = { value: 0 }; U.uRaio = { value: 0 }; U.uRaioX = { value: .5 }; U.uRaioSem = { value: 1 }; U.uPxTela = { value: 1 };   // chuva, clarão do raio, onde ele cai no céu
 function aplicarHora(h, k) {   // k=1 aplica de uma vez; menor aproxima aos poucos
@@ -33,13 +33,14 @@ function pedra({ longe = 0, nevoa = [-9.5, -.5] } = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, prop);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec2 aUv,aTam;attribute vec4 aBorda;attribute vec3 aExtra;varying vec2 vU,vTam;varying vec4 vBo;varying vec3 vEx,vNM,vPM;`)
+attribute vec2 aUv,aTam;attribute vec4 aBorda;attribute vec3 aExtra;varying vec2 vU,vTam;varying vec4 vBo;varying vec3 vEx,vNM,vPM,vPL,vNL;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-vU=aUv;vTam=aTam;vBo=aBorda;vEx=aExtra;vNM=normalize(mat3(modelMatrix)*normal);vPM=(modelMatrix*vec4(transformed,1.)).xyz;`);
+vU=aUv;vTam=aTam;vBo=aBorda;vEx=aExtra;vNM=normalize(mat3(modelMatrix)*normal);vPM=(modelMatrix*vec4(transformed,1.)).xyz;vPL=position;vNL=normal;`);
     s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
-uniform vec3 c_topo,c_esq,c_dir,c_nada,c_sombra,c_nevoa,c_janela;uniform float uBorda,uTempo,uLonge,uRealce,uChuva,uRaio;uniform vec4 uOndas[4];uniform vec2 uNev;uniform vec3 c_sol;
-varying vec2 vU,vTam;varying vec4 vBo;varying vec3 vEx,vNM,vPM;${RUIDO}
+uniform vec3 c_topo,c_esq,c_dir,c_nada,c_sombra,c_nevoa,c_janela;uniform float uBorda,uTempo,uLonge,uRealce,uChuva,uRaio;uniform vec4 uOndas[4];uniform vec2 uNev;uniform vec3 c_sol,uLamp,uOlho;uniform vec4 uAlvo;
+varying vec2 vU,vTam;varying vec4 vBo;varying vec3 vEx,vNM,vPM,vPL,vNL;${RUIDO}
+float naTela(vec3 v){return length(v-uOlho*dot(v,uOlho));}   // distância como se vê na tela: a luz também acredita na ilusão
 float fio(float d,float l){float w=fwidth(d);return 1.-smoothstep(l-w,l+w,d);}`)
       .replace('#include <opaque_fragment>', `
 vec3 n=normalize(vNM),q=n*n;
@@ -47,23 +48,33 @@ vec3 luz=q.x*(n.x>0.?c_dir:mix(c_nada,c_esq,.55))+q.y*(n.y>0.?c_topo:c_nada)+q.z
 float recebe=smoothstep(.02,.3,dot(n,normalize(vec3(-.42,1.,.62))));
 float sm=mix(1.,getShadowMask(),recebe*.8);
 vec3 alb=vColor.rgb;
-float lat=1.-q.y;   // paredes: camadas finas de pedra
-alb*=1.-lat*.055*smoothstep(.45,.75,ruido(vec2(vPM.y*5.5,floor((vPM.x-vPM.z)*.13)*3.)));
-alb*=.985+.03*ruido(vPM.xz*3.1+vPM.y*2.3);
+float lat=1.-q.y;vec3 nl=abs(vNL);   // pedra velha: relevo, fiadas de blocos, rachaduras e escorridos (presos à peça, giram com ela)
+vec2 tp=nl.y>.6?vPL.xz:nl.x>nl.z?vec2(vPL.z,vPL.y):vec2(vPL.x,vPL.y);tp+=floor(dot(vNL,vec3(3.,5.,7.)))*1.7;
+float eBloco=step(1e-5,fwidth(vU.x)+fwidth(vU.y)),g0=fbm(tp*3.),g1=fbm(tp*3.+vec2(-.14,.18)),man=fbm(tp*.9+3.);
+alb*=.78+.36*g0;alb*=1.+clamp((g0-g1)*1.7,-.24,.26);alb*=.72+.5*man;
+float rac=smoothstep(.016,.002,abs(fbm(tp*1.7+11.)-.5))*smoothstep(.45,.62,man);alb*=1.-rac*.6;
+if(eBloco>.5&&nl.y<.6){float ln=floor(tp.y*2.),fy=fract(tp.y*2.),fx=fract(tp.x*1.+ln*.5+.25);vec2 jw=vec2(.035,.055)+g0*.03;
+ float ju=max(smoothstep(jw.x,jw.x*.3,min(fx,1.-fx)),smoothstep(jw.y,jw.y*.3,min(fy,1.-fy)));alb*=1.-ju*.42;alb*=.9+.2*sorte(vec2(ln,floor(tp.x+ln*.5+.25)));
+ alb*=1.-.4*smoothstep(.5,.85,ruido(vec2(tp.x*7.,tp.y*.7)))*(.4+.6*man);}
 luz*=mix(c_sombra*.86+.1,vec3(1.),vEx.x);
 luz=mix(luz*c_sombra,luz,sm);
 vec3 c=alb*luz*1.06;
 float e=max(max(vBo.x*fio(vU.x,.035),vBo.y*fio(vTam.x-vU.x,.035)),max(vBo.z*fio(vU.y,.035),vBo.w*fio(vTam.y-vU.y,.035)));
-c=mix(c,min(c*1.12+c_topo*.16,vec3(1.)),e*uBorda*3.2*(.4+.6*sm));
+c=mix(c,min(c*1.25+c_topo*.12,vec3(1.)),e*uBorda*3.2*(.4+.6*sm)*smoothstep(.3,.6,g0));   // quinas gastas
 if(vEx.z>.5){vec2 k=min(vU,vTam-vU);c*=1.-.1*fio(abs(min(k.x,k.y)-.15),.014);}   // ladrilho do caminho
-c=mix(c,c_janela*(.94+.06*sin(uTempo*1.3+vPM.x*3.)),vEx.y);
+float dl=naTela(vPM-uLamp),fl=.92+.05*sin(uTempo*9.+1.)+.05*sin(uTempo*14.3);   // o sininho leva a própria luz; a chegada brilha
+c+=alb*vec3(1.,.6,.27)*fl*(uNev.x<-90.?.34:1.5/(1.+dl*dl*.75))*smoothstep(6.5,0.,dl)*(.42+.58*max(n.y,0.)+.25*max(n.z,0.));
+float da=naTela(vPM-uAlvo.xyz);c+=alb*vec3(1.,.72,.34)*uAlvo.w*(1.7/(1.+da*da*1.1))*smoothstep(5.,0.,da)*(.5+.5*max(n.y,0.));
+c+=vec3(1.,.72,.34)*uAlvo.w*.5*smoothstep(.09,0.,abs(da-.35-fract(uTempo*.35)*.9))*(1.-fract(uTempo*.35))*step(.9,n.y);
+if(vEx.y>1.5){float pe=fract(uTempo*.045+sorte(floor(vPM.xz))*7.),ab=step(.5,pe)*step(.05,abs(fract(uTempo*.31+pe)-.5));c=mix(c,vec3(1.,.24,.08),ab);}
+else c=mix(c,c_janela*(.8+.13*sin(uTempo*7.3+vPM.x*3.)*sin(uTempo*3.1+vPM.y)+.07*g0),vEx.y);
 for(int i=0;i<4;i++){vec4 o=uOndas[i];c+=c_janela*.3*smoothstep(.55,0.,abs(distance(vPM,o.xyz)-o.w*4.2))*max(0.,1.-o.w*.8);}
-c+=c_janela*uRealce*(.11+.07*sin(uTempo*3.4-(vPM.x+vPM.y+vPM.z)*1.6));   // peça que gira: brilho que passa por ela
+c+=vec3(1.,.2,.1)*uRealce*(.16+.1*sin(uTempo*3.4-(vPM.x+vPM.y+vPM.z)*1.6));   // peça que gira: brilho que passa por ela
 if(uChuva>.01&&n.y>.9){   // chão molhado: escurece um pouco e as gotas abrem anéis na pedra
  c*=1.-.1*uChuva;vec2 g=vPM.xz*2.4,id=floor(g),f=fract(g)-.5;float r1=sorte(id),r2=sorte(id+9.7),ph=fract(uTempo*(.55+r2*.5)+r1*13.);
  vec2 ctr=(vec2(r1,r2)-.5)*.5;float d=length(f-ctr),vivo=step(r1,uChuva*.34);
  c+=c_sol*.3*vivo*smoothstep(.045,0.,abs(d-ph*.36))*(1.-ph)*(1.-ph);}
-if(uRaio>.01)c=mix(c,vec3(1.,.97,.88),uRaio*.22);
+if(uRaio>.01)c+=alb*vec3(.8,.9,.95)*uRaio*(.35+.5*max(n.y,0.)+.3*max(n.z,0.));
 float h=smoothstep(uNev.x,uNev.y,vPM.y+(fbm(vec2((vPM.x-vPM.z)*.35+uTempo*.04,vPM.y*.5))-.5)*1.6);
 c=mix(c_nevoa,c,h*(1.-uLonge));
 c+=(sorte(gl_FragCoord.xy)-.5)*.012;
@@ -79,13 +90,14 @@ function criarCeu() {
 void main(){float y=vU.y;vec3 c=mix(c_ceu[2],c_ceu[1],smoothstep(.3,.62,y));c=mix(c,c_ceu[0],smoothstep(.5,1.05,y));
 vec2 p=vec2((vU.x-.5)*uAspecto,y),s=vec2((uSol.x-.5)*min(uAspecto,1.1),uSol.y);float d=distance(p,s),r=uSol.z*min(1.,.55+uAspecto*.45);
 float f=fbm(vec2(p.x*1.6+uTempo*.006,y*9.));c=mix(c,mix(c_ceu[2],c_sol,.35),smoothstep(.52,.8,f)*.3*smoothstep(.25,.5,y)*smoothstep(1.,.6,y));
-c=mix(c,c_sol,.34*exp(-max(0.,d-r)*5.5));c=mix(c,c_sol,.82*smoothstep(r+.0015,r-.0015,d)*(.72+.28*smoothstep(s.y-r,s.y+r,y)));
+c=mix(c,c_sol,.26*exp(-max(0.,d-r)*8.));float lua=smoothstep(r+.0015,r-.0015,d);vec2 cr=(p-s)/r;float cra=.62+.55*fbm(cr*2.3+4.)-.25*smoothstep(.55,.7,fbm(cr*1.3+9.));
+float nu=smoothstep(.45,.72,fbm(vec2(p.x*2.6-uTempo*.012,y*7.+uTempo*.003)));c=mix(c,c_sol*cra*(1.-.28*dot(cr,cr)),lua*.95*(1.-nu*.75));c=mix(c,c_ceu[0]*.6,nu*.35*smoothstep(.35,.6,y));
 c=mix(c_nevoa,c,smoothstep(.08,.42,y));
 if(uRaio>.01){   // raio: um traço torto que desce das nuvens, com um galho
  float topo=smoothstep(.36+uRaioSem*.04,.46+uRaioSem*.04,y);
  for(int k=0;k<2;k++){float kk=float(k),cam=uRaioX+(fbm(vec2(y*5.+kk*3.,uRaioSem*7.+kk))-.5)*.34+kk*(.9-y)*.2,d=abs(vU.x-cam)*uAspecto;
   c+=vec3(1.,.97,.86)*(smoothstep(.0045,0.,d)+exp(-d*38.)*.22)*topo*(kk>.5?.5*smoothstep(.62,.78,y):1.)*smoothstep(.4,.6,uRaio);}
- c=mix(c,vec3(.93,.96,.9),uRaio*.28*smoothstep(.3,1.,y));}
+ c=mix(c,vec3(.55,.62,.62),uRaio*.4*smoothstep(.3,1.,y));}
 c+=(sorte(gl_FragCoord.xy)-.5)*.014;gl_FragColor=vec4(c,1.);}`,
     `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,.9999,1.);}`, {}, { transparent: false, depthTest: false }));
   m.frustumCulled = false; m.renderOrder = -10; return m;
@@ -100,7 +112,7 @@ float camada(vec2 p,float col,float alt,float vel,float comp,float larg,float in
  float w=larg/col;return ativa*smoothstep(w,0.,abs(fx-(r1-.5)*.5))*pow(1.-clamp(cel*alt/comp,0.,1.),2.2)*step(cel*alt,comp);}
 void main(){vec2 p=gl_FragCoord.xy/uPxTela;float inc=.16+uChuva*.1;
  float a=camada(p,15.,210.,560.,34.,.7,inc,1.,.5)*.3+camada(p,26.,300.,820.,56.,.95,inc,5.,.45)*.42+camada(p,60.,480.,1180.,120.,1.3,inc,9.,.3)*.5;
- a*=min(1.,uChuva*1.4);vec3 gota=mix(c_sol,vec3(.86,.94,.92),.65),clar=vec3(1.,.97,.88);float f=uRaio*.4;
+ a*=min(1.,uChuva*1.4);vec3 gota=mix(c_sol,vec3(.86,.94,.92),.65),clar=vec3(1.,.97,.88);float f=uRaio*.12;
  float al=max(a,f);gl_FragColor=vec4(mix(clar,gota,a/max(al,.0001)*(1.-f*.7)),al);}`,
     `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`, {}, { depthTest: false }));
   m.frustumCulled = false; m.renderOrder = 30; return m;
@@ -228,6 +240,7 @@ function criarLonge() {
     else if (s % 3 === 2) { o.cheio(0, 1, 1, 2, -2, -2, c); o.escada(2, 1, -2, '-x', c.lado, c.topo); o.arco('z', 1.6, 1, 1, 2, 2.2, .5, .6, '#d9a988', 1.1); }
     else { o.bloco(-2, 1, 0, c); o.escada(-2, 1, 1, '-z', c.lado, c.topo); o.geo(perfilSino(.7, 1.1), BARRO.ouro, { m: mover(.6, 1.2, -1) }); }
     o.nicho('+z', -1.5, 1, -.5, .6, 1.3, BARRO.vao); o.nicho('+x', -.5, al - .6, -1.5, .4, .9, '#ffffff', { luz: .8 }); o.cipreste(1, 1, 1.2, 2); if (s & 1) o.cipreste(1.6, 1, .4, 1.5);
+    if (s % 2) geoVulto(o, -1.5, al + 1, -1.5);
     const p = naTela(x, y, 26 + s), m = new THREE.Mesh(o.fechar(), pedra({ longe, nevoa: [p.y - 7 * esc, p.y + .5] })); m.scale.setScalar(esc); m.position.copy(p); m.userData.deriva = [p.y, s]; g.add(m);
   });
   return g;
@@ -238,7 +251,7 @@ function criarPersonagem() {
   const g = new THREE.Group(), corpo = new THREE.Group(); g.scale.setScalar(1.8); const mat = pedra({ nevoa: [-99, -98] }), o = new Obra();
   o.geo(perfilSino(.235, .4), '#f2c867', { m: mover(0, .13, 0), ao: (a, b) => .74 + .26 * Math.min(1, (b - .13) / .3) });
   o.geo(new THREE.TorusGeometry(.058, .02, 8, 20), '#f0cf86', { m: mover(0, .57, 0) }); o.geo(new THREE.TorusGeometry(.2, .016, 8, 30), '#f7dc9c', { m: deitar(0, .19, 0) });
-  for (const s of [-1, 1]) { const b = new THREE.SphereGeometry(.026, 12, 10); b.scale(.85, 1.35, .6); o.geo(b, '#4a3028', { m: mover(.058 * s, .4, .13) }); }
+  for (const s of [-1, 1]) { const b = new THREE.SphereGeometry(.026, 12, 10); b.scale(.85, 1.35, .6); o.geo(b, '#ffffff', { m: mover(.058 * s, .4, .13), luz: 1 }); }
   o.geo(new THREE.TorusGeometry(.122, .034, 10, 26), '#6fc0ae', { m: deitar(0, .5, 0) });
   corpo.add(new THREE.Mesh(o.fechar(), mat));
   const pes = [-1, 1].map(s => { const p = new Obra(), b = new THREE.SphereGeometry(.07, 14, 10); b.scale(.85, .7, 1.2); p.geo(b, '#6d4538'); const m = new THREE.Mesh(p.fechar(), mat); m.position.set(.085 * s, .045, .02); g.add(m); return m; });
@@ -246,7 +259,7 @@ function criarPersonagem() {
   const N = 9, fg = new THREE.BufferGeometry(), pos = new Float32Array((N + 1) * 6), idx = [];
   for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   fg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); fg.setIndex(idx); fg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .4, -.2), .8);
-  const lenco = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: '#5fb3a3', side: THREE.DoubleSide })); lenco.frustumCulled = false; corpo.add(lenco);
+  const lenco = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: '#7c1b14', side: THREE.DoubleSide })); lenco.frustumCulled = false; corpo.add(lenco);
   // trajes de chuva: guarda-chuva listrado (noite chuvosa) e capuz de capa (tempestade); o sino é o mesmo, só fica agasalhado
   const guarda = new THREE.Group(), capuz = new THREE.Group(); guarda.visible = capuz.visible = false;
   { const u = new Obra(), perfilU = [[.345, 0], [.3, .06], [.2, .13], [.09, .165], [.001, .172], [.001, .15], [.2, .105], [.33, -.012]].map(([a, b]) => new THREE.Vector2(a, b));
@@ -272,6 +285,15 @@ function criarPersonagem() {
     fg.attributes.position.needsUpdate = true;
   } };
 }
+
+/* ---------- o vulto: figura encapuzada que aparece parada, longe, e some ---------- */
+function geoVulto(o, x = 0, y = 0, z = 0) {
+  const m = mover(x, y, z), pts = [[.5, 0], [.42, .3], [.33, .8], [.27, 1.25], [.3, 1.5], [.24, 1.62], [.15, 1.7], [.19, 1.86], [.17, 2.02], [.08, 2.14], [.001, 2.18]].map(([a, b]) => new THREE.Vector2(a, b)), g = new THREE.LatheGeometry(pts, 30), P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) { const a = Math.atan2(P.getX(i), P.getZ(i)), h = P.getY(i), k = 1 + Math.max(0, 1 - h / 1.4) * .13 * Math.sin(a * 8); P.setX(i, P.getX(i) * k); P.setZ(i, P.getZ(i) * k); } g.computeVertexNormals(); g.rotateY(Math.PI / 4);
+  o.geo(g, '#1c1918', { m }); const r = new THREE.SphereGeometry(.12, 14, 10); r.scale(.9, 1.25, .5); r.rotateY(Math.PI / 4); o.geo(r, '#050404', { m: mover(x + .1, y + 1.86, z + .1) });
+  for (const s of [-1, 1]) { const e = new THREE.SphereGeometry(.024, 8, 6); o.geo(e, '#ffffff', { m: mover(x + .165 + s * .035, y + 1.89, z + .165 - s * .035), luz: 1 }); } return o;
+}
+function criarVulto() { const mat = pedra({ nevoa: [-99, -98] }), g = new THREE.Group(); g.add(new THREE.Mesh(geoVulto(new Obra()).fechar(), mat)); g.visible = false; let t = 0, dur = 0; return { grupo: g, get ativo() { return dur > 0; }, surgir(p, d) { g.position.copy(p); t = 0; dur = d; }, sumir() { dur = Math.min(dur, t + .35); }, quadro(dt) { if (!dur) return; t += dt; const k = Math.min(1, t / .5, (dur - t) / .35); g.visible = k > 0; mat.userData.uLonge.value = 1 - Math.max(0, k) * .96; if (t >= dur) { dur = 0; g.visible = false; } } }; }
 
 /* ---------- poeira dourada flutuando na luz ---------- */
 function criarPoeira(n = 150) {

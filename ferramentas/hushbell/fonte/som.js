@@ -16,15 +16,14 @@ const Som = (() => {
 
   // cada hora do dia tem seus acordes (notas MIDI) e a nota de partida da escala de cinco notas
   const HORAS = {
-    alvorada:   { acordes: [[53, 60, 64, 67, 69], [50, 57, 60, 65, 69], [46, 53, 57, 62, 69], [48, 55, 60, 62, 67]], base: 65, escala: [0, 2, 4, 7, 9], abre: 1.1, frase: [8, 15], vento: .8 },
-    entardecer: { acordes: [[50, 57, 61, 64, 66], [47, 54, 57, 62, 66], [43, 50, 57, 59, 66], [45, 52, 57, 59, 64], [52, 59, 62, 66, 69], [43, 54, 57, 62, 64]], base: 62, escala: [0, 2, 4, 7, 9], abre: 1, frase: [7, 13], vento: 1 },
-    crepusculo: { acordes: [[45, 52, 59, 60, 64], [41, 48, 57, 60, 64], [48, 55, 59, 62, 64], [43, 50, 57, 59, 62]], base: 60, escala: [0, 2, 4, 7, 9], abre: .85, frase: [9, 16], vento: 1.1 },
-    luar:       { acordes: [[43, 50, 58, 60, 65], [46, 53, 57, 60, 65], [51, 55, 58, 62, 65], [41, 48, 55, 60, 62]], base: 58, escala: [0, 2, 4, 7, 9], abre: .7, frase: [11, 19], vento: 1.3 },
-    // noites de chuva: escala menor de cinco notas, acordes graves e frases mais espaçadas
-    chuva:      { acordes: [[45, 52, 57, 60, 64], [43, 50, 55, 60, 64], [38, 45, 52, 57, 62], [45, 52, 55, 60, 67]], base: 57, escala: [0, 3, 5, 7, 10], abre: .75, frase: [10, 17], vento: 1.2 },
-    tempestade: { acordes: [[43, 50, 58, 60, 65], [36, 43, 50, 58, 65], [46, 53, 58, 62, 65], [43, 53, 58, 60, 62]], base: 55, escala: [0, 3, 5, 7, 10], abre: .62, frase: [13, 23], vento: 1.5 }
+    luar:       { acordes: [[38, 45, 53, 57, 62], [34, 41, 50, 53, 61], [36, 43, 51, 55, 60], [33, 45, 52, 57, 61]], base: 50, escala: [0, 2, 3, 7, 8], abre: .62, frase: [11, 19], vento: 1.5 },
+    sangue:     { acordes: [[36, 43, 51, 54, 60], [37, 44, 49, 56, 61], [35, 42, 50, 54, 59], [36, 43, 48, 55, 61]], base: 48, escala: [0, 1, 3, 6, 7], abre: .6, frase: [12, 20], vento: 1.4 },
+    neblina:    { acordes: [[40, 47, 55, 59, 64], [36, 47, 52, 55, 64], [33, 45, 52, 59, 60], [35, 42, 54, 57, 62]], base: 52, escala: [0, 2, 3, 7, 8], abre: .55, frase: [13, 23], vento: 1.8 },
+    meianoite:  { acordes: [[33, 40, 48, 51, 57], [34, 41, 46, 53, 58], [32, 39, 47, 50, 56], [33, 40, 45, 52, 58]], base: 45, escala: [0, 1, 3, 6, 7], abre: .5, frase: [15, 26], vento: 1.6 },
+    chuva:      { acordes: [[40, 47, 52, 55, 59], [36, 43, 52, 55, 60], [33, 40, 48, 52, 57], [35, 42, 50, 54, 59]], base: 52, escala: [0, 2, 3, 7, 8], abre: .62, frase: [12, 20], vento: 1.4 },
+    tempestade: { acordes: [[38, 45, 53, 56, 60], [34, 41, 50, 53, 58], [36, 43, 51, 54, 60], [37, 44, 52, 56, 59]], base: 50, escala: [0, 1, 3, 7, 8], abre: .55, frase: [14, 24], vento: 1.7 }
   };
-  let ctx = null, G = null, B = null, hora = HORAS.entardecer, volume = 1, escondido = false, chuvaAlvo = 0;
+  let ctx = null, G = null, B = null, hora = HORAS.luar, volume = 1, escondido = false, chuvaAlvo = 0;
   let passoAcorde = 0, acorde = hora.acordes[0], proxAcorde = 0, proxFrase = 0, proxVento = 0, vozes = 0, relogio = 0, vigia = null, refeitos = 0, motivo = null, pads = [];
 
   /* ---------- ligar ---------- */
@@ -216,6 +215,13 @@ const Som = (() => {
       cam(.5, 260 + perto * 500, 55, v * 1.5, .35 - perto * .25, 5); cam(.8, 700 + perto * 900, 120, v * .8, .12, 3);
       if (perto > .3) cam(1.6, 2600, 260, v * .55 * perto, .015, 1);   // o estalo do começo
       if (PEQUENO) cam(1.2, 520, 180, v * .5, .1, 2, 'bandpass');       // alto-falante de celular quase não toca graves: um corpo mais agudo
+    },
+    // o vulto apareceu: sussurro que cresce, duas cordas quase iguais que se arranham e um baque grave
+    assombro() {
+      const t = ctx.currentTime + .02, k = Math.random(), sa = ganho(.8, G.sala), d = ganho(PEQUENO ? .9 : .7, G.mestre), p = lado(ale(-.7, .7)); p.connect(d); p.connect(sa);
+      for (let i = 0; i < 6; i++) { const s = ctx.createBufferSource(), f = filtro('bandpass', ale(1300, 3000), 5), g = ganho(0), q = t + i * ale(.13, .2); s.buffer = G.ruido; g.gain.setValueAtTime(0, q); g.gain.linearRampToValueAtTime(.1 + i * .02, q + .05); g.gain.linearRampToValueAtTime(0, q + .16); s.connect(f).connect(g).connect(p); s.start(q, Math.random() * 2); s.stop(q + .2); }
+      for (const f0 of [hz(68), hz(68.6), hz(74.4)]) { const o = ctx.createOscillator(), f = filtro('lowpass', 1500, .5), g = ganho(0); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * (k > .5 ? 1.04 : .95), t + 3); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.022, t + 1); g.gain.linearRampToValueAtTime(0, t + 3); o.connect(f).connect(g).connect(p); o.start(t); o.stop(t + 3.1); }
+      const o = ctx.createOscillator(), g = ganho(0); o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(38, t + .9); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + 1); o.connect(g).connect(p); o.start(t); o.stop(t + 1.1);
     },
     chegada() { const t = ctx.currentTime; for (let k = 0; k < 8; k++) tocar('harpa', hz(doAcorde(k, 57)), t + k * .12, .32 - k * .02, { pan: (k % 2 ? 1 : -1) * .08 * k }); tocar('sino', hz(grau(0)), t + .95, .36); }
   };

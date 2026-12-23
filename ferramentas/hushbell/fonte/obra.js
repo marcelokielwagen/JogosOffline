@@ -3,19 +3,18 @@
    A grade: o bloco (x,y,z) ocupa x±.5, z±.5 e vai de y até y+1 na altura.
    A câmera olha sempre na direção (1,1,1). Por isso o bloco (x,y,z) e o bloco (x+k,y+k,z+k)
    aparecem EXATAMENTE no mesmo lugar da tela: é daí que nascem todas as ilusões do jogo.   */
-/* Tema "papel e bambu" (padrão): o que era pedra rosa vira palha de bambu e papel, as peças que giram viram laca vermelha, e a luz perde o tom de rosa.
-   Para ver o visual antigo, abra o jogo com ?tema=pedra no fim do endereço. Todas as cores passam por aqui, então a troca é num lugar só. */
-const TEMA_PAPEL = !/[?&]tema=pedra/.test(location.search);
-const MAPA_TEMA = !TEMA_PAPEL ? {} : {
-  '#dc9b78': '#c3c98f', '#d18f6d': '#b9c283', '#dd9d7a': '#c9cf9f', '#d79572': '#bfc795', '#e0a883': '#d2d6ad', '#e2b288': '#cdd1a3',   // paredes: faixas de bambu
-  '#e6b090': '#e4e2bd', '#e2a987': '#dcdab4', '#d9a988': '#d8d6ac', '#cf9272': '#a7ae7a', '#c4806a': '#8f996a',                         // torres e nichos
-  '#dca588': '#e2e4bd', '#e0b07c': '#d7d9a8', '#f0dcbc': '#f2edd2', '#7a4a44': '#55543b', '#b9a27c': '#c9c38f',                         // topos (tatame e papel)
-  '#b2d5c3': '#d9704f', '#f4e7cd': '#f6efd9',                                                                                       // peças que giram: laca vermelha e papel
-  '#5fb3a3': '#d9584a', '#6fc0ae': '#d9584a'                                                                                        // lenço do sino
+/* Tema "sombrio": pedra velha e fria, peças que giram em vermelho-sangue, bronze gasto. Todas as cores passam por aqui, então a troca é num lugar só. */
+const MAPA_TEMA = {
+  '#dc9b78': '#8f8a82', '#d18f6d': '#827d76', '#dd9d7a': '#938e86', '#d79572': '#86817a', '#e0a883': '#9a958c', '#e2b288': '#8c877f',   // paredes: fiadas de pedra
+  '#e6b090': '#9b958b', '#e2a987': '#8d8880', '#d9a988': '#7d7972', '#cf9272': '#4c4843', '#c4806a': '#45413d',                         // torres e nichos
+  '#dca588': '#a09a90', '#e0b07c': '#8a847b', '#f0dcbc': '#b9b2a5', '#7a4a44': '#14110f', '#b9a27c': '#4b4439',                         // topos e vãos
+  '#b2d5c3': '#a5281c', '#f4e7cd': '#c9705a',                                                                                           // peças que giram: vermelho-sangue
+  '#e3b75e': '#d9a441', '#e0b05a': '#a98346', '#f0cf86': '#c39c58', '#8a5a48': '#4a3d33', '#b88a48': '#8a6a3a',                         // bronze, corda, haste
+  '#5fb3a3': '#8c1f16', '#6fc0ae': '#8c1f16', '#f2c867': '#c99a4a', '#f7dc9c': '#d9b268', '#6d4538': '#2c2320',                         // sininho e lenço
+  '#ee9440': '#2b2724', '#f7b35e': '#8c1f16', '#f4e3c6': '#3a3431', '#dd6f58': '#7c1b14'                                                // capuz e guarda-chuva
 };
 const CM = {}; const cor = h => CM[h] || (CM[h] = new THREE.Color(MAPA_TEMA[h] || h));
-// luz do tema: tira o rosa (do vermelho ao pêssego) e leva para o âmbar, mais seco
-const luzTema = c => { if (!TEMA_PAPEL) return c; const o = {}; c.getHSL(o); if (o.h > .12 && o.h < .94) return c; let h = o.h > .5 ? o.h - 1 : o.h; h += (.12 - h) * .55; return new THREE.Color().setHSL((h + 1) % 1, o.s * .78, o.l); };
+const luzTema = c => c;
 const sorte = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 const DIRS = { '+x': [1, 0], '-x': [-1, 0], '+z': [0, 1], '-z': [0, -1] };
 
@@ -67,16 +66,19 @@ class Obra {
   }
   // parede com vão em arco. eixo: 'x' (parede ao longo de x) ou 'z'; cx,cz centro; y base; l largura, h altura, e espessura, r raio do vão
   arco(eixo, cx, y, cz, l, h, e, r, cr, pe = 0) {
-    const s = new THREE.Shape(), m = l / 2; s.moveTo(-m, 0); s.lineTo(-m, h); s.lineTo(m, h); s.lineTo(m, 0); s.lineTo(r, 0); s.lineTo(r, pe); s.absarc(0, pe, r, 0, Math.PI, false); s.lineTo(-r, 0); s.closePath();
+    const s = new THREE.Shape(), m = l / 2; s.moveTo(-m, 0); s.lineTo(-m, h); s.lineTo(m, h); s.lineTo(m, 0); s.lineTo(r, 0); s.lineTo(r, pe); s.quadraticCurveTo(r, pe + r * .62, 0, pe + r); s.quadraticCurveTo(-r, pe + r * .62, -r, pe); s.lineTo(-r, 0); s.closePath();
     const g = new THREE.ExtrudeGeometry(s, { depth: e, bevelEnabled: false, curveSegments: 20 }); g.translate(0, 0, -e / 2); if (eixo === 'z') g.rotateY(Math.PI / 2);
     return this.geo(g, cr, { m: new THREE.Matrix4().makeTranslation(cx, y, cz) });
   }
   // nicho: desenho de porta ou janela em arco colado numa parede virada para +x ou +z
   nicho(dir, x, y, z, l, h, cr, { luz = 0, moldura = null } = {}) {
-    const forma = (w, a) => { const s = new THREE.Shape(), m = w / 2; s.moveTo(-m, 0); s.lineTo(m, 0); s.lineTo(m, a - m); s.absarc(0, a - m, m, 0, Math.PI, false); s.lineTo(-m, 0); return new THREE.ShapeGeometry(s, 16); };
+    const forma = (w, a) => { const s = new THREE.Shape(), m = w / 2; s.moveTo(-m, 0); s.lineTo(m, 0); s.lineTo(m, a - m * 1.5); s.quadraticCurveTo(m, a - m * .7, 0, a); s.quadraticCurveTo(-m, a - m * .7, -m, a - m * 1.5); s.lineTo(-m, 0); return new THREE.ShapeGeometry(s, 16); };
     const põe = (g, f, k, lz) => { if (dir === '+x') { g.rotateY(Math.PI / 2); g.translate(x + f, y, z); } else g.translate(x, y, z + f); this.geo(g, k, { luz: lz, ao: lz ? null : (a, b) => .8 + .2 * Math.min(1, (b - y) / h) }); };
     if (moldura) põe(forma(l + .16, h + .1), .006, moldura, 0);
-    põe(forma(l, h), .012, cr, luz); return this;
+    põe(forma(l, h), .012, cr, luz);
+    // no escuro de alguns vãos, dois olhos que abrem e fecham
+    if (cr === '#7a4a44' && l > .4 && sorte(x, y, z) > .35) for (const s of [-1, 1]) { const g = new THREE.CircleGeometry(.036, 12); g.scale(1.25, .8, 1); g.translate(s * .085, h * .62, 0); põe(g, .02, '#ffffff', 2); }
+    return this;
   }
   // escadinhas em triângulo encostadas na parede, como nos poços de degraus
   pocoDegraus(dir, x, y, z, niveis, s, cr, topo) {
@@ -84,13 +86,16 @@ class Obra {
     return this;
   }
   // árvores e arbustos ocupam a casa onde estão: o sino não passa por cima
-  cipreste(x, y, z, h, cr = '#9dbb9c') {
-    this.ocupado.add(this.chave(Math.round(x), y, Math.round(z)));
-    const r = h * .155, pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(new THREE.Vector2(Math.max(.001, r * Math.pow(Math.sin(Math.PI * Math.pow(t, .62)), .85) * (1 - t * .25)), t * h)); }
-    this.caixa(x - .05, y, z - .05, x + .05, y + .3, z + .05, '#8a5a48', { linha: 0 });
-    return this.geo(new THREE.LatheGeometry(pts, 24), cr, { m: new THREE.Matrix4().makeTranslation(x, y + .2, z), ao: (a, b) => .62 + .38 * Math.min(1, (b - y) / (h * .7)) });
+  cipreste(x, y, z, h) {   // árvore morta, retorcida
+    this.ocupado.add(this.chave(Math.round(x), y, Math.round(z))); let n = 0; const cima = new THREE.Vector3(0, 1, 0), s = (k) => sorte(x * 3 + n, y + k, z * 5 + n * .7);
+    const ramo = (p, d, c, r, prof) => { const q = p.clone().addScaledVector(d, c); this.geo(new THREE.CylinderGeometry(r * .62, r, c * 1.05, prof > 1 ? 8 : 5), '#4a3d33', { m: new THREE.Matrix4().compose(p.clone().lerp(q, .5), new THREE.Quaternion().setFromUnitVectors(cima, d), new THREE.Vector3(1, 1, 1)) }); if (!prof) return; for (let k = 0; k < 2 + (prof > 2 ? 1 : 0); k++) { n++; ramo(q, d.clone().add(new THREE.Vector3(s(1) - .5, .1 + s(2) * .25, s(3) - .5).multiplyScalar(1.5)).normalize(), c * (.6 + s(4) * .18), r * .6, prof - 1); } };
+    ramo(new THREE.Vector3(x, y - .05, z), new THREE.Vector3((s(5) - .5) * .3, 1, (s(6) - .5) * .3).normalize(), h * .36, Math.min(.095, .03 + h * .026), 3); return this;
   }
-  arbusto(x, y, z, r, cr = '#b3c8a4') { this.ocupado.add(this.chave(Math.round(x), y, Math.round(z))); return this.geo(new THREE.SphereGeometry(r, 20, 14), cr, { m: new THREE.Matrix4().makeTranslation(x, y + r * .72, z), ao: (a, b) => .65 + .35 * Math.min(1, (b - y) / (r * 1.3)) }); }
+  arbusto(x, y, z, r) {   // lápide torta
+    this.ocupado.add(this.chave(Math.round(x), y, Math.round(z))); const l = r * .85, a = r * 2.5, f = new THREE.Shape(); f.moveTo(-l, 0); f.lineTo(l, 0); f.lineTo(l, a - l); f.absarc(0, a - l, l, 0, Math.PI, false); f.lineTo(-l, 0);
+    const g = new THREE.ExtrudeGeometry(f, { depth: .12, bevelEnabled: false, curveSegments: 10 }); g.translate(0, -.03, -.06); g.rotateZ((sorte(x, y, z) - .5) * .28); g.rotateY((sorte(z, x, y) - .5) * .6 + .3);
+    return this.geo(g, '#f0dcbc', { m: new THREE.Matrix4().makeTranslation(x, y, z), ao: (q, b) => .5 + .5 * Math.min(1, (b - y) / a) });
+  }
 
   // transforma os blocos em faces, com sombra de canto e linhas claras só nas quinas de verdade
   fechar() {
