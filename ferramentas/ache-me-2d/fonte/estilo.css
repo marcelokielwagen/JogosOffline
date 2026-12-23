@@ -24,6 +24,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .chip{flex:none;width:86px;height:90px;border-radius:12px;background:#f3f1ec;border:0;color:#1d1e1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px;font-size:12px;font-weight:600;text-align:center;line-height:1.12;position:relative}
 .chip canvas{width:54px;height:54px;flex:none}
 .chip span{max-height:27px;overflow:hidden}
+.chip small{font-size:15px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.chip.grupo{width:92px}.chip.grupo span{white-space:nowrap;text-overflow:ellipsis;max-width:84px;font-size:11.5px;line-height:1.35;max-height:none;flex:none}.chip.grupo canvas{width:48px;height:48px}
 .chip.texto{width:108px;font-size:15px;padding:8px}.chip.texto span{max-height:none}
 .chip.ok{background:#25302a;color:#a9cdb5}
 .chip.ok canvas{opacity:.6}
@@ -77,7 +79,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 18px;text-alig
 @media(max-height:480px) and (orientation:landscape){
   #hud{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}
   #barra{left:env(safe-area-inset-left);right:auto;top:60px;width:102px;padding:0 8px 8px;flex-direction:column;overflow:hidden auto;touch-action:pan-y}
-  .chip,.chip.texto{width:86px;height:74px;font-size:12px;padding:4px}.chip canvas{width:40px;height:40px}
+  .chip,.chip.texto{width:86px;height:74px;font-size:12px;padding:4px}.chip canvas{width:40px;height:40px}.chip.grupo canvas{width:34px;height:34px}
   #lupa{right:calc(10px + env(safe-area-inset-right));bottom:18px}
   #zoom{right:calc(18px + env(safe-area-inset-right));bottom:104px}#zoom .ib{width:52px;height:48px}
   #jogoUI::after{display:none}

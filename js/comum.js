@@ -78,7 +78,7 @@ const JO = (() => {
       ['Nascente', [['Fases concluídas', `${naFeitas} de 800`]]],
       ['Luz Zen', [['Fases acesas', `${lz && Array.isArray(lz.done) ? lz.done.length : 0} de 400`]]],
       ['Cozinha da Le', [['Pedidos servidos', la && la.st ? la.st.pedidos || 0 : 0], ['Nível', la ? la.nivel || 1 : 1], ['Fantasias vistas', `${la && la.st && Array.isArray(la.st.vistas) ? Math.max(0, la.st.vistas.length - 1) : 0} de 11`]]],
-      ['Ache-me', [['Cenários resolvidos', `${new Set(Object.keys((kl && kl.casos) || {}).map(k => k.split(':')[0])).size} de 100`], ['Estrelas', `${Object.values((kl && kl.casos) || {}).reduce((a, n) => a + (n.e || 0), 0)} de 900`], ['Moedas', `${(kl && kl.moedas) || 0}`]]],
+      ['Ache-me', [['Cenários resolvidos', `${new Set(Object.keys((kl && kl.casos) || {}).filter(k => !k.startsWith('traco')).map(k => k.split(':')[0])).size} de 130`], ['Estrelas', `${Object.entries((kl && kl.casos) || {}).reduce((a, [k, n]) => a + (k.startsWith('traco') ? 0 : n.e || 0), 0)} de 1170`], ['Moedas', `${(kl && kl.moedas) || 0}`]]],
       ['Estilingue Zen', [['Fases concluídas', znJ('okay')]]],
     ];
   }
