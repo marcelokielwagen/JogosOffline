@@ -288,13 +288,6 @@ export class Atleta {
     const cx = V().copy(d).multiplyScalar(Math.cos(an)).addScaledVector(p, Math.sin(an)), cn = V().copy(d).multiplyScalar(Ds).addScaledVector(cx, -L1).normalize(); cx.applyQuaternion(qp); cn.applyQuaternion(qp);
     const a = Q().setFromUnitVectors(b, cx), f = Q().setFromUnitVectors(cx, cn).multiply(a), g = a.clone().invert().multiply(f); o[I + 1].quaternion.slerp(a, k); o[I + 2].quaternion.slerp(g, k); o[I + 3].quaternion.slerp(Q(), k);
   }
-  // igual a pega(), mas o ponto vem no espaço do corpo (serve para corpo espelhado, como na prancha de surf)
-  pegaL(l, alvo, cot, k = 1) {
-    const D = l === 'D', I = D ? 9 : 5, o = this.ossos, b = BRACO[D ? 1 : 0], M = new THREE.Matrix4(), qp = Q(), L = []; for (let i = I; i >= 0; i = PAI[i]) L.unshift(i); for (const i of L) { o[i].updateMatrix(); M.multiply(o[i].matrix); qp.multiply(o[i].quaternion); } qp.invert(); const S = o[I + 1].position.clone().applyMatrix4(M);
-    const L1 = o[I + 2].position.length(), L2 = o[I + 3].position.length() + .075, d = V().copy(alvo).sub(S), Ds = clamp(d.length(), .1, L1 + L2 - .003); d.normalize(); const an = Math.acos(clamp((L1 * L1 + Ds * Ds - L2 * L2) / (2 * L1 * Ds), -1, 1)), p = V().copy(cot); p.addScaledVector(d, -p.dot(d)).normalize();
-    const cx = V().copy(d).multiplyScalar(Math.cos(an)).addScaledVector(p, Math.sin(an)), cn = V().copy(d).multiplyScalar(Ds).addScaledVector(cx, -L1).normalize(); cx.applyQuaternion(qp); cn.applyQuaternion(qp);
-    const a = Q().setFromUnitVectors(b, cx), f = Q().setFromUnitVectors(cx, cn).multiply(a), g = a.clone().invert().multiply(f); o[I + 1].quaternion.slerp(a, k); o[I + 2].quaternion.slerp(g, k); o[I + 3].quaternion.slerp(Q(), k);
-  }
   mao(l, out = V()) { const i = l === 'E' ? 8 : 12; this.ossos[i].updateWorldMatrix(true, false); return out.set((l === 'E' ? 1 : -1) * .08, -.05, 0).applyMatrix4(this.ossos[i].matrixWorld); }
   numero(n, nome) { this.u.uNum.value = texNumero(n, nome); }
   cor(k, c) { this.u['c_' + k].value.set(c); }

@@ -84,9 +84,9 @@ vec3 ceuCor(vec3 d, float cirros){
 // injeta num material Lambert: ar do vale, sombra das montanhas e, se pedido, detalhe do chão, folhas ou vento
 function comNeblina(mat, op = {}) {
   if (typeof op === 'number') op = op ? { variar: 1 } : {};
-  mat.customProgramCacheKey = () => 'ad' + JSON.stringify([op.variar, op.chao, op.folha, op.vento, op.pedra]);
+  mat.customProgramCacheKey = () => 'ad' + JSON.stringify([op.variar, op.chao, op.folha, op.vento, op.pedra, op.foto]);
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U, op.uniforms || {});
+    Object.assign(sh.uniforms, U, op.uniforms || {}); const usaFoto = op.chao || op.pedra || op.foto; if (usaFoto) Object.assign(sh.uniforms, TX);
     let v = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo;' + (op.chao ? 'attribute vec3 aMasc; varying vec3 vMasc; varying vec3 vNMundo;' : '') + (op.vento ? 'uniform float uTempo;' : ''))
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 pmw = vec4(transformed, 1.0);
@@ -101,12 +101,12 @@ function comNeblina(mat, op = {}) {
           transformed.z += cos(uTempo * .9 + fv * 1.3) * av * av * .016;
         #endif`);
     sh.vertexShader = v;
-    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo;' + GLSL_RUIDO + GLSL_NEVOA + GLSL_LUZ + (op.chao ? 'varying vec3 vMasc; varying vec3 vNMundo; uniform vec3 uRo1, uRo2, uNeveC; uniform float uPedraDe; vec3 nDet;' : ''))
+    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo;' + GLSL_RUIDO + GLSL_NEVOA + GLSL_LUZ + (usaFoto ? GLSL_FOTO + 'uniform sampler2D uRochaN;' : '') + (op.chao ? 'varying vec3 vMasc; varying vec3 vNMundo; uniform vec3 uRo1, uRo2, uNeveC; uniform float uPedraDe; vec3 nDet;' : ''))
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb = nevoaLonge(neblinaVale(gl_FragColor.rgb, vMundo), vMundo);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         vec4 lv = luzVale(vMundo.xz);
-        reflectedLight.directDiffuse *= mix(.22, 1., lv.g);
-        reflectedLight.indirectDiffuse *= ${op.chao ? 'lv.b * (1. - .42 * min(lv.a, 1.))' : 'mix(1., lv.b, .6)'} * mix(vec3(.88, .97, 1.12), vec3(1.), lv.g);
+        reflectedLight.directDiffuse *= mix(.34, 1., lv.g);
+        reflectedLight.indirectDiffuse *= ${op.chao ? 'mix(1., lv.b, .8) * 1.12 * (1. - .4 * min(lv.a, 1.))' : 'mix(1., lv.b, .6)'} * mix(vec3(.88, .97, 1.12), vec3(1.), lv.g);
         ${op.folha ? `#if NUM_DIR_LIGHTS > 0
           float tras = pow(max(dot(-normalize(vViewPosition), directionalLights[0].direction), 0.), 3.);
           reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.05, 1., .6) * directionalLights[0].color * (tras * .3 + .035) * lv.g;
@@ -117,37 +117,47 @@ function comNeblina(mat, op = {}) {
     if (op.variar) f = f.replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= .84 + .3 * texture2D(uRuido, vMundo.xz * .021 + vMundo.y * .013).b;`);
     if (op.pedra) f = f.replace('#include <color_fragment>', `#include <color_fragment>
-        vec4 rp = texture2D(uRuido, vMundo.xz * .13 + vMundo.y * .09); diffuseColor.rgb *= (.72 + .5 * rp.b) * (.8 + .25 * rp.a);`)
+        vec4 rp = texture2D(uRuido, vMundo.xz * .13 + vMundo.y * .09); vec3 nPd = normalize(cross(dFdx(vMundo), dFdy(vMundo))); diffuseColor.rgb *= mix(vec3(1.), fotoTri(1, vMundo, nPd, .16), .85) * (.85 + .25 * rp.b);`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + mat3(viewMatrix) * vec3(rp.x - .5, 0., rp.y - .5) * 1.1);');
+    if (op.foto) f = f.replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 nFt = normalize(cross(dFdx(vMundo), dFdy(vMundo))); diffuseColor.rgb *= mix(vec3(1.), fotoTri(${op.foto[0]}, vMundo, nFt, ${op.foto[1].toFixed(3)}), ${(op.foto[2] || 0.8).toFixed(2)});`);
     if (op.chao) f = f.replace('#include <color_fragment>', `#include <color_fragment>
         vec3 pm = vMundo, nm = normalize(vNMundo); float dcam = distance(pm, cameraPosition), pertoC = 1. - smoothstep(60., 420., dcam);
         vec4 c1 = texture2D(uRuido, pm.xz * .0053), c2 = texture2D(uRuido, pm.xz * .031 + .3), c3 = texture2D(uRuido, pm.xz * .19);
-        // pedra: projetada pelos lados, com camadas quase horizontais e rachaduras
-        vec3 l3 = pow(abs(nm) + .001, vec3(3., 4., 3.)); l3 /= l3.x + l3.y + l3.z; vec2 lado = l3.xz;
-        vec4 px = vec4(.5), pz = px, qx = px, qz = px, p1 = c2, p2 = c3; vec3 gx3 = dFdx(pm), gy3 = dFdy(pm);
-        if (l3.y < .93) {   // no plano não há pedra à vista: nem calcula
-          const vec2 e1 = vec2(.017, .031), e2 = vec2(.09, .13);
-          px = textureGrad(uRuido, pm.zy * e1, gx3.zy * e1, gy3.zy * e1); pz = textureGrad(uRuido, pm.xy * e1, gx3.xy * e1, gy3.xy * e1);
-          qx = textureGrad(uRuido, pm.zy * e2, gx3.zy * e2, gy3.zy * e2); qz = textureGrad(uRuido, pm.xy * e2, gx3.xy * e2, gy3.xy * e2);
-          p1 = px * lado.x + pz * lado.y + c2 * l3.y; p2 = qx * lado.x + qz * lado.y + c3 * l3.y;
+        // pedra: foto de rocha projetada pelos lados, em dois tamanhos (perto e longe) para não denunciar a repetição
+        vec3 l3 = pow(abs(nm) + .001, vec3(4.)); l3 /= l3.x + l3.y + l3.z; vec2 w2 = l3.xz / max(l3.x + l3.z, .001); vec3 gx3 = dFdx(pm), gy3 = dFdy(pm);
+        float longe1 = smoothstep(120., 700., dcam), torto = (c1.b - .5) * 16.; vec3 rocF = vec3(1.); vec3 nRo = vec3(0.); vec4 p1 = c2;
+        if (l3.y < .97) {
+          vec2 ux = vec2(pm.z, -pm.y + torto), uz = vec2(pm.x, -pm.y + torto), dxx = vec2(gx3.z, -gx3.y), dxy = vec2(gy3.z, -gy3.y), dzx = vec2(gx3.x, -gx3.y), dzy = vec2(gy3.x, -gy3.y);
+          #define RF(u, a, b, e) (textureGrad(uChao, vec3((u) * e, 1.), (a) * e, (b) * e).rgb / uMedia[1])
+          vec3 miuda = RF(ux, dxx, dxy, .052) * w2.x + RF(uz, dzx, dzy, .052) * w2.y, grande = RF(ux, dxx, dxy, .0113) * w2.x + RF(uz, dzx, dzy, .0113) * w2.y;
+          rocF = mix(miuda, vec3(1.), longe1 * .55) * mix(vec3(1.), grande, .42); rocF = pow(max(rocF, vec3(.02)), vec3(.72)) * (.8 + .4 * texture2D(uRuido, vec2(pm.x + pm.z, pm.y * 1.6) * .0031).b);
+          vec3 nx = textureGrad(uRochaN, ux * .052, dxx * .052, dxy * .052).xyz - .5, nz = textureGrad(uRochaN, uz * .052, dzx * .052, dzy * .052).xyz - .5, gxn = textureGrad(uRochaN, ux * .0113, dxx * .0113, dxy * .0113).xyz - .5, gzn = textureGrad(uRochaN, uz * .0113, dzx * .0113, dzy * .0113).xyz - .5;
+          vec2 a = nx.xy * (1. - longe1 * .7) + gxn.xy * 1.1, q = nz.xy * (1. - longe1 * .7) + gzn.xy * 1.1; nRo = vec3(q.x * w2.y, a.y * w2.x + q.y * w2.y, a.x * w2.x) * 1.5;
+          p1.b = clamp(dot(grande, vec3(.18)), 0., 1.);
         }
-        float ped = smoothstep(uPedraDe, uPedraDe + .13, vMasc.x + (c2.b - .5) * .2 + (p1.b - .5) * .16);
+        float ped = smoothstep(uPedraDe, uPedraDe + .11, vMasc.x + (c2.b - .5) * .2 + (p1.b - .5) * .3);
         float estr = texture2D(uRuido, vec2(c1.b * .25, pm.y * .012 + c1.a * .05)).b;
-        vec3 roc = mix(uRo2, uRo1, smoothstep(.25, .75, estr * .55 + p1.b * .45)) * (.62 + .42 * p1.a) * (.76 + .46 * p2.b);
-        // grão miúdo, só bem perto; e o capim da encosta também é projetado pelos lados, para não esticar
-        vec4 c4 = texture2D(uRuido, pm.xz * .83 + .7); float graos = (c4.b - .5) * (1. - smoothstep(12., 120., dcam)) * l3.y; c2 = mix(p1, c2, smoothstep(.1, .6, l3.y)); c3 = mix(p2, c3, smoothstep(.1, .6, l3.y));
-        // capim: manchas grandes, tufos e um pouco de terra
-        vec3 cap = diffuseColor.rgb * (.74 + .36 * c1.b + .22 * (c2.b - .3)) * mix(1., .66 + .62 * c3.b, .35 + .65 * pertoC);
-        cap = mix(cap, cap * vec3(1.14, 1.0, .74), smoothstep(.52, .8, c2.a) * .4 * (1. - vMasc.z));
-        cap = mix(cap, mix(cap, uRo2 * .8, .45), smoothstep(uPedraDe - .26, uPedraDe, vMasc.x + (c2.b - .5) * .3) * .7);
+        vec3 roc = mix(uRo2, uRo1, smoothstep(.25, .75, estr)) * mix(vec3(dot(rocF, vec3(.33))), rocF, .55) * .66;
+        // capim: foto de campo em três tamanhos, manchas de verde e um pouco de terra
+        vec3 f1 = foto(0, pm.xz * .13), f2 = foto(0, pm.zx * .029 + .37), f3 = foto(0, pm.xz * .0071); float deita = smoothstep(.62, .86, nm.y);
+        if (deita < 1.) {   // encosta: a foto acompanha a ladeira, sem esticar
+          vec2 gx = vec2(pm.z, pm.y), gz = vec2(pm.x, pm.y), axx = vec2(gx3.z, gx3.y), axy = vec2(gy3.z, gy3.y), azx = vec2(gx3.x, gx3.y), azy = vec2(gy3.x, gy3.y);
+          #define GF(e, o) min((textureGrad(uChao, vec3(gx * e + o, 0.), axx * e, axy * e).rgb * w2.x + textureGrad(uChao, vec3(gz * e + o, 0.), azx * e, azy * e).rgb * w2.y) / uMedia[0], vec3(3.))
+          f1 = mix(GF(.13, 0.), f1, deita); f2 = mix(GF(.029, .37), f2, deita); f3 = mix(GF(.0071, 0.), f3, deita);
+        }
+        vec3 det = mix(f1, vec3(1.), smoothstep(30., 380., dcam) * .8) * mix(f2, vec3(1.), .25 + .35 * smoothstep(200., 900., dcam)) * mix(f3, vec3(1.), .45);
+        vec3 verde = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, .8) * vec3(.68, .62, .54), cap = verde * mix(vec3(dot(det, vec3(.33))), det, .22) * (.8 + .4 * c1.b);
+        cap = mix(cap, uRo2 * vec3(.5, .44, .36) * foto(3, pm.xz * .07), smoothstep(uPedraDe - .2, uPedraDe + .04, vMasc.x + (c2.b - .5) * .34) * .6);
+        float sm = min(luzVale(pm.xz).a, 1.); cap = mix(cap, vec3(.105, .098, .052) * foto(5, pm.xz * .11), sm * .75);
+        cap = mix(cap, diffuseColor.rgb * .62 * foto(2, pm.xz * .17) * mix(vec3(1.), foto(2, pm.xz * .043), .5), smoothstep(.25, .7, vMasc.z + (c3.b - .5) * .5));
         vec3 cor = mix(cap, roc, ped);
-        float nev = smoothstep(-8., 12., vMasc.y + (c2.b - .5) * 60. + (p2.b - .5) * 22.) * (1. - smoothstep(uPedraDe + .02, uPedraDe + .22, vMasc.x + (p1.b - .5) * .3));
-        cor = mix(cor, uNeveC, nev);
-        cor *= mix(1., .7, min(luzVale(pm.xz).a, 1.) * (1. - nev));
-        cor *= 1. + graos * mix(.75, .12, nev); diffuseColor.rgb = cor;
-        vec2 gc = (c2.xy - .5) * .55 + (c3.xy - .5) * .5 * pertoC; gc *= 1. - nev * .65;
-        vec2 gx = (px.xy - .5) * 1.7 + (qx.xy - .5) * 1.0, gz = (pz.xy - .5) * 1.7 + (qz.xy - .5) * 1.0;
-        nDet = mix(vec3(-gc.x, 0., -gc.y), vec3(-gz.x * lado.y - gc.x * l3.y, -(gx.y * lado.x + gz.y * lado.y), -gx.x * lado.x - gc.y * l3.y), ped * (1. - nev * .7));`)
+        // neve: segura no que é deitado; o paredão fica de pedra
+        float nev = smoothstep(-14., 16., vMasc.y + (c2.b - .5) * 70. + (c3.b - .5) * 26.) * (1. - smoothstep(.3, .44, vMasc.x + (p1.b - .5) * .34 + (c3.b - .5) * .12));
+        cor = mix(cor, uNeveC * vec3(.74, .82, .94) * mix(vec3(1.), foto(4, pm.xz * .06), .35), nev);
+        diffuseColor.rgb = cor;
+        vec2 gc = (c2.xy - .5) * .4 + (c3.xy - .5) * .45 * pertoC; gc *= 1. - nev * .55;
+        nDet = mix(vec3(-gc.x, 0., -gc.y), nRo, ped * (1. - nev * .8));`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize(normal + mat3(viewMatrix) * nDet);');
     sh.fragmentShader = f;
   };
@@ -480,8 +490,7 @@ function geoCopa() {
 
 function plantarVegetacao(raiz, def, qtd) {
   const v = def.vegetacao, cor = def.cores, BL = 250, nb = Math.ceil(TER.tam / BL);
-  const blocos = Array.from({ length: nb * nb }, () => ({ pin: [], fol: [], arb: [] })), lod = [], ocup = TER.ocupado;
-  const geoP = v.estreito ? [geoCipreste(30), geoCipreste(8)] : [geoAbeto(8, 9), geoAbeto(4, 5)], geoF = [geoFolhagem(26), geoFolhagem(9, 0.74, 0)], geoA = [geoFolhagem(12), geoFolhagem(5, 0.8, 0)], geoT = new THREE.CylinderGeometry(0.12, 0.2, 1, 5).translate(0, 0.5, 0);
+  const blocos = Array.from({ length: nb * nb }, () => ({ pin: [], fol: [], arb: [] })), ocup = TER.ocupado;
   const tenta = qtd * 9;
   for (let t = 0; t < tenta; t++) {
     const x = entre(-930, 930), z = entre(-930, 930), y = alturaTerreno(x, z), c = celula(x, z), r = TER.rio[TER.idx[c]];
@@ -503,68 +512,26 @@ function plantarVegetacao(raiz, def, qtd) {
     if (r.L > cor.linhaArvore + 40) continue;
     const b = blocos[Math.floor((z + 1000) / BL) * nb + Math.floor((x + 1000) / BL)]; if (b) b.arb.push([x, y, z]);
   }
-  const mP = comNeblina(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, ...(v.estreito ? { map: texturaFolhas(), alphaTest: 0.5 } : {}) }), { folha: 1, vento: 1, variar: 1 }), mT = comNeblina(new THREE.MeshLambertMaterial({ color: cor.tronco }));
-  const mF = comNeblina(new THREE.MeshLambertMaterial({ vertexColors: true, map: texturaFolhas(), alphaTest: 0.5, side: THREE.DoubleSide }), { folha: 1, vento: 2, variar: 1 });
-  // duas versões de cada bloco: com folhas (perto) e simples (longe); a câmera escolhe
-  const dupla = (geos, mats, n, bl, sombra) => {
-    const a = new THREE.InstancedMesh(geos[0], mats[0], n), l = new THREE.InstancedMesh(geos[1], mats[1], n); l.instanceMatrix = a.instanceMatrix;
-    a.castShadow = sombra; a.receiveShadow = l.receiveShadow = true; a.visible = false; raiz.add(a, l); lod.push({ a, l, i: bl }); return a;
-  };
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), cc = new THREE.Color(), cima = new THREE.Vector3(0, 1, 0);
-  let total = 0; const igualar = im => { const o = lod.find(q => q.a === im); o.l.instanceColor = im.instanceColor; o.l.computeBoundingSphere(); im.computeBoundingSphere(); };
-  blocos.forEach((b, ib) => {
-    if (b.arb.length) {
-      const im = dupla(geoA, [mF, mF], b.arb.length, ib, false);
-      b.arb.forEach(([x, y, z], i) => {
-        const r = entre(1.1, 2.6) * v.escala; q.setFromAxisAngle(cima, rnd() * TAU);
-        im.setMatrixAt(i, m4.compose(p.set(x, y + r * 0.35, z), q, s.set(r * entre(1, 1.5), r * entre(0.6, 0.9), r)));
-        im.setColorAt(i, cc.set(v.folhas[Math.floor(rnd() * v.folhas.length)]).offsetHSL(0, entre(-0.02, 0.04), entre(-0.07, 0)));
-      });
-      igualar(im); total += b.arb.length;
-    }
-    const nt = b.pin.length + b.fol.length; if (!nt) return;
-    const troncos = new THREE.InstancedMesh(geoT, mT, nt); let it = 0;
-    if (b.pin.length) {
-      const im = dupla(geoP, [mP, mP], b.pin.length, ib, true);
-      b.pin.forEach(([x, y, z], i) => {
-        const alt = entre(7, 15) * v.escala, r = alt * (v.estreito ? entre(0.11, 0.15) : entre(0.2, 0.28)), tr = alt * (v.estreito ? 0.05 : 0.02);
-        q.setFromAxisAngle(cima, rnd() * TAU);
-        im.setMatrixAt(i, m4.compose(p.set(x, y + tr * 0.8 - 0.3, z), q, s.set(r, alt, r)));
-        im.setColorAt(i, cc.set(v.pinheiros[Math.floor(rnd() * v.pinheiros.length)]).offsetHSL(0, entre(-0.03, 0.03), entre(-0.04, 0.04)));
-        troncos.setMatrixAt(it++, m4.compose(p.set(x, y - 0.3, z), q, s.set(r * 0.5, tr + 0.6, r * 0.5)));
-      });
-      igualar(im);
-    }
-    if (b.fol.length) {
-      const im = dupla(geoF, [mF, mF], b.fol.length, ib, true);
-      b.fol.forEach(([x, y, z], i) => {
-        const r = entre(2.6, 4.6) * v.escala, tr = entre(2.2, 3.6) * v.escala;
-        q.setFromAxisAngle(cima, rnd() * TAU);
-        im.setMatrixAt(i, m4.compose(p.set(x, y + tr + r * 0.6, z), q, s.set(r, r * entre(0.9, 1.15), r)));
-        im.setColorAt(i, cc.set(v.folhas[Math.floor(rnd() * v.folhas.length)]).offsetHSL(0, entre(-0.03, 0.03), entre(-0.04, 0.04)));
-        troncos.setMatrixAt(it++, m4.compose(p.set(x, y - 0.3, z), q, s.set(1.2, tr + 0.8, 1.2)));
-      });
-      igualar(im);
-    }
-    troncos.count = it; troncos.castShadow = true; raiz.add(troncos);
-    total += nt;
+  // cada bloco é um desenho só: árvores fotografadas (2 triângulos cada), de qualquer distância
+  let total = 0; const E = ESPECIE, mist = v.mistura ?? 0.5;
+  blocos.forEach(b => {
+    const l = [];
+    for (const [x, y, z] of b.arb) { const h = entre(1.5, 3.4) * v.escala; l.push([x, y - h * 0.32, z, h * 1.35, v.estreito && rnd() < 0.5 ? E.oliveira : E.folhosa, tinta(v.folhas), h * 0.68]); }
+    for (const [x, y, z] of b.pin) { const g = rnd(), h = mix(8, 21, g * g * 0.8 + 0.2 * rnd()) * v.escala, e = v.estreito ? E.cipreste : rnd() < (v.pinhoQto ?? 0.12) ? E.pinheiro : E.abeto; l.push([x, y - 0.5, z, e === E.cipreste ? h * 0.9 : h, e, tinta(v.pinheiros), h * FINURA[e] * entre(0.9, 1.25)]); }
+    for (const [x, y, z] of b.fol) { const h = entre(6.5, 12.5) * v.escala, e = v.estreito && rnd() < 0.75 ? E.oliveira : E.folhosa; l.push([x, y - 0.4, z, e === E.oliveira ? h * 0.72 : h, e, tinta(v.folhas), h * (e === E.oliveira ? 0.42 : 0.44) * entre(0.88, 1.15)]); }
+    if (l.length) { plantar(raiz, l, mist); total += l.length; }
   });
-  const cx = i => (i % nb + 0.5) * BL - 1000, cz = i => (Math.floor(i / nb) + 0.5) * BL - 1000;
-  return {
-    total,
-    atualizar(cam, alcance) {   // folhas de verdade só perto de quem olha
-      for (const o of lod) { const d = Math.hypot(Math.max(Math.abs(cx(o.i) - cam.x) - BL / 2, 0), Math.max(Math.abs(cz(o.i) - cam.z) - BL / 2, 0)), p = d < alcance + (o.a.visible ? 25 : 0); o.a.visible = p; o.l.visible = !p; }
-    },
-  };
+  return { total };
 }
+const _corT = new THREE.Color(), tinta = lista => '#' + _corT.set(lista[Math.floor(rnd() * lista.length)]).offsetHSL(entre(-0.012, 0.012), entre(-0.05, 0.03), entre(-0.07, 0.04)).getHexString();
 
 function espalharPedras(raiz, def, qtd) {
   const geo = geoPedra(2.3), m = new THREE.InstancedMesh(geo, comNeblina(new THREE.MeshLambertMaterial({ vertexColors: true }), { pedra: 1 }), qtd);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), p0 = new THREE.Vector3(), c = new THREE.Color(), e = new THREE.Euler();
-  let k = 0;
+  let k = 0; const naCena = (x, z) => TER.sit.some(s => Math.hypot(s.x - x, s.z - z) < (s.tipo === 'campo' ? 30 : 17));   // onde tem gente não cai pedra
   for (let t = 0; t < qtd * 6 && k < qtd * 0.62; t++) {
     const x = entre(-940, 940), z = entre(-940, 940), cl = celula(x, z), r = TER.rio[TER.idx[cl]], d = TER.dist[cl], y = alturaTerreno(x, z);
-    if (declive(x, z) > 0.8) continue;   // em paredão a pedra pareceria flutuar
+    if (declive(x, z) > 0.8 || naCena(x, z)) continue;   // em paredão a pedra pareceria flutuar
     const margem = d > r.w + 1 && d < r.w + 14, encosta = declive(x, z) > 0.35, seco = def.cores.aridez && d > r.w + 60 && rnd() < 0.012, prado = !encosta && rnd() < 0.01;
     if (!margem && !seco && !prado && !(encosta && rnd() < 0.12)) continue;
     if (def.cumes.some(cu => Math.hypot(x - cu.x, z - cu.z) < 30)) continue;
@@ -576,7 +543,7 @@ function espalharPedras(raiz, def, qtd) {
   // pedras ao lado das cascatas e dos riachos que descem das montanhas
   for (const cs of TER.cascatas || []) for (let i = 2; i < cs.pts.length && k < qtd; i += 3) {
     const p = cs.pts[i], b = cs.pts[Math.min(i + 1, cs.pts.length - 1)], tl = Math.hypot(b.x - p.x, b.z - p.z) || 1, lado = rnd() < 0.5 ? -1 : 1, o = lado * entre(3.5, 7);
-    const x = p.x - (b.z - p.z) / tl * o, z = p.z + (b.x - p.x) / tl * o, tam = entre(0.9, 3); if (declive(x, z) > 0.9) continue;
+    const x = p.x - (b.z - p.z) / tl * o, z = p.z + (b.x - p.x) / tl * o, tam = entre(0.9, 3); if (declive(x, z) > 0.9 || naCena(x, z)) continue;
     q.setFromEuler(e.set(rnd() * 3, rnd() * 3, rnd() * 3));
     m.setMatrixAt(k, m4.compose(p0.set(x, alturaTerreno(x, z) - tam * (0.2 + 0.5 * Math.min(declive(x, z), 1)), z), q, s.set(tam * entre(1, 1.5), tam * entre(0.6, 0.9), tam)));
     m.setColorAt(k++, c.set(def.cores.rocha[rnd() < 0.5 ? 0 : 1]).offsetHSL(0, -0.02, entre(-0.02, 0.08)));
@@ -603,7 +570,9 @@ function espalharPedras(raiz, def, qtd) {
   m.count = k; m.castShadow = true; m.receiveShadow = true; raiz.add(m);
 }
 
-// flores: pontinhos coloridos nos prados (de longe, um tapete pontilhado)
+// florzinha de cinco pétalas
+function texturaFlor() { const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c = cv.getContext('2d'); c.fillStyle = '#fff'; for (let k = 0; k < 5; k++) { c.beginPath(); c.ellipse(16 + Math.cos(k * 1.257) * 8, 16 + Math.sin(k * 1.257) * 8, 7, 5, k * 1.257, 0, TAU); c.fill(); } c.fillStyle = '#e8b93a'; c.beginPath(); c.arc(16, 16, 4, 0, TAU); c.fill(); return new THREE.CanvasTexture(cv); }
+// flores: miudinhas, em touceiras, só se veem de perto
 function espalharFlores(raiz, def, qtd) {
   const pos = [], cor = [], cs = def.vegetacao.flores.map(k => new THREE.Color(k));
   for (let t = 0; t < qtd * 5 && pos.length < qtd * 3; t++) {
@@ -611,10 +580,10 @@ function espalharFlores(raiz, def, qtd) {
     if (TER.dist[cl] < r.w + 4 || y > def.cores.linhaArvore + 40 || declive(x, z) > 0.3) continue;
     if (0.5 + 0.5 * perlin(x / 70 + 3, z / 70 - 9) < 0.58) continue;
     const c = cs[Math.floor(rnd() * cs.length)];
-    pos.push(x, y + 0.5, z); cor.push(c.r, c.g, c.b);
+    for (let k = 0; k < 6; k++) { const a = rnd() * TAU, d = rnd() * 1.5, u = x + Math.cos(a) * d, w = z + Math.sin(a) * d, b = entre(0.6, 0.95); pos.push(u, alturaTerreno(u, w) + entre(0.12, 0.3), w); cor.push(c.r * b, c.g * b, c.b * b); }
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
-  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 1.5, map: texturaBrilho(), vertexColors: true, transparent: true, alphaTest: 0.25, depthWrite: false }));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.17, map: texturaFlor(), vertexColors: true, transparent: true, alphaTest: 0.2, depthWrite: false }));
   raiz.add(pts);
 }
 
@@ -712,7 +681,7 @@ function criarPassaros(raiz, def) {
   return {
     // duas águias girando em cada espiral de vento: mostram onde o ar sobe
     nasTermicas(lista) {
-      for (const T of lista) for (let k = 0; k < 2; k++) {
+      for (const T of lista) for (let k = 0; k < 1; k++) {
         const a = novaAve(entre(2.3, 2.8), true); raiz.add(a);
         aguias.push({ a, x: T.x, z: T.z, y: mix(T.base, T.topo, 0.35 + k * 0.3), raio: T.r * entre(0.35, 0.55), ang: rnd() * TAU, v: 0.22 * (k ? 1 : 1.15) });
       }
@@ -759,10 +728,12 @@ function criarPassaros(raiz, def) {
 }
 
 // libera memória de tudo que estava num voo
+const _aposentados = [];   // materiais do vale anterior: só saem depois do primeiro quadro do novo, que aproveita os mesmos efeitos já prontos
+function soltarAposentados() { while (_aposentados.length) _aposentados.pop().dispose(); }
 function descartar(obj) {
   obj.traverse(o => {
     if (o.geometry) o.geometry.dispose();
-    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map && m.map !== _texBrilho && !m.map.userData.fixa) m.map.dispose(); m.dispose(); });
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map && m.map !== _texBrilho && !m.map.userData.fixa) m.map.dispose(); if (!Object.values(_matArv).includes(m)) _aposentados.push(m); });
   });
 }
 

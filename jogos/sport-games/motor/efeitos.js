@@ -6,7 +6,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), c1 = new THREE.Co
 //   P.solta({ p, v, abre, n, vida, tam, cor, grav, freio })
 export class Particulas {
   constructor(cena, n = 900, luz = false) {
-    this.n = n; this.i = 0; this.t = 0; this.novas = 0; const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.n = n; this.i = 0; this.t = 0; const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const a = (k, s) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; }; this.a = { o: a('aO', 4), v: a('aV', 4), c: a('aC', 4), d: a('aD', 4) }; this.a.o.array.fill(-99);
     this.u = { uT: { value: 0 }, uMapa: { value: tex(Texturas.bolha().cor) } };
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, blending: luz ? THREE.AdditiveBlending : THREE.NormalBlending,
@@ -24,11 +24,9 @@ export class Particulas {
   solta({ p, v = V(), abre = 1, n = 10, vida = .7, tam = .08, cor = '#ffffff', grav = 9, freio = 0, alfa = 1, forma = 0, caixa = 0, ganho = 1 }) {
     const { o, v: w, c, d } = this.a, L = Array.isArray(cor) ? cor : [cor], r = () => Math.random() * 2 - 1;
     for (let k = 0; k < n; k++) { const i = this.i; this.i = (i + 1) % this.n; let x, y, z; do { x = r(); y = r(); z = r(); } while (x * x + y * y + z * z > 1); o.setXYZW(i, p.x + r() * caixa, p.y + r() * caixa, p.z + r() * caixa, this.t); w.setXYZW(i, v.x + x * abre, v.y + y * abre, v.z + z * abre, vida * (.6 + Math.random() * .6)); c1.set(L[Math.random() * L.length | 0]).multiplyScalar(ganho); c.setXYZW(i, c1.r, c1.g, c1.b, alfa); d.setXYZW(i, grav, freio, tam * (.6 + Math.random() * .8), forma); }
-    this.novas += n;
+    for (const k in this.a) this.a[k].needsUpdate = true;
   }
-  // manda para a placa de vídeo só as partículas novas deste quadro, e não o lote inteiro
-  envia() { const m = Math.min(this.novas, this.n), i = this.i; this.novas = 0; if (!m) return; for (const k in this.a) { const b = this.a[k]; b.clearUpdateRanges(); if (m < this.n) { const a = i - m; if (a >= 0) b.addUpdateRange(a * 4, m * 4); else { b.addUpdateRange(0, i * 4); b.addUpdateRange((a + this.n) * 4, -a * 4); } } b.needsUpdate = true; } }
-  atualiza(dt) { this.envia(); this.t += dt; this.u.uT.value = this.t; }
+  atualiza(dt) { this.t += dt; this.u.uT.value = this.t; }
 }
 
 // fita de energia atrás de um objeto (cortada Hyper, prancha, roda)

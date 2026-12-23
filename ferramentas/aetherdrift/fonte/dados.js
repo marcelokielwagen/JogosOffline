@@ -120,7 +120,7 @@ const VOOS = [
     termicasExtras: 4,
     cores: {
       grama: ['#a8cf84', '#93c179'], prado: '#c6df98', seco: '#d6d69c', secoQto: 0.08, alpino: '#b7d098',
-      rocha: ['#c9c5bc', '#aeaaa2'], pedraDe: 0.64, neve: '#f8f8f5', linhaNeve: 420, linhaArvore: 390,
+      rocha: ['#c9c5bc', '#aeaaa2'], pedraDe: 0.64, neve: '#f8f8f5', linhaNeve: 485, linhaArvore: 390,
       areia: '#e5e2d3', tronco: '#7a6656', aguaRasa: '#a4e2d8', aguaFunda: '#3fa9b0', aguaCeu: '#e3f2f2', aqueduto: '#ddd6c8',
     },
     vegetacao: {

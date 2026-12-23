@@ -1,11 +1,8 @@
 // Áudio 3D do Sport Games (Web Audio, tudo por código, sem arquivos): impactos em camadas, torcida, apito, água, vento e "mergulho" do tubo.
-let ctx = null, mestre, efe, amb, abafa, eco, ecoG, ruB, ruR, mudo = false; const laco = {}, salas = {};
+let ctx = null, mestre, efe, amb, abafa, eco, ecoG, ruB, ruR, mudo = false; const laco = {};
 const ag = () => ctx.currentTime, r = (a, b) => a + Math.random() * (b - a);
 function ruido(marrom) { const n = ctx.sampleRate * 3, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); let u = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (marrom) { u = (u + .02 * w) / 1.02; d[i] = u * 3.2; } else d[i] = w; } return b; }
 function sala(seg, queda) { const n = ctx.sampleRate * seg | 0, b = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, queda) * (i < 400 ? i / 400 : 1); } return b; }
-// cada lugar tem o seu eco pronto e ligado; trocar de lugar só muda o volume (trocar o eco na entrada do tubo dava um tranco)
-const SALAS = { ginasio: [2.1, 2.6, .75], praia: [.5, 5, .12], rua: [.9, 4, .28], tubo: [1.6, 2, .9] };
-function abreSala(n) { if (salas[n] || !SALAS[n]) return; const g = salas[n] = ctx.createGain(), c = ctx.createConvolver(); g.gain.value = salas.atual === n ? 1 : 0; c.buffer = sala(SALAS[n][0], SALAS[n][1]); eco.connect(g); g.connect(c); c.connect(ecoG); }
 const curva = k => { const c = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; c[i] = Math.tanh(x * k) / Math.tanh(k); } return c; };
 function env(g, t, at, v, dur) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(v, .0002), t + at); g.gain.exponentialRampToValueAtTime(.0001, t + at + dur); }
 function saida(pan = 0, molhado = .25, sujo = 0) { const g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain(); if (p.pan) p.pan.value = Math.max(-1, Math.min(1, pan)); let f = g; if (sujo) { const w = ctx.createWaveShaper(); w.curve = curva(sujo); g.connect(w); f = w; } f.connect(p); p.connect(efe); if (molhado) { const s = ctx.createGain(); s.gain.value = molhado; p.connect(s); s.connect(eco); } return g; }
@@ -19,12 +16,11 @@ export const Audio3 = {
   iniciar() {
     if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ctx = new A(); ruB = ruido(0); ruR = ruido(1);
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = .002; comp.release.value = .18; mestre = ctx.createGain(); mestre.gain.value = mudo ? 0 : .85; abafa = ctx.createBiquadFilter(); abafa.type = 'lowpass'; abafa.frequency.value = 20000; abafa.Q.value = .8;
-    efe = ctx.createGain(); amb = ctx.createGain(); amb.gain.value = .8; eco = ctx.createGain(); ecoG = ctx.createGain(); ecoG.gain.value = .5; for (const n of [efe, amb, ecoG]) n.connect(abafa); abafa.connect(comp); comp.connect(mestre); mestre.connect(ctx.destination); if (ctx.state !== 'running') ctx.resume();
-    ['rua', 'tubo', 'praia'].forEach((n, i) => setTimeout(() => abreSala(n), 300 + i * 250));
+    efe = ctx.createGain(); amb = ctx.createGain(); amb.gain.value = .8; eco = ctx.createConvolver(); eco.buffer = sala(1.5, 3.2); ecoG = ctx.createGain(); ecoG.gain.value = .5; eco.connect(ecoG); for (const n of [efe, amb, ecoG]) n.connect(abafa); abafa.connect(comp); comp.connect(mestre); mestre.connect(ctx.destination); if (ctx.state !== 'running') ctx.resume();
   },
   get pronto() { return !!ctx && ctx.state === 'running'; }, get ctx() { return ctx; }, get saida() { return efe; },
   mudo(m) { mudo = m; if (ctx) mestre.gain.setTargetAtTime(m ? 0 : .85, ag(), .04); }, eMudo: () => mudo, pausar(p) { if (ctx) p ? ctx.suspend() : ctx.resume(); },
-  local(tipo) { if (!ctx) return; abreSala(tipo); if (salas.atual !== tipo) { salas.atual = tipo; for (const k in SALAS) if (salas[k]) salas[k].gain.setTargetAtTime(k === tipo ? 1 : 0, ag(), .05); } ecoG.gain.setTargetAtTime((SALAS[tipo] || SALAS.rua)[2], ag(), .1); },
+  local(tipo) { if (!ctx) return; const [s, q, v] = { ginasio: [2.1, 2.6, .75], praia: [.5, 5, .12], rua: [.9, 4, .28], tubo: [1.6, 2, .9] }[tipo] || [1, 3, .3]; eco.buffer = sala(s, q); ecoG.gain.setTargetAtTime(v, ag(), .1); },
   // 0 = normal, 1 = dentro do tubo (som grave e fechado)
   abafar(k) { if (ctx) abafa.frequency.setTargetAtTime(20000 * Math.pow(.028, k), ag(), .12); },
   ambiente(nome, vol, freq) { if (!ctx) return; const l = laco[nome] || cria(nome, LACOS[nome]); l.g.gain.setTargetAtTime(vol, ag(), .15); if (freq) l.f.frequency.setTargetAtTime(freq, ag(), .12); }, calar() { for (const k in laco) laco[k].g.gain.setTargetAtTime(0, ag(), .1); },

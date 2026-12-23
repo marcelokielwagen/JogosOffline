@@ -8,7 +8,7 @@ export async function abrir({w=1280,h=760,movel=false,url='/jogos/nascente/index
  const ch=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new',`--remote-debugging-port=${porta}`,`--user-data-dir=${perfil}`,'--no-first-run','--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist','--mute-audio',...(semNet?['--host-resolver-rules=MAP cdn.jsdelivr.net 0.0.0.0:1']:[]),'about:blank'],{stdio:'ignore'});
  let a; for(let i=0;i<200&&!a;i++){await dorme(250);try{a=(await(await fetch(`http://127.0.0.1:${porta}/json`)).json()).find(t=>t.type==='page');}catch{}}
  if(!a){ch.kill();srv.close();throw new Error('Chrome nao abriu a tempo');}
- process.on('exit',()=>ch.kill());process.on('uncaughtException',e=>{console.log(e);process.exit(1);});process.on('unhandledRejection',e=>{console.log(e);process.exit(1);});
+ process.on('exit',()=>ch.kill());setTimeout(()=>{console.log('TEMPO ESGOTADO');process.exit(2);},(+process.env.LIMITE||95)*1000).unref();process.on('uncaughtException',e=>{console.log(e);process.exit(1);});process.on('unhandledRejection',e=>{console.log(e);process.exit(1);});
  const ws=new WebSocket(a.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let n=0;const esp={},erros=[];
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)esp[m.id]?.(m.result||m);else if(m.method==='Runtime.exceptionThrown')erros.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);else if(m.method==='Runtime.consoleAPICalled'&&/error|warn/.test(m.params.type))erros.push(m.params.type+' '+m.params.args.map(a=>a.value??a.description).join(' ').slice(0,1800));};
  const cmd=(method,params={})=>new Promise(r=>{const id=++n;esp[id]=r;ws.send(JSON.stringify({id,method,params}));});

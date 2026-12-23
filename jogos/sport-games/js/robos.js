@@ -11,17 +11,27 @@ export const ROBOS = {
       if (p.flip) i.grab = a.t > .1 && a.t < .2; else i.grab = p.grab && a.t > .12 && a.t < T - .3; i.y = p.grab ? p.y : 0;
     } else { i.x = 0; i.grab = false; }
   },
-  bmx(S, m) {
-    const h = m.hab ?? .9, i = S.inp, M = S.m; if (S.modo !== 'rola') { i.x = i.y = 0; i.a = i.grab = false; return; }
-    if (m.trilha == null) m.trilha = 0; const A = S.ar;
-    if (!S.air) {
-      m.plano = null; const f = 4 + S.v * .55, l = m.trilha, zx = M.tz(l, S.x + f) + Math.sin(S.tt * 1.7) * (1 - h) * 2.2, quer = Math.atan2(zx - S.z, f), e = Math.atan2(Math.sin(quer - S.rumo), Math.cos(quer - S.rumo)); i.x = Math.max(-1, Math.min(1, e * 3.2)); if (Math.abs(i.x) < .15) i.x = 0; i.y = Math.abs(e) > .5 && S.v > 11 ? -1 : h > .6 && Math.abs(e) < .15 ? 1 : 0; i.a = S.v < 12 && h > .15;
-      const p = S.ponta(), tr = M.troncos.find(q => q.l === l && q.x > S.x && q.x - S.x < S.v * .5);
-      if (i.grab) { if (p < .03 + (1 - h) * .1 * sorteia() || p > 2 && !tr || tr && tr.x - S.x < S.v * .30) i.grab = false; } else if (p < .55 && p > .2 && sorteia() < h * .3 + .02 || tr && tr.x - S.x > S.v * .35 && sorteia() < .05 + h) { i.grab = true; S.aperta('B'); }
-    } else {
-      i.a = false; if (!m.plano) { i.grab = false; m.k = (m.k || 0) + 1; const T = A.total - .15, n = Math.floor(T * h * 1.05 / .92), k = m.k % 5; m.plano = { tipo: T < .55 ? 'nada' : k === 0 && T > .8 ? 'spin' : k === 1 ? 'pose' : k === 2 && T > .9 ? 'flip' : k === 3 ? 'whip' : T > 1.3 ? 'spinpose' : 'pose', n: Math.max(1, n), y: [0, 1, -1, 0][m.k % 4], erro: (sorteia() - .3) * (1 - h) * 200 }; return; }
-      const p = m.plano, alvo = 360 * p.n - 120 + p.erro; i.x = i.y = 0; let g = false; if ((p.tipo === 'spin' || p.tipo === 'spinpose') && Math.abs(A.spin) < alvo) i.x = m.k % 2 ? 1 : -1; if (p.tipo === 'flip' && Math.abs(A.flip) < alvo) i.y = m.k % 2 ? 1 : -1;
-      if (p.tipo === 'pose' || p.tipo === 'spinpose' && Math.abs(A.spin) > 340) { g = A.t > .12 && A.falta > .3; i.y = p.y; } if (p.tipo === 'whip') g = A.t > .1 && A.t < .2; if (g && !i.grab) { i.grab = true; S.aperta('B'); } i.grab = g;
+  corrida(S, m) {
+    const h = m.hab ?? .9, i = S.inp; i.x = 0; i.y = 0; if (S.modo !== 'rola') { i.grab = false; return; }
+    m.t = (m.t || 0) + 1 / 60; if (!S.air) {
+      if (m.t > (m.rit || .3)) { m.t = 0; m.rit = .28 + sorteia() * .9 * (1 - h); S.aperta('A'); } const v = Math.max(3, S.v), x = S.x, rr = S.rocks.find(r => r.x > x && r.x - x < v * .42 + .3), rl = (S.rails || []).find(r => r.x0 > x - .5 && r.x0 - x < v * .30), q = [.5, 1, 1.5].map(d => S.ter(x + d) - S.ter(x)), sobe = q[0] > .12, topo = S.decl(x) > .3 && S.decl(x + v * .10) < .1;
+      m.plano = null; if (topo && m.carr) { i.grab = false; m.carr = 0; } else if (sobe || S.ter(x + v * .5) - S.ter(x) > .4) { i.grab = true; m.carr = 1; } else if (rr && sorteia() < .5 + h / 2) { i.grab = !m.pul; m.pul = !m.pul; } else if (rl) { i.grab = !m.pul; m.pul = !m.pul; } else { i.grab = false; m.pul = 0; m.carr = 0; }
+      return;
     }
+    if (S.gr) { i.grab = S.gr.r.x1 - S.x > .5; return; } m.pul = 0; m.carr = 0;
+    // no ar: prevê quanto tempo falta e escolhe manobra
+    let t = 0, y = S.y, vy = S.vy, x = S.x; while (t < 3) { t += .02; vy -= 12 * .02; y += vy * .02; x += S.vx * .02; if (y <= S.ter(x)) break; } if (!m.plano) { m.k = (m.k || 0) + 1; const ousa = sorteia() < .15 + h * .9; m.plano = { flip: ousa && t > 1.15 && h > .5, giro: ousa && t > .85 && m.k % 2, pose: ousa && t > .6, torto: sorteia() > .72 + h * .3, y: [0, 1, -1][m.k % 3], T: t }; }
+    const p = m.plano, tr = S.rails && S.rails.find(r => x > r.x0 - .3 && S.x < r.x1 - 1); if (tr && S.y > tr.h - .1) { i.grab = true; return; }
+    if (p.flip && Math.abs(S.ar.rot) < 350) { i.x = -1; i.grab = false; return; } const ter = Math.atan(S.decl(x)) * 57.3; if (p.giro && S.ar.t > .10 && S.ar.t < .18) { i.grab = true; return; } i.grab = !p.giro && p.pose && t > .28; i.y = p.y; if (p.torto) i.x = Math.sin(S.ar.t * 4 + m.k) > 0 ? 1 : -1; else if (t < .5) { const e = ((S.a - ter + 540) % 360) - 180; i.x = Math.abs(e) > 12 ? Math.sign(e) : 0; }
+  },
+  footbag(S, m) {
+    const h = m.hab ?? .9, i = S.inp, b = S.b, p = S.p; i.y = 0; i.grab = false; if (S.segura) { i.grab = S.segura.t < .9; return; } if (S.modo !== 'joga') { i.x = 0; return; }
+    if (b.vy > 0) { m.al = [.25, .95, 1.35, 1.85, .3, .28][(sorteia() * (h > .6 ? 6 : 2)) | 0] + (sorteia() - .5) * .5 * (1 - h); } const al = m.al ?? .3, dd = Math.max(0, b.vy * b.vy + 2 * S.d.G * (b.y - al)), t = (b.vy + Math.sqrt(dd)) / S.d.G, x = b.x + b.vx * t; i.x = Math.max(-1, Math.min(1, (x - p.x) * 4));
+    if (b.vy < 0 && b.y <= al + .04 && !S.pend && !(S.volta > 0)) { const pe = al < .8; if (pe && sorteia() < .3) i.y = [1, -1][(sorteia() * 2) | 0]; S.inp.x = 0; if (pe && h > .6 && sorteia() < .25) { i.y = -1; i.grab = true; S.aperta('B'); } else S.aperta(pe ? 'A' : 'B'); }
+  },
+  disco(S, m) {
+    const h = m.hab ?? .9, i = S.inp; i.x = 0; if (S.modo === 'mira') { i.y = -.1; if (!S.ready) { i.grab = false; return; } const { th } = S.params(), s = 3.2 + 10 * Math.min(1, S.carga + .012), l = S.voo(S.pl.x + .5, 1.2, s * Math.cos(th), s * Math.sin(th), S.wind).x; if (S.carga === 0) { m.err = (sorteia() - .5) * 8 * (1 - h); i.x = 0; } i.grab = l < S.pq.x + (m.err || 0); if (m.k % 2) i.x = .8; return; }
+    i.grab = false; i.y = 0; if (S.modo === 'voo' && S.de === 'q') { const D = S.disc; if (m.alvo == null) { m.k = (m.k || 0) + 1; m.alvo = S.gap > 0 || Math.abs(S.offL) > 1 ? 'm' : ['alto', 'baixo', 'medio'][m.k % 3]; m.e = (sorteia() - .5) * 1.1 * (1 - h); } const y = { m: .8, alto: 1.75, baixo: .35, medio: 1.05 }[m.alvo]; if (D.vy < 0 && D.y <= y + .05 + m.e && !S.pend && !S.perd) { i.y = { m: 0, alto: 1, baixo: -1, medio: 0 }[m.alvo]; i.x = m.alvo === 'm' ? S.reach : 0; S.aperta('A'); } } else m.alvo = null;
   },
 };
+ROBOS.bmx = ROBOS.patins = ROBOS.corrida;

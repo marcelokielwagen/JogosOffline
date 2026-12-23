@@ -1,141 +1,150 @@
 /* =====================================================================
-   PLANADOR — uma asa-delta de verdade: vela com listras e varetas,
-   tubos de alumínio, mastro com cabos, trapézio e o piloto deitado
-   na cadeirinha, segurando a barra (de pé no cume antes de saltar).
-   Voo calmo e sem queda: o chão e a água "empurram" o planador para
-   cima (nunca bate), espirais de vento sobem sozinhas e o Espaço dá
-   um sopro para subir quando quiser.
+   PARAPENTE — vela em arco com gomos, linhas em cascata, selete e um
+   piloto de verdade (corpo de gente.js) sentado, com as mãos nos freios.
+   No cume a vela está estendida no chão; ao decolar ela infla, sobe e o
+   piloto corre até o chão acabar. No campo de pouso ele chega correndo e
+   a vela murcha atrás. O corpo pendula debaixo da vela, como de verdade.
+   Voo calmo e sem queda: perto do chão o vento segura o parapente.
    ===================================================================== */
-function montarPlanador() {
-  const g = new THREE.Group();
-  // ---------- vela: grade em envergadura (u) x corda (v), com barriga e bordo de fuga recortado ----------
-  const NU = 48, NV = 10, SPAN = 4.7;
-  const ataque = u => -1.65 + 2.05 * u, fuga = u => 1.35 - 0.62 * Math.pow(u, 1.2) - 0.07 * Math.abs(Math.sin(u * Math.PI * 5));
-  const altura = (u, v) => 0.17 * Math.sin(Math.PI * Math.pow(v, 0.8)) * (1 - 0.55 * u) - 0.12 * u * u + 0.05 * v * u;
-  const cores = { borda: new THREE.Color('#fbf6ee'), vela: new THREE.Color('#fff4e2'), faixa1: new THREE.Color('#f39a76'), faixa2: new THREE.Color('#f7c35f'), faixa3: new THREE.Color('#7fc6c0') };
-  const P = [], C = [], I = [], pt = (lado, u, v) => { const zA = ataque(u), zF = fuga(u); return [lado * SPAN * u, altura(u, v), mix(zA, zF, v)]; };
-  const corDe = (u, v) => {
-    if (v < 0.14) return cores.borda;                      // bolsa de bordo de ataque, mais clara
-    const w = u + v * 0.35;                                // listras em chevron
-    if (w > 0.42 && w < 0.5) return cores.faixa1; if (w > 0.5 && w < 0.56) return cores.faixa2; if (w > 0.56 && w < 0.62) return cores.faixa3;
-    return cores.vela;
+const VELA = { u: { uInfla: { value: 1 }, uFreio: { value: new THREE.Vector2() }, uMexe: { value: 0.3 } } };
+const QUADRIL = 0.93;   // altura do quadril: a posição do voo é o quadril do piloto
+// a mesma conta para pano e linhas: no chão (aSolo) → girando para cima → voando
+const GLSL_VELA = `attribute vec3 aSolo; attribute vec2 aCorda; uniform float uInfla, uMexe, uTempo; uniform vec2 uFreio;
+vec3 moverVela(vec3 p){
+  float fr = aCorda.y < 0. ? uFreio.x : uFreio.y, k = smoothstep(.6, 1., aCorda.x); p.y -= k * k * fr * .42; p.z -= k * k * fr * .12;
+  p.y += sin(uTempo * 9. + p.x * 2.6 + aCorda.x * 5.) * .018 * uMexe * aCorda.x + sin(uTempo * 2.3 + p.x * .7) * .05 * uMexe * abs(aCorda.y);
+  float a = (1. - uInfla) * 1.5, c = cos(a), s = sin(a); vec3 g = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
+  vec3 so = aSolo; so.y += sin(so.x * 5. + so.z * 4.) * .05 * step(.01, aCorda.x) + .04 * sin(uTempo * 5. + so.x * 3.) * step(.5, aCorda.x);
+  return mix(so, g, smoothstep(0., .5, uInfla));
+}`;
+function materialVela(mat, tecido, u = VELA.u) {
+  comNeblina(mat); const antes = mat.onBeforeCompile; mat.customProgramCacheKey = () => 'vela' + tecido;
+  mat.onBeforeCompile = sh => {
+    if (tecido) antes(sh); Object.assign(sh.uniforms, U, u);
+    sh.vertexShader = (sh.vertexShader.includes('uniform float uTempo;') ? sh.vertexShader.replace('uniform float uTempo;', '') : sh.vertexShader).replace('#include <common>', '#include <common>\n' + GLSL_VELA).replace('#include <begin_vertex>', 'vec3 transformed = moverVela(position);');
+    if (tecido) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      #if NUM_DIR_LIGHTS > 0
+        float atr = max(dot(-normal, directionalLights[0].direction), 0.); reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * atr * .24;   // o sol atravessa o náilon
+      #endif`);
   };
-  for (const lado of [-1, 1]) {
-    const base = P.length / 3;
-    for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) { const u = i / NU, v = j / NV; P.push(...pt(lado, u, v)); const c = corDe(u, v); C.push(c.r, c.g, c.b); }
-    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
-      const a = base + i * (NV + 1) + j, b = a + NV + 1;
-      if (lado > 0) I.push(a, a + 1, b, b, a + 1, b + 1); else I.push(a, b, a + 1, b, b + 1, a + 1);
-    }
-  }
-  const gVela = new THREE.BufferGeometry(); gVela.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gVela.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); gVela.setIndex(I); gVela.computeVertexNormals();
-  const vela = new THREE.Mesh(gVela, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); vela.castShadow = true; g.add(vela);
-  // varetas (linhas finas sobre a vela)
-  const varetas = [];
-  for (const lado of [-1, 1]) for (let i = 3; i < NU; i += 6) for (let j = 1; j < NV; j++) { varetas.push(...pt(lado, i / NU, (j - 1) / NV), ...pt(lado, i / NU, j / NV)); }
-  for (let k = 1; k < varetas.length; k += 3) varetas[k] += 0.012;
-  const gVar = new THREE.BufferGeometry(); gVar.setAttribute('position', new THREE.Float32BufferAttribute(varetas, 3));
-  g.add(new THREE.LineSegments(gVar, new THREE.LineBasicMaterial({ color: '#e3cfb2' })));
-  // ---------- estrutura de alumínio ----------
-  const metal = new THREE.MeshStandardMaterial({ color: '#c7ccd2', roughness: 0.35, metalness: 0.6 });
-  const tubo = (a, b, r = 0.035, mat = metal) => {
-    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 8), mat);
-    m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; g.add(m); return m;
-  };
-  const nariz = [0, -0.03, -1.65], cauda = [0, -0.06, 1.3], topoMastro = [0, 0.95, 0.05], pendura = [0, -0.07, 0.05];
-  tubo(nariz, cauda, 0.04);                                                     // quilha
-  for (const s of [-1, 1]) for (let i = 0; i < NU; i += 12) tubo(pt(s, i / NU, 0.02), pt(s, (i + 12) / NU, 0.02), 0.04);   // bordo de ataque
-  tubo([0, 0.0, 0.05], topoMastro, 0.03);                                       // mastro
-  const bA = [-0.82, -1.5, -0.62], bB = [0.82, -1.5, -0.62];
-  tubo(pendura, bA, 0.03); tubo(pendura, bB, 0.03); tubo(bA, bB, 0.033);         // trapézio e barra
-  const pontaE = pt(-1, 1, 0.3), pontaD = pt(1, 1, 0.3);
-  // cabos: de cima (mastro) e de baixo (barra)
-  const cabos = [];
-  for (const q of [nariz, cauda, pontaE, pontaD, pt(-1, 0.55, 0.05), pt(1, 0.55, 0.05)]) cabos.push(...topoMastro, ...q);
-  for (const q of [nariz, cauda]) cabos.push(...bA, ...q, ...bB, ...q);
-  cabos.push(...bA, ...pt(-1, 0.55, 0.05), ...bB, ...pt(1, 0.55, 0.05), ...bA, ...pontaE, ...bB, ...pontaD);
-  const gCab = new THREE.BufferGeometry(); gCab.setAttribute('position', new THREE.Float32BufferAttribute(cabos, 3));
-  g.add(new THREE.LineSegments(gCab, new THREE.LineBasicMaterial({ color: '#9aa1a8', transparent: true, opacity: 0.75 })));
-  // ---------- piloto: pendurado pela fita, deitado na cadeirinha ----------
-  const pele = new THREE.MeshLambertMaterial({ color: '#f1c9a5' }), roupa = new THREE.MeshLambertMaterial({ color: '#6fb0b4' }), cadeira = new THREE.MeshLambertMaterial({ color: '#f2a979' });
-  const capacete = new THREE.MeshStandardMaterial({ color: '#fff3dc', roughness: 0.3 }), viseira = new THREE.MeshStandardMaterial({ color: '#cfe6ea', roughness: 0.1, metalness: 0.3 });
-  const piloto = new THREE.Group(); piloto.position.set(0, -1.12, 0.05); g.add(piloto);   // pivô = onde a fita prende na cadeirinha
-  const parte = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.x = rx; m.castShadow = true; piloto.add(m); return m; };
-  const esfera = new THREE.SphereGeometry(1, 14, 10), cil = new THREE.CylinderGeometry(1, 1, 1, 10);
-  parte(esfera, cadeira, 0, -0.04, 0.35, 0.27, 0.22, 0.85);          // casulo da cadeirinha (pernas dentro)
-  parte(esfera, roupa, 0, 0.02, -0.25, 0.25, 0.2, 0.36);             // tronco e ombros
-  parte(esfera, cadeira, 0, 0.17, 0.05, 0.2, 0.08, 0.5);             // paraquedas reserva nas costas
-  parte(esfera, capacete, 0, 0.1, -0.75, 0.15, 0.15, 0.17);          // capacete
-  parte(esfera, pele, 0, 0.03, -0.8, 0.11, 0.11, 0.11);              // rosto
-  parte(esfera, viseira, 0, 0.07, -0.86, 0.12, 0.06, 0.08);          // viseira
-  // braços: dos ombros até a barra
-  const maoE = new THREE.Vector3(-0.34, -0.38, -0.67), maoD = new THREE.Vector3(0.34, -0.38, -0.67);
-  for (const [om, mao] of [[new THREE.Vector3(-0.22, 0.02, -0.45), maoE], [new THREE.Vector3(0.22, 0.02, -0.45), maoD]]) {
-    const d = mao.clone().sub(om), m = new THREE.Mesh(cil, roupa); m.scale.set(0.055, d.length(), 0.055);
-    m.position.copy(om).add(mao).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()); piloto.add(m);
-    const luva = new THREE.Mesh(esfera, pele); luva.scale.setScalar(0.06); luva.position.copy(mao); piloto.add(luva);
-  }
-  // fita que liga a cadeirinha ao ponto de pendurar
-  const fita = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.05, 5), new THREE.MeshLambertMaterial({ color: '#e8dccb' }));
-  fita.position.set(0, -0.59, 0.05); g.add(fita);
-  // pontas das asas (onde nascem os rastros)
-  const pontas = [new THREE.Vector3(...pt(-1, 1, 0.5)), new THREE.Vector3(...pt(1, 1, 0.5))];
-  return { g, pontas, piloto };
+  return mat;
 }
-
-// rastro: fita que some aos poucos, presa numa ponta da asa
-class Rastro {
-  constructor(cena, n = 28) {
-    this.n = n; this.pts = []; this.vivo = 0;
-    const pos = new Float32Array(n * 2 * 3), cor = new Float32Array(n * 2 * 4), ind = [];
-    for (let i = 0; i < n - 1; i++) { const o = i * 2; ind.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }
-    this.geo = new THREE.BufferGeometry(); this.geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); this.geo.setAttribute('color', new THREE.BufferAttribute(cor, 4)); this.geo.setIndex(ind);
-    this.m = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    this.m.frustumCulled = false; this.m.renderOrder = 4; cena.add(this.m);
-  }
-  limpar() { this.pts.length = 0; }
-  atualizar(p, lado, forca) {
-    this.pts.unshift([p.x, p.y, p.z, lado.x, lado.y, lado.z]); if (this.pts.length > this.n) this.pts.pop();
-    const pos = this.geo.attributes.position.array, cor = this.geo.attributes.color.array, L = this.pts.length;
-    for (let i = 0; i < this.n; i++) {
-      const q = this.pts[Math.min(i, L - 1)] || [p.x, p.y, p.z, 0, 0, 0], u = i / (this.n - 1), w = 0.09 * (1 - u);
-      pos.set([q[0] - q[3] * w, q[1] - q[4] * w, q[2] - q[5] * w, q[0] + q[3] * w, q[1] + q[4] * w, q[2] + q[5] * w], i * 6);
-      const a = i < L ? Math.pow(1 - u, 1.5) * 0.5 * forca : 0;
-      cor.set([1, 0.97, 0.88, a, 1, 0.97, 0.88, a], i * 8);
+// ---------- forma da vela: u = -1..1 de ponta a ponta, s = 0..1 em volta do perfil ----------
+const ABRE = 1.12, arcoX = u => 4.7 * Math.sin(u * ABRE) / Math.sin(ABRE), arcoY = u => 7.35 - 2.25 * (1 - Math.cos(u * ABRE)) / (1 - Math.cos(ABRE));
+const corda = u => 2.85 * Math.pow(Math.max(1 - Math.pow(Math.abs(u) * 0.965, 2.6), 0), 0.55), ataqueZ = u => -0.95 + 0.55 * u * u;
+const espessura = x => 0.62 * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x * x * x - 0.1036 * x ** 4) * 1.7;
+function pontoVela(u, x, cima, gomo) {   // x = 0 frente, 1 atrás; gomo = 0 na costura, 1 no meio do gomo
+  const c = corda(u), incha = 1 + gomo * (cima ? 0.2 : 0.1), e = espessura(x) * c * incha * (cima ? 0.72 : -0.24) + (cima ? 0.028 : -0.012) * gomo * Math.sqrt(Math.max(x * (1 - x), 0));
+  const a = -u * ABRE * 0.92, nx = -Math.sin(a), ny = Math.cos(a);   // normal do arco: a vela curva para baixo nas pontas
+  return [arcoX(u) + nx * e, arcoY(u) + ny * e, ataqueZ(u) + x * c];
+}
+const soloVela = (u, x) => [arcoX(u) * 1.12, -QUADRIL + 0.1, 5.6 - Math.abs(u) * 0.7 + (1 - x) * corda(u)];
+function geoVela(paleta) {
+  const NG = 42, SUB = 4, NU = NG * SUB, S = 22, P = [], SO = [], CO = [], C = [], I = [], cores = paleta.map(k => new THREE.Color(k)), escuro = new THREE.Color('#1b1d22');
+  for (let i = 0; i <= NU; i++) {
+    const u = -1 + 2 * i / NU, g = Math.abs(Math.sin(i / SUB * Math.PI)), gomo = Math.floor(Math.min(i, NU - 1) / SUB);
+    for (let j = 0; j <= S; j++) {   // de trás por cima até a frente e volta por baixo
+      const w = j / S * 2 - 1, cima = w < 0, x = Math.pow(Math.abs(w), 1.6);
+      P.push(...pontoVela(u, x, cima, g)); SO.push(...soloVela(u, x)); CO.push(x, u);
+      const au = Math.abs(u), d = au + x * 0.34; let c = d < 0.3 ? cores[0] : d < 0.36 ? cores[1] : d < 0.78 ? cores[2] : cores[3];
+      if (cima && x < 0.05) c = cores[1]; if (!cima && x > 0.005 && x < 0.06 && g > 0.5) c = escuro;   // bocas por onde o ar entra
+      const cost = g < 0.05 ? 0.82 : 1; C.push(c.r * cost, c.g * cost, c.b * cost); void gomo;
     }
-    this.geo.attributes.position.needsUpdate = true; this.geo.attributes.color.needsUpdate = true;
   }
+  for (let i = 0; i < NU; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + S + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('aSolo', new THREE.Float32BufferAttribute(SO, 3)); G.setAttribute('aCorda', new THREE.Float32BufferAttribute(CO, 2)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.setIndex(I); G.computeVertexNormals();
+  return G;
+}
+const TIRANTE = l => [l * 0.24, 0.62, -0.02];
+function geoLinhas() {
+  const P = [], SO = [], CO = [], C = [], cA = new THREE.Color('#7a3a32'), cB = new THREE.Color('#6b6136'), cC = new THREE.Color('#33485f'), cF = new THREE.Color('#9a978e');
+  const no = (a, b, t) => a.map((v, k) => mix(v, b[k], t));
+  const seg = (a, sa, ca, b, sb, cb, c) => { P.push(...a, ...b); SO.push(...sa, ...sb); CO.push(...ca, ...cb); C.push(c.r, c.g, c.b, c.r, c.g, c.b); };
+  for (const l of [-1, 1]) {
+    const R = TIRANTE(l), RS = [l * 0.26, 0.5, 0.15];
+    for (const [x, c] of [[0.09, cA], [0.32, cB], [0.58, cC]]) for (let g = 0; g < 4; g++) {
+      const us = [0.05 + g * 0.24, 0.13 + g * 0.24, 0.21 + g * 0.24].map(v => l * Math.min(v, 0.95)), at = us.map(u => pontoVela(u, x, false, 0)), so = us.map(u => soloVela(u, x));
+      const n = no(R, at[1], 0.62), ns = no(RS, so[1], 0.62); seg(R, RS, [0, l], n, ns, [0, l], c);
+      at.forEach((p, k) => seg(n, ns, [0, l], p, so[k], [0, us[k]], c));
+    }
+    const M = [l * 0.36, 0.72, -0.2];   // freio: da mão até o bordo de trás
+    for (let g = 0; g < 3; g++) { const us = [0.18, 0.3].map(v => l * (v + g * 0.25)), at = us.map(u => pontoVela(u, 1, true, 0)), so = us.map(u => soloVela(u, 1)), n = no(M, at[0], 0.6), ns = no(RS, so[0], 0.6); seg(M, RS, [0, l], n, ns, [0, l], cF); at.forEach((p, k) => seg(n, ns, [0, l], p, so[k], [1, us[k]], cF)); }
+  }
+  const G = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', P, 3], ['aSolo', SO, 3], ['aCorda', CO, 2], ['color', C, 3]]) G.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); return G;
+}
+// ---------- selete, tirantes e painel com altímetro ----------
+function montarSelete(cor) {
+  const g = new THREE.Group(), tecido = comNeblina(new THREE.MeshLambertMaterial({ color: '#2a2e35' })), viva = comNeblina(new THREE.MeshLambertMaterial({ color: cor })), metal = new THREE.MeshStandardMaterial({ color: '#c3c8cd', roughness: 0.3, metalness: 0.7 });
+  const bloco = (w, h, d, x, y, z, rx, m, r = 0.45) => {   // caixa bem arredondada
+    const G = new THREE.BoxGeometry(1, 1, 1, 6, 6, 6), p = G.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const q = v.clone().normalize().multiplyScalar(0.62); v.lerp(q, r); p.setXYZ(i, v.x, v.y, v.z); }
+    G.computeVertexNormals(); const o = new THREE.Mesh(G, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; g.add(o); return o;
+  };
+  bloco(0.5, 0.2, 0.56, 0, -0.17, -0.12, 0.1, tecido); bloco(0.47, 0.74, 0.27, 0, 0.17, 0.27, -0.32, tecido); bloco(0.36, 0.44, 0.17, 0, 0.23, 0.4, -0.32, viva); bloco(0.48, 0.13, 0.42, 0, -0.27, -0.06, 0.1, viva);
+  const fita = (a, b, l, m) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), o = new THREE.Mesh(new THREE.BoxGeometry(l, d.length(), 0.012), m); o.position.copy(A).add(B).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); g.add(o); };
+  for (const l of [-1, 1]) { fita([l * 0.2, -0.12, -0.02], [l * 0.22, 0.2, -0.04], 0.05, tecido); fita([l * 0.22, 0.2, -0.04], TIRANTE(l), 0.035, viva); fita([l * 0.13, 0.52, 0.14], [l * 0.15, 0.02, -0.12], 0.045, tecido); const m = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.009, 6, 14), metal); m.position.set(l * 0.22, 0.2, -0.04); g.add(m); }
+  // painel no colo: aparece na visão do piloto
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+  const painel = new THREE.Group(); painel.position.set(0, 0.06, -0.42); painel.rotation.x = -0.72; g.add(painel);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.2), tecido); base.rotation.x = Math.PI / 2; painel.add(base);
+  const vis = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.12), new THREE.MeshBasicMaterial({ map: tx })); vis.position.z = 0.012; painel.add(vis);
+  return { g, painel, cv, tx };
+}
+const PALETAS = [['#f4f1ea', '#e8552f', '#f6f3ec', '#1f6f9f'], ['#ffd447', '#22384f', '#ffcf3a', '#e8552f'], ['#2f8f6b', '#f4f1ea', '#e9f0ea', '#2f8f6b'], ['#c23b57', '#f4f1ea', '#c23b57', '#33304f'], ['#3f7fc4', '#f4f1ea', '#5a98d8', '#f0a02f']];
+let _geoLinhas = null;
+function montarParapente(paleta, corSelete, u = VELA.u) {
+  const g = new THREE.Group(), asa = new THREE.Group(), corpo = new THREE.Group(); g.add(asa, corpo);
+  const vela = new THREE.Mesh(geoVela(paleta), materialVela(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 1, u)); vela.castShadow = true; vela.frustumCulled = false;
+  vela.customDepthMaterial = materialVela(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), 0, u);
+  const linhas = new THREE.LineSegments(_geoLinhas = _geoLinhas || geoLinhas(), materialVela(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.38 }), 0, u)); linhas.frustumCulled = false;
+  asa.add(vela, linhas); const selete = montarSelete(corSelete); corpo.add(selete.g); return { g, asa, corpo, vela, linhas, selete };
 }
 
 class Planador {
   constructor(cena) {
-    const m = montarPlanador(); this.g = m.g; this.pontasLocais = m.pontas; this.piloto = m.piloto; this.pose = 1; cena.add(this.g);
-    this.rastros = [new Rastro(cena), new Rastro(cena)];
+    Object.assign(this, montarParapente(PALETAS[0], '#e8552f')); cena.add(this.g);
+    const gente = new THREE.Group(); gente.position.y = -QUADRIL; this.corpo.add(gente); this.gente = gente;
+    this.turma = new Multidao(gente, 1, true); this.eu = this.turma.por({ x: 0, y: 0, z: 0, pose: POSE.parado, fase: 0.3, esc: 1, chapeu: 2, camisa: '#1f6f9f', calca: '#39404b', pele: '#d9a273', cabelo: '#2a1c14', acena: false });
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3();
-    this.v = 20; this.yaw = 0; this.pitch = 0; this.roll = 0; this.taxaYaw = 0;
-    this.estado = 'pousado';      // 'pousado' (no cume, antes de saltar) · 'voando'
-    this.termica = null; this.sopro = 0; this.ajuda = 0; this.vy = 0; this.rasante = 0;
-    this.aoSaltar = null;
+    this.v = 12; this.yaw = 0; this.pitch = 0; this.roll = 0; this.taxaYaw = 0; this.pendX = 0; this.pendZ = 0; this.vPX = 0; this.vPZ = 0; this.freio = [0, 0]; this.tremor = 0; this.sobeR = 0;
+    this.estado = 'pousado';      // 'pousado' (no chão) · 'decolando' · 'voando' · 'pousando'
+    this.infla = 0; this.tEstado = 0; this.termica = null; this.sopro = 0; this.ajuda = 0; this.vy = 0; this.rasante = 0;
+    this.aoSaltar = null; this.aoPousar = null; this.primeira = false; this.tPainel = 0;
   }
   get frente() { return new THREE.Vector3(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); }
   pousar(x, y, z, yaw) {
-    this.pos.set(x, y, z); this.yaw = yaw; this.pitch = 0; this.roll = 0; this.v = 0; this.vy = 0; this.estado = 'pousado'; this.termica = null;
-    this.rastros.forEach(r => r.limpar()); this.atualizarModelo(0, 0);
+    this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = this.roll = this.v = this.vy = this.sobeR = this.pendX = this.pendZ = this.vPX = this.vPZ = 0; this.estado = 'pousado'; this.infla = 0; this.termica = null; this.atualizarModelo(0, 0);
   }
   saltar() {
     if (this.estado !== 'pousado') return;
-    this.estado = 'voando'; this.v = 17; this.pitch = -0.32; this.vy = 0; Som.salto();
+    this.estado = 'decolando'; this.tEstado = 0; this.v = 0; this.vy = 0; Som.salto();
     if (this.aoSaltar) this.aoSaltar();
   }
+  tocarChao(alvo) { if (this.estado !== 'voando') return; this.estado = 'pousando'; this.tEstado = 0; this.alvoChao = alvo; }
 
-  // e: { x: curva (-1 esq · 1 dir), y: arfagem (1 = mergulha · -1 = sobe), sopro: bool, piloto: {yaw, pitch} ou null }
+  // e: { x: curva (-1 esq · 1 dir), y: arfagem (1 = acelera · -1 = freia e sobe), sopro: bool, piloto: {yaw, pitch} ou null }
   atualizar(dt, e, t, mundo) {
-    if (this.estado === 'pousado') { this.atualizarModelo(dt, t); return; }
+    this.tEstado += dt;
+    if (this.estado === 'pousado') { this.infla = Math.max(0, this.infla - dt * 0.8); this.atualizarModelo(dt, t); return; }
+    if (this.estado === 'decolando') {   // infla (1,3 s), corre morro abaixo e o chão some
+      const T = this.tEstado; this.infla = suave(0.1, 1.5, T); this.v = 7.5 * suave(0.7, 2.6, T);
+      this.pos.x -= Math.sin(this.yaw) * this.v * dt; this.pos.z -= Math.cos(this.yaw) * this.v * dt; const ch = mundo.piso(this.pos.x, this.pos.z) + QUADRIL;
+      this.pos.y = Math.max(ch, this.pos.y - dt * (T > 1.6 ? 1.2 : 9)); this.vel.set(-Math.sin(this.yaw) * this.v, 0, -Math.cos(this.yaw) * this.v);
+      if (T > 2.7 || (T > 1.9 && this.pos.y - ch > 0.8)) { this.estado = 'voando'; this.v = 10; this.pitch = -0.2; this.vy = 1.6; this.vPX = 0.5; }
+      this.atualizarModelo(dt, t); return;
+    }
+    if (this.estado === 'pousando') {   // freia, estola a um palmo do chão, dá uns passos
+      const ch = mundo.piso(this.pos.x, this.pos.z) + QUADRIL, h = this.pos.y - ch; this.folgaChao = h; this.roll *= Math.exp(-dt * 2); this.pitch *= Math.exp(-dt * 3); this.v += ((h > 1.2 ? 6.5 : h > 0.05 ? 4 : 0) - this.v) * dt * 1.4;
+      const al = Math.atan2(-(this.alvoChao.x - this.pos.x), -(this.alvoChao.z - this.pos.z)); if (h > 2) this.yaw += angDif(this.yaw, al) * dt * 0.7;
+      this.vel.set(-Math.sin(this.yaw) * this.v, -Math.min(2.4, 0.35 + h * 0.5), -Math.cos(this.yaw) * this.v); this.pos.addScaledVector(this.vel, dt); const c2 = mundo.piso(this.pos.x, this.pos.z) + QUADRIL; if (this.pos.y < c2 + 0.02) this.pos.y = c2;
+      if (this.pos.y <= c2 + 0.03 && this.v < 0.7) { this.estado = 'pousado'; this.v = 0; this.sobeR = 0; this.vel.set(0, 0, 0); if (this.aoPousar) this.aoPousar(); }
+      this.atualizarModelo(dt, t); return;
+    }
+    this.infla = 1;
     // --- comando: curva e arfagem (ou o piloto do vento, ou a espiral da térmica) ---
-    let rollAlvo = -e.x * 0.78, pitchAlvo = -0.05 - e.y * 0.42;
+    let rollAlvo = -e.x * 0.74, pitchAlvo = -0.05 - e.y * 0.42;
     const T = this.termica, emTermica = T && !e.x && !e.y && !e.piloto;
     if (e.piloto) {
-      const dy = angDif(this.yaw, e.piloto.yaw); rollAlvo = lim(dy * 1.6, -0.8, 0.8);
+      const dy = angDif(this.yaw, e.piloto.yaw); rollAlvo = lim(dy * 1.5, -0.8, 0.8);
       pitchAlvo = lim(e.piloto.pitch, -0.7, 0.35);
     } else if (emTermica) {
       // circula em volta do centro da coluna, num raio confortável (giro para a direita)
@@ -144,54 +153,69 @@ class Planador {
       rollAlvo = lim(angDif(this.yaw, Math.atan2(-Dx, -Dz)) * 1.5 - (this.v / R0) / 0.95, -0.85, 0.85);
       pitchAlvo = 0.02;
     }
-    if (e.sopro) pitchAlvo += 0.12;
-    if (this.v < 14) pitchAlvo = Math.min(pitchAlvo, -0.12);          // devagar demais: abaixa o bico
-    this.roll += (rollAlvo - this.roll) * Math.min(1, dt * 2.4);
-    this.pitch += (pitchAlvo - this.pitch) * Math.min(1, dt * 1.8);
+    if (e.sopro) pitchAlvo += 0.1;
+    if (this.v < 10) pitchAlvo = Math.min(pitchAlvo, -0.12);          // devagar demais: a vela avança e pega ar de novo
+    const roll0 = this.roll, v0 = this.v;
+    this.roll += (rollAlvo - this.roll) * Math.min(1, dt * 2.1);
+    this.pitch += (pitchAlvo - this.pitch) * Math.min(1, dt * 1.6);
     this.taxaYaw = this.roll * 0.95;
     this.yaw += this.taxaYaw * dt;
-    // --- energia: mergulhar acelera, subir freia ---
-    this.v += (-9.8 * Math.sin(this.pitch) - 0.16 * (this.v - 19)) * dt;
-    if (e.sopro) this.v -= 0.5 * dt;
-    if (T) this.v += (18 - this.v) * dt * 0.6;
-    this.v = lim(this.v, 12, 40);
+    // --- energia: acelerar desce, frear segura ---
+    this.v += (-7.5 * Math.sin(this.pitch) - 0.2 * (this.v - 13)) * dt;
+    if (e.sopro) this.v -= 0.4 * dt;
+    if (T) this.v += (12.5 - this.v) * dt * 0.6;
+    this.v = lim(this.v, 8.5, 27);
     // --- sustentação: térmicas, encostas, sopro; afunda devagar ---
-    let sobe = -1.15;
-    if (T) sobe += T.forca;
+    let sobe = -1.1;
+    if (T) sobe += T.forca * 0.8;
     sobe += mundo.encosta(this.pos);
-    if (e.sopro) { sobe += 5.2; this.sopro = Math.min(1, this.sopro + dt * 3); } else this.sopro = Math.max(0, this.sopro - dt * 2);
+    if (e.sopro) { sobe += 4.6; this.sopro = Math.min(1, this.sopro + dt * 3); } else this.sopro = Math.max(0, this.sopro - dt * 2);
     if (this.pos.y > 560) sobe -= (this.pos.y - 560) * 0.25;
-    // --- chão macio: o vento de baixo nunca deixa encostar ---
-    const f = this.frente, chaoAqui = mundo.piso(this.pos.x, this.pos.z, this.pos.y);
-    const adiante = Math.max(mundo.piso(this.pos.x + f.x * this.v * 1.2, this.pos.z + f.z * this.v * 1.2, this.pos.y + Math.min(this.vel.y, 0) * 1.2), mundo.piso(this.pos.x + f.x * this.v * 2.4, this.pos.z + f.z * this.v * 2.4, this.pos.y + Math.min(this.vel.y, 0) * 2.4));
+    // --- chão macio: o vento de baixo nunca deixa encostar (menos em cima do campo de pouso) ---
+    const f = this.frente, chaoAqui = mundo.piso(this.pos.x, this.pos.z, this.pos.y), livre = mundo.pouso ? mundo.pouso(this.pos) : 0;
+    const adiante = Math.max(mundo.piso(this.pos.x + f.x * this.v * 1.4, this.pos.z + f.z * this.v * 1.4, this.pos.y + Math.min(this.vel.y, 0) * 1.4), mundo.piso(this.pos.x + f.x * this.v * 2.9, this.pos.z + f.z * this.v * 2.9, this.pos.y + Math.min(this.vel.y, 0) * 2.9));
     const folga = this.pos.y - chaoAqui, folgaAdiante = this.pos.y - adiante;
     this.ajuda = 0;
-    if (folgaAdiante < 14) { const k = (14 - folgaAdiante) / 14; sobe += k * k * 16; this.pitch += (0.25 - this.pitch) * Math.min(1, dt * 2.5 * k); this.ajuda = k; }
-    if (folga < 8) { sobe += (8 - folga) * 2.2; this.ajuda = Math.max(this.ajuda, (8 - folga) / 8); }
-    this.rasante = 1 - suave(4, 30, folga);
-    this.vy += (sobe - this.vy) * Math.min(1, dt * 3);
+    if (folgaAdiante < 14) { const k = (14 - folgaAdiante) / 14 * (1 - livre); sobe += k * k * 16; this.pitch += (0.25 - this.pitch) * Math.min(1, dt * 2.5 * k); this.ajuda = k; }
+    if (folga < 8) { sobe += (8 - folga) * 2.2 * (1 - livre); this.ajuda = Math.max(this.ajuda, (8 - folga) / 8); }
+    this.rasante = 1 - suave(4, 30, folga); this.folga = folga;
+    // --- ar vivo: pequenas pancadas, mais fortes na térmica e no morro ---
+    const vivo = 0.35 + (T ? 1 : 0) + 0.7 * this.rasante; this.tremor += (vivo - this.tremor) * dt; const pan = perlin(t * 0.9, this.pos.x * 0.01) * this.tremor;
+    this.vy += (sobe + pan * 0.9 - this.vy) * Math.min(1, dt * 2.6);
     this.vel.set(f.x * this.v, f.y * this.v + this.vy, f.z * this.v);
-    this.pos.addScaledVector(this.vel, dt);
+    this.pos.addScaledVector(this.vel, dt); this.sobeR += (this.vel.y - this.sobeR) * Math.min(1, dt * 2);
     const minimo = mundo.piso(this.pos.x, this.pos.z, this.pos.y) + 2.6;
     if (this.pos.y < minimo) { this.pos.y = minimo; if (this.vel.y < 0) this.vy = Math.max(this.vy, 0); }
     // --- borda do mundo: o vento traz de volta, sem parede ---
     const borda = Math.max(Math.abs(this.pos.x), Math.abs(this.pos.z));
     this.voltando = borda > 820;
     if (this.voltando) { const alvo = Math.atan2(this.pos.x, this.pos.z); this.yaw += angDif(this.yaw, alvo) * dt * 0.9 * suave(820, 900, borda); }
+    // --- pêndulo: o corpo atrasa quando a vela gira ou muda de velocidade, e balança até parar ---
+    if (dt > 0) {
+      const aR = (this.roll - roll0) / dt, aV = (this.v - v0) / dt;
+      this.vPZ += (-aR * 1.1 + pan * 0.5 - this.pendZ * 7 - this.vPZ * 1.5) * dt; this.vPX += (-aV * 0.16 + pan * 0.5 + (e.sopro ? 0.5 : 0) - this.pendX * 6.5 - this.vPX * 1.4) * dt;
+      this.pendZ = lim(this.pendZ + this.vPZ * dt, -0.4, 0.4); this.pendX = lim(this.pendX + this.vPX * dt, -0.4, 0.4);
+    }
+    const br = Math.max(0, -e.y) * 0.6 + (e.sopro ? 0.35 : 0), puxa = lim(rollAlvo - this.roll * 0.4, -0.7, 0.7); this.freio[0] += (br + Math.max(0, puxa) - this.freio[0]) * Math.min(1, dt * 4); this.freio[1] += (br + Math.max(0, -puxa) - this.freio[1]) * Math.min(1, dt * 4);
     this.atualizarModelo(dt, t);
   }
 
   atualizarModelo(dt, t) {
-    const g = this.g; g.position.copy(this.pos);
-    g.rotation.set(0, 0, 0); g.rotation.order = 'YXZ';
-    const balanco = this.estado === 'pousado' ? Math.sin(t * 1.3) * 0.03 : Math.sin(t * 0.9) * 0.025 + this.sopro * Math.sin(t * 14) * 0.03;
-    g.rotation.y = this.yaw; g.rotation.x = this.pitch + (this.estado === 'pousado' ? 0.04 : 0); g.rotation.z = this.roll + balanco;
-    // piloto: de pé no cume, deitado em voo; o corpo pende um pouco para o lado da curva
-    this.pose += ((this.estado === 'pousado' ? 1 : 0) - this.pose) * Math.min(1, (dt || 0.016) * 2.5);
-    this.piloto.rotation.set(this.pose * Math.PI * 0.47, 0, -this.roll * 0.35 * (1 - this.pose));
+    const g = this.g, voando = this.estado === 'voando', noChao = this.estado === 'pousado' || (this.estado === 'decolando' && this.tEstado < 2.6) || (this.estado === 'pousando' && this.folgaChao < 1); g.position.copy(this.pos);
+    g.rotation.order = 'YXZ'; g.rotation.set(noChao ? 0 : this.pitch * 0.38, this.yaw, noChao ? 0 : this.roll * 0.92);
+    this.asa.rotation.set(voando ? -this.pendX * 0.55 : 0, 0, voando ? -this.pendZ * 0.5 : 0);
+    this.corpo.rotation.set(noChao ? 0 : this.pendX - this.pitch * 0.15, 0, noChao ? 0 : this.pendZ);
+    if (this.estado === 'pousando') { this.freio[0] += (1 - this.freio[0]) * dt * 1.5; this.freio[1] = this.freio[0]; } else if (this.estado === 'pousado') this.freio[0] = this.freio[1] = 0;
+    VELA.u.uInfla.value = this.infla; VELA.u.uFreio.value.set(this.freio[0], this.freio[1]); VELA.u.uMexe.value = 0.35 + this.tremor * 0.5 + (this.estado === 'decolando' ? 2 : 0);
+    const E = this.eu; E.pose = voando || (this.estado === 'pousando' && !noChao) ? POSE.piloto : this.estado === 'pousado' ? (this.infla > 0.2 ? POSE.segurar : POSE.parado) : this.v > 1.2 ? POSE.correr : POSE.segurar;
+    E.oi = lim(this.freio[1] - this.freio[0], -1, 1); E.chapeu = this.primeira ? 9 : 2; this.turma.atualizar(dt, g.position, null, 1e9);
+    this.selete.g.rotation.x = voando ? 0 : 0.12; this.selete.painel.visible = voando;
+    if ((this.tPainel -= dt) < 0 && this.primeira) { this.tPainel = 0.25; this.desenharPainel(); }
     g.updateMatrixWorld();
-    const lado = new THREE.Vector3(1, 0, 0).applyQuaternion(g.quaternion);
-    const forca = this.estado === 'voando' ? 0.25 + 0.75 * suave(16, 34, this.v) : 0;
-    this.pontasLocais.forEach((p, i) => this.rastros[i].atualizar(p.clone().applyMatrix4(g.matrixWorld), lado, forca));
+  }
+  desenharPainel() {
+    const { cv, tx } = this.selete, c = cv.getContext('2d'); c.fillStyle = '#c9d3c0'; c.fillRect(0, 0, 256, 160); c.fillStyle = '#1c241c'; c.textBaseline = 'top';
+    c.font = 'bold 20px sans-serif'; c.fillText('ALT', 12, 10); c.fillText('SUBIDA', 12, 84); c.fillText('KM/H', 164, 84); c.font = 'bold 48px sans-serif'; c.fillText(altitude(this.pos.y) + ' m', 12, 32); c.font = 'bold 44px sans-serif'; c.fillText((this.sobeR >= 0 ? '+' : '−') + Math.abs(this.sobeR).toFixed(1).replace('.', ','), 12, 106); c.fillText(Math.round(this.v * 3.6), 164, 106); tx.needsUpdate = true;
   }
 }
+const altitude = y => Math.round(y + 640);

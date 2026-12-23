@@ -128,6 +128,10 @@ const Som = (() => {
     cume() { [0, 2, 4, 5, 7, 9].forEach((g, i) => sino(grauHz(g, 12), 0.07, 3.2, i * 0.13)); sopro(200, 1400, 1.4, 0.06); },
     fim() { [0, 4, 7, 9, 11, 14].forEach((g, i) => sino(grauHz(g, 0), 0.07, 5.5, i * 0.18)); sopro(150, 1200, 3, 0.07); },
     respingo() { sopro(1600, 260, 1.1, 0.14); sopro(900, 3000, 0.5, 0.05, 0.1); [2, 4, 7].forEach((g, i) => sino(grauHz(g, 12), 0.04, 1.6, 0.15 + i * 0.1)); },
+    // bipe do variômetro: avisa que o ar está subindo, mais rápido quanto mais forte
+    bipe(sobe) { if (!ctx) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = 560 + Math.min(sobe, 8) * 70; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.016, t + 0.012); g.gain.setValueAtTime(0.016, t + 0.08); g.gain.linearRampToValueAtTime(0.0001, t + 0.12); o.connect(g); g.connect(seco); o.start(t); o.stop(t + 0.14); },
+    pano() { sopro(180, 900, 1.3, 0.16); sopro(700, 300, 0.4, 0.1, 0.9); },
+    palmas(vol = 0.05, dur = 3.2) { if (!ctx) return; const n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let k = 0; k < dur * 46; k++) { const a = Math.floor(Math.random() * (n - 900)), q = Math.min(1, a / n * 5) * (1 - a / n) * (0.4 + Math.random() * 0.6); for (let i = 0; i < 700; i++) d[a + i] += (Math.random() * 2 - 1) * Math.exp(-i / 110) * q; } } const s = ctx.createBufferSource(); s.buffer = b; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.7; const g = ctx.createGain(); g.gain.value = vol * 3; s.connect(f); f.connect(g); g.connect(seco); g.connect(envio); s.start(); },
     clique() { sino(grauHz(4, 12), 0.04, 0.8); },
     cachoeira(v) { if (ctx) aguaG.gain.setTargetAtTime(v * v * 0.09, ctx.currentTime, 0.4); },
     // a cada quadro: a brisa acompanha a velocidade; o sopro e o voo rasante deixam o vento mais presente

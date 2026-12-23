@@ -63,3 +63,10 @@ Sem relógio e sem queda: o vento de baixo nunca deixa o planador encostar no ch
 - `fonte/mundo.js`: ar (perspectiva azulada/dourada), céu com nuvens altas, água com reflexo das montanhas, chão pintado ponto a ponto, nuvens iluminadas.
 - Folhas detalhadas só perto da câmera (`Q.folhas`); chão e céu são desenhados por último para poupar o celular.
 - Conferir: `node ferramentas/aetherdrift/voar.mjs [celular]` (voo guiado nos 4 vales) e `node ferramentas/aetherdrift/fotos.mjs <pasta> [celular] [vales]`.
+
+## Parapente e vida nos vales (23/12/2026, v1.7)
+- `planador.js`: parapente no lugar da asa-delta (vela com gomos, linhas, selete, corrida de decolagem, pouso, balanço de pêndulo). C ou o botão do olho = visão do piloto.
+- `fotos.js` + `fonte/fotos/`: árvores e chão vindos de fotos (Poly Haven, CC0), geradas no Blender por `estudio/arvores.py`, `estudio/chao.py` e `estudio/juntar.py`.
+- `gente.js`: pessoas animadas. `situacoes.js`: piquenique, festa, casamento, pesca, lavoura, camping, pipas e futebol, pastor, praia, campo de pouso, balões, caiaques, outros parapentes e o amigo que voa ao lado.
+- Depois do último cume a seta aponta o campo de pouso; pousar devolve o botão "subir e decolar de novo".
+- Conferir: `voar.mjs [pc|celular] [vales]` (inclui o pouso), `olhar.mjs <pasta> <vale> <vistas>` (fotos de cada situação), `custo.mjs` (peso de um quadro), `fps.mjs` (rodar sozinho).
