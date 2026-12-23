@@ -53,7 +53,7 @@ button,a{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text
 </head>
 <body>
 <canvas id="cv" aria-label="Tabuleiro. Toque nas peças para girá-las e levar a luz a todas as flores e lanternas."></canvas>
-<a class="ic" id="bk" href="../../index.html" aria-label="Voltar para a tela inicial" title="Voltar" hidden><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></a>
+<a class="ic" id="bk" href="../../index.html" aria-label="Voltar para a tela inicial" title="Voltar"><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></a>
 <div id="top"><b class="ser" id="ln"></b><span id="lc"></span></div>
 <div id="msg" class="ser" role="status" aria-live="polite"></div>
 <button id="nx" class="ser">Seguir</button>
@@ -513,6 +513,6 @@ function frame(ts){
 carregar(S.n);resize();requestAnimationFrame(frame);
 if(location.hostname=='localhost'||location.hostname=='127.0.0.1')window.__lz={get info(){return info},G:()=>G,resolver(){G.tiles.forEach(t=>{t.r=(t.r+3&~3)});marcar(true)},ir:carregar,tc:()=>tc};
 </script>
-<script src="../../js/versao.js" data-v="3"></script>
+<script src="../../js/versao.js" data-v="4"></script>
 </body>
 </html>
