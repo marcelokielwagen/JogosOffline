@@ -22,9 +22,8 @@ await p.av('for(const g of __morro.W.guardas)if(g.lado){g.hp=1;g.fim=.1}'); cons
 if (parte === '4') {
   await p.vp(844, 390, true, 2); await p.av('__morro.comecar(10)'); await ate(/abertura/); await ate(/mirar/); await dorme(1200); await p.foto(`${d}/t-deitado.png`);
 }
-if (parte === '5') {   // canhões: torre derrubada perde o canhão; o último sempre sobra; tiro pelo anel com o dedo
+if (parte === '5') {   // torre derrubada perde o canhão; o último sempre sobra
   await p.av('__morro.comecar(0)'); await ate(/abertura/); await ate(/mirar/); await dorme(300);
-  await T('touchStart', [{ x: 300, y: 420 }]); for (let i = 1; i <= 10; i++) { await T('touchMove', [{ x: 300 - 17.6 * i, y: 420 + 3.2 * i }]); await dorme(25); } await dorme(1300); console.log('mira', JSON.stringify(await p.av('__morro.J.mira'))); await p.foto(`${d}/t-anel.png`); await T('touchEnd', []); let mx = 0; for (let i = 0; i < 40; i++) { mx = Math.max(mx, await p.av('__morro.W.tiros.length')); await dorme(40); } console.log('tiros no ar pelo dedo', mx); await ate(/mirar|fim/, 200);
   const cai = () => p.av('(()=>{const W=__morro.W,m=W.arma(0);W.quem=1;for(let y=m.y+20;y<640;y+=40)W.explodir(m.x,y,{R:70,dano:300});return W.armas(0).length})()'); await cai(); await dorme(3000); console.log('após 1ª torre cair:', await p.av('__morro.W.armas(0).length')); await cai(); await dorme(3500); console.log('após a 2ª:', await p.av('JSON.stringify(__morro.W.armas(0).map(m=>[m.x,Math.round(m.y),m.vy]))')); await p.foto(`${d}/t-caiu.png`);
 }
 console.log('parte', parte, [...new Set(p.erros)].slice(0, 5).join('\n') || 'sem erros'); p.fim();

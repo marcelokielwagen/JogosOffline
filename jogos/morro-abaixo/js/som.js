@@ -44,6 +44,10 @@ export function criarSom(prefs) {
     disparo(s, t) { tom(s, t, .5, 150, 30, 1.3); sopro(s, t, .06, 'highpass', 2400, 1200, .5, .8); sopro(s, t, .7, 'lowpass', 3000, 110, .6, 1.2); sopro(s, t + .32, .07, 'bandpass', 2300, 1300, 6, .2); sopro(s, t + .46, .06, 'bandpass', 1700, 900, 6, .22); },
     metal(s, t, f) { const b = r(190, 330); for (const [m, v] of [[1, .3], [2.76, .2], [5.4, .1]]) tom(s, t, r(.25, .5), b * m, b * m * .98, v * f, 'triangle'); sopro(s, t, .12, 'bandpass', r(1400, 2600), 700, 2, .6 * f); },
     vidro(s, t, f) { sopro(s, t, .08, 'highpass', 4200, 2600, .7, .5 * f); for (let i = 0; i < 8; i++) { const q = r(2400, 5600); tom(s, t + r(0, .35), r(.05, .16), q, q * .97, .07 * f); } },
+    estouro(s, t) { sopro(s, t, .07, 'highpass', 1500, 700, .6, 1.1); tom(s, t, .1, 620, 160, .5); },
+    caixa(s, t) { for (const [i, f] of [[0, 392], [.09, 523], [.18, 659]]) tom(s, t + i, .22, f, f, .14, 'square', .005); sopro(s, t, .1, 'bandpass', 1100, 500, 2, .6); },
+    passo(s, t, f) { sopro(s, t, .06, 'lowpass', 900, 250, .8, .5 * f); },
+    jato(s, t) { sopro(s, t, 2.6, 'bandpass', 420, 1500, .8, 1.1, 1.1); tom(s, t, 2.4, 190, 90, .22, 'sawtooth', 1); },
     duplica(s, t) { for (const [i, f] of [[0, 523], [.07, 784], [.14, 1047], [.21, 1568]]) for (const k of [.996, 1.004]) tom(s, t + i, .45, f * k, f * k, .13, 'triangle', .01); sopro(s, t, .5, 'bandpass', 600, 4200, 2, .4, .2); },
     agua(s, t) { sopro(s, t, .9, 'bandpass', 900, 2600, .8, .8, .03); tom(s, t, .3, 180, 60, .4); },
     trovao(s, t, f) { sopro(s, t, 4.5, 'lowpass', 420, 42, .6, 1.5 * f, .08); sopro(s, t + .5, 3.6, 'lowpass', 200, 40, .6, 1.1 * f, .5); sopro(s, t, .3, 'bandpass', 1500, 300, .6, .35 * f); },
@@ -61,14 +65,15 @@ export function criarSom(prefs) {
   function ambiente(c) {
     cen = c; if (!A) return; for (const n of ambNos) { if (n.stop) n.stop(); n.disconnect(); } ambNos = []; clearInterval(laco);
     const leito = (tipo, f, q, vol, vel, onda) => { const n = A.createBufferSource(), fi = A.createBiquadFilter(), g = A.createGain(), o = A.createOscillator(), og = A.createGain(); n.buffer = ru; n.loop = true; n.playbackRate.value = r(.7, 1); fi.type = tipo; fi.frequency.value = f; fi.Q.value = q; g.gain.value = vol; o.frequency.value = vel; og.gain.value = vol * onda; o.connect(og).connect(g.gain); n.connect(fi).connect(g).connect(amb); n.start(); o.start(); ambNos.push(n, o, g); };
-    const V = { vale: .05, costa: .05, neve: .15, areia: .12, chuva: .13 }[c]; leito('lowpass', 420, .5, V, .07, .5); leito('bandpass', c === 'neve' ? 720 : 520, 3, V * .5, .11, .8);
+    const V = { vale: .05, costa: .05, neve: .15, areia: .12, chuva: .13, vulcao: .16, lua: .03 }[c] || .06; leito('lowpass', 420, .5, V, .07, .5); leito('bandpass', c === 'neve' ? 720 : 520, 3, V * .5, .11, .8);
     if (c === 'costa') { leito('lowpass', 900, .4, .16, .12, .85); leito('highpass', 2600, .4, .03, .12, .9); }
+    if (c === 'vulcao') leito('lowpass', 130, .8, .5, .2, .5);
     if (c === 'chuva') { leito('highpass', 1700, .4, .11, .05, .15); leito('bandpass', 700, .5, .12, .09, .2); }
     laco = setInterval(() => {
       if (document.hidden || Math.random() > .42) return; const t = A.currentTime + .02, g = A.createGain(), p = A.createStereoPanner(), e = A.createGain(); e.gain.value = prefs.som ? .4 : 0; p.pan.value = r(-.8, .8); g.connect(p).connect(amb); g.connect(e).connect(eco); setTimeout(() => { g.disconnect(); e.disconnect(); }, 4000);
       if (c === 'vale') { const f = r(2300, 4200), n = 2 + (Math.random() * 5 | 0); for (let i = 0; i < n; i++) tom(g, t + i * r(.09, .15), .08, f * r(.9, 1.15), f * r(.85, 1.2), .05, 'sine', .02); }
       else if (c === 'costa') for (let i = 0; i < 3; i++) tom(g, t + i * .34, .28, 1250, 780, .035, 'triangle', .05);
-      else if (c !== 'chuva') sopro(g, t, 2.6, 'bandpass', 380, 900, 6, .16, 1.2);
+      else if (c !== 'chuva' && c !== 'lua') sopro(g, t, 2.6, 'bandpass', 380, 900, 6, .16, 1.2);
     }, 1900);
   }
   // música própria, sorteada na hora: batida seca, baixo pulsante e notas curtas de sintetizador
