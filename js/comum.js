@@ -59,7 +59,6 @@ const JO = (() => {
     const ps = carregar('pinballShow', null), pz = carregar('ponteZero', null);
     let na = null, naFeitas = 0; try { na = JSON.parse(localStorage.getItem('nascente.v2')) || JSON.parse(localStorage.getItem('nascente.v1')); naFeitas = new Set(na ? (na.feitas || [na.concluidas || []]).flat() : []).size; } catch (e) {}
     let lz = null; try { lz = JSON.parse(localStorage.getItem('luzzen.v1')); } catch (e) {}
-    let hb = null; try { hb = JSON.parse(localStorage.getItem('hushbell.v1')); } catch (e) {}
     let zn = {}; try { const x = JSON.parse(localStorage.getItem('zen.v1')); zn = (x && x.feitas) || {}; } catch (e) {}
     const znJ = j => `${['facil', 'medio', 'dificil'].reduce((a, d) => a + String(zn[j + '/' + d] || '').split('1').length - 1, 0)} de 150`;
     let la = null; try { la = JSON.parse(localStorage.getItem('cozinha-da-le.v1')); } catch (e) {}
@@ -77,7 +76,6 @@ const JO = (() => {
       ['Galatic Pinball', [['Recorde de pontos', ps && ps.melhor ? ps.melhor.toLocaleString('pt-BR') : 0], ['Partidas', ps ? ps.jogos : 0]]],
       ['Soldier Survivor', [['Recorde de eliminações', pz ? pz.melhor : 0], ['Vitórias', pz ? `${pz.vitorias || 0} de ${pz.jogos}` : '–'], ['Chefes vencidos', pz && pz.medalhas ? `${Object.keys(pz.medalhas).length} de 13` : '0 de 13']]],
       ['Nascente', [['Fases concluídas', `${naFeitas} de 800`]]],
-      ['Hushbell', [['Monumentos', `${hb && hb.feitos ? Math.min(16, hb.feitos) : 0} de 16`]]],
       ['Luz Zen', [['Fases acesas', `${lz && Array.isArray(lz.done) ? lz.done.length : 0} de 400`]]],
       ['Cozinha da Le', [['Pedidos servidos', la && la.st ? la.st.pedidos || 0 : 0], ['Nível', la ? la.nivel || 1 : 1], ['Fantasias vistas', `${la && la.st && Array.isArray(la.st.vistas) ? Math.max(0, la.st.vistas.length - 1) : 0} de 11`]]],
       ['Ache-me', [['Cenários resolvidos', `${new Set(Object.keys((kl && kl.casos) || {}).map(k => k.split(':')[0])).size} de 100`], ['Estrelas', `${Object.values((kl && kl.casos) || {}).reduce((a, n) => a + (n.e || 0), 0)} de 900`], ['Moedas', `${(kl && kl.moedas) || 0}`]]],
