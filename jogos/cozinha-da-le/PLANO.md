@@ -42,3 +42,11 @@ Personagens no balcão: **Cão 1** (cocker ruivo e branco, à esquerda), **perso
 - **Final:** os quatro abraçados (`desenhaFim`); o botão chama `recomeca()`: mesa nova, dificuldade menor, moedas, nível e comidas liberadas continuam. Salvo em `st.cena`, `st.feitos`, `st.finais`, `st.lib`.
 - **Animação:** molas na cabeça, orelhas e pilhas; refeição em 4 mordidas (até `COME`).
 - **Som:** `oficinaDeSons` calcula tudo num processo separado; `Som` só toca. Nenhum arquivo de áudio.
+
+## 23/12/2026 — México, cardápios típicos, fumaça e pratos especiais (v2.1)
+- **Viagem:** cozinha → praia → Alpes chilenos → **México** → cozinha. Atalho para visitar um cenário: `index.html?cena=mexico` (ou `alpes`, `praia`, `cozinha`); mantém moedas e nível, mas recomeça a mesa.
+- **Cardápio por cenário (`MENU`):** Alpes só com 8 comidas chilenas, México só com 8 mexicanas (começa com 5 e libera uma a cada 2 pedidos). Cozinha e praia seguem com as 21 de sempre.
+- **Prato especial (`ESPECIAIS`):** a cada 3 pedidos alguém pede um; borda dourada, fogo/faísca, chiado, paga em dobro e dá 2 gemas.
+- **Fumaça (`vapor`, `nuvem`, `fumo`):** mais forte nas sopas (`quente` em `COMIDAS`), nenhuma nas frias (`FRIAS`); chaminé nos Alpes e vulcão no México.
+- **Fantasias típicas:** mariachi só no México, poncho andino só nos Alpes (`cena` em `ROUPAS`).
+- **Som:** trompetes, grilos e chiado de chapa.
