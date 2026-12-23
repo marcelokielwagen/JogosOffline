@@ -29,7 +29,7 @@ const X = criarConexoes({
   salvar: s => { j.salvaAte = Math.max(j.salvaAte, F.relogio + s); },
   explodir: (n, espera) => {
     COMETA.volta = F.relogio + espera;
-    cena.explodir(); cena.evento('explosao'); som.efeito('explosao'); JO.vibrar(200);
+    cena.explodir(); cena.evento('explosao'); if (!calmo) lenta = .28; som.efeito('explosao'); JO.vibrar(200);
     F.bolasBonus(COMETA.x, COMETA.y, Math.min(n, Math.max(1, 6 - F.bolas.length)));
   },
   fase: (i, nivel) => { if (!cena) return; cena.evento('fase', { i }); som.fase(i); if (j.estado === 'jogando') som.efeito('fase'); },
@@ -206,22 +206,25 @@ pintarMusica();
 document.addEventListener('visibilitychange', () => som.pausar(document.hidden));
 
 // ---------- Laço de cada quadro ----------
-let ultimo = performance.now(), acumulado = 0;
+let ultimo = performance.now(), acumulado = 0, lenta = 1;      // lenta < 1: câmera lenta logo depois da explosão do cometa
 function quadro(agora) {
-  const dt = Math.min(.05, (agora - ultimo) / 1000);
+  const dt = Math.max(0, Math.min(.05, (agora - ultimo) / 1000));      // o primeiro quadro pode vir com hora anterior à da abertura
   ultimo = agora;
   som.pausar(parado());
   som.energia(cena.energia());
   if (!parado()) {
-    acumulado += dt * ESCALA;
+    lenta = Math.min(1, lenta + dt * (lenta < .4 ? .16 : 1.6));
+    acumulado += dt * ESCALA * lenta;
     const antes = F.relogio;
     while (acumulado >= PASSO) { F.passo(PASSO); acumulado -= PASSO; }
     if (F.bolas.some(b => !b.naMola)) X.passar(F.relogio - antes);   // com a bola no lançador, os tempos esperam
   } else { apertar('E', false); apertar('D', false); F.soltar(); }
+  som.rolar(parado() || j.estado !== 'jogando' ? [] : F.bolas);
   if (msgAte && agora > msgAte) tirarMsg();
   placar();
   cena.atualizar(F, X, som.batida());
   requestAnimationFrame(quadro);
 }
+if (location.search.includes('manifest')) window.__pinball = { F, X, cena, som, COMETA };     // só para os testes
 placar();
 requestAnimationFrame(quadro);

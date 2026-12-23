@@ -1,6 +1,7 @@
 // Efeitos do Galatic Pinball: só aparecem quando a bola bate ou completa alguma coisa (explosões de cor, ondas no chão,
 // anéis, rastro da bola, fogos e um tremor leve). Nada pisca sozinho: o dono achou luz piscando muito incômoda.
 import * as THREE from 'three';
+import { texturaAnel } from './modelagem.js';
 
 // Cores de cada fase: [principal, segunda, terceira]
 export const PALETAS = [
@@ -45,7 +46,7 @@ export function criarEfeitos(cena, P, W, H) {
   const rastro = (v, hex, s) => { for (let i = 0; i < 2; i++) solta(v.x + aleat(-2, 2), v.y + aleat(-2, 2), v.z + aleat(-2, 2), aleat(-5, 5), aleat(0, 8), aleat(-5, 5), hex, aleat(.2, .42), s, 0); };
 
   // ---------- Anéis de choque ----------
-  const geoA = new THREE.RingGeometry(.88, 1, 56), aneis = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(geoA, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; m.userData.movel = true; m.renderOrder = 6; cena.add(m); return { m, t: 9, r: 60 }; });
+  const geoA = new THREE.PlaneGeometry(2, 2), aneis = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(geoA, new THREE.MeshBasicMaterial({ map: texturaAnel(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.visible = false; m.userData.movel = true; m.renderOrder = 6; cena.add(m); return { m, t: 9, r: 60 }; });
   let proxA = 0;
   function anel(v, hex, r = 60) { const a = aneis[proxA]; proxA = (proxA + 1) % aneis.length; a.t = 0; a.r = r; a.m.position.copy(v); a.m.material.color.setHex(hex); a.m.visible = true; }
 
@@ -65,19 +66,12 @@ export function criarEfeitos(cena, P, W, H) {
   chao.rotation.x = -Math.PI / 2; chao.position.copy(P(185, 470, 1.2)); chao.userData.movel = true; chao.renderOrder = 1; cena.add(chao);
   function impacto(x, y, f = 1, t = uC.t.value) { imp[proxI].set(x - 185, y - 470, t, f); proxI = (proxI + 1) % IMP; }
 
-  // ---------- Fundo: nebulosa viva e estrelas em velocidade ----------
-  const uF = { t: { value: 0 }, c1: { value: paleta[0] }, c2: { value: paleta[1] } };
-  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: uF, depthTest: false, depthWrite: false,
-    vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy, .9999, 1.); }',
-    fragmentShader: 'varying vec2 v; uniform float t; uniform vec3 c1, c2; void main(){ vec2 q = v * 2.2; float n = sin(q.x * 1.7 + t * .25) + sin(q.y * 2.1 - t * .2) + sin((q.x + q.y) * 2.6 + t * .3 + sin(q.x * 3. - t * .4)) + sin(length(q) * 3. - t * .5); n = n * .125 + .5; vec3 c = mix(vec3(.03, .02, .10), c1 * .12, smoothstep(.35, .95, n)) + c2 * .06 * smoothstep(.6, 1., sin(n * 9. + t * .2) * .5 + .5); gl_FragColor = vec4(c * .9, 1.); }',
-  }));
-  fundo.frustumCulled = false; fundo.renderOrder = -20; fundo.userData.movel = true; cena.add(fundo);
+  // ---------- Estrelas em velocidade (a galáxia do fundo fica em realismo.js) ----------
   const NE = 520, pe = new Float32Array(NE * 3), fe = new Float32Array(NE); for (let i = 0; i < NE; i++) { const a = Math.random() * 6.283, r = 270 + Math.random() * 700; pe[i * 3] = Math.cos(a) * r; pe[i * 3 + 1] = Math.sin(a) * r * .7 + 60; pe[i * 3 + 2] = 0; fe[i] = Math.random(); }
   const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(pe, 3)); ge.setAttribute('f', new THREE.BufferAttribute(fe, 1));
   const uE = { t: { value: 0 }, escala: matP.uniforms.escala, c: { value: paleta[1] } };
   const estrelas = new THREE.Points(ge, new THREE.ShaderMaterial({ uniforms: uE, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-    vertexShader: 'attribute float f; uniform float t, escala; varying float k; void main(){ float u = fract(f + t * (.06 + f * .05)); vec4 p = modelViewMatrix * vec4(position.x, position.y, -1500. + u * 2300., 1.); k = smoothstep(0., .2, u) * smoothstep(1., .85, u); gl_PointSize = (2. + f * 5.) * escala / max(1., -p.z); gl_Position = projectionMatrix * p; }',
+    vertexShader: 'attribute float f; uniform float t, escala; varying float k; void main(){ float u = fract(f + t * (.06 + f * .05)); vec4 p = modelViewMatrix * vec4(position.x, position.y, -1500. + u * 2300., 1.); k = smoothstep(0., .2, u) * smoothstep(1., .85, u); gl_PointSize = (1.2 + f * f * 3.4) * escala / max(1., -p.z); gl_Position = projectionMatrix * p; }',
     fragmentShader: 'uniform vec3 c; varying float k; void main(){ float d = max(0., 1. - length(gl_PointCoord - .5) * 2.); gl_FragColor = vec4(mix(vec3(1.), c, .4) * d * d * k * 1.5, 1.); }' }));
   estrelas.frustumCulled = false; estrelas.userData.movel = true; estrelas.renderOrder = -10; cena.add(estrelas);
 
@@ -89,10 +83,10 @@ export function criarEfeitos(cena, P, W, H) {
   const tremer = f => { tremor = Math.min(4, tremor + f * calmo * .6); };
   function fogos(n, agora) { for (let i = 0; i < n; i++) fila.push({ t: agora + i * .16 + Math.random() * .2, v: P(aleat(30, 370), aleat(20, 420), aleat(120, 240)) }); }
   return {
-    estourar, anel, impacto, rastro, tremer, fogos, paleta,
+    estourar, anel, impacto, rastro, tremer, fogos, paleta, escala: matP.uniforms.escala, semReflexo: [chao, estrelas],
     fase(i) { PALETAS[i].forEach((h, k) => alvo[k].setHex(h)); },
     atualizar(t, dt, altura) {
-      uC.t.value = t; chao.visible = imp.some(v => t - v.z < 1.15); uF.t.value = uE.t.value = t * .6; matP.uniforms.escala.value = altura;
+      uC.t.value = t; chao.visible = imp.some(v => t - v.z < 1.15); uE.t.value = t * .45; matP.uniforms.escala.value = altura;
       paleta.forEach((c, k) => c.lerp(alvo[k], Math.min(1, dt * 1.6)));
       for (let i = fila.length - 1; i >= 0; i--) if (t > fila[i].t) { estourar(fila[i].v, 46, 190, null, 11, 120); fila.splice(i, 1); }
       let vivas = 0;

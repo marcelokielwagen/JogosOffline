@@ -1,5 +1,6 @@
 // Planetas e cometa do Galatic Pinball (texturas e relevo criados por código, sem arquivos externos).
 import * as THREE from 'three';
+import { texturaAnel } from './modelagem.js';
 
 // ---------- Ruído suave (para nuvens, continentes e rochas) ----------
 function grade(semente) {
@@ -127,7 +128,7 @@ export function criarCometa(raio) {
   const fogo = new THREE.Points(ge, new THREE.PointsMaterial({ map: tex, size: 22, transparent: true, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false })); fogo.frustumCulled = false; fogo.visible = false;
   const pedras = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(raio * .26, 1), new THREE.MeshStandardMaterial({ color: 0x4a4e5c, roughness: .9, flatShading: true, emissive: 0xff5a10, emissiveIntensity: .5 }), 26); pedras.visible = false; pedras.castShadow = true; pedras.frustumCulled = false;
   const pvel = Array.from({ length: 26 }, () => { const a = Math.random() * 6.28, s = 60 + Math.random() * 150; return [Math.cos(a) * s, 120 + Math.random() * 200, Math.sin(a) * s, Math.random() * 8]; });
-  const onda2 = new THREE.Mesh(new THREE.RingGeometry(.86, 1, 64), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); onda2.rotation.x = -Math.PI / 2; onda2.visible = false;
+  const onda2 = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: texturaAnel(), color: 0xffc070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); onda2.rotation.x = -Math.PI / 2; onda2.visible = false;
   const efeitos = new THREE.Group(); efeitos.add(fogo, pedras, onda2);
   let tExp = -1; const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(), um = new THREE.Vector3(), p3 = new THREE.Vector3();
 

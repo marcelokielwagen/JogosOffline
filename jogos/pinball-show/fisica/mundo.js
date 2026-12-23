@@ -136,7 +136,7 @@ export function criarFisica(aoEvento) {
         p.est.flash = .14;
         B.bateu = M.relogio;
         ev('estilingue', { x: c.qx, y: c.qy });
-      } else if (forca > 220) ev('batida', { forca, x: c.qx });
+      } else if (forca > 220) ev('batida', { forca, x: c.qx, y: c.qy, andar });
     }
     for (const u of BUMPERS) {
       if (u.andar !== andar) continue;

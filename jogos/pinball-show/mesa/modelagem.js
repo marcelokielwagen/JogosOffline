@@ -99,6 +99,9 @@ export function fundir(grupo) {
     grupo.add(novo);
   }
 }
+// anel de choque com borda macia (textura única, usada em todas as ondas)
+let anelT = null;
+export const texturaAnel = () => anelT || (anelT = tela(256, 256, g => { const q = g.createRadialGradient(128, 128, 60, 128, 128, 128); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.55, 'rgba(255,255,255,.10)'); q.addColorStop(.86, 'rgba(255,255,255,.55)'); q.addColorStop(.92, 'rgba(255,255,255,1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 256, 256); }));
 export const bola = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; return m; };
 export const caixaArred = (w, h, d, r, mat) => {
   const s = new THREE.Shape(), x = w / 2 - r, y = h / 2 - r;

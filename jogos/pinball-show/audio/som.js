@@ -280,8 +280,24 @@ export function criarSom(permitido) {
     const [quanto, som] = EF[nome]; lugar = Math.max(-.6, Math.min(.6, x * .6)); som(t, i);
     if (quanto) { abaixa.gain.cancelScheduledValues(t); abaixa.gain.setTargetAtTime(1 - quanto, t, .006); abaixa.gain.setTargetAtTime(1, t + .07 + quanto * .12, .11); }
   }
+  // ---------- Bola rolando: ronco baixo na madeira, chiado metálico nos trilhos e canos ----------
+  let rola = null;
+  function rolar(bolas) {
+    if (!pode()) return;
+    if (!rola) {
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createBiquadFilter(), g = ctx.createGain(), gm = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+      s.buffer = ruido; s.loop = true; f.type = 'lowpass'; f.Q.value = 2.5; a.type = 'bandpass'; a.Q.value = 7; g.gain.value = gm.gain.value = 0;
+      s.connect(f); f.connect(g); g.connect(p); s.connect(a); a.connect(gm); gm.connect(p); p.connect(efeitos); s.start(); rola = { s, f, a, g, gm, p };
+    }
+    let v = 0, metal = 0, x = 185;
+    for (const b of bolas) { if (b.naMola || b.presa) continue; const q = b.trilha ? Math.abs(b.trilha.cinem || b.v) : Math.hypot(b.vx, b.vy); if (q > v) { v = q; x = b.x; metal = b.trilha && b.trilha.nome !== 'lancador' ? 1 : 0; } }
+    const t = ctx.currentTime, k = Math.min(1, v / 1500);
+    rola.g.gain.setTargetAtTime(k * (metal ? .10 : .26), t, .05); rola.f.frequency.setTargetAtTime(110 + k * 520, t, .05);
+    rola.gm.gain.setTargetAtTime(metal * (.05 + k * .16), t, .04); rola.a.frequency.setTargetAtTime(1500 + k * 2400, t, .06);
+    if (rola.p.pan) rola.p.pan.setTargetAtTime(Math.max(-.6, Math.min(.6, (x - 185) / 185 * .6)), t, .05);
+  }
   return {
-    acordar, pausar, efeito,
+    acordar, pausar, efeito, rolar,
     fase(i) { if (i !== fase) destaque = Math.floor(passo / 16); fase = i; if (ctx) { prepararDisco(i); prepararDisco((i + 1) % 6); } },
     energia(e) { energia = e; },
     musica(sim) { ligada = sim; if (musica) musica.gain.setTargetAtTime(sim ? .5 : 0, ctx.currentTime, .1); },
