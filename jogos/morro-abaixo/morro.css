@@ -10,6 +10,9 @@ h1,h2{font-family:var(--serifa);font-weight:700;line-height:1;text-wrap:balance}
 #hud,#baixo{position:fixed;left:0;right:0;opacity:0;pointer-events:none;transition:opacity .3s}
 .jogando #hud,.jogando #baixo{opacity:1}
 #hud{top:0;padding:calc(10px + env(safe-area-inset-top)) 14px 26px;display:grid;grid-template-columns:1fr 44px 1fr;gap:4px 12px;align-items:center;background:linear-gradient(#17120c8c,#17120c00)}
+#mapa{grid-column:1/-1;justify-self:center;width:min(360px,86vw);height:52px;border-radius:8px;background:#17120c66;touch-action:none}.jogando #mapa{pointer-events:auto}
+#vento{grid-column:1/-1;text-align:center;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000c}
+.barra{display:flex;justify-content:center;align-items:end;gap:8px}.anda{width:46px;height:56px;border-radius:10px;background:#2b241be0;box-shadow:inset 0 0 0 1.5px #f3ead833;font-size:18px;touch-action:none}.jogando .anda{pointer-events:auto}.anda:disabled{opacity:.4}
 .lado span{display:block;font:700 14px/1.3 var(--serifa);text-shadow:0 1px 3px #000a}
 .dir{text-align:right}
 .vida{height:12px;border-radius:3px;background:#0009;overflow:hidden;box-shadow:0 0 0 1.5px #f3ead866}
@@ -23,19 +26,19 @@ h1,h2{font-family:var(--serifa);font-weight:700;line-height:1;text-wrap:balance}
 #baixo{bottom:0;padding:34px 10px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#17120c00,#17120cb8);text-align:center}
 #dica{min-height:21px;margin-bottom:8px;opacity:0;transition:opacity .2s;text-shadow:0 1px 4px #000}
 #dica.on{opacity:1}
-#cartas{display:flex;justify-content:center;gap:8px}
-.carta{position:relative;width:66px;padding:8px 2px 6px;border-radius:10px;background:#2b241be0;box-shadow:inset 0 0 0 1.5px #f3ead833;transition:transform .18s var(--curva),opacity .2s}
+#cartas{display:flex;justify-content:center;gap:5px}
+.carta{position:relative;width:54px;padding:8px 2px 6px;border-radius:10px;background:#2b241be0;box-shadow:inset 0 0 0 1.5px #f3ead833;transition:transform .18s var(--curva),opacity .2s}
 .jogando .carta{pointer-events:auto}
 .carta svg{width:30px;height:30px;fill:#cbbd9f}
 .carta .l{fill:none;stroke:#2b241b;stroke-width:2}.carta .t{fill:none;stroke:#cbbd9f;stroke-width:4}
-.carta span{display:block;font-size:13px}
+.carta span{display:block;font-size:12px}
 .carta em{position:absolute;top:3px;right:6px;font:700 13px/1 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .carta[aria-pressed=true]{background:var(--osso);color:var(--couro);transform:translateY(-6px)}
 .carta[aria-pressed=true] svg{fill:#6a5334}.carta[aria-pressed=true] .l{stroke:var(--osso)}.carta[aria-pressed=true] .t{stroke:#6a5334}
 .carta:disabled{opacity:.5;cursor:default}
 
 #ajuda p{background:#17120cb3;border-radius:12px;padding:10px 14px}
-#ajuda{position:fixed;left:50%;top:50%;width:min(320px,84vw);transform:translateX(-50%);text-align:center;pointer-events:none;font-size:17px;text-shadow:0 1px 5px #000}
+#ajuda{position:fixed;left:50%;top:30%;width:min(320px,84vw);transform:translateX(-50%);text-align:center;pointer-events:none;font-size:17px;text-shadow:0 1px 5px #000}
 #ajuda i{display:block;width:34px;height:34px;margin:0 auto 56px;border-radius:50%;background:#f3ead8cc;box-shadow:0 0 0 8px #f3ead844;animation:puxa 1.9s var(--curva) infinite}
 @keyframes puxa{0%{transform:translateY(0);opacity:0}15%{opacity:1}75%{transform:translateY(46px);opacity:1}100%{transform:translateY(46px);opacity:0}}
 #aviso{position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s var(--curva);padding:0 20px}
@@ -49,7 +52,7 @@ h1,h2{font-family:var(--serifa);font-weight:700;line-height:1;text-wrap:balance}
 .volta{margin-right:auto;color:inherit;text-decoration:none;padding:11px 14px 11px 0;font-weight:600}
 .bolsa{font-weight:600}.bolsa span{color:var(--latao);font:700 20px/1 var(--serifa);font-variant-numeric:tabular-nums}
 .marca{text-align:center;padding:0 24px;margin-bottom:auto}
-.marca h1{font-size:clamp(58px,17vw,120px);letter-spacing:-.02em;text-shadow:0 3px 24px #0009}
+.marca h1{font-size:clamp(46px,13vw,112px);letter-spacing:-.02em;text-shadow:0 3px 24px #0009}
 .marca p{max-width:30ch;margin:10px auto 0;font-size:17px;text-shadow:0 1px 6px #000c;text-wrap:balance}
 #lista{display:flex;gap:10px;overflow-x:auto;padding:8px 18px 16px;scrollbar-width:thin;scrollbar-color:#f3ead866 transparent}
 .bat{flex:0 0 168px;text-align:left;padding:12px 14px;border-radius:12px;background:#2b241be6;border-top:5px solid var(--c,#7c9a52);display:grid;gap:4px;align-content:space-between;min-height:124px;transition:transform .18s var(--curva)}
@@ -76,3 +79,6 @@ h1,h2{font-family:var(--serifa);font-weight:700;line-height:1;text-wrap:balance}
 #carga.some{opacity:0;visibility:hidden}#carga h1{font-size:56px}#carga div{width:200px;height:5px;border-radius:3px;background:#f3ead826;overflow:hidden}#carga i{display:block;height:100%;width:4%;background:var(--latao);transition:width .3s}
 @media(max-height:480px){.marca h1{font-size:44px}.marca p{margin-top:4px;font-size:15px}.bat{min-height:92px;padding:8px 12px}.peq{margin-top:2px}#lista{padding-bottom:8px}.carta{width:60px;padding:5px 2px 4px}.carta svg{width:24px;height:24px}#nomeBat{display:none}#baixo{padding-top:10px}.caixa{padding:16px 20px;gap:8px}.caixa h2{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+
+@media(max-width:400px){.carta{width:48px}.anda{width:38px}#baixo{padding-left:4px;padding-right:4px}}
+@media(max-height:480px){#mapa{height:36px;grid-row:1;grid-column:2;display:none}#ajuda{top:24%}}
