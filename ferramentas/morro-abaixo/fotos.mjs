@@ -6,7 +6,7 @@ for (let i = 0; i < 60 && !(await p.av('!!window.__morro&&document.querySelector
 await dorme(900); await p.foto(`${d}/${modo}-menu.png`);
 for (const f of fs.split(',').map(Number)) {
   const t0 = Date.now(); await p.av(`__morro.comecar(${f})`); await ate(/abertura/); const tc = Date.now() - t0; await dorme(500); await p.foto(`${d}/${modo}-${f}-rival.png`); await ate(/mirar/); await dorme(900); await p.foto(`${d}/${modo}-${f}-mira.png`);
-  await p.av(`(()=>{const m=__morro,W=m.W,b=W.boca(W.maq[0]),g=W.vivos(1)[1];let o={d:1e9};for(let a=.6;a<1.4;a+=.04)for(let f=.5;f<=1;f+=.01){const d=W.prever(b.x,b.y,Math.cos(a)*f*1000,-Math.sin(a)*f*1000,g);if(d<o.d)o={d,a,f};}m.J.mira=o;m.J.muni=${f % 2 ? "'pedra'" : "'bomba'"};m.disparar();})()`);
+  await p.av(`(()=>{const m=__morro,W=m.W,g=W.vivos(1)[1];let o={d:1e9};for(let a=.6;a<1.4;a+=.04){const b=W.boca(W.arma(0),a);for(let f=.5;f<=1;f+=.01){const d=W.prever(b.x,b.y,Math.cos(a)*f*1000,-Math.sin(a)*f*1000,g);if(d<o.d)o={d,a,f};}}m.J.mira=o;m.J.muni=${f % 2 ? "'pedra'" : "'bomba'"};m.disparar();})()`);
   await ate(/voo/); await dorme(1200); await p.foto(`${d}/${modo}-${f}-voo.png`); for (let i = 0; i < 80 && await p.av('!!__morro.J.tiro'); i++) await dorme(40); await dorme(300); await p.foto(`${d}/${modo}-${f}-impacto.png`); const e = await ate(/rival|fim/); await p.foto(`${d}/${modo}-${f}-depois.png`);
   console.log(f, 'carga ms', tc, e, await p.av('JSON.stringify(__morro.W.guardas.map(g=>[g.lado,g.hp,Math.round(g.x),Math.round(g.y),g.solo]))'), 'fps', await p.av('new Promise(f=>{let n=0,t=performance.now();const k=()=>{n++;performance.now()-t>1000?f(n):requestAnimationFrame(k)};k()})'));
 }

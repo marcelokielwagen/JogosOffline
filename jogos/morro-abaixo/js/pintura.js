@@ -1,4 +1,4 @@
-// Tudo que é pintado antes da batalha: céu, serras, morro, alvenaria, madeira, telha e lascas.
+// Tudo que é pintado antes da batalha: céu, serras, torres ao longe, morro, concreto, aço, vidro e lascas.
 import { L, H, AGUA, CEL } from './dados.js';
 let sem = 7; export const sorte = () => { sem = (sem * 1664525 + 1013904223) >>> 0; return sem / 4294967296; }; export const semear = s => { sem = s >>> 0; };
 export const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -19,18 +19,22 @@ const copia = c => { const o = tela(c.width, c.height); o.getContext('2d').drawI
 
 // ---------- materiais (2x a resolução do mundo; 12 x 12 células) ----------
 const T2 = CEL * 24;
-function alvenaria() {
-  const f = Array.from({ length: 24 }, () => { let x = 0; const ps = []; while (x < T2) { const w = 24 + sorte() * 26; ps.push({ a: x, b: Math.min(T2, x + w), t: sorte(), q: sorte() }); x += w; } return ps; }), h = 20;
-  const alt = new Float32Array(T2 * T2), tom = new Float32Array(T2 * T2), q = new Float32Array(T2 * T2);
-  for (let y = 0; y < T2; y++) for (let x = 0; x < T2; x++) { const p = f[y / h | 0].find(p => x < p.b), fy = y % h, dx = Math.min(x - p.a, p.b - x), dy = Math.min(fy, h - fy), c = 5, d = dx < c && dy < c ? c - Math.hypot(c - dx, c - dy) : Math.min(dx, dy), i = y * T2 + x; alt[i] = sm(.4, 4, d + (r2(x * 3, y * 3) - .5) * 4) * (.75 + r1(x * 2, y * 2) * .5); tom[i] = p.t; q[i] = p.q; }
-  return pixels(T2, T2, (x, y) => { const i = y * T2 + x, a = alt[i], l = a - (alt[Math.max(0, i - T2 - 1)] || 0), k = (.42 + .5 * Math.min(1, a)) * (.78 + tom[i] * .36) * (.8 + r2(x * 4, y * 4) * .4) + l * .55, s = q[i]; return [(186 + s * 22) * k, (174 + s * 10) * k, (152 - s * 8) * k]; });
-}
-const madeira = () => pixels(T2, T2, (x, y) => { const f = y % 13, j = sm(0, 2.4, f) * sm(13, 11, f), v = r1(x * .35 + (y / 13 | 0) * 77, y * 9), k = (.4 + v * .75) * (.35 + .65 * j); return [152 * k, 108 * k, 68 * k]; });
-const telhado = () => pixels(T2, T2, (x, y) => { const l = y / 12 | 0, fy = y % 12 / 12, u = x / 15 + (l % 2) * .5, c = Math.floor(u), fx = Math.abs(u - c - .5) * 2, t = r2(c * 37, l * 53), k = (.45 + fy * .6) * (1 - fx ** 8 * .6) * (.7 + t * .5) * (.85 + r1(x * 3, y * 3) * .3); return [178 * k, 84 * k, 58 * k]; });
-export const MAT = { pedra: alvenaria(), madeira: madeira(), telha: telhado() };
-MAT.barril = (() => { const c = tela(48, 60), g = c.getContext('2d'); g.beginPath(); g.moveTo(8, 2); g.lineTo(40, 2); g.quadraticCurveTo(50, 30, 40, 58); g.lineTo(8, 58); g.quadraticCurveTo(-2, 30, 8, 2); g.clip(); g.drawImage(MAT.madeira, 0, 0, 60, 48, 0, 0, 60, 60); const d = g.createLinearGradient(0, 0, 48, 0); d.addColorStop(0, '#0004'); d.addColorStop(.35, '#ffe9b833'); d.addColorStop(1, '#000a'); g.fillStyle = d; g.fillRect(0, 0, 48, 60); g.fillStyle = '#2c2a29'; g.fillRect(0, 12, 48, 5); g.fillRect(0, 43, 48, 5); g.fillStyle = '#c4531f'; g.beginPath(); g.moveTo(24, 20); g.lineTo(34, 39); g.lineTo(14, 39); g.fill(); return c; })();
-export const LASCAS = {}; for (const m of ['pedra', 'madeira', 'telha']) LASCAS[m] = Array.from({ length: 10 }, () => {
-  const c = tela(48, 48), g = c.getContext('2d'), n = 7, ps = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + sorte() * .5, d = 13 + sorte() * 9; ps.push([24 + Math.cos(a) * d * (m === 'madeira' ? 1.1 : 1), 24 + Math.sin(a) * d * (m === 'madeira' ? .32 : .8)]); }
+const concreto = () => pixels(T2, T2, (x, y) => {     // placas de 2 x 2 células, com junta, furos de forma e escorridos
+  const px = x % 80, py = y % 80, n = (x / 80 | 0) * 37 + (y / 80 | 0) * 91, dx = Math.min(px, 79 - px), dy = Math.min(py, 79 - py), j = sm(.2, 2.6, Math.min(dx, dy)), fu = Math.hypot(Math.abs(px - 40) - 26, Math.abs(py - 40) - 26), g = r2(x * 4, y * 4), m = r1(x * .9, y * .9), es = sm(.52, .8, r1(x * 2.6, y * .16 + 90)) * .2;
+  let k = (.66 + r2(n, 11) * .16 + g * .2 + (m - .5) * .34 - es) * (.42 + .58 * j); if (py < 5 && j > .9) k += .1; if (fu < 3.6) k *= fu < 2.6 ? .45 : 1.12; return [176 * k, 177 * k, 172 * k];
+});
+const aco = () => pixels(T2, T2, (x, y) => {          // chapa nervurada com rebites
+  const u = (x % 20) / 20, v = y % 40, r = .72 + .34 * Math.sin(u * 6.283), b = Math.min(v, 39 - v), rb = Math.hypot((x % 20) - 10, Math.abs(v - 19.5) - 15.5), fe = sm(.62, .86, r1(x * 1.4, y * 1.1)), g = .88 + r2(x * 4, y * 4) * .24;
+  let k = (b < 8 ? .86 : r) * g * sm(-.5, 2, b); if (rb < 2.6) k *= rb < 1.6 ? 1.35 : .6; return [(92 + 62 * fe) * k, (104 - 14 * fe) * k, (104 - 46 * fe) * k];
+});
+const vidro = () => pixels(T2, T2, (x, y) => {        // janela blindada por célula
+  const px = x % 40, py = y % 40, b = Math.min(px, 39 - px, py, 39 - py); if (b < 4) { const k = b < 1 ? .5 : 1; return [54 * k, 60 * k, 64 * k]; }
+  const n = r2((x / 40 | 0) * 61, (y / 40 | 0) * 47), f = sm(.45, .5, ((px + py * .7) / 34) % 1) * sm(.75, .7, ((px + py * .7) / 34) % 1), k = 1.05 - py / 40 * .5 + f * .4; return n > .52 ? [246 * k, 200 * k, 118 * k] : [70 * k, 118 * k, 136 * k];
+});
+export const MAT = { pedra: concreto(), aco: aco(), vidro: vidro() };
+MAT.barril = (() => { const c = tela(48, 60), g = c.getContext('2d'); const d = g.createLinearGradient(3, 0, 45, 0); d.addColorStop(0, '#5e120c'); d.addColorStop(.3, '#e2543a'); d.addColorStop(.6, '#b32a1c'); d.addColorStop(1, '#3d0a07'); g.fillStyle = d; g.beginPath(); g.roundRect(4, 1, 40, 58, 4); g.fill(); for (const y of [3, 19, 38, 54]) { g.fillStyle = '#0005'; g.fillRect(3, y + 2, 42, 2); g.fillStyle = '#ffb09a66'; g.fillRect(3, y, 42, 2); } g.fillStyle = '#f4c33a'; g.beginPath(); g.moveTo(24, 21); g.lineTo(34, 37); g.lineTo(14, 37); g.fill(); g.fillStyle = '#231507'; g.fillRect(23, 26, 2.4, 6); g.fillRect(23, 33.4, 2.4, 2.2); return c; })();
+export const LASCAS = {}; for (const m of ['pedra', 'aco', 'vidro']) LASCAS[m] = Array.from({ length: 10 }, () => {
+  const c = tela(48, 48), g = c.getContext('2d'), n = 7, ps = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + sorte() * .5, d = 13 + sorte() * 9; ps.push([24 + Math.cos(a) * d * (m === 'aco' ? 1.1 : 1), 24 + Math.sin(a) * d * (m === 'aco' ? .32 : .8)]); }
   g.beginPath(); ps.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.save(); g.clip(); g.drawImage(MAT[m], sorte() * 400, sorte() * 400, 40, 40, 0, 0, 48, 48); const d = g.createLinearGradient(8, 4, 38, 46); d.addColorStop(0, '#fff5'); d.addColorStop(.45, '#0000'); d.addColorStop(1, '#0009'); g.fillStyle = d; g.fillRect(0, 0, 48, 48); g.restore(); g.strokeStyle = '#0007'; g.stroke(); return c; });
 export const FUMO = (() => { const c = tela(96, 96), g = c.getContext('2d'); for (let i = 0; i < 40; i++) { const a = sorte() * 6.3, d = Math.sqrt(sorte()) * 24, r = 9 + sorte() * 14, x = 48 + Math.cos(a) * d, y = 48 + Math.sin(a) * d, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, '#ffffff38'); q.addColorStop(1, '#fff0'); g.fillStyle = q; g.fillRect(0, 0, 96, 96); } return c; })();
 const tinge = cor => { const c = tela(96, 96), g = c.getContext('2d'); g.drawImage(FUMO, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = cor; g.fillRect(0, 0, 96, 96); return c; };
@@ -41,6 +45,16 @@ export function pinheiro(cor = [44, 70, 42], neve) {
   const c = tela(90, 160), g = c.getContext('2d'); g.fillStyle = '#3d2c1e'; g.fillRect(42, 60, 6, 100); g.lineCap = 'round';
   for (let i = 0; i < 640; i++) { const k = i / 640, y = 6 + k * 138 + sorte() * 5, w = (4 + k * 36) * (.55 + .45 * ((k * 9) % 1)), s = sorte() * 2 - 1, x = 45 + s * w, v = (.55 + sorte() * .55) * (s < 0 ? 1.2 : .75), nv = neve && sorte() < .4; g.strokeStyle = nv ? `rgb(${220 * v},${228 * v},${240 * v})` : `rgb(${cor[0] * v},${cor[1] * v},${cor[2] * v})`; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * 7, y + 6); g.stroke(); }
   return c;
+}
+// sinais do nosso tempo na paisagem: cidade ao longe, linha de alta tensão e turbinas de vento
+function modernizar(longe, perto, c) {
+  const topo = im => { const q = tela(im.width, im.height), k = q.getContext('2d', { willReadFrequently: true }); k.drawImage(im, 0, 0); const d = k.getImageData(0, 0, im.width, im.height).data; return x => { let y = 0; x = Math.max(0, Math.min(im.width - 1, x | 0)); while (y < im.height - 1 && d[(y * im.width + x) * 4 + 3] < 200) y++; return y; }; };
+  const cor = (a, k) => `rgb(${a.map((v, i) => (v * (1 - k) + c.baixo[i] * k) | 0)})`, noite = c.clima === 'chuva' || c.sol[1] > .4;
+  { const g = longe.getContext('2d'), y = topo(longe); g.globalCompositeOperation = 'source-over'; for (const x0 of [180, 640]) for (let i = 0; i < 17; i++) { const x = x0 + i * 11 + sorte() * 5, w = 8 + sorte() * 9, p = Math.max(y(x), y(x + w)) + 6, h = 22 + sorte() * 34 + 52 * Math.exp(-(((i - 8) / 3.4) ** 2)); const e = .62 + sorte() * .2; g.fillStyle = cor(c.longe.map(v => v * e), .28); g.fillRect(x, p - h, w, h + 14); if (sorte() < .3) g.fillRect(x + w / 2 - .6, p - h - 11, 1.2, 11); g.fillStyle = noite ? '#ffd98ab0' : '#ffffff40'; for (let a = p - h + 4; a < p - 4; a += 5) for (let b = x + 1.6; b < x + w - 2; b += 3.2) if (sorte() < .42) g.fillRect(b, a, 1.5, 2.2); } }
+  { const g = perto.getContext('2d'), y = topo(perto); g.globalCompositeOperation = 'source-over'; g.lineCap = 'round'; const L1 = [], esc = cor(c.perto.map(v => v * .45), .12);
+    for (const x of [90, 330, 570]) { const b = y(x) + 5, h = 86; g.strokeStyle = esc; g.lineWidth = 1.7; g.beginPath(); g.moveTo(x - 11, b); g.lineTo(x - 2, b - h); g.lineTo(x + 2, b - h); g.lineTo(x + 11, b); for (let i = 0; i < 5; i++) { const a = b - i * 16, w = 11 - i * 1.7; g.moveTo(x - w, a); g.lineTo(x + w - 1.7, a - 16); g.moveTo(x + w, a); g.lineTo(x - w + 1.7, a - 16); } for (const q of [62, 76]) { g.moveTo(x - 17, b - q); g.lineTo(x + 17, b - q); } g.stroke(); L1.push([x, b - 62]); }
+    g.lineWidth = .8; for (let i = 0; i < 2; i++) for (const k of [-16, 16]) { const [a, b] = L1[i], [d, e] = L1[i + 1]; g.beginPath(); g.moveTo(a + k, b); g.quadraticCurveTo((a + d) / 2 + k, Math.max(b, e) + 22, d + k, e); g.stroke(); }
+    for (const [x, h, a] of [[790, 104, .3], [905, 122, 1.1], [1040, 98, 1.8], [1190, 114, .7]]) { const b = y(x) + 5; g.fillStyle = cor([226, 230, 232], .2); g.beginPath(); g.moveTo(x - 2.6, b); g.lineTo(x - 1.2, b - h); g.lineTo(x + 1.2, b - h); g.lineTo(x + 2.6, b); g.fill(); for (let i = 0; i < 3; i++) { const t = a + i * 2.094; g.save(); g.translate(x, b - h); g.rotate(t); g.beginPath(); g.moveTo(0, -1.4); g.quadraticCurveTo(14, -4, 44, -.4); g.lineTo(0, 1.8); g.fill(); g.restore(); } g.beginPath(); g.arc(x, b - h, 3, 0, 7); g.fill(); } }
 }
 // ---------- céu e serras ----------
 export function fundo(c) {
@@ -54,6 +68,7 @@ export function fundo(c) {
     return pixels(W, A, (x, y) => { const d = y - alt[x]; if (d < 0) return null; const e = liso(x * 1.1 + d * .45 + seed, y * .8), g = liso(x * 1.1 + d * .45 + seed + 3, y * .8 + 2), s = .84 + (e - g) * 4.5 * luz + (alt[x + 3] - alt[x]) * .035 * Math.exp(-d / 45); let o = cor.map(v => v * s); if (nev) { const k = sm(amp * .55, amp * .1, d + (e - .5) * amp * .7); o = mist(o, [238, 243, 250].map(v => v * (s * .5 + .5)), k); } return [...mist(o, c.baixo, Math.max(nevoa + sm(0, A - base + amp * .7, d) * .5 * (1 - nevoa), sm(A - 110, A - 4, y))), 255 * Math.min(1, d + .3)]; }); };
   const longe = serra(1000, 420, 330, 270, 1.6, c.longe, 60, 1, c.pinho === 1, .32), perto = serra(1300, 420, 330, 170, 2.3, c.perto, 260, .8, c.neve, .1);
   if (c.pinho) { const g = perto.getContext('2d'), dd = (() => { const q = tela(1300, 420), k = q.getContext('2d', { willReadFrequently: true }); k.drawImage(perto, 0, 0); return k.getImageData(0, 0, 1300, 420).data; })(), t = pinheiro(c.perto.map(v => v * .72), c.neve); g.globalCompositeOperation = 'source-over'; for (let i = 0; i < 150 * c.pinho; i++) { const x = sorte() * 1300, xi = x | 0; let y = 0; while (y < 419 && dd[(y * 1300 + xi) * 4 + 3] < 200) y++; y += sorte() * 130; const s = .16 + (y / 420) * .16; g.globalAlpha = .8; g.drawImage(t, x - 45 * s, y - 154 * s, 90 * s, 160 * s); } g.globalAlpha = 1; }
+  modernizar(longe, perto, c);
   return { ceu, longe, perto };
 }
 // ---------- o terreno ----------

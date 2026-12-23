@@ -1,4 +1,4 @@
-// Joga com toques de verdade em tela de celular: node toque.mjs pasta [1 a 4]
+// Joga com toques de verdade em tela de celular: node toque.mjs pasta [1 a 5]
 import { abrir, dorme } from '../nascente/nav.mjs';
 const d = process.argv[2] || '.', parte = process.argv[3] || '1', p = await abrir({ w: 390, h: 844, dpr: 2, movel: true, url: '/jogos/morro-abaixo/index.html?manifest' });
 const est = () => p.av('__morro.J.estado'), ate = async (re, n = 130) => { for (let i = 0; i < n && !re.test(await est()); i++) await dorme(100); return est(); }, T = (type, pts) => p.cmd('Input.dispatchTouchEvent', { type, touchPoints: pts });
@@ -8,7 +8,7 @@ for (let i = 0; i < 60 && !(await p.av('!!window.__morro&&document.querySelector
 await dorme(500);
 if (parte === '1') {
   await p.toque(...await meio('#bJogar')); console.log('abriu', await ate(/mirar/)); await dorme(600);
-const x0 = await p.av('__morro.W.maq[0].x'), [ax, ay] = await meio('#bEsq'); await T('touchStart', [{ x: ax, y: ay }]); await dorme(500); await T('touchEnd', []); const [bx, by] = await meio('#bDir'); await T('touchStart', [{ x: bx, y: by }]); await dorme(500); await T('touchEnd', []); console.log('andou', x0, '->', await p.av('__morro.W.maq[0].x'));
+const tor = () => p.av('__morro.W.arma(0).x'), x0 = await tor(); await p.toque(...await meio('#bEsq')); await dorme(300); const x1 = await tor(); await p.toque(...await meio('#bDir')); await dorme(300); console.log('torres', x0, '->', x1, '->', await tor());
 const [mx, my] = await meio('#mapa'); await p.toque(mx + 120, my); await dorme(900); console.log('mapa olha', await p.av('Math.round(__morro.cam.x)'));
 await puxa(250, 420, -100, 110, `${d}/t-puxa.png`); console.log('soltou', JSON.stringify(await p.av('__morro.J.mira')), await ate(/voo/)); console.log('rival', await ate(/rival|fim/), 'volta', await ate(/mirar|fim/, 200)); await dorme(500); await p.foto(`${d}/t-volta.png`);
 }
@@ -21,5 +21,10 @@ await p.av('for(const g of __morro.W.guardas)if(g.lado){g.hp=1;g.fim=.1}'); cons
 }
 if (parte === '4') {
   await p.vp(844, 390, true, 2); await p.av('__morro.comecar(10)'); await ate(/abertura/); await ate(/mirar/); await dorme(1200); await p.foto(`${d}/t-deitado.png`);
+}
+if (parte === '5') {   // canhões: torre derrubada perde o canhão; o último sempre sobra; tiro pelo anel com o dedo
+  await p.av('__morro.comecar(0)'); await ate(/abertura/); await ate(/mirar/); await dorme(300);
+  await T('touchStart', [{ x: 300, y: 420 }]); for (let i = 1; i <= 10; i++) { await T('touchMove', [{ x: 300 - 17.6 * i, y: 420 + 3.2 * i }]); await dorme(25); } await dorme(1300); console.log('mira', JSON.stringify(await p.av('__morro.J.mira'))); await p.foto(`${d}/t-anel.png`); await T('touchEnd', []); let mx = 0; for (let i = 0; i < 40; i++) { mx = Math.max(mx, await p.av('__morro.W.tiros.length')); await dorme(40); } console.log('tiros no ar pelo dedo', mx); await ate(/mirar|fim/, 200);
+  const cai = () => p.av('(()=>{const W=__morro.W,m=W.arma(0);W.quem=1;for(let y=m.y+20;y<640;y+=40)W.explodir(m.x,y,{R:70,dano:300});return W.armas(0).length})()'); await cai(); await dorme(3000); console.log('após 1ª torre cair:', await p.av('__morro.W.armas(0).length')); await cai(); await dorme(3500); console.log('após a 2ª:', await p.av('JSON.stringify(__morro.W.armas(0).map(m=>[m.x,Math.round(m.y),m.vy]))')); await p.foto(`${d}/t-caiu.png`);
 }
 console.log('parte', parte, [...new Set(p.erros)].slice(0, 5).join('\n') || 'sem erros'); p.fim();

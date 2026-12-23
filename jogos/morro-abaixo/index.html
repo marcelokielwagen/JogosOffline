@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2b241b">
+<meta name="theme-color" content="#1f262b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="../../js/suite.js"></script>
 <title>Morro Abaixo</title>
@@ -13,18 +13,18 @@
 <canvas id="tela3d" aria-label="Campo de batalha. Arraste para trás e solte para atirar, ou use as setas e a barra de espaço."></canvas>
 
 <div id="hud">
-  <div class="lado"><span>Seu forte</span><div class="vida" role="progressbar" aria-label="Seu forte" aria-valuemin="0" aria-valuemax="100"><i id="vMeu"></i></div></div>
+  <div class="lado"><span>Sua base</span><div class="vida" role="progressbar" aria-label="Sua base" aria-valuemin="0" aria-valuemax="100"><i id="vMeu"></i></div></div>
   <button id="bPausa" aria-label="Pausar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h3.4v14H5zM11.6 3H15v14h-3.4z"/></svg></button>
-  <div class="lado dir"><span>Rival</span><div class="vida rival" role="progressbar" aria-label="Forte rival" aria-valuemin="0" aria-valuemax="100"><i id="vRival"></i></div></div>
+  <div class="lado dir"><span>Rival</span><div class="vida rival" role="progressbar" aria-label="Base rival" aria-valuemin="0" aria-valuemax="100"><i id="vRival"></i></div></div>
   <canvas id="mapa" aria-hidden="true"></canvas><p id="vento"></p><p id="nomeBat"></p>
 </div>
-<div id="baixo"><p id="dica" aria-live="polite"></p><div class="barra"><button class="anda" id="bEsq" aria-label="Andar para a esquerda">◀</button><div id="cartas"></div><button class="anda" id="bDir" aria-label="Andar para a direita">▶</button></div></div>
+<div id="baixo"><p id="dica" aria-live="polite"></p><div class="barra"><button class="anda" id="bEsq" aria-label="Usar a torre anterior">◀</button><div id="cartas"></div><button class="anda" id="bDir" aria-label="Usar a próxima torre">▶</button></div></div>
 <div id="ajuda" hidden><i></i><p><b>Arraste para trás</b> e para baixo, como um estilingue, e <b>solte</b>.</p></div>
 <div id="aviso" role="status"></div>
 
 <section class="tela" id="menu" hidden>
   <header><a class="volta" href="../../index.html" aria-label="Voltar aos jogos">‹ Jogos</a></header>
-  <div class="marca"><h1>Morro Abaixo</h1><p>Dois castelos, um morro no meio. Acerte por cima ou fure por dentro.</p></div>
+  <div class="marca"><h1>Morro Abaixo</h1><p>Duas fortalezas, um morro no meio. Atire das torres e dobre o tiro no anel escondido no túnel.</p></div>
   <div class="pe">
     <div id="lista" aria-label="Batalhas"></div>
     <div class="linha"><button class="bt forte" id="bJogar">Jogar</button></div>
@@ -37,6 +37,6 @@
 
 <div id="carga"><h1>Morro Abaixo</h1><div><i></i></div><span>Abrindo…</span></div>
 <script type="module" src="js/jogo.js"></script>
-<script src="../../js/versao.js" data-v="1"></script>
+<script src="../../js/versao.js" data-v="2"></script>
 </body>
 </html>

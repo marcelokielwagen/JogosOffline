@@ -39,9 +39,12 @@ export function criarSom(prefs) {
     baque(s, t, f) { f = Math.min(1, f); tom(s, t, .55, 88, 28, 1.1 * f); sopro(s, t, .34, 'lowpass', 1500, 120, .6, .9 * f); },
     madeira(s, t, f) { for (let i = 0; i < 3; i++) sopro(s, t + i * r(.01, .05), r(.04, .12), 'bandpass', r(700, 1900), r(350, 600), 4, f * .9); tom(s, t, .12, r(210, 320), 120, f * .35, 'triangle'); },
     explosao(s, t, f) { tom(s, t, 1.5, 82, 20, 1.5 * f); sopro(s, t, 1.7, 'lowpass', 3800, 70, .5, 1.5 * f); sopro(s, t, .09, 'highpass', 1800, 900, .5, .9 * f); sopro(s, t + .25, 2.6, 'lowpass', 300, 45, .5, .6 * f, .2); },
-    sino(s, t, f) { const b = 174; for (const [m, v, d] of [[.5, 1, 6.5], [1, .9, 5], [1.19, .55, 4], [1.5, .35, 3.2], [2, .6, 3], [2.52, .28, 2], [3.01, .2, 1.5], [4.17, .14, .9], [5.4, .08, .6]]) { tom(s, t, d, b * m, b * m * .999, v * .3 * f, 'sine', .002); tom(s, t, d * .9, b * m * 1.0035, b * m * 1.0025, v * .14 * f); } sopro(s, t, .05, 'bandpass', 3200, 1500, 1, .5 * f); },
+    sino(s, t, f) { for (let i = 0; i < 3; i++) { tom(s, t + i * .5, .27, 620, 640, .16 * f, 'square', .02); tom(s, t + i * .5 + .25, .27, 465, 480, .16 * f, 'square', .02); } },   // sirene
     ranger(s, t, f) { for (let i = 0; i < 5; i++) tom(s, t + i * .035 + r(0, .015), .05, r(95, 150), r(70, 110), .1 * f, 'sawtooth'); },
-    disparo(s, t) { tom(s, t, .4, 62, 150, .22, 'sawtooth', .1); sopro(s, t + .12, .4, 'bandpass', 260, 1500, 1.4, .75, .22); sopro(s, t + .4, .14, 'lowpass', 1400, 200, .8, 1.1); tom(s, t + .4, .4, 105, 42, 1); for (let i = 0; i < 4; i++) sopro(s, t + .55 + i * .17, .08, 'bandpass', r(500, 900), 300, 5, .22); },
+    disparo(s, t) { tom(s, t, .5, 150, 30, 1.3); sopro(s, t, .06, 'highpass', 2400, 1200, .5, .8); sopro(s, t, .7, 'lowpass', 3000, 110, .6, 1.2); sopro(s, t + .32, .07, 'bandpass', 2300, 1300, 6, .2); sopro(s, t + .46, .06, 'bandpass', 1700, 900, 6, .22); },
+    metal(s, t, f) { const b = r(190, 330); for (const [m, v] of [[1, .3], [2.76, .2], [5.4, .1]]) tom(s, t, r(.25, .5), b * m, b * m * .98, v * f, 'triangle'); sopro(s, t, .12, 'bandpass', r(1400, 2600), 700, 2, .6 * f); },
+    vidro(s, t, f) { sopro(s, t, .08, 'highpass', 4200, 2600, .7, .5 * f); for (let i = 0; i < 8; i++) { const q = r(2400, 5600); tom(s, t + r(0, .35), r(.05, .16), q, q * .97, .07 * f); } },
+    duplica(s, t) { for (const [i, f] of [[0, 523], [.07, 784], [.14, 1047], [.21, 1568]]) for (const k of [.996, 1.004]) tom(s, t + i, .45, f * k, f * k, .13, 'triangle', .01); sopro(s, t, .5, 'bandpass', 600, 4200, 2, .4, .2); },
     agua(s, t) { sopro(s, t, .9, 'bandpass', 900, 2600, .8, .8, .03); tom(s, t, .3, 180, 60, .4); },
     trovao(s, t, f) { sopro(s, t, 4.5, 'lowpass', 420, 42, .6, 1.5 * f, .08); sopro(s, t + .5, 3.6, 'lowpass', 200, 40, .6, 1.1 * f, .5); sopro(s, t, .3, 'bandpass', 1500, 300, .6, .35 * f); },
     toque(s, t) { tom(s, t, .07, 520, 380, .14, 'triangle'); },
@@ -68,14 +71,15 @@ export function criarSom(prefs) {
       else if (c !== 'chuva') sopro(g, t, 2.6, 'bandpass', 380, 900, 6, .16, 1.2);
     }, 1900);
   }
-  // música própria, sorteada na hora: tambores de marcha, bordão e cordas dedilhadas em modo dórico
+  // música própria, sorteada na hora: batida seca, baixo pulsante e notas curtas de sintetizador
   const ESC = [146.8, 164.8, 174.6, 196, 220, 246.9, 261.6, 293.7, 329.6, 349.2]; let grau = 4;
-  function corda(t, f, v) { for (const [m, k, d] of [[1, 1, 1.5], [2, .5, .9], [3, .28, .55], [4, .14, .35]]) tom(mus, t, d, f * m * 1.001, f * m, v * k, 'triangle', .004); }
+  function corda(t, f, v) { tom(mus, t, .34, f, f, v * .3, 'square', .006); tom(mus, t + .27, .3, f * 1.003, f * 1.003, v * .12, 'square', .006); tom(mus, t, .5, f / 2, f / 2, v * .5, 'triangle', .006); }
   function musica() {
-    if (!prefs.musica || document.hidden || A.state !== 'running') { prox = 0; return; } const P = 60 / 84 / 2; if (prox < A.currentTime) prox = A.currentTime + .1;
+    if (!prefs.musica || document.hidden || A.state !== 'running') { prox = 0; return; } const P = 60 / 104 / 2; if (prox < A.currentTime) prox = A.currentTime + .1;
     while (prox < A.currentTime + .35) {
       const k = passoM % 16, t = prox, parte = Math.floor(passoM / 64) % 4;
       if (k === 0) { const f = ESC[[0, 0, 3, 4, 0, 6, 3, 0][Math.floor(passoM / 16) % 8]] / 2; for (const q of [1, 1.5, 2.003]) tom(mus, t, P * 17, f * q, f * q, .1, 'triangle', 1.2); }
+      if (k % 2 === 0 || k % 8 === 3) { const f = ESC[[0, 0, 3, 4, 0, 6, 3, 0][Math.floor(passoM / 16) % 8]] / 2; tom(mus, t, .2, f, f * .995, .2, 'triangle', .005); tom(mus, t, .12, f * 2, f, .035, 'sawtooth', .005); }
       if (tenso || parte !== 0) { if (k === 0 || k === 6 || k === 8) { tom(mus, t, .7, 92, 44, k ? .42 : .65); sopro(mus, t, .12, 'lowpass', 900, 200, .6, .25); } if (k % 4 === 2 || (tenso && k % 2)) sopro(mus, t, .06, 'bandpass', 1900, 900, 1.5, .09); }
       if (parte !== 3 && [0, 3, 4, 6, 8, 10, 11, 14].includes(k) && Math.random() < .74) { grau = k === 0 ? [0, 2, 4, 7][Math.random() * 4 | 0] : Math.max(0, Math.min(9, grau + [-2, -1, -1, 1, 1, 2][Math.random() * 6 | 0])); corda(t, ESC[grau] * (parte === 2 ? 2 : 1), .2); }
       passoM++; prox += P;
