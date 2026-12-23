@@ -22,13 +22,13 @@ const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
 const AMBIENTES = {
   menu: { acordes: [[50, 57, 61, 64, 66], [43, 50, 57, 59, 66], [47, 54, 57, 62, 64], [45, 52, 57, 59, 64]], escala: [0, 2, 4, 7, 9], base: 62, sino: .7 },
   loop: { acordes: [[50, 57, 61, 64, 66], [47, 54, 57, 61, 64], [43, 50, 57, 59, 66], [45, 52, 57, 59, 64], [52, 59, 62, 66, 67], [43, 54, 57, 59, 62]], escala: [0, 2, 4, 7, 9], base: 62, sino: 1 },
-  okay: { acordes: [[41, 48, 52, 57, 60], [45, 52, 55, 60, 62], [48, 55, 59, 62, 64], [43, 50, 57, 59, 64], [50, 57, 60, 64, 65], [41, 48, 55, 57, 64]], escala: [0, 2, 4, 7, 9], base: 60, sino: .55 }
+  okay: { acordes: [[41, 48, 52, 57, 60], [45, 52, 55, 60, 62], [48, 55, 59, 62, 64], [43, 50, 57, 59, 64], [50, 57, 60, 64, 65], [41, 48, 55, 57, 64]], escala: [0, 2, 4, 7, 9], base: 60, sino: .55, pad: .5 }
 };
 const TOM_GRUPO = [0, -2, 3, 1, -4];          // cada grupo de 10 fases muda de tom
 
 const cfg = { musica: .7, efeitos: .8, mudo: false };
 let ctx = null, G = null;                     // contexto e "nós" fixos
-let cena = AMBIENTES.menu, nomeCena = 'menu', grupo = 0;
+let cena = AMBIENTES.menu, nomeCena = 'menu', grupo = 0, hora = 'facil';
 let acordeAtual = cena.acordes[0], passo = 0, proxAcorde = 0, proxSino = 0, padAtivo = [];
 let vozes = 0, relogio = 0, vigia = null, refeitos = 0, sono = 0;
 
@@ -116,6 +116,7 @@ function montar() {
   const s = ctx.createBufferSource(), bf = filtro('bandpass', 620, .5), bg = ganho(.03, G.musica);
   s.buffer = G.ruido = buf; s.loop = true; s.connect(bf).connect(bg); s.start();
   lfo(.071, 240, bf.frequency); lfo(.047, .02, bg.gain);
+  if (nomeCena === 'okay') ambientar();
 }
 
 /* ======================= música ======================= */
@@ -124,6 +125,7 @@ function agendar() {
   if (!ctx || ctx.state !== 'running' || cfg.mudo || cfg.musica <= 0) return;
   const t = ctx.currentTime;
   if (t >= proxAcorde - .5) tocarAcorde(Math.max(t + .05, proxAcorde));
+  if (nomeCena === 'okay') { jardimVivo(t); return; }          // o jardim troca os sinos por koto, flauta e bichos
   if (t >= proxSino - .5) {
     const q = Math.max(t + .05, proxSino), notas = escalaDoAcorde(), k = Math.floor(Math.random() * notas.length), p = ALEA(-.6, .6);
     sinoFundo(hz(notas[k]), q, .05 * cena.sino, p);
@@ -143,7 +145,7 @@ function tocarAcorde(t) {
   }
 }
 function vozPad(f, t, i) {
-  const g = ganho(0, null), p = lado((i % 2 ? 1 : -1) * .16 * i), v = [.105, .1, .085, .075, .06, .05][i], fim = t + ACORDE_SEG + SAI;
+  const g = ganho(0, null), p = lado((i % 2 ? 1 : -1) * .16 * i), v = [.105, .1, .085, .075, .06, .05][i] * (cena.pad || 1), fim = t + ACORDE_SEG + SAI;
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(v, t + ENTRA + i * .5);
   g.gain.setValueAtTime(v, t + ACORDE_SEG - 1);
@@ -219,6 +221,89 @@ function sopro(t, dur, v, f0, f1, pan = 0) {
   s.start(t, Math.random() * 3, dur * 3 + .2); s.stop(t + dur + .03);
 }
 
+/* ======================= sons do jardim (Estilingue Zen) ======================= */
+
+/* Cada batida é calculada como a peça vibra de verdade: um material é a lista dos seus tons
+   [altura, força, segundos até sumir], mais o estalo do toque. Fica pronta uma vez e toca mais grave ou mais aguda. */
+const MATERIAIS = {
+  ceramica: { f: 660, seg: 1.7, tons: [[1, 1, .42], [1.007, .4, .5], [2.74, .5, .24], [5.12, .28, .1], [8.3, .16, .04]], estalo: .35, abafa: .5, dura: .0025 },
+  madeira:  { f: 330, seg: .7, tons: [[1, 1, .11], [2.71, .42, .045], [5.2, .22, .02], [.5, .25, .06]], estalo: .5, abafa: .18, dura: .005 },
+  pedra:    { f: 980, seg: .45, tons: [[1, .8, .045], [1.47, .7, .04], [2.21, .6, .03], [3.13, .45, .024], [4.7, .35, .014]], estalo: .8, abafa: .7, dura: .006 },
+  bambu:    { f: 392, seg: .8, tons: [[1, 1, .1], [1.03, .5, .15], [2.92, .4, .04], [5.6, .18, .018]], estalo: .6, abafa: .3, dura: .014 },
+  tigela:   { f: 262, seg: 6, tons: [[1, 1, 1.7], [1.005, .8, 1.6], [2.73, .5, 1], [2.745, .35, .95], [5.2, .2, .5], [8.4, .08, .22]], estalo: .05, abafa: .1, dura: .01 }
+};
+const prontas = {};
+function gravada(nome, seg, faz) { if (prontas[nome] && prontas[nome].sampleRate === ctx.sampleRate) return prontas[nome]; const sr = ctx.sampleRate, n = seg * sr | 0, b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0); faz(d, sr, n); let m = 1e-6; for (const x of d) m = Math.max(m, Math.abs(x)); for (let i = 0; i < n; i++) d[i] *= .9 / m; return prontas[nome] = b; }
+function batida(nome) {
+  const M = MATERIAIS[nome]; return gravada(nome, M.seg, (d, sr, n) => {
+    for (const [r, a, q] of M.tons) { const w = 2 * Math.PI * M.f * r / sr, fase = r * 1.7; if (M.f * r > sr * .45) continue; const e = Math.exp(-1 / sr / q), c1 = 2 * e * Math.cos(w), c2 = -e * e, sobe = sr * .0012, fimT = Math.min(n, sr * q * 9 | 0); let y1 = a * Math.sin(fase - w) / e, y2 = a * Math.sin(fase - 2 * w) / e / e; for (let i = 0; i < fimT; i++) { const y = c1 * y1 + c2 * y2; y2 = y1; y1 = y; d[i] += i < sobe ? y * i / sobe : y; } }
+    let u = 0; for (let i = 0; i < n && i < sr * M.dura * 8; i++) { u += ((Math.random() * 2 - 1) - u) * M.abafa; d[i] += u * M.estalo * 2.4 * Math.exp(-i / sr / M.dura); }
+    for (let i = 0, k = Math.min(n, sr * .04 | 0); i < k; i++) d[n - 1 - i] *= i / k;
+  });
+}
+// corda dedilhada (koto): um beliscão que dá voltas e se amacia a cada uma
+const koto = () => gravada('koto', 3, (d, sr, n) => { const P = Math.round(sr / 261.63), c = new Float32Array(P); let u = 0; for (let i = 0; i < P; i++) { u += ((Math.random() * 2 - 1) - u) * .55; c[i] = u; } for (let i = 0; i < P; i++) d[i] = c[i] - .6 * c[(i + P - (P / 7 | 0)) % P]; for (let i = P; i < n; i++) d[i] = .9965 * (.5 * d[i - P] + .5 * d[i > P ? i - P - 1 : 0]); for (let i = 0; i < 6000 && i < n; i++) d[n - 1 - i] *= i / 6000; });
+// elástico solto: corda grossa que afrouxa enquanto vibra
+const elastico = () => gravada('elastico', .55, (d, sr, n) => { let a = 0; for (let i = 0; i < n; i++) { const t = i / sr; a += 2 * Math.PI * 118 * (1 + .5 * Math.exp(-t * 22)) / sr; for (let h = 1; h < 10; h++) d[i] += Math.sin(a * h) / Math.pow(h, .8) * Math.exp(-t * (9 + h * 3.2)); d[i] *= Math.min(1, t * 900); } });
+// riacho: centenas de bolhas pequenas, cada uma um "plim" que sobe. Dá a volta sem emenda
+// Feito em pedacinhos, entre um quadro e outro, porque a conta é longa
+function riacho(pronto) {
+  const sr = ctx.sampleRate, n = 6 * sr | 0; if (prontas.riacho && prontas.riacho.sampleRate === sr) return pronto(prontas.riacho);
+  const d = new Float32Array(n), x = sr * .5 | 0; let k = 0, u = 0, v = 0, i = 0;
+  const bolha = (f, a, q, i0) => { let w = 0; const m = q * 3.6 * sr | 0, p = 2 * Math.PI * f / sr, cai = Math.exp(-1 / sr / q); for (let i = 0; i < m; i++) { w += p * (1 + i / sr * 5); d[(i0 + i) % n] += a * Math.sin(w) * Math.min(1, i / sr * 700); a *= cai; } };
+  (function parte() {
+    if (!ctx || ctx.sampleRate !== sr) return; const ate = performance.now() + 5;
+    while (k < 300 && performance.now() < ate) { k++; const g = Math.random(); bolha(380 + 1500 * g * g, (.12 + Math.random() * .5) * (1 - g * .6), .012 + Math.random() * .03 * (1.2 - g), Math.random() * n | 0); }
+    while (k >= 300 && i < n + x && performance.now() < ate) for (let z = 0; z < 4000 && i < n + x; z++, i++) { u += ((Math.random() * 2 - 1) - u) * .16; v += (u - v) * .02; const s = (u - v) * .32; if (i < n) d[i] += i < x ? s * i / x : s; else d[i - n] += s * (1 - (i - n) / x); }
+    if (i < n + x) return setTimeout(parte, 8);
+    pronto(gravada('riacho', 6, r => r.set(d)));
+  })();
+}
+const grilos = () => gravada('grilos', 6, (d, sr, n) => { for (const [f, cada, a, o] of [[4150, .82, 1, 0], [4480, 1.13, .5, .3], [3900, 1.47, .35, .7]]) for (let t0 = o; t0 < 5.7; t0 += cada) for (let k = 0; k < 4; k++) { const i0 = (t0 + k * .038) * sr | 0, m = .026 * sr | 0; for (let i = 0; i < m && i0 + i < n; i++) d[i0 + i] += a * Math.sin(2 * Math.PI * f * i / sr) * Math.sin(Math.PI * i / m) * (.55 + k * .15); } });
+function tocar(buf, taxa, t, v, pan = 0, destino = G.efeitos, corta = 0) {
+  if (vozes >= MAX_VOZES) return; const s = ctx.createBufferSource(), g = ganho(v), p = lado(pan); s.buffer = buf; s.playbackRate.value = taxa;
+  (corta ? s.connect(filtro('lowpass', corta)) : s).connect(g).connect(p).connect(destino); vozes++; s.onended = () => { vozes--; p.disconnect(); }; s.start(t);
+}
+const bater = (nome, f, t, v, pan = 0, destino) => tocar(batida(nome), f / MATERIAIS[nome].f, t, v, pan, destino);
+const dedilha = (midi, t, v, pan = 0, destino = G.musica) => tocar(koto(), hz(midi) / 261.63, t, v, pan, destino, 3200);
+
+/* O que se ouve em cada jardim: areia, musgo, bambu, lago, outono. No Difícil é fim de tarde: grilos no lugar dos pássaros */
+const JARDIM = [{ agua: 0, folhas: .5, passaros: .7 }, { agua: .3, folhas: .35, passaros: 1 }, { agua: .16, folhas: 1, passaros: .45, fonte: 1 }, { agua: 1, folhas: .25, passaros: .55, fonte: .6 }, { agua: 0, folhas: .85, passaros: .35 }];
+let proxFrase = 0, proxFlauta = 0, proxBicho = 0, proxFonte = 0;
+function ambientar() {
+  if (!ctx || !G) return; const t = ctx.currentTime, on = nomeCena === 'okay', J = JARDIM[grupo], tarde = hora === 'dificil';
+  if (on && !G.jardim) {
+    const meu = ctx, laco = (faz, taxa, nos, quando) => { const g = ganho(0, G.musica); setTimeout(() => ctx === meu && faz(buf => { if (ctx !== meu) return; const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = taxa; nos.reduce((a, b) => a.connect(b), s).connect(g); s.start(0, Math.random() * 2); }), quando); return g; };
+    const vento = filtro('bandpass', 2600, .45); lfo(.09, 900, vento.frequency); const rajada = ganho(.6); lfo(.063, .34, rajada.gain); lfo(.17, .16, rajada.gain);
+    G.jardim = { agua: laco(riacho, 1, [filtro('highpass', 220)], 520), folhas: laco(f => f(G.ruido), 2.2, [vento, rajada], 0), grilos: laco(f => f(grilos()), 1, [], 620) };
+    // deixa as batidas prontas aos poucos, para a primeira não engasgar
+    [() => batida('ceramica'), () => batida('madeira'), () => batida('pedra'), () => batida('bambu'), elastico, koto, () => batida('tigela')].forEach((faz, i) => setTimeout(() => { if (ctx) faz(); }, 60 + i * 60));
+    proxFrase = t + 4; proxFlauta = t + 16; proxBicho = t + 3; proxFonte = t + 9;
+  }
+  if (!G.jardim) return; const vai = (g, v) => g.gain.setTargetAtTime(on ? v : 0, t, 1.4);
+  vai(G.jardim.agua, J.agua * .2); vai(G.jardim.folhas, J.folhas * .3); vai(G.jardim.grilos, tarde ? .035 : 0);
+}
+function flauta(midi, t, dur, v) {                              // sopro de bambu: ataque com ar, vibrato que chega depois
+  if (vozes >= MAX_VOZES) return; const f = hz(midi), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ganho(0), p = lado(.25), vib = ctx.createOscillator(), vg = ganho(0);
+  o.frequency.setValueAtTime(f * .97, t); o.frequency.exponentialRampToValueAtTime(f, t + .18); o2.frequency.value = f * 2; vib.frequency.value = 4.7; vg.gain.setValueAtTime(0, t + .5); vg.gain.linearRampToValueAtTime(f * .009, t + dur * .7); vib.connect(vg).connect(o.frequency);
+  o.connect(g); o2.connect(ganho(.16, g)); const s = ctx.createBufferSource(), b = filtro('bandpass', f * 2, 2.5); s.buffer = G.ruido; s.loop = true; s.playbackRate.value = 3; s.connect(b).connect(ganho(.5, g));
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .22); g.gain.setValueAtTime(v, t + dur * .6); g.gain.linearRampToValueAtTime(0, t + dur); g.connect(p).connect(G.musica);
+  vozes++; o.onended = () => { vozes--; p.disconnect(); }; for (const x of [o, o2, vib, s]) { x.start(t); x.stop(t + dur + .05); }
+}
+function passaro(t, v) {
+  const pan = ALEA(-.7, .7), pia = (f, f2, d, em, k = 1) => nota(f, t + em, d, v * k, { ate: f2, pan, ataque: d * .3, destino: G.musica }), q = Math.random();
+  if (q < .4) { const f = ALEA(2500, 3200), n = 2 + Math.random() * 4 | 0; for (let i = 0; i < n; i++) pia(f * (1 + (i % 2) * .12), f * 1.28, .1, i * .17); }          // piu-piu curto
+  else if (q < .75) { const f = ALEA(2000, 2500); pia(f, f * 1.03, .42, 0, .8); pia(f * 1.34, f * 1.12, .2, .46); pia(f * .9, f * 1.25, .16, .7, .8); }              // assobio longo e volta
+  else { const f = ALEA(3300, 3900); for (let i = 0; i < 9; i++) pia(f * (1 - i * .018), f * .86, .05, i * .062, .55 + i * .05); }                                    // trinado
+}
+function jardimVivo(t) {
+  const J = JARDIM[grupo], tarde = hora === 'dificil', q = t + .1;
+  if (t >= proxFrase) { const n = escalaDoAcorde().filter(m => m < 82), k = 2 + Math.random() * 3 | 0; let i = Math.random() * n.length | 0, em = q; for (let j = 0; j < k; j++) { dedilha(n[i], em, ALEA(.13, .2), ALEA(-.35, .35)); if (Math.random() < .22) dedilha(n[i] - 12, em + .02, .11); i = Math.max(0, Math.min(n.length - 1, i + (Math.random() < .5 ? -1 : 1) * (1 + (Math.random() < .3)))); em += [.32, .48, .64, .96][Math.random() * 4 | 0]; } proxFrase = em + ALEA(4.5, 8); }
+  if (t >= proxFlauta) { const n = escalaDoAcorde().filter(m => m >= 67 && m <= 81), i = Math.random() * (n.length - 1) | 0; flauta(n[i + 1], q, 1.9, .034); flauta(n[i], q + 1.75, 3, .03); proxFlauta = t + ALEA(26, 42); }
+  if (!tarde && t >= proxBicho) { passaro(q, .028 * J.passaros); proxBicho = t + ALEA(4, 11) / (.4 + J.passaros); }
+  if (J.fonte && t >= proxFonte) { bater('bambu', 232, q + .5, .2 * J.fonte, .45, G.musica); bater('bambu', 224, q + .66, .07 * J.fonte, .45, G.musica); proxFonte = t + ALEA(19, 31); }     // fonte de bambu: enche, vira e bate na pedra
+}
+
 /* ======================= efeitos ======================= */
 
 const ultimo = {};
@@ -247,26 +332,31 @@ const efeitos = {
 
   /* RICOCHET ZEN */
   // puxando o estilingue: um tiquinho a cada novo ponto de força (0 a 1)
-  esticar(forca = 0) { if (cedo('esticar', .06)) return; nota(hz(cena.base - 12 + TOM_GRUPO[grupo]) * (1 + forca * .5), ctx.currentTime, .16, .05 + forca * .03, { tipo: 'triangle' }); },
-  soltar(forca = .5) { const t = ctx.currentTime; sopro(t, .4, .5 + forca * .5, 420, 1700); nota(hz(cena.base - 12 + TOM_GRUPO[grupo]), t, .5, .2, { tipo: 'triangle', ate: hz(cena.base - 24 + TOM_GRUPO[grupo]) }); },
+  esticar(forca = 0) { if (cedo('esticar', .06)) return; const t = ctx.currentTime; for (let i = 0; i < 3; i++) tocar(batida('madeira'), 1.5 + forca * 1.1 + i * .12, t + i * .021, .035 + forca * .04, 0, G.efeitos, 2600); sopro(t, .09, .05 + forca * .06, 700 + forca * 500, 1100 + forca * 900); },     // borracha rangendo
+  soltar(forca = .5) { const t = ctx.currentTime; tocar(elastico(), .95 + forca * .3, t, .24 + forca * .16); sopro(t, .3, .25 + forca * .3, 500, 1900); },
+  // o seixo rolando na areia: ligado durante o voo
+  rolar(liga) {
+    if (!G.rola) { if (!liga) return; const s = ctx.createBufferSource(), b = filtro('bandpass', 1500, .6), r = ganho(.7); G.rola = ganho(0, G.efeitos); s.buffer = G.ruido; s.loop = true; s.playbackRate.value = 3.4; lfo(13, .22, r.gain); lfo(7.3, .16, r.gain); s.connect(b).connect(r).connect(G.rola); s.start(); }
+    G.rola.gain.setTargetAtTime(liga ? (PEQUENO ? .05 : .09) : 0, ctx.currentTime, liga ? .05 : .16);
+  },
   /* cada ricochete sobe um degrau da escala. combo: quantos já houve neste lançamento.
-     tipo: 'alvo' (vidro brilhante), 'parede' (lâmina), 'barreira' (pedra, mais seca) */
+     tipo: 'alvo' (cerâmica) ou o material da barreira: 'madeira', 'pedra', 'bambu' */
   ricochete(combo = 0, tipo = 'alvo', forca = .7, pan = 0) {
     if (cedo('ric' + tipo, .025)) return;
     const t = ctx.currentTime, f = notaDoCombo(combo), v = .45 + .55 * Math.min(1, forca);
-    if (tipo === 'alvo') { lamina(f, t, .2 * v, pan, 1.3); vidro(f * 2, t, 1.5, .06 * v, pan, .7); }
-    else if (tipo === 'parede') lamina(f, t, .13 * v, pan, .8);
-    else { nota(f, t, .34, .15 * v, { tipo: 'triangle', pan }); sopro(t, .1, .1 * v, 1400, 700, pan); }
+    if (tipo === 'alvo') { bater('ceramica', notaDoCombo(Math.min(9, combo)) * 2, t, .27 * v, pan); bater('pedra', 1500, t, .05 * v, pan); sopro(t + .03, .5, .07 * v, 2600, 1200, pan); }   // a cerâmica e as pétalas
+    else if (tipo === 'pedra') { bater('pedra', 820 + (f % 90), t, .3 * v, pan); bater('madeira', 190, t, .1 * v, pan); }
+    else { const b = tipo === 'bambu' ? 'bambu' : 'madeira'; bater(b, notaDoCombo(Math.min(6, combo)), t, .36 * v, pan); }
   },
   // tudo apagado: acorde final que resolve na nota do ambiente
   limpar(combo = 0) {
     const t = ctx.currentTime + .05, r = cena.base + TOM_GRUPO[grupo];
-    [0, 7, 12, 16, 19, 24, 28].forEach((s, i) => { vidro(hz(r + s), t + i * .075, 4.2, .15 - i * .01, (i % 2 ? 1 : -1) * .11 * i, .6); });
-    nota(hz(r - 12), t, 4, .13, { ataque: .08 }); nota(hz(r - 5), t, 4, .08, { ataque: .12 });
-    if (combo > 6) [31, 36].forEach((s, i) => vidro(hz(r + s), t + .8 + i * .2, 2.2, .024, i ? .5 : -.5, .4));
+    bater('tigela', hz(r), t, .3); bater('tigela', hz(r + 7), t + .35, .1, .2);                        // tigela tibetana e um arpejo de koto
+    [0, 7, 12, 16, 19, 24].forEach((s, i) => dedilha(r + s, t + .12 + i * .13, .26 - i * .018, (i % 2 ? 1 : -1) * .1 * i, G.efeitos));
+    if (combo > 6) [28, 31].forEach((s, i) => dedilha(r + s, t + 1.05 + i * .2, .12, i ? .5 : -.5, G.efeitos));
   },
   // lançamento que não limpou tudo: duas notas calmas descendo, sem tom de castigo
-  quase() { const t = ctx.currentTime, r = cena.base + TOM_GRUPO[grupo]; lamina(hz(r + 7), t, .17, -.1, 1.6); lamina(hz(r + 4), t + .26, .15, .1, 2); }
+  quase() { const t = ctx.currentTime, r = cena.base + TOM_GRUPO[grupo]; dedilha(r + 7, t, .24, -.1, G.efeitos); dedilha(r + 4, t + .3, .22, .1, G.efeitos); }
 };
 
 /* ======================= volumes ======================= */
@@ -301,12 +391,15 @@ const Audio = {
   get config() { return { ...cfg }; },
   /* cena('menu' | 'loop' | 'okay', fase 1..50): o tom muda a cada 10 fases.
      A troca é gradual: o acorde novo entra enquanto o antigo ainda se apaga. */
-  cena(nome, fase = 1) {
+  cena(nome, fase = 1, dif = 'facil') {
     const g = nome === 'menu' ? 0 : Math.floor((Math.max(1, Math.min(50, fase)) - 1) / 10);
-    if (!AMBIENTES[nome] || (nome === nomeCena && g === grupo)) return;
+    if (!AMBIENTES[nome]) return;
+    if (nome === nomeCena && g === grupo) { if (dif !== hora) { hora = dif; ambientar(); } return; }
+    hora = dif;
     nomeCena = nome; cena = AMBIENTES[nome]; grupo = g; passo = 0;
     acordeAtual = cena.acordes[0].map(n => n + TOM_GRUPO[g]);
     if (!ctx) return;
+    ambientar();
     const t = ctx.currentTime;
     for (const v of padAtivo) if (v.fim > t + 3) {
       const a = v.g.gain;

@@ -191,16 +191,19 @@ function criar(canvas, op) {
   const cx = canvas.getContext('2d'), som = Zen.Audio || new Proxy({}, { get: () => () => {} }), QUIETO = !!Zen.menosMovimento;
   const F = gerar(op.dif, op.fase);
   let C = op.cores, W = 0, H = 0, dpr = 1, margem = { topo: 70, base: 80, esq: 12, dir: 12 }, esc = .4, ox = 0, oy = 0, deitado = false, fundo = null, sujo = true;
-  const vivo = F.formas.map(() => true), restantes = () => F.formas.reduce((n, f, k) => n + (f.alvo && vivo[k] ? 1 : 0), 0);   // o que já foi apagado continua apagado entre os lançamentos
+  const vivo = F.formas.map(() => true), restantes = () => { const v = S && estado !== 'mira' ? S.vivo : vivo; return F.formas.reduce((n, f, k) => n + (f.alvo && v[k] ? 1 : 0), 0); };   // o que já foi apagado continua apagado entre os lançamentos
   let estado = 'mira', tempo = 0, desde = 0, S = null, vel = 1200, sobra = 0, lancamentos = Math.max(0, (op.andamento && op.andamento.n) | 0);
   let puxa = null, mira = null, degrau = 0, teclado = null;      // gesto em curso e mira { dx, dy, forca }
   let marca = null, venceu = null, fora = 0;                     // caminho do lançamento anterior
   const rastro = [], ondas = [], graos = [], A = F.formas.map(() => ({ some: 0, entra: QUIETO ? 1 : 0, treme: 0 }));
-  const avisa = () => op.aoMudar && op.aoMudar({ restam: restantes(), total: F.alvos, lancamentos, estado });
+  let T3 = null, caminho = null, parado = 0;                    // T3: o jardim em 3D (okay_3d.js); sem ele, vale o desenho plano daqui
+  // cada barreira tem um material, que vale para o desenho e para o som
+  let barra = 0; const MATERIAL = F.formas.map(f => f.alvo ? 'alvo' : (op.fase + barra++) % 3 === 2 ? 'pedra' : op.fase > 20 && op.fase <= 30 ? 'bambu' : 'madeira');
+  const avisa = () => op.aoMudar && op.aoMudar({ restam: restantes(), total: F.alvos, lancamentos, estado, batidas: S ? S.ric : 0 });
 
   /* ---------- tela <-> mundo ---------- */
-  const tela = (x, y) => deitado ? [ox + (ALT - y) * esc, oy + x * esc] : [ox + x * esc, oy + y * esc];
-  const direcaoMundo = (sx, sy) => deitado ? [sy / esc, -sx / esc] : [sx / esc, sy / esc];
+  const tela = (x, y) => T3 ? T3.tela(x, y) : deitado ? [ox + (ALT - y) * esc, oy + x * esc] : [ox + x * esc, oy + y * esc];
+  const direcaoMundo = (sx, sy) => T3 ? T3.direcao(sx, sy) : deitado ? [sy / esc, -sx / esc] : [sx / esc, sy / esc];
   const mundo = (c, desvio = 0) => deitado ? c.setTransform(0, esc * dpr, -esc * dpr, 0, (ox + ALT * esc) * dpr, (oy + desvio) * dpr) : c.setTransform(esc * dpr, 0, 0, esc * dpr, ox * dpr, (oy + desvio) * dpr);
 
   /* ---------- estilingue ---------- */
@@ -214,12 +217,13 @@ function criar(canvas, op) {
     S = lancar(F.formas, F.x, F.y, m.dx, m.dy); S.vivo = vivo.slice(); S.restam = restantes(); S.aoBater = bateu; lancamentos++;
     estado = 'voo'; desde = tempo; vel = 950 + 600 * m.forca; sobra = -60 * m.forca; fora = 0;    // a bola primeiro volta do recuo do estilingue
     S.recuo = 60 * m.forca; marca = null; rastro.length = 0; mira = null;
-    som.soltar(m.forca); avisa();
+    if (T3) T3.soltar(m);
+    som.soltar(m.forca); som.rolar(true); avisa();
   }
   function bateu(ev, f) {
     const [sx, sy] = tela(ev.x, ev.y), a = A[ev.k];
-    som.ricochete(ev.combo, f.alvo ? 'alvo' : 'barreira', .55 + .45 * ev.forca, W ? (sx / W - .5) * 1.3 : 0);
-    a.treme = 1;
+    som.ricochete(ev.combo, MATERIAL[ev.k], .55 + .45 * ev.forca, W ? (sx / W - .5) * 1.3 : 0);
+    a.treme = 1; if (T3 && !QUIETO) T3.bater(ev, f, ev.k);
     if (!QUIETO) {
       ondas.push({ x: f.alvo ? f.x : ev.x, y: f.alvo ? f.y : ev.y, t: 0, dur: f.alvo ? 1.5 : .7, r0: f.alvo ? f.br * .6 : 8, r1: f.alvo ? f.br + 130 : 70, o: f.alvo ? .8 : .4, luz: f.alvo ? .8 : .1 });
       if (f.alvo) {
@@ -227,12 +231,14 @@ function criar(canvas, op) {
         for (let k = 0; k < 14; k++) { const u = Math.random() * 6.283, q = 60 + Math.random() * 190; graos.push({ x: f.x + Math.cos(u) * f.br * .6, y: f.y + Math.sin(u) * f.br * .6, vx: Math.cos(u) * q - ev.nx * 60, vy: Math.sin(u) * q - ev.ny * 60, r: 3 + Math.random() * 4, t: 0, dur: .7 + Math.random() * .8 }); }
       }
     }
+    if (op.vibrar) op.vibrar(f.alvo ? 14 : 8);
     avisa();
   }
   function acabou() {
+    som.rolar(false);
     if (S.fim === 'limpou') {
       estado = 'fim'; desde = tempo; venceu = { avisou: false, combo: S.ric }; som.limpar(S.ric);
-      const [x, y] = [S.x, S.y];
+      const [x, y] = [S.x, S.y]; if (T3) T3.vitoria(x, y);
       if (!QUIETO) for (let k = 0; k < 6; k++) ondas.push({ x, y, t: -.12 - k * .26, dur: 3, r0: 10, r1: 1500, o: .7 - k * .08, luz: .6, w: 4.5 });
     } else {
       S.vivo.forEach((v, k) => { vivo[k] = v; });
@@ -281,6 +287,18 @@ function criar(canvas, op) {
     Q.vivo = vivo.slice(); Q.restam = restantes();
     while (!Q.fim && Q.dist < antes) { const n = Q.ric; passo(Q); if (Q.ric > n) { const e = Q.eventos[n]; pts.push([e.x, e.y]); if (n + 1 >= quantos) return pts; } }
     pts.push([Q.x, Q.y]); return pts;
+  }
+  function ligar3D() {
+    if (T3 || !Zen.Jardim3D || !Zen.Jardim3D.pronto || !W || !canvas.isConnected) return;
+    T3 = Zen.Jardim3D.montar(F, canvas, MATERIAL, () => { T3 = null; fundo = null; sujo = true; }); T3.medir(W, H, dpr, margem, deitado); T3.cores(C);
+    cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, canvas.width, canvas.height); fundo = null; sujo = true;
+  }
+  function desenhar3D(dt, calmo) {
+    let x = F.x, y = F.y, alfa = 1;
+    if (estado === 'mira') { alfa = suave((tempo - desde) / .35); if (mira) { x -= mira.dx * 60 * mira.forca; y -= mira.dy * 60 * mira.forca; } }
+    else if (S) { const d = (sobra < 0 ? sobra : 0) + (estado === 'voo' ? 0 : fora); x = S.x + S.dx * d; y = S.y + S.dy * d; if (estado !== 'voo') alfa = 1 - suave((tempo - desde) / (estado === 'volta' ? .5 : 1.1)); }
+    if (!mira) caminho = null; else if (!caminho || caminho.de !== mira) { caminho = caminhoDaMira(mira); caminho.de = mira; }
+    T3.desenhar({ dt, estado, mira: estado === 'mira' ? mira : null, caminho, marca: estado !== 'voo' ? marca : null, bola: { x, y, alfa }, A }, calmo);
   }
   function desenhar() {
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, canvas.width, canvas.height);
@@ -351,7 +369,11 @@ function criar(canvas, op) {
     } else if (tempo - desde < .4) mexe = true;
     for (let k = ondas.length - 1; k >= 0; k--) { ondas[k].t += dt; if (ondas[k].t >= ondas[k].dur) ondas.splice(k, 1); mexe = true; }
     for (let k = graos.length - 1; k >= 0; k--) { const g = graos[k], f = Math.exp(-dt * 2.4); g.t += dt; g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= f; g.vy *= f; if (g.t >= g.dur) graos.splice(k, 1); mexe = true; }
-    if (mexe || sujo) { sujo = false; desenhar(); }
+    ligar3D();
+    if (T3) {
+      parado += dt;                                              // parado, só as sombras das folhas se mexem: metade dos quadros basta
+      if (mexe || sujo || T3.mexe || (!QUIETO && parado > .031)) { const calmo = !(mexe || mira || T3.mexe); sujo = false; desenhar3D(parado, calmo); parado = 0; }
+    } else if (mexe || sujo) { sujo = false; desenhar(); }
     return mexe;
   }
   function esticou() { const n = mira ? 1 + Math.floor(mira.forca * 7) : 0; if (n > degrau) som.esticar(mira.forca); degrau = n; sujo = true; }
@@ -364,9 +386,9 @@ function criar(canvas, op) {
       const lw = Math.max(60, w - margem.esq - margem.dir), lh = Math.max(60, h - margem.topo - margem.base), emPe = Math.min(lw / LARG, lh / ALT), virado = Math.min(lw / ALT, lh / LARG);
       deitado = virado > emPe * 1.08; esc = deitado ? virado : emPe;
       ox = margem.esq + (lw - (deitado ? ALT : LARG) * esc) / 2; oy = margem.topo + (lh - (deitado ? LARG : ALT) * esc) / 2;
-      fundo = null; puxa = mira = null; sujo = true;
+      fundo = null; puxa = mira = null; sujo = true; if (T3) T3.medir(W, H, dpr, margem, deitado);
     },
-    cores(c) { C = c; fundo = null; sujo = true; },
+    cores(c) { C = c; fundo = null; sujo = true; if (T3) T3.cores(C); },
     // o gesto pode começar em qualquer lugar da tela: o dedo não tapa a bola
     toqueInicio(x, y, id) {
       if (estado === 'voo' && tempo - desde > .5) { S.fim = 'saiu'; sobra = 0; acabou(); return true; }   // tocar durante o voo encerra o lançamento
@@ -387,11 +409,11 @@ function criar(canvas, op) {
       if (k === 'Escape' && mira) { mira = puxa = teclado = null; sujo = true; return true; }
       return false;
     },
-    refazer() { vivo.fill(true); lancamentos = 0; marca = venceu = S = puxa = mira = null; estado = 'mira'; desde = tempo; rastro.length = ondas.length = graos.length = 0; for (const a of A) { a.some = a.treme = 0; a.entra = QUIETO ? 1 : 0; } sujo = true; avisa(); },
+    refazer() { som.rolar(false); vivo.fill(true); lancamentos = 0; marca = venceu = S = puxa = mira = null; estado = 'mira'; desde = tempo; rastro.length = ondas.length = graos.length = 0; for (const a of A) { a.some = a.treme = 0; a.entra = QUIETO ? 1 : 0; } sujo = true; if (T3) T3.zerar(); avisa(); },
     guardar: () => venceu || !lancamentos ? null : { n: lancamentos },
     get info() { return { restam: restantes(), total: F.alvos, lancamentos, estado, venceu: !!venceu }; },
-    destruir() { fundo = null; },
-    teste: { F, tela, get S() { return S; }, get esc() { return esc; }, get deitado() { return deitado; }, get mira() { return mira; }, desenhar }
+    destruir() { som.rolar(false); fundo = null; if (T3) { T3.destruir(); T3 = null; } },
+    teste: { F, tela, get S() { return S; }, get esc() { return esc; }, get deitado() { return deitado; }, get mira() { return mira; }, get T3() { return T3; }, desenhar }
   };
 }
 

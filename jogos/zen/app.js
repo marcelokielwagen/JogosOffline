@@ -3,7 +3,7 @@
 'use strict';
 
 const $ = id => document.getElementById(id), RAIZ = document.documentElement, JOGOS = ['loop', 'okay'], N = Zen.FASES;
-const tela = $('quadro'), inicio = $('inicio'), partida = $('partida'), fim = $('fim'), ajustes = $('ajustes');
+const tela = $('quadro'), inicio = $('inicio'), partida = $('partida'), fim = $('fim'), ajustes = $('ajustes'), folhaDes = $('desafios'), Des = Zen.Desafios;
 
 /* ======================= salvamento ======================= */
 
@@ -26,7 +26,7 @@ function carregar() {
     fase: {}, feitas: {}, melhor: {}, andamento: {},
     som: { musica: fracao(obj(d.som).musica, .7), efeitos: fracao(obj(d.som).efeitos, .8), mudo: obj(d.som).mudo === true },
     tema: d.cores === 2 && d.tema === 'noite' ? 'noite' : 'pastel', cores: 2,   // cores novas (tons naturais): todos começam no claro
-    calmo: d.calmo === true
+    calmo: d.calmo === true, vibra: d.vibra !== false
   };
   for (const j of JOGOS) for (const x of Zen.DIFS) {
     const k = j + '/' + x, t = obj(d.feitas)[k];
@@ -45,8 +45,8 @@ if (FIXO) {
   document.body.classList.add('um-jogo');
   for (const r of document.querySelectorAll('input[name=jogo]')) r.disabled = r.value !== FIXO;
 }
-let gravarEm = 0;
-function gravar() { clearTimeout(gravarEm); gravarEm = 0; try { localStorage.setItem(Zen.CHAVE, JSON.stringify(S)); } catch (e) { /* sem espaço ou modo privado: o jogo segue */ } }
+let gravarEm = 0, dia = null, difAntes = '';                      // dia: jogando o desafio do dia; difAntes: a dificuldade escolhida, para voltar a ela
+function gravar() { clearTimeout(gravarEm); gravarEm = 0; try { localStorage.setItem(Zen.CHAVE, JSON.stringify(difAntes ? { ...S, dif: difAntes } : S)); } catch (e) { /* sem espaço ou modo privado: o jogo segue */ } }
 const gravarLogo = () => { if (!gravarEm) gravarEm = setTimeout(gravar, 400); };       // junta várias mudanças numa gravação só
 
 const chave = () => S.jogo + '/' + S.dif, feita = f => S.feitas[chave()][f - 1] === '1', quantas = () => S.feitas[chave()].split('1').length - 1;
@@ -93,10 +93,12 @@ function pintarInicio() {
   botoes.forEach((b, i) => {
     const f = i + 1, ok = feita(f), m = S.melhor[chave() + '/' + f];
     b.classList.toggle('feita', ok); b.classList.toggle('atual', f === alvo);
-    b.setAttribute('aria-label', `Fase ${f}${ok ? ', concluída' : ''}${f === alvo ? ', atual' : ''}${m ? ', melhor: ' + contar(m) : ''}`);
+    const p = S.jogo === 'okay' ? Des.pedras(S, S.dif, f) : 0; if (p) b.dataset.pedras = p; else delete b.dataset.pedras;
+    b.setAttribute('aria-label', `Fase ${f}${ok ? ', concluída' : ''}${p ? p === 1 ? ', 1 pedra' : `, ${p} pedras` : ''}${f === alvo ? ', atual' : ''}${m ? ', melhor: ' + contar(m) : ''}`);
   });
   $('feitas').textContent = `${n} de ${N}`;
   $('continuar').textContent = n === N ? `Jogar a fase ${alvo}` : comecou ? `Continuar na fase ${alvo}` : 'Começar';
+  if (S.jogo === 'okay') Des.pintarMenu(S);
   paleta(alvo);
 }
 const contar = n => S.jogo === 'loop' ? (n === 1 ? '1 giro' : n + ' giros') : (n === 1 ? '1 lançamento' : n + ' lançamentos');
@@ -132,24 +134,27 @@ let avisoEm = 0;
 function aviso(texto, seg = 0) { clearTimeout(avisoEm); const a = $('aviso'); if (texto) a.textContent = texto; a.classList.toggle('visivel', !!texto); if (texto && seg) avisoEm = setTimeout(() => aviso(''), seg * 1000); }
 
 function abrir(f) {
-  fase = Math.max(1, Math.min(N, f)); S.fase[chave()] = fase; gravarLogo();
+  fase = Math.max(1, Math.min(N, f)); if (!dia) S.fase[chave()] = fase; gravarLogo();      // o desafio do dia não muda onde você parou
   fim.hidden = true; partida.classList.remove('venceu');
   paleta(fase); Zen.menosMovimento = S.calmo;
+  if (S.jogo === 'okay') Zen.Jardim3D.carregar();
   if (J) J.destruir();
   J = Zen.jogos[S.jogo].criar(tela, {
     dif: S.dif, fase, cores: lerCores(), andamento: S.andamento[chave() + '/' + fase],
     aoMudar(m) {
       situacao(m); aviso('');
+      if (S.jogo === 'okay' && m.estado === 'volta') { const n = Des.errou(S, m.batidas); if (n.novos.length) aviso('Desafio concluído: ' + n.novos[0].nome, 4); }
       if (m.estado !== 'voo') { guardarAndamento(); gravarLogo(); }
       if (S.jogo === 'okay' && m.lancamentos === 2 && m.estado === 'mira' && !quantas()) aviso('O pontilhado mostra o lançamento anterior', 5);
     },
+    vibrar: ms => { if (S.vibra && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* aparelho sem vibração */ } },
     aoVencer: venceu
   });
-  $('t-fase').textContent = `Fase ${fase}, ${Zen.NOMES[S.dif]}`; situacao(J.info);
-  for (const b of partida.querySelectorAll('[data-acao=anterior]')) b.disabled = fase === 1;
-  for (const b of partida.querySelectorAll('.rodape [data-acao=proxima]')) b.disabled = fase === N;
+  $('t-fase').textContent = dia ? `Desafio do dia, ${Zen.NOMES[S.dif]}` : `Fase ${fase}, ${Zen.NOMES[S.dif]}`; situacao(J.info);
+  for (const b of partida.querySelectorAll('[data-acao=anterior]')) b.disabled = !!dia || fase === 1;
+  for (const b of partida.querySelectorAll('.rodape [data-acao=proxima]')) b.disabled = !!dia || fase === N;
   tela.setAttribute('aria-label', `${Zen.NOMES[S.jogo]}, fase ${fase}`);
-  Zen.Audio.cena(S.jogo, fase);
+  Zen.Audio.cena(S.jogo, fase, S.dif);
   medir();
   // ensina só quem ainda não concluiu nenhuma fase neste jogo
   const novato = Zen.DIFS.every(d => !S.feitas[S.jogo + '/' + d].includes('1'));
@@ -160,10 +165,18 @@ function venceu(v) {
   S.feitas[k] = S.feitas[k].slice(0, fase - 1) + '1' + S.feitas[k].slice(fase);
   if (!anterior || n < anterior) S.melhor[kf] = n;
   delete S.andamento[kf]; gravar();
+  const novo = $('fim-novo'); novo.hidden = true;
+  if (S.jogo === 'okay') {
+    const g = Des.venceu(S, S.dif + '/' + fase, v, dia && dia.data), linhas = [];
+    $('fim-pedras').replaceChildren(Des.pedrinhas(g.pedras));
+    if (g.novos.length) linhas.push('Desafio concluído: ' + g.novos[0].nome + (g.novos.length > 1 ? ` e mais ${g.novos.length - 1}` : ''));
+    if (g.premios.length) linhas.push('Prêmio novo: ' + g.premios.map(p => p.nome).join(', '));
+    novo.replaceChildren(...linhas.map(t => { const e = document.createElement('span'); e.textContent = t; return e; })); novo.hidden = !linhas.length;
+  }
   const todas = quantas() === N, melhorou = anterior && n < anterior;
-  $('fim-titulo').textContent = todas ? `${Zen.NOMES[S.dif]} completo` : S.jogo === 'loop' ? 'Circuito fechado' : 'Tudo limpo';
+  $('fim-titulo').textContent = dia ? 'Desafio do dia concluído' : todas ? `${Zen.NOMES[S.dif]} completo` : S.jogo === 'loop' ? 'Circuito fechado' : 'Tudo limpo';
   $('fim-detalhe').textContent = S.jogo === 'okay' && n === 1 ? 'No primeiro lançamento' : contar(n) + (melhorou ? ', seu melhor até agora' : anterior && anterior < n ? `. Seu melhor: ${anterior}` : '');
-  fim.querySelector('[data-acao=proxima]').textContent = fase < N ? 'Próxima fase' : 'Ver as fases';
+  fim.querySelector('[data-acao=proxima]').textContent = dia ? 'Voltar ao início' : fase < N ? 'Próxima fase' : 'Ver as fases';
   fim.hidden = false; partida.classList.add('venceu');
   fim.querySelector('[data-acao=proxima]').focus({ preventScroll: true });
 }
@@ -184,14 +197,14 @@ function entrar(f) {
 }
 function sair() {
   if (!naPartida) return;
-  naPartida = false; guardarAndamento(); gravar(); aviso('');
+  naPartida = false; guardarAndamento(); if (difAntes) { S.dif = difAntes; difAntes = ''; } dia = null; gravar(); aviso('');
   document.body.dataset.tela = 'inicio'; partida.classList.add('fora'); inicio.classList.remove('fora');
   Zen.Audio.cena('menu'); pintarInicio();
   const b = botoes[proximaPendente() - 1]; $('continuar').focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' });
   setTimeout(() => { if (!naPartida) { partida.hidden = true; if (J) { J.destruir(); J = null; } } }, 650);
 }
 const voltar = () => empilhado ? history.back() : sair();
-addEventListener('popstate', () => { empilhado = false; if (ajustes.open) ajustes.close(); sair(); });
+addEventListener('popstate', () => { empilhado = false; for (const j of [ajustes, folhaDes]) if (j.open) j.close(); sair(); });
 
 /* ======================= ajustes ======================= */
 
@@ -205,10 +218,12 @@ function aplicarSom() {
 function aplicarCalmo() { RAIZ.dataset.movimento = S.calmo ? 'menos' : 'normal'; Zen.menosMovimento = S.calmo; }
 $('vol-musica').addEventListener('input', e => { S.som.musica = e.target.value / 100; Zen.Audio.ajustar(S.som); gravarLogo(); });
 $('vol-efeitos').addEventListener('input', e => { S.som.efeitos = e.target.value / 100; Zen.Audio.ajustar(S.som); gravarLogo(); });
-$('vol-efeitos').addEventListener('change', () => Zen.Audio.girar(.5, .6, 1));            // amostra do volume
+$('vol-efeitos').addEventListener('change', () => S.jogo === 'okay' ? Zen.Audio.ricochete(2, 'alvo', .8) : Zen.Audio.girar(.5, .6, 1));            // amostra do volume
 for (const r of document.querySelectorAll('input[name=tema]')) r.addEventListener('change', () => { S.tema = r.value; paleta(naPartida ? fase : proximaPendente()); gravarLogo(); });
 $('menos-movimento').addEventListener('change', e => { S.calmo = e.target.checked; aplicarCalmo(); gravarLogo(); });
+$('vibra').addEventListener('change', e => { S.vibra = e.target.checked; if (S.vibra && navigator.vibrate) navigator.vibrate(14); gravarLogo(); });
 function abrirAjustes() {
+  $('vibra').checked = S.vibra; $('campo-vibra').hidden = S.jogo !== 'okay' || !navigator.vibrate;      // só onde o aparelho vibra
   $('vol-musica').value = Math.round(S.som.musica * 100); $('vol-efeitos').value = Math.round(S.som.efeitos * 100);
   document.querySelector(`input[name=tema][value=${S.tema}]`).checked = true; $('menos-movimento').checked = S.calmo;
   ajustes.showModal();
@@ -216,16 +231,26 @@ function abrirAjustes() {
 ajustes.addEventListener('click', e => { if (e.target === ajustes) ajustes.close(); });     // tocar fora fecha
 ajustes.addEventListener('close', gravar);
 
+/* ======================= desafios (Estilingue Zen) ======================= */
+
+function abrirDesafios() { Des.pintar(S, () => Zen.Audio.ricochete(2, 'alvo', .6)); verAba('lista'); folhaDes.showModal(); }
+function verAba(a) { document.querySelector(`input[name=aba][value=${a}]`).checked = true; $('lista-desafios').hidden = a !== 'lista'; $('aba-premios').hidden = a === 'lista'; folhaDes.querySelector('.rola').scrollTop = 0; }
+for (const r of document.querySelectorAll('input[name=aba]')) r.addEventListener('change', () => { Zen.Audio.toque(); verAba(r.value); });
+folhaDes.addEventListener('click', e => { if (e.target === folhaDes) folhaDes.close(); });
+function jogarDia() { dia = Des.doDia(); difAntes = S.dif; S.dif = dia.dif; delete S.andamento[chave() + '/' + dia.fase]; entrar(dia.fase); }
+
 /* ======================= botões ======================= */
 
 const ACOES = {
   continuar() { entrar(proximaPendente()); },
   inicio: voltar,
   ajustes: abrirAjustes,
+  desafios: abrirDesafios,
+  dia: jogarDia,
   mudo() { S.som.mudo = !S.som.mudo; aplicarSom(); gravar(); },
   refazer() { if (!J) return; fim.hidden = true; partida.classList.remove('venceu'); J.refazer(); delete S.andamento[chave() + '/' + fase]; gravar(); },
   anterior() { trocar(-1); },
-  proxima() { if (fase === N) voltar(); else trocar(1); }
+  proxima() { if (dia || fase === N) voltar(); else trocar(1); }
 };
 function trocar(d) { const f = fase + d; if (f < 1 || f > N) return; guardarAndamento(); abrir(f); tela.focus({ preventScroll: true }); }
 document.addEventListener('click', e => {
@@ -265,12 +290,14 @@ let medirEm = 0;
 const aoMudarTela = () => { cancelAnimationFrame(medirEm); medirEm = requestAnimationFrame(() => { bordas(); medir(); }); };
 addEventListener('resize', aoMudarTela); addEventListener('orientationchange', () => setTimeout(aoMudarTela, 250));
 addEventListener('pagehide', () => { if (naPartida) guardarAndamento(); gravar(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (naPartida) guardarAndamento(); gravar(); } else antes = performance.now(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (naPartida) guardarAndamento(); gravar(); } else antes = performance.now(); if (!document.hidden && !naPartida && S.jogo === 'okay') Des.pintarMenu(S); });      // virou o dia: fase nova
 
 try { if (history.state && history.state.zen) history.replaceState(null, ''); } catch (e) { /* arquivo local */ }
 for (const s of ['#inicio', '#partida']) document.querySelector(s).classList.toggle('fora', s === '#partida');
 $('sair').hidden = !/\/jogos\//.test(location.pathname);          // dentro da coleção aparece o botão "Todos os jogos"
 bordas(); aplicarCalmo(); aplicarSom();
+if (S.jogo === 'okay') setTimeout(() => Zen.Jardim3D.carregar(), 60);      // prepara o jardim 3D enquanto o menu está na tela; o Loop não usa
+Des.conferir(S); Des.gravar();                                    // fases já concluídas contam para pedras e desafios
 RAIZ.style.transition = 'none'; pintarInicio(); RAIZ.offsetWidth; RAIZ.style.transition = '';      // a primeira paleta entra sem transição
 document.querySelector('meta[name=theme-color]').content = getComputedStyle(RAIZ).getPropertyValue('--areia').trim();
 
