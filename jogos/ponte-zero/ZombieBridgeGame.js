@@ -37,7 +37,7 @@ const NOMES = ['Cabo Lima', 'Sgt. Rocha', 'Nina', 'Tadeu', 'Cida', 'Bento', 'Dor
 const CADEADO = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M6 9V6.5a4 4 0 0 1 8 0V9" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="4" y="9" width="12" height="8.5" rx="2" fill="currentColor"/></svg>';
 
 export class ZombieBridgeGame {
-  #p; #raiz; #cena; #rec; #som; #S; #raf = 0; #ult = 0; #pausado = false; #parado = true; #fim = 0; #ouvintes = []; #obs; #teclas = new Set(); #dedo = null; #dados; #resto = 0; #lento = { t: 0, n: 0, ok: 0 }; #vivo = false; #qual; #css; #nivel = 0; #espTxt = ''; #vetCaidos = new Set(); #avisou = new Set();
+  #p; #raiz; #cena; #rec; #som; #S; #raf = 0; #ult = 0; #pausado = false; #parado = true; #fim = 0; #passo = 0; #antes = null; #ouvintes = []; #obs; #teclas = new Set(); #dedo = null; #dados; #resto = 0; #lento = { t: 0, n: 0, ok: 0 }; #vivo = false; #qual; #css; #nivel = 0; #espTxt = ''; #vetCaidos = new Set(); #avisou = new Set();
 
   constructor(plataforma = {}) {
     this.#p = { carregar: (c, d) => d, salvar() {}, som() {}, vibrar() {}, somLigado: () => true, ...plataforma };
@@ -186,12 +186,26 @@ export class ZombieBridgeGame {
     const real = (agora - this.#ult) / 1000, dt = Math.min(.05, Math.max(0, real)); this.#ult = agora;
     if (!this.#parado) {
       const t = this.#teclas, v = 9 * dt; if (t.size) this.#S.mover((t.has('d') - t.has('e')) * v, (t.has('f') - t.has('t')) * v);
-      this.#resto += dt; while (this.#resto >= 1 / 60) { this.#S.passo(1 / 60); this.#resto -= 1 / 60; }
+      this.#resto += dt; while (this.#resto >= 1 / 60) { this.#guardar(); this.#S.passo(1 / 60); this.#resto -= 1 / 60; }
       this.#conferirFim(dt); this.#vigiar(real);
     }
-    this.#cena.quadro(dt, this.#S); this.#som.atualizar(this.#S, this.#parado);
-    if (!this.#parado) this.#hud(dt);
+    const volta = this.#parado ? null : this.#entre(Math.min(1, this.#resto * 60)); // o desenho fica entre os dois últimos passos: liso em qualquer tela
+    this.#cena.quadro(dt, this.#S); if (!this.#parado) this.#hud(dt); volta?.();
+    this.#som.atualizar(this.#S, this.#parado);
   };
+  // as regras andam em passos fixos de 1/60 s; aqui se guarda onde tudo estava antes do último passo
+  #moveis() { const S = this.#S; return [S.soldados, S.zumbis, S.tiros, S.caidos, S.barris, S.chefe ? [S.chefe] : [], S.heli ? [S.heli] : []]; }
+  #guardar() { const S = this.#S, q = ++this.#passo; this.#antes = { S, d: S.d, x: S.x, frente: S.frente }; for (const l of this.#moveis()) for (const o of l) { o.qAnt = q; o.xAnt = o.x; o.dAnt = o.d; o.aAnt = o.alt; o.yAnt = o.y; } }
+  // põe tudo na posição intermediária para desenhar e devolve a função que desfaz (as regras não percebem)
+  #entre(k) {
+    const S = this.#S, A = this.#antes, q = this.#passo, f = 1 - k; if (!A || A.S !== S) return null; const real = [S.d, S.x, S.frente], L = [];
+    S.d -= (S.d - A.d) * f; S.x -= (S.x - A.x) * f; S.frente -= (S.frente - A.frente) * f;
+    for (const l of this.#moveis()) for (const o of l) { // quem acabou de nascer ou mudou de lugar de repente fica onde está
+      if (o.qAnt !== q || Math.abs(o.x - o.xAnt) > 1.5 || Math.abs(o.d - o.dAnt) > 1.5) continue; L.push(o, o.x, o.d, o.alt, o.y); o.x -= (o.x - o.xAnt) * f; o.d -= (o.d - o.dAnt) * f;
+      if (o.alt !== undefined && Math.abs(o.alt - o.aAnt) < 1.5) o.alt -= (o.alt - o.aAnt) * f; if (o.y !== undefined && Math.abs(o.y - o.yAnt) < 1.5) o.y -= (o.y - o.yAnt) * f;
+    }
+    return () => { [S.d, S.x, S.frente] = real; for (let i = 0; i < L.length; i += 5) { const o = L[i]; o.x = L[i + 1]; o.d = L[i + 2]; if (L[i + 3] !== undefined) o.alt = L[i + 3]; if (L[i + 4] !== undefined) o.y = L[i + 4]; } };
+  }
   // se ficar lento, experimenta baixar a qualidade; se não adiantar (aparelho limitado a 30 quadros, por exemplo), volta como estava
   #vigiar(real) {
     const l = this.#lento; if (real > .2 || l.fim) return; l.t += real; l.n++; if (l.t < 3) return;

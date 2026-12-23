@@ -382,10 +382,23 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
     for (let i = S.minas.length - 1; i >= 0; i--) { const m = S.minas[i]; if (m.d < S.d - 12) { S.minas.splice(i, 1); continue; } if (m.d > S.d + S.frente + 6 || S.estado !== 'jogando') continue; if (S.soldados.some(s => Math.abs(s.x - m.x) < .55 && Math.abs(s.d - m.d) < .55)) { S.minas.splice(i, 1); explodir(m.x, m.d, 2.6, 160, 'mina'); aoEvento('mina', m); atingir(m.x, m.d, 1.5, Math.round(2 * Q.perda)); } }
   }
 
+  // ---------- ritmo: a pista nunca fica vazia por muito tempo ----------
+  // Sem ninguém por perto, uns poucos da próxima horda vêm na frente. Eles saem da conta dela.
+  // Para a fase não ficar mais difícil (medido com o robô), chegam mais fracos e a horda perde um pouco mais do que mandou.
+  let proxBatedor = 0;
+  function batedores() {
+    if (S.tempo < proxBatedor) return; const c = S.d + S.frente, inicio = S.tempo < .1;
+    if (!inicio && S.zumbis.some(z => !z.morto && z.d > c - 2 && z.d < c + 41)) return;
+    let i = proximaHorda; while (i < daFrente.length && !(daFrente[i][2] >= 6 && (daFrente[i][1] === 'comum' || daFrente[i][1] === 'corredor'))) i++;
+    const h = daFrente[i]; if (!h) return; const q = inicio ? 2 : limita(Math.round(h[2] * .14), 2, 5); proxBatedor = S.tempo + 1.6;
+    daFrente[i] = [h[0], h[1], h[2] - Math.ceil(q * 1.6), h[3], h[4]]; const x0 = (sorte() - .5) * 5;
+    for (let k = 0; k < q && S.zumbis.length < maxZumbis; k++) { const z = nascer(h[1], limita(x0 + (k - (q - 1) / 2) * 1.1 + (sorte() - .5) * .5, -PISTA, PISTA), inicio ? c + 27 + sorte() * 4 : c + 42 + sorte() * 5); if (z) z.vida *= .55; }
+  }
   // ---------- muralha: a horda vem pela esquerda, as caixas de bônus aparecem no meio dela ----------
   let proxCeu = 20, nCeu = 0;
   function passoDefesa(dt) {
     if (S.estado !== 'jogando') return; proxCeu -= dt; if (proxCeu <= 0 && S.tempo < DEF.dur) { proxCeu = 17; if (nCeu++ % 2) bombardear(S.d + S.frente, false); else { despencar('gigante', -3 + sorte(), S.d + 26, 1.45); aoEvento('doCeu', { quem: 'gigante' }); } } const D = DEF, quer = Math.floor(D.horda * limita((S.tempo - 2) / D.dur, 0, 1));
+    if (!S.hordaSaiu) for (let i = 0; i < 16; i++) { S.hordaSaiu++; nascer('comum', -PISTA + .2 + sorte() * (D.muro - .7 + PISTA - .2), S.d + 24 + i * 1.4 + sorte() * 2); } // os primeiros já estão em campo
     while (S.hordaSaiu < quer) {
       const k = ++S.hordaSaiu / D.horda, r = sorte(), tipo = r < .035 + k * .04 ? 'blindado' : r < .2 + k * .12 ? 'corredor' : r < .25 + k * .14 ? 'escudeiro' : 'comum';
       const novos = trecho.novos; fila.push([tipo === 'comum' && novos && sorte() < .08 ? novos[Math.floor(sorte() * novos.length)] : tipo, -PISTA + .2 + sorte() * (D.muro - .7 + PISTA - .2), S.d + 46 + sorte() * 10]);
@@ -463,6 +476,7 @@ export function criarSimulacao(trecho, { aoEvento = () => {}, sorte = Math.rando
     // hordas entram quando chegam perto
     const ateD = Math.min(S.meioFeito ? 1e9 : MEIOS[S.iMeio].d - 3, FORKS[iFork]?.d ?? 1e9);
     while (proximaHorda < daFrente.length && daFrente[proximaHorda][0] < S.d + 62 && daFrente[proximaHorda][0] < ateD) { const [d, t, q, l, p] = daFrente[proximaHorda++]; for (let i = 0, n = mais(q); i < n; i++) fila.push([t, t === 'escudeiro' && q > 1 ? (i / (mais(q) - 1) - .5) * l : (sorte() - .5) * l, d + 8 + (sorte() - .5) * p]); }
+    if (!DEF && !S.luta && S.estado === 'jogando') batedores();
     if (!S.luta) for (const o of daLado) if (!o.foi && S.d >= o.h[0] - 6) { o.foi = true; const [, t, q0, , p] = o.h, q = mais(q0); for (let i = 0; i < q; i++) nascerLado(t, S.d + 8 + sorte() * p, i * .09); aoEvento('lateral', { d: S.d + 12 }); }
     if (!S.luta && S.estado === 'jogando') for (const p of perigos) if (!p.foi && centro >= p.d - ANTES[p.tipo]) { p.foi = true; if (p.d > centro + 3) soltarPerigo(p); }
     while (fila.length && S.zumbis.length < maxZumbis) { const [t, x, d] = fila.shift(); nascer(t, limita(x, -PISTA, PISTA), Math.max(d, S.d + 45)); }

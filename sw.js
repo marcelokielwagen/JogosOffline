@@ -1,6 +1,6 @@
 // Funcionamento offline: guarda todos os arquivos no aparelho na primeira visita.
 // IMPORTANTE: aumente o número abaixo sempre que qualquer arquivo mudar.
-const VERSAO = 'jogos-offline-v171'; // v171: Tsunami em Balneário v1.7: tia da cocada vem até você e dá para sair do jet ski a qualquer hora
+const VERSAO = 'jogos-offline-v172'; // v172: Soldier Survivor v2.1: câmera firme, ação desde o primeiro segundo e sons de guerra gravados
 const ARQUIVOS = [
   './', './index.html', './manifest.webmanifest',
   './css/base.css', './css/inicio.css', './js/comum.js', './js/suite.js', './js/inicio3d.js', './js/cartas.js', './js/materiais.js', './js/cartas-arte.js', './js/cartas-mesa.js', './css/oficina.css', './css/cartas-mesa.css', './js/tabuleiro3d.js', './js/cenarios3d.js', './js/sons-palavras.js', './js/fases.js', './js/versao.js', './css/palavras.css', './css/calmo.css',
@@ -14,7 +14,7 @@ const ARQUIVOS = [
   './jogos/pinball-show/index.html', './jogos/pinball-show/jogo.css', './jogos/pinball-show/principal.js',
   './jogos/pinball-show/fisica/mundo.js', './jogos/pinball-show/regras/conexoes.js', './jogos/pinball-show/mesa/layout.js', './jogos/pinball-show/mesa/cena3d.js', './jogos/pinball-show/mesa/modelagem.js', './jogos/pinball-show/mesa/astronauta.js', './jogos/pinball-show/mesa/efeitos.js', './jogos/pinball-show/audio/som.js', './jogos/pinball-show/mesa/espaco.js', './jogos/pinball-show/mesa/realismo.js', './jogos/pinball-show/mesa/visor.js', './jogos/pinball-show/audio/trilha.js', './jogos/pinball-show/audio/batalha.aac', './jogos/pinball-show/mesa/dragoes/layout.js', './jogos/pinball-show/mesa/dragoes/regras.js', './jogos/pinball-show/mesa/dragoes/cena.js', './jogos/pinball-show/mesa/dragoes/dragao.js', './jogos/pinball-show/mesa/dragoes/fogo.js', './jogos/pinball-show/mesa/dragoes/alado.js', './jogos/pinball-show/mesa/dragoes/texturas/pedra-diff.webp', './jogos/pinball-show/mesa/dragoes/texturas/pedra-nor.webp',
   './jogos/ponte-zero/index.html', './jogos/ponte-zero/jogo.css', './jogos/ponte-zero/principal.js', './jogos/ponte-zero/ZombieBridgeGame.js',
-  './jogos/ponte-zero/nucleo/simulacao.js', './jogos/ponte-zero/dados/balanco.js', './jogos/ponte-zero/dados/fases.js', './jogos/ponte-zero/audio/som.js', './jogos/ponte-zero/audio/sintese.js', './jogos/ponte-zero/audio/realista.js',
+  './jogos/ponte-zero/nucleo/simulacao.js', './jogos/ponte-zero/dados/balanco.js', './jogos/ponte-zero/dados/fases.js', './jogos/ponte-zero/audio/som.js', './jogos/ponte-zero/audio/sintese.js', './jogos/ponte-zero/audio/realista.js', './jogos/ponte-zero/audio/guerra.aac',
   './jogos/ponte-zero/cena/cena.js', './jogos/ponte-zero/cena/animacoes.js', './jogos/ponte-zero/cena/armas.js', './jogos/ponte-zero/cena/personagens.js', './jogos/ponte-zero/cena/ponte.js', './jogos/ponte-zero/cena/lugares.js', './jogos/ponte-zero/cena/efeitos.js', './jogos/ponte-zero/cena/portoes.js', './jogos/ponte-zero/cena/desenho.js', './jogos/ponte-zero/cena/chefes.js', './jogos/ponte-zero/cena/helicoptero.js', './jogos/ponte-zero/cena/surpresas.js',
   './jogos/ponte-zero/recursos/personagens.bin',
   './jogos/nascente/index.html',

@@ -1,5 +1,13 @@
 // Mesa de som: toca os sons fabricados em sintese.js. Efeitos e música têm caminhos separados, e a música abaixa nas pancadas.
 const VOL_MUSICA = .3, VOZES = 46;
+// Gravações de verdade (CC0, montadas por ferramentas/ponte-zero/sons-guerra.py): [início, duração] dentro de guerra.aac. Sem elas, valem os sons fabricados.
+const GUERRA = {pistola0:[0.3,0.3], sub0:[0.66,0.24], fuzil0:[0.96,0.36], pistola1:[1.38,0.3], sub1:[1.74,0.24], fuzil1:[2.04,0.36], pistola2:[2.46,0.3], sub2:[2.82,0.24], fuzil2:[3.12,0.36], pistola3:[3.54,0.3], sub3:[3.9,0.24], fuzil3:[4.2,0.36], pistola4:[4.62,0.3], sub4:[4.98,0.24], fuzil4:[5.28,0.36], camaPistola:[5.82,2.2], camaSub:[8.32,2.2], camaFuzil:[10.82,2.2], giratoria:[13.32,1.75], bazuca:[15.25,1.45], chamas:[16.88,2.5], explosao0:[19.56,1.7], explosao1:[21.32,1.5652], explosao2:[22.9452,1.7647], barril:[24.7699,2.1], capsula0:[26.9299,0.42], capsula1:[27.4099,0.42], capsula2:[27.8899,0.42], capsula3:[28.3699,0.42], ricochete0:[28.8499,0.4], ricochete1:[29.3099,0.4], ricochete2:[29.7699,0.45], ricochete3:[30.2799,0.4], acerto0:[30.7399,0.17], acerto1:[30.9699,0.17], acerto2:[31.1999,0.17], recarrega:[31.4299,1.45], trocaSub:[32.9399,1.4968], trocaFuzil:[34.4968,1.35], cadencia:[35.9068,0.7137], ordem0:[36.6805,0.6794], ordem1:[37.4199,0.6224], ordem2:[38.1024,0.5867], ordem3:[38.7491,0.6021], coro0:[39.4112,0.9384], coro1:[40.4095,0.8502], coro2:[41.3197,0.9119], queda0:[42.2916,0.3717], queda1:[42.7233,0.3473], rotor:[43.2506,2.2], guerra:[45.7506,9.3]};
+async function abrirGuerra(ctx, pronto) {
+  const r = await fetch(new URL('./guerra.aac', import.meta.url)); if (!r.ok) return; const tudo = await ctx.decodeAudioData(await r.arrayBuffer()), x = tudo.getChannelData(0), sr = tudo.sampleRate;
+  // cada aparelho atrasa um pouco o começo do arquivo: o estalo gravado em 0,05 s mostra quanto
+  let m = 0; while (m < .28 * sr && Math.abs(x[m]) < .3) m++; const atraso = m < .28 * sr ? m / sr - .05 : 0;
+  for (const n in GUERRA) { const [ini, dur] = GUERRA[n], a = Math.max(0, Math.round((ini + atraso) * sr)), b = ctx.createBuffer(1, Math.round(dur * sr), sr); b.copyToChannel(x.subarray(a, a + b.length), 0); pronto(n, b); }
+}
 export function criarSom(ligado) {
   let ctx = null, saida, efeitos, musicaG, mestre, morto = false, worker = null, vozes = 0, querMusica = null, tocando = null, ultGemido = 0, vez = 0;
   const bruto = {}, buf = {}, laco = {}, musicas = {}, ult = {};
@@ -11,12 +19,13 @@ export function criarSom(ligado) {
     chegou({ eco: s.fazerEco() }); for (const n in s.SONS) { if (morto) return; if (!bruto[n]) { chegou({ som: n, x: s.fazerSom(n) }); await pausa(); } }
     for (const n in s.MUSICAS) { if (morto) return; if (!bruto['m:' + n]) { chegou({ musica: n, ...s.MUSICAS[n]() }); await pausa(); } }
   }
+  function ligarLaco(n) { const v = laco[n]; if (v) { v.s.stop(); v.s.disconnect(); } const g = v?.g || ctx.createGain(), s = ctx.createBufferSource(); if (!v) { g.gain.value = 0; g.connect(AMB.includes(n) ? musicaLivre() : fogo); } s.buffer = buf[n]; s.loop = true; s.connect(g); s.start(); laco[n] = { g, s }; }
   function preparar(n) {
-    if (!ctx || buf[n] || !bruto[n]) return; const [canais, sr] = bruto[n], b = ctx.createBuffer(canais.length, canais[0].length, sr); canais.forEach((c, i) => b.copyToChannel(c, i)); buf[n] = b; delete bruto[n];
+    if (GUERRA[n] && buf[n]) delete bruto[n]; if (!ctx || buf[n] || !bruto[n]) return; const [canais, sr] = bruto[n], b = ctx.createBuffer(canais.length, canais[0].length, sr); canais.forEach((c, i) => b.copyToChannel(c, i)); buf[n] = b; delete bruto[n];
     if (n === 'eco') { const k = 44100 / ctx.sampleRate, m = Math.floor(b.length / k), r = ctx.createBuffer(2, m, ctx.sampleRate); for (let c = 0; c < 2; c++) { const x = b.getChannelData(c), y = r.getChannelData(c); for (let i = 0; i < m; i++) { const p = i * k, j = p | 0; y[i] = x[j] + ((x[j + 1] || 0) - x[j]) * (p - j); } } try { eco.buffer = r; } catch (_) { /* sem eco */ } return; }
-    if (LACOS.includes(n)) { const g = ctx.createGain(), s = ctx.createBufferSource(); g.gain.value = 0; s.buffer = b; s.loop = true; s.connect(g); g.connect(AMB.includes(n) ? musicaLivre() : fogo); s.start(); laco[n] = { g, s }; }
+    if (LACOS.includes(n)) ligarLaco(n);
   }
-  const LACOS = ['giratoria', 'chamas', 'passos', 'vento', 'camaPistola', 'camaSub', 'camaFuzil', 'ambFogo', 'ventania', 'desliza', 'rotor'], AMB = ['vento', 'passos', 'ambFogo', 'ventania', 'desliza', 'rotor']; let livre = null, fogo, eco, envia; const conta = [0, 0, 0], ritmo = [0, 0, 0], jato = {}; const musicaLivre = () => livre || (livre = ctx.createGain(), livre.connect(mestre), livre);
+  const LACOS = ['giratoria', 'chamas', 'passos', 'vento', 'camaPistola', 'camaSub', 'camaFuzil', 'ambFogo', 'ventania', 'desliza', 'rotor', 'guerra'], AMB = ['vento', 'passos', 'ambFogo', 'ventania', 'desliza', 'rotor', 'guerra']; let livre = null, fogo, eco, envia; const conta = [0, 0, 0], ritmo = [0, 0, 0], jato = {}; const musicaLivre = () => livre || (livre = ctx.createGain(), livre.connect(mestre), livre);
   function abrir() {
     if (ctx || morto) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ctx = new AC({ latencyHint: 'interactive' }); mestre = ctx.createGain(); mestre.gain.value = ligado() ? 1 : 0; const fim = ctx.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < cv.length; i++) { const x = (i / 1024 - 1) * 1.5, a = Math.abs(x); cv[i] = Math.sign(x) * (a < .75 ? a : .75 + .22 * Math.tanh((a - .75) / .22)); } fim.curve = cv; const entra = ctx.createGain(); entra.gain.value = 1 / 1.5; saida = fim; mestre.connect(entra); entra.connect(fim); fim.connect(ctx.destination);
@@ -25,6 +34,7 @@ export function criarSom(ligado) {
     // tiros: caminho próprio, com um pouco de eco da ponte e da cidade
     fogo = ctx.createGain(); const cola = ctx.createDynamicsCompressor(); cola.threshold.value = -11; cola.ratio.value = 3.5; cola.attack.value = .004; cola.release.value = .09; fogo.connect(cola); cola.connect(efeitos); envia = ctx.createGain(); envia.gain.value = .5; eco = ctx.createConvolver(); const vEco = ctx.createGain(); vEco.gain.value = .55; fogo.connect(envia); envia.connect(eco); eco.connect(vEco); vEco.connect(efeitos); musicaG = ctx.createGain(); musicaG.gain.value = VOL_MUSICA; musicaG.connect(mestre);
     for (const n in bruto) preparar(n);
+    abrirGuerra(ctx, (n, b) => { if (morto || !ctx) return; buf[n] = b; delete bruto[n]; if (LACOS.includes(n)) ligarLaco(n); }).catch(() => {});
   }
   const pode = () => ctx && ctx.state === 'running' && ligado();
   function tocar(n, { v = 1, pan = 0, vel = 1, em = 0, cano = efeitos, molha = 0 } = {}) {
@@ -60,7 +70,7 @@ export function criarSom(ligado) {
       switch (nome) {
         case 'acerto': if (passou('ac', .045)) tocar(um('acerto', 3), { v: .55, pan: d.x / 8, vel: varia(.12) }); break;
         case 'acertoChefe': if (passou('ac', .05)) tocar(um('acerto', 3), { v: .7, pan: d.x / 8, vel: varia(.1) * .8 }); break;
-        case 'faisca': case 'faiscaPortao': if (passou('ti', .055)) tocar(um('tinido', 3), { v: .7, pan: d.x / 8, vel: varia(.12) }); break;
+        case 'faisca': case 'faiscaPortao': if (passou('ti', .055)) { tocar(um('tinido', 3), { v: .7, pan: d.x / 8, vel: varia(.12) }); if (buf.ricochete0 && Math.random() < .3 && passou('ri', .5)) tocar(um('ricochete', 4), { v: .5, pan: d.x / 8, vel: varia(.12) }); } break;
         case 'dente': if (passou('de', .07)) tocar('dente', { v: .8, vel: .9 + Math.max(0, d.v + 20) * .012 }); break;
         case 'morte': if (passou('mo', .065)) tocar(um('morte', 4), { v: .62, pan: d.x / 8, vel: varia(.1) * (d.tipo === 'blindado' ? .7 : d.tipo === 'corredor' ? 1.2 : 1) }); break;
         case 'soldado': if (passou('so', .09)) tocar(um('queda', 2), { v: .8, pan: d.x / 8, vel: varia(.08) }); break;
@@ -118,6 +128,7 @@ export function criarSom(ligado) {
       if (t - (ult.amb ?? -1) < .12) return; const dt = Math.min(.5, t - (ult.amb ?? t)) || .12; ult.amb = t; const l = laco;
       ['camaPistola', 'camaSub', 'camaFuzil'].forEach((n, k) => { ritmo[k] += (conta[k] / dt - ritmo[k]) * .5; conta[k] = 0; l[n]?.g.gain.setTargetAtTime(pode() ? Math.min(.75, Math.sqrt(Math.max(0, ritmo[k] - 9) / 170)) : 0, t, .07); });
       { const h = S.heli, perto = h && h.estado !== 'fora' ? Math.max(0, 1 - Math.abs(h.d - S.d) / 90) : 0; l.rotor?.g.gain.setTargetAtTime(!parado && pode() ? perto * perto * .9 : 0, t, .25); }
+      l.guerra?.g.gain.setTargetAtTime(pode() ? parado ? .6 : .4 : 0, t, .6);
       for (const n in jato) if (t > jato[n].ate + .12) { tocar(jato[n].fecha, { v: .9 }); delete jato[n]; }
       l.passos?.g.gain.setTargetAtTime(!parado && S.estado === 'jogando' && S.ritmo > .4 ? Math.min(1, .35 + Math.sqrt(S.n) * .1) : 0, t, .15); const ce = S.trecho.lugar || S.trecho.cenario; l.vento?.g.gain.setTargetAtTime(ce === 'inverno' ? 0 : parado ? .8 : .55, t, .4); l.ventania?.g.gain.setTargetAtTime(ce === 'inverno' ? .8 : 0, t, .4); l.ambFogo?.g.gain.setTargetAtTime(ce === 'apocalipse' || ce === 'brasa' ? .55 : 0, t, .4); l.desliza?.g.gain.setTargetAtTime(!parado && (S.noGelo || S.trecho.escorrega) ? Math.min(.6, Math.max(0, Math.abs(S.vx) - 1.2) * (S.noGelo ? .2 : .08)) : 0, t, .08);
       if (!parado && S.estado === 'jogando' && t > ultGemido) { const c = S.d + S.frente, perto = []; for (const z of S.zumbis) if (!z.morto && z.d - c < 26) { perto.push(z); if (perto.length > 24) break; } if (perto.length) { const z = perto[Math.floor(Math.random() * perto.length)]; tocar(um('gemido', 4), { v: Math.min(.5, .2 + perto.length * .014) * (z.tipo === 'blindado' ? 1.3 : 1), pan: z.x / 6, vel: varia(.16) * (z.tipo === 'blindado' ? .72 : z.tipo === 'corredor' ? 1.3 : 1) }); ultGemido = t + (perto.length > 12 ? .28 : .6) + Math.random() * .5; } }

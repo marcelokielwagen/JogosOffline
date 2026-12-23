@@ -1,0 +1,13 @@
+// O jogo inteiro sem internet, com os sons gravados: node offline.mjs <pasta das fotos> [endereço do site]
+import { abrir, dorme } from './nav.mjs'; import { readFileSync } from 'node:fs';
+const CACHE = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8').match(/VERSAO = '([^']+)'/)[1], [, , pasta, site] = process.argv; let falhas = 0;
+process.env.LIMITE ||= '150'; const p = await abrir({ w: 390, h: 844, movel: true, url: '/manifest.webmanifest' }), base = site || p.base + '/', ok = (n, b, x = '') => { if (!b) falhas++; console.log(b ? 'OK   ' : 'FALHA', n, x); }, ate = async (c, s) => { for (const t = Date.now(); Date.now() - t < s * 1000;) { if (await p.av(c).catch(() => 0)) return true; await dorme(200); } return false; };
+await p.cmd('Page.navigate', { url: base + 'index.html' }); await dorme(1500);
+ok('guardou tudo no aparelho', await ate(`(async()=>{const k=await caches.keys();if(!k.includes('${CACHE}')||!navigator.serviceWorker.controller)return 0;const r=await navigator.serviceWorker.getRegistration();return !!r.active&&!r.installing&&!r.waiting})()`, 90), CACHE);
+await p.cmd('Network.enable'); await p.cmd('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+await p.cmd('Page.navigate', { url: base + 'jogos/ponte-zero/index.html?teste=1' }); ok('abre sem internet', await ate('!!(window.jogo&&jogo.info)', 30)); await p.av('window.pronto');
+ok('sons gravados no aparelho', await p.av(`fetch('audio/guerra.aac').then(r=>r.arrayBuffer()).then(b=>b.byteLength>600000&&b.byteLength<720000)`)); ok('versão 2.1 na tela', /v2\.1/.test(await p.av('document.body.innerText')));
+await dorme(600); const b = await p.av(`(()=>{const r=[...document.querySelectorAll('button')].find(b=>b.dataset.r==='jogar'||/^(jogar|começar|continuar)/i.test(b.textContent.trim())&&b.offsetWidth).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); await p.toque(...b);
+ok('partida começou', await ate(`jogo.info.estado==='jogando'&&jogo.info.d>3`, 20)); ok('sons fabricados e gravados prontos', await ate('jogo.somInterno.estado.prontos>=96&&jogo.somInterno.estado.espera===0', 30), JSON.stringify(await p.av('jogo.somInterno.estado')));
+let pico = 0; for (let i = 0; i < 12; i++) { pico = Math.max(pico, await p.av('jogo.somInterno.medidor()?.pico||0')); await dorme(150); } ok('está saindo som', pico > .05 && pico < 1, pico.toFixed(2)); await p.foto(`${pasta}/offline.png`);
+const mem = await p.av('performance.memory.usedJSHeapSize/1048576|0'); ok('sem erros', !p.erros.length, p.erros.slice(0, 2).join('\n').slice(0, 500)); console.log('memória', mem, 'MB | falhas', falhas); p.fim();
