@@ -14,6 +14,8 @@ const foto = async n => { if (F) await p.foto(`${F}/${n}.png`); };
 // botões que levam para a suíte e não estão escondidos
 const voltas = () => p.av(`[...document.querySelectorAll('a')].filter(a=>a.id!=='voltar'&&a.href.split('?')[0]===new URL('../../index.html',location.href).href&&getComputedStyle(a).display!=='none').length`);
 const links = `[...document.querySelectorAll('#todos a.cartao')].map(a=>a.getAttribute('href'))`;
+// aperta e solta de verdade no meio do elemento: o .click() não percebe algo passando na frente do link
+const toque = async sel => { const [x, y] = await p.av(`(()=>{const e=document.querySelector('${sel}');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); for (const type of ['mousePressed', 'mouseReleased']) await p.cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); await dorme(350); };
 
 if (parte === 'menu') {
   await ir('index.html'); await dorme(400); await foto('jogos'); ok('cabe na largura', await cabe());
@@ -23,7 +25,6 @@ if (parte === 'menu') {
   ok('todo jogo tem resumo', await p.av(`Object.values(VERSOES).every(v=>v[1].length&&v[1].every(e=>e[0]&&e[1]))&&!!ATUALIZADO[1]`));
   const dif = await p.av(`Promise.all(JOGOS.map(j=>fetch('jogos/'+j.u).then(r=>r.text()).then(t=>{const n=+t.match(/data-v="(\\d+)"/)[1];return VERSOES[j.u.split('/')[0]][1][0][0]===('v'+(Math.floor(n/10)+1)+'.'+n%10)?'':j.n}))).then(a=>a.filter(Boolean).join(', '))`);
   ok('versão do menu igual à do jogo', !dif, dif && `${dif}: normal só se ainda não foi publicado`);
-  const toque = async sel => { const [x, y] = await p.av(`(()=>{const e=document.querySelector('${sel}');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); for (const type of ['mousePressed', 'mouseReleased']) await p.cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); await dorme(350); };
   for (const [g, n] of [['nascente', 12], ['morro-abaixo', 3]]) {
     await toque(`.ver[data-jogo=${g}]`); const r = await p.av(`(()=>{const d=document.querySelector('#novidades'),b=d.querySelector('.btn').getBoundingClientRect();return {a:d.open,n:d.querySelectorAll('dt').length,t:d.querySelector('.feito').textContent.length,b:b.bottom<=innerHeight,p:location.pathname}})()`);
     await foto('novidades-' + g); ok('novidades de ' + g, r.a && r.n === n && r.t > 10 && r.b && r.p === '/index.html', JSON.stringify(r)); await toque('#novidades [data-fecha]'); ok('fecha', !(await p.av(`document.querySelector('#novidades').open`)));
@@ -46,7 +47,7 @@ if (parte === 'jogos') {
   for (const h of l) {
     await ir('manifest.webmanifest'); await ir(h); const d = await voltas(), arrumado = await cabe();
     await p.cmd('Page.reload'); await chegou(h); const d2 = await voltas();
-    await ir('index.html'); await p.av(`document.querySelector('#todos a[href="${h}"]').click()`); const abriu = await chegou(h), s = await voltas(); await p.cmd('Page.reload'); await chegou(h); const s2 = await voltas();
+    await ir('index.html'); await toque(`#todos a[href="${h}"] ~ .jogar`); const abriu = await chegou(h), s = await voltas(); await p.cmd('Page.reload'); await chegou(h); const s2 = await voltas();
     ok(h, abriu && d === 0 && d2 === 0 && s > 0 && s2 > 0 && arrumado, `direto ${d}, recarregado ${d2} | pela suíte ${s}, recarregado ${s2}`);
   }
   if (i === 1 || /paciencia/.test(arg)) { await ir('index.html'); await p.av(`document.querySelector('#todos a[href*=paciencia]').click()`); await chegou('jogos/paciencia/index.html'); await p.av(`document.querySelector('.jo-sair').click()`); await chegou('index.html'); ok('Sair volta à suíte', await p.av('document.title') === 'Jogos Offline'); }

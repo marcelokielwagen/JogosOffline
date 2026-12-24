@@ -1,5 +1,5 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-24 15:59", "Tsunami em Balneário v2.0: Mais tempo de praia, Estrada da Rainha, Senna Tower, bondinho, ilha, avião, helicóptero, ETs, bicicletas e patinetes, bar, parapente, jet ski novo e o craque que cai pedindo falta"];
+const ATUALIZADO = ["2026-12-24 16:06", "Botão Jogar corrigido: volta a abrir todos os jogos"];
 const VERSOES = {
   "nascente": ["2026-12-24 12:28", [
     ["v2.3", "O som suave de girar e assentar as peças voltou, no lugar da pedra gravada"],

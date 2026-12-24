@@ -15,13 +15,14 @@ body { font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; pa
 .redondo:active { transform: scale(.94); }
 .redondo svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-.cartao { position: absolute; inset: 0; border-radius: 14px; }
+/* o link fica sempre na frente: o efeito de apertar (opacity no .jogar) passava por cima dele e o clique se perdia */
+.cartao { position: absolute; inset: 0; z-index: 1; border-radius: 14px; }
 .ico { flex: none; display: block; width: 66px; height: 66px; border-radius: 15px; box-shadow: 0 0 0 .5px var(--borda); }
 .txt { flex: 1; min-width: 0; }
 .txt b { display: block; font-size: 1.08rem; font-weight: 600; line-height: 1.2; }
 .txt small { display: block; margin-top: 3px; font-size: .92rem; line-height: 1.25; color: var(--texto2); }
 /* área de toque de 44 px sem abrir espaço na lista */
-.ver { position: relative; z-index: 1; display: flex; align-items: center; min-height: 44px; margin: -9px 0 -12px; padding: 12px 8px 12px 0; font-size: .85rem; line-height: 1.4; text-align: left; color: var(--azul); font-variant-numeric: tabular-nums; }
+.ver { position: relative; z-index: 2; display: flex; align-items: center; min-height: 44px; margin: -9px 0 -12px; padding: 12px 8px 12px 0; font-size: .85rem; line-height: 1.4; text-align: left; color: var(--azul); font-variant-numeric: tabular-nums; }
 .ver:active, #atualizado:active { opacity: .6; }
 .jogar { flex: none; min-width: 78px; padding: 7px 16px; border-radius: 99px; text-align: center; font-size: 1rem; font-weight: 700; background: var(--pilula); color: var(--azul); }
 
