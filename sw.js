@@ -1,6 +1,6 @@
 // Funcionamento offline: guarda todos os arquivos no aparelho na primeira visita.
 // IMPORTANTE: aumente o número abaixo sempre que qualquer arquivo mudar.
-const VERSAO = 'jogos-offline-v172'; // v172: Soldier Survivor v2.1: câmera firme, ação desde o primeiro segundo e sons de guerra gravados
+const VERSAO = 'jogos-offline-v173'; // v173: Tsunami em Balneário v1.8: grito da cocada com voz feminina
 const ARQUIVOS = [
   './', './index.html', './manifest.webmanifest',
   './css/base.css', './css/inicio.css', './js/comum.js', './js/suite.js', './js/inicio3d.js', './js/cartas.js', './js/materiais.js', './js/cartas-arte.js', './js/cartas-mesa.js', './css/oficina.css', './css/cartas-mesa.css', './js/tabuleiro3d.js', './js/cenarios3d.js', './js/sons-palavras.js', './js/fases.js', './js/versao.js', './css/palavras.css', './css/calmo.css',

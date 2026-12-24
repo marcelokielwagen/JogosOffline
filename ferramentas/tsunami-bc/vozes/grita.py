@@ -9,7 +9,7 @@ SEG={
  'Maria-page': [(.11,.17,1),(.17,.28,2.4),(.28,.49,1),(.76,1.11,.95),(1.11,1.20,10),(1.20,1.30,1.2)],
  'Daniel-maes':[(.09,.55,.9),(.55,1.04,.92),(1.04,1.10,3.2),(1.10,1.22,3.4),(1.22,1.30,1.2),(1.30,1.52,.8)],
  'Maria-maes': [(.10,.60,.9),(.60,1.09,.92),(1.09,1.15,3.2),(1.15,1.29,3.2),(1.29,1.37,1.2),(1.37,1.60,.8)],
- 'Maria-cocada':[(.10,.32,1.7),(.32,.42,1.1),(.42,.52,9),(1.655,1.715,1.45),(1.80,1.865,1),(1.868,1.95,1.45),(1.99,2.105,1),(2.11,2.30,1.9),(2.33,2.44,1),(2.44,2.53,14),(2.53,2.60,1)],
+ 'Maria-cocada':[(.10,.32,1.7),(.32,.42,1.1),(.42,.45,1),(2.15,2.26,8),(1.655,1.715,1.45),(1.80,1.865,1),(1.868,1.95,1.45),(1.99,2.105,1),(2.11,2.30,1.9),(2.33,2.44,1),(2.44,2.47,1),(2.15,2.26,11),(2.53,2.60,1)],
  'Daniel-ele':[(.10,.56,.88),(.60,.68,11),(.68,.80,1.2),(.80,.89,9),(.89,.99,1.2)],
  'Maria-ele': [(.12,.59,.88),(.63,.71,11),(.71,.83,1.2),(.83,.93,8.5),(.93,1.03,1.2)]}
 def tom(x,fmin,fmax):
@@ -85,7 +85,7 @@ def um(k): return k,grita(*k[2:])
 # acrescenta uma frase ao vozes.bin sem refazer as outras.  python grita.py junta <vozes.bin> cocada
 def junta(arq):
     b=open(arq,'rb').read(); h=struct.unpack('<I',b[:4])[0]; c=json.loads(b[4:4+h]); d=b[4+h:]; assert 'cocada' not in c['n']
-    y=grita('Maria-cocada',268,.34,.95); w.write('grito-cocada.wav',R,(y*32767).astype(np.int16)); d+=b'' if len(d)%2==0 else b'\0'; c['n']['cocada']=[len(d),len(y)]; d+=adpcm(y)
+    y=grita('Maria-cocada',328,.30,1.07,1,.4); w.write('grito-cocada.wav',R,(y*32767).astype(np.int16)); d+=b'' if len(d)%2==0 else b'\0'; c['n']['cocada']=[len(d),len(y)]; d+=adpcm(y)
     j=json.dumps(c,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); open(arq,'wb').write(struct.pack('<I',len(j))+j+d); print('cocada',round(len(y)/R,2),'s',len(d)//1024,'KB')
 if __name__=='__main__' and len(sys.argv)>2: junta(sys.argv[2])
 elif __name__=='__main__':

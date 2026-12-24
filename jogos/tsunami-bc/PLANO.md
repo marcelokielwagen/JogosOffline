@@ -72,3 +72,6 @@ Pedidos dele: botão de voltar, latinha virada certo com líquido, tontura, grit
 - Tia: começa perto, para na frente da cadeira aos 5 s e vai atrás de quem está a pé na areia (`vai` em `multidao.js`).
 - Jet ski: "Descer" sempre na tela. Na beira desce na hora; longe, volta sozinho até a areia (`K.vem`), com "Cancelar". Botão de pular para o prédio aparece mais cedo e com mais folga nos lados.
 - Testes: `desce.mjs`, `visita.mjs`.
+
+## v1.8 (23/12/2026)
+- A voz da cocada soava masculina: "a" fechado (406 Hz) e tom de 290 Hz. Agora "a" aberto e tom de mulher gritando; os outros gritos nao mudaram. A frase usa o "a" forte de "cocada" nas partes esticadas.
