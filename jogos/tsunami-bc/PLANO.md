@@ -75,3 +75,14 @@ Pedidos dele: botão de voltar, latinha virada certo com líquido, tontura, grit
 
 ## v1.8 (23/12/2026)
 - A voz da cocada soava masculina: "a" fechado (406 Hz) e tom de 290 Hz. Agora "a" aberto e tom de mulher gritando; os outros gritos nao mudaram. A frase usa o "a" forte de "cocada" nas partes esticadas.
+
+## v1.9 (publicada em 24/12/2026)
+- **Pessoas**: corpos do MakeHuman (CC0) em `gente/gente.bin`, peles e cabelos em `.webp`; receita em `ferramentas/tsunami-bc/gente` (fontes fora do repositório, em `Projetos/Estudio-Gente`). A tia da cocada é morena, de cabelo escuro.
+- **Carrões** genéricos (`cena/carroes.js`) com ronco e turbo gravados (`som/carros.bin`, Freesound CC0: 659544, 339137, 457560, 505321, 90404, 517738, 659565).
+- **Botão "Fazer o L"** na chegada da onda (`jogador/gesto.js`).
+- **Hotel Marambaia e bar** ("Temos Capeta, Caipifruta, Caipirinha") em `cena/marambaia.js`; **FG** na torre Azul Infinito, em letras próprias. As duas marcas foram pedido dele.
+- **Sem coqueiros** (pedido dele): só sombreiros (chapéu-de-sol). Banquinhos de madeira de dois lugares na calçada e no calçadão. Nada disso na frente de abrigo, faixa ou bar (`livre` em `avenida.js`).
+- **Entradas**: escada 3D atrás das portas (`abrigos/escada.js`), saguão com balcão, sofá e elevadores; as pistas continuam as mesmas.
+- **Controles**: metade esquerda da tela anda, empurrar até a borda corre, um dedo só já vira o corpo; vista mais aberta.
+- **Pendente**: vozes gravadas por ele (`ferramentas/tsunami-bc/vozes/`). "Faz o L" deve sair de um homem na hora em que começa a correr.
+- Testes novos: `empaca.mjs` (ninguém preso na fuga) e `cacaerro.mjs` (muitas partidas ao acaso).

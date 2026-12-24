@@ -8,7 +8,7 @@ export async function abrir({w=1280,h=760,movel=false,url='/jogos/tsunami-bc/ind
  const perfil=mkdtempSync(path.join(tmpdir(),'tsunami-'));let porta=0;
  const ch=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--remote-debugging-port=0',`--user-data-dir=${perfil}`,'--no-first-run','--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist','--mute-audio','--autoplay-policy=no-user-gesture-required',...(semNet?['--host-resolver-rules=MAP cdn.jsdelivr.net 0.0.0.0:1']:[]),'about:blank'],{stdio:'ignore'});
  const vigia=setTimeout(()=>{console.log('PASSOU DO TEMPO');ch.kill();process.exit(1)},(+process.env.LIMITE||85)*1000);
- let a; for(let i=0;i<80&&!a;i++){await dorme(250);try{porta||=+readFileSync(path.join(perfil,'DevToolsActivePort'),'utf8').split('\n')[0];a=(await(await fetch(`http://127.0.0.1:${porta}/json`)).json()).find(t=>t.type==='page');}catch{}}
+ let a; for(let i=0;i<140&&!a;i++){await dorme(250);try{porta||=+readFileSync(path.join(perfil,'DevToolsActivePort'),'utf8').split('\n')[0];a=(await(await fetch(`http://127.0.0.1:${porta}/json`)).json()).find(t=>t.type==='page');}catch{}}
  const ws=new WebSocket(a.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let n=0;const esp={},erros=[];
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)esp[m.id]?.(m.result||m);else if(m.method==='Runtime.exceptionThrown')erros.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);else if(m.method==='Runtime.consoleAPICalled'&&/error|warn/.test(m.params.type))erros.push(m.params.type+' '+m.params.args.map(a=>a.value??a.description).join(' ').slice(0,1800));};
  const cmd=(method,params={})=>new Promise(r=>{const id=++n;esp[id]=r;ws.send(JSON.stringify({id,method,params}));});
@@ -16,7 +16,7 @@ export async function abrir({w=1280,h=760,movel=false,url='/jogos/tsunami-bc/ind
  const vp=(w,h,movel=false,dpr=1)=>cmd('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:dpr,mobile:movel});
  await cmd('Runtime.enable');await cmd('Page.enable');await vp(w,h,movel,dpr);if(movel)await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
  await cmd('Page.navigate',{url:`http://127.0.0.1:${srv.address().port}${url}`});
- for(let i=0;i<(url.includes("manifest")?1:160);i++){if(await av('!!(window.jogo&&!document.getElementById("bComecar").hidden)').catch(()=>0))break;await dorme(250);}
+ for(let i=0;i<(url.includes("manifest")?1:400);i++){if(await av('!!(window.jogo&&!document.getElementById("bComecar").hidden)').catch(()=>0))break;await dorme(250);}
  if(!url.includes("manifest")&&!(await av("!!(window.jogo&&window.jogo.info)").catch(()=>0)))console.log("NAO ABRIU",erros.slice(0,3).join(String.fromCharCode(10)));
  const foto=async f=>{const r=await cmd('Page.captureScreenshot',{format:'png'});writeFileSync(f,Buffer.from(r.data,'base64'));};
  const clique=async(x,y,b='left')=>{await cmd('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});for(const t of['mousePressed','mouseReleased'])await cmd('Input.dispatchMouseEvent',{type:t,x,y,button:b,clickCount:1});};

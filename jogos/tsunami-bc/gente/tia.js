@@ -25,16 +25,11 @@ export function extras(leve) {
     g.computeVertexNormals(); const os = [], c = [4, 5, 4, 6, 4, 5][(i * 5 + (cima ? 1 : 0)) % 6]; for (let k = 0; k < P.count; k++) os.push(2, 2, 0, c); L.push({ p: Array.from(P.array), n: Array.from(g.attributes.normal.array), I: Array.from({ length: P.count }, (_, k) => k), os }); }
   return L;
 }
-export function junta(g, L) {          // soma as peças à malha do corpo
-  const A = { position: 3, normal: 3, osso: 4, rep: 3 }, n0 = g.attributes.position.count, tot = L.reduce((s, o) => s + o.p.length / 3, n0), S = {}; for (const k in A) { S[k] = new Float32Array(tot * A[k]); S[k].set(g.attributes[k].array); } const I = Array.from(g.index.array); let b = n0;
-  for (const o of L) { S.position.set(o.p, b * 3); S.rep.set(o.p, b * 3); S.normal.set(o.n, b * 3); S.osso.set(o.os, b * 4); for (const i of o.I) I.push(i + b); b += o.p.length / 3; }
-  const r = new THREE.BufferGeometry(); for (const k in A) r.setAttribute(k, new THREE.BufferAttribute(S[k], A[k])); r.setIndex(I); return r;
-}
 // cartaz colado na frente e atrás da bacia
-export function cartaz(cena) {
+export function cartaz(cena, tp) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#f6b52c'; x.beginPath(); x.roundRect(4, 4, 248, 152, 22); x.fill(); x.lineWidth = 7; x.strokeStyle = '#b8261f'; x.stroke();
   for (let i = 0; i < 18; i++) { const a = i / 18 * PI2; x.fillStyle = '#ffd873'; x.beginPath(); x.moveTo(128, 56); x.arc(128, 56, 70, a, a + .17); x.fill(); } x.fillStyle = '#5a3218'; x.beginPath(); x.arc(128, 54, 37, 0, PI2); x.fill(); x.fillStyle = '#fffaf0'; x.beginPath(); x.ellipse(128, 50, 29, 24, 0, 0, PI2); x.fill(); x.fillStyle = '#e6eef0'; x.beginPath(); x.ellipse(128, 54, 20, 15, 0, 0, PI2); x.fill();
   x.textAlign = 'center'; x.fillStyle = '#b8261f'; x.font = '900 45px "Segoe UI",Arial,sans-serif'; x.fillText('COCADA', 128, 126, 216); x.fillStyle = '#5a3218'; x.font = '700 21px "Segoe UI",Arial,sans-serif'; x.fillText('da tia', 128, 148);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const a = new THREE.PlaneGeometry(.150, .094), g = new THREE.BufferGeometry(), p = [], n = [], u = [], I = []; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const px = a.attributes.position.getX(i), py = a.attributes.position.getY(i); p.push(px * s, BASE + .066 + py, .012 + s * (.1405 + py * .17)); n.push(0, -.17, s); u.push(a.attributes.uv.getX(i), a.attributes.uv.getY(i)); } for (const b of [0, 4]) for (const i of a.index.array) I.push(i + b);
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(I); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: .6 })); m.matrixAutoUpdate = false; m.frustumCulled = false; m.receiveShadow = true; cena.add(m); return m;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(I); g.translate(0, tp.sobe, tp.dz); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: .6 })); m.matrixAutoUpdate = false; m.frustumCulled = false; m.receiveShadow = true; cena.add(m); return m;
 }

@@ -1,0 +1,7 @@
+// Botão "Fazer o L": aperta de verdade durante a fuga e fotografa o gesto.  node ele.mjs <pasta> <pc|celular|deitado>
+import { abrir, dorme } from './nav.mjs'; const [, , pasta, modo] = process.argv, m = modo === 'celular', d = modo === 'deitado', p = await abrir(m ? { w: 390, h: 844, movel: true, dpr: 2 } : d ? { w: 844, h: 390, movel: true, dpr: 2 } : { w: 1200, h: 675 });
+const anda = s => p.av(`for(let i=0;i<${Math.round(s / .02)};i++)jogo.passo(.02);jogo.V.render();1`);
+await p.av("jogo.pular();document.getElementById('bComecar').click();jogo.parado=true;jogo.V.fixar(2);1"); await dorme(700); console.log('calma, escondido:', await p.av("document.getElementById('bEle').hidden"));
+await p.av("Object.assign(jogo.J,{x:-60,z:60,quer:0,sentado:0,yaw:3.14});jogo.roteiro.vai(jogo.CHEGA-14);Object.assign(jogo.J,{x:-60,z:88,yaw:3.14,tv:-1,vira:0});jogo.passo(.01);1");
+const b = JSON.parse(await p.av("(()=>{const r=document.getElementById('bEle').getBoundingClientRect();return JSON.stringify([r.x+r.width/2,r.y+r.height/2,r.width,r.height,document.getElementById('bEle').hidden])})()")); console.log('botão', b); m || d ? await p.toque(b[0], b[1]) : await p.clique(b[0], b[1]);
+for (const [n, s] of [['a', .2], ['b', .7], ['c', .4]]) { await anda(s); console.log(n, await p.av("[jogo.gesto.on,jogo.gesto.m.visible,jogo.J.vira.toFixed(2)].join(' ')")); await p.foto(`${pasta}/ele-${modo}-${n}.png`); } await anda(2.2); console.log('fim', await p.av("[jogo.gesto.on,jogo.gesto.m.visible,jogo.J.vira].join(' ')"), p.erros.slice(0, 3)); p.fim();
