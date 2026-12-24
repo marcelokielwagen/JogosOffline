@@ -2,10 +2,11 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1f262b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="../../js/suite.js"></script>
+<script src="../../js/trava-zoom.js"></script>
 <title>Morro Abaixo</title>
 <link rel="stylesheet" href="morro.css">
 </head>
@@ -18,13 +19,13 @@
   <div class="lado dir"><span>Rival</span><div class="vida rival" role="progressbar" aria-label="Base rival" aria-valuemin="0" aria-valuemax="100"><i id="vRival"></i></div></div>
   <canvas id="mapa" aria-hidden="true"></canvas><p id="vento"></p><p id="nomeBat"></p>
 </div>
-<div id="baixo"><p id="dica" aria-live="polite"></p><button id="bMover" aria-label="Mover soldados"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2a2.4 2.4 0 1 1 0 4.8A2.4 2.4 0 0 1 13 2zM9 8l5-.6 3 4 3 1-.6 2-4-1.2-1.2-1.6-1 4 3 3-.6 5.4h-2.2l.2-4.4L9.400 17 8 22l-2.2-.4 2-6.600L9 10.600l-2 .8L6 14l-2-.6 1.200-3.800z"/></svg>Mover <em>8</em></button><div class="barra"><button class="anda" id="bEsq" aria-label="Usar a torre anterior">◀</button><div id="cartas"></div><button class="anda" id="bDir" aria-label="Usar a próxima torre">▶</button></div></div>
+<div id="baixo"><p id="dica" aria-live="polite"></p><div class="barra"><button class="anda" id="bEsq" aria-label="Usar a torre anterior">◀</button><div id="cartas"></div><button class="anda" id="bDir" aria-label="Usar a próxima torre">▶</button></div></div>
 <div id="ajuda" hidden><i></i><p><b>Arraste para trás</b> e para baixo, como um estilingue, e <b>solte</b>.</p></div>
 <div id="aviso" role="status"></div>
 
 <section class="tela" id="menu" hidden>
   <header><a class="volta" href="../../index.html" aria-label="Voltar aos jogos">‹ Jogos</a></header>
-  <div class="marca"><h1>Morro Abaixo</h1><p>Duas fortalezas, um morro no meio. Estoure balões, pegue armas nas caixas e esconda seus soldados.</p></div>
+  <div class="marca"><h1>Morro Abaixo</h1><p>Duas fortalezas, um morro no meio. Destrua as três torres do rival antes que ele destrua as suas.</p></div>
   <div class="pe">
     <div id="lista" aria-label="Batalhas"></div>
     <div class="linha"><button class="bt forte" id="bJogar">Jogar</button></div>
@@ -32,11 +33,11 @@
   </div>
 </section>
 
-<section class="tela painel" id="pausa" hidden><div class="caixa"><h2>Pausa</h2><p class="leg"><b>×2</b> dobra o tiro, <b>×3</b> triplica, <b>!!</b> dá força, <b>+</b> cura, <b>◆</b> protege seus soldados, <b>≈</b> manda vendaval ao rival. Caixa dá arma nova e outro tiro.</p><button class="bt forte" id="bSeguir">Continuar</button><button class="bt" id="bReinicia">Recomeçar batalha</button><button class="bt" id="bSair">Sair para o mapa</button><div class="linha peq"><button class="bSom"></button><button class="bMus"></button></div></div></section>
+<section class="tela painel" id="pausa" hidden><div class="caixa"><h2>Pausa</h2><p class="leg">Vence quem destruir as três torres de tiro. <b>×2</b> abre o tiro em dois, <b>×3</b> em três, <b>!!</b> dá força, <b>+</b> conserta, <b>◆</b> protege suas torres, <b>≈</b> manda vendaval ao rival. Caixa dá arma nova e outro tiro.</p><button class="bt forte" id="bSeguir">Continuar</button><button class="bt" id="bReinicia">Recomeçar batalha</button><button class="bt" id="bSair">Sair para o mapa</button><div class="linha peq"><button class="bSom"></button><button class="bMus"></button></div></div></section>
 <section class="tela painel" id="fim" hidden><div class="caixa"><h2 id="fimTit"></h2><div id="fimEst" role="img"></div><p id="fimTxt"></p><button class="bt forte" id="bProx">Próxima batalha</button><button class="bt" id="bDeNovo">Jogar de novo</button><div class="linha"><button class="bt" id="bMapa">Mapa</button></div></div></section>
 
 <div id="carga"><h1>Morro Abaixo</h1><div><i></i></div><span>Abrindo…</span></div>
 <script type="module" src="js/jogo.js"></script>
-<script src="../../js/versao.js" data-v="3"></script>
+<script src="../../js/versao.js" data-v="4"></script>
 </body>
 </html>

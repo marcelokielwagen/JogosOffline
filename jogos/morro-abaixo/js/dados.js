@@ -1,5 +1,6 @@
 // Batalhas, munições, fortalezas e cenários do Morro Abaixo.
-export const L = 2000, H = 900, AGUA = 850, CEL = 20, GRAV = 420;
+export const L = 2400, H = 1080, AGUA = 1030, MX = 1200, PLANO = 820, CEL = 20,   // MX = centro do morro, PLANO = altura do chão das bases
+  GRAV = 420, MEIO = 18;   // MEIO = altura do centro de um canhão acima da base dele
 export const BALOES = {
   x2:     { nome: 'Dobrou!',        cor: '#7fe9ff', c0: '#4fd4f2', c1: '#0c6e92', letra: '×2' },
   x3:     { nome: 'Triplicou!',     cor: '#e3b3ff', c0: '#c17cf0', c1: '#5b2191', letra: '×3' },
@@ -13,22 +14,21 @@ export const MUNICOES = {
   bomba:  { nome: 'Míssil', dica: 'Explosão grande: abre um buraco no morro.', base: 2, desde: 1, raio: 9 },
   broca:  { nome: 'Broca',  dica: 'Fura o morro por dentro e explode do outro lado.', base: 2, desde: 2, raio: 8 },
   trio:   { nome: 'Trinca', dica: 'Toque durante o voo para abrir em três.', base: 2, desde: 4, raio: 9 },
-  piche:  { nome: 'Napalm', dica: 'Espalha fogo, que queima aço, vidro e soldados.', base: 2, desde: 6, raio: 9 },
+  piche:  { nome: 'Napalm', dica: 'Espalha fogo, que queima aço, vidro e torres.', base: 2, desde: 6, raio: 9 },
   // estas só aparecem nas caixas que caem de paraquedas ou como prêmio de tiro certeiro
   quica:  { nome: 'Quica',  dica: 'Granada que pula pelo chão e entra nos buracos.', base: 0, desde: 1, raio: 8, especial: 1 },
-  guiado: { nome: 'Guiado', dica: 'Passou do ponto mais alto, procura sozinho um soldado.', base: 0, desde: 1, raio: 8, especial: 1 },
+  guiado: { nome: 'Guiado', dica: 'Passou do ponto mais alto, procura sozinho uma torre.', base: 0, desde: 1, raio: 8, especial: 1 },
   aereo:  { nome: 'Aéreo',  dica: 'Marque o lugar: um avião solta cinco bombas ali.', base: 0, desde: 1, raio: 7, especial: 1 },
   robo:   { nome: 'Robô',   dica: 'Cai, anda sozinho e explode. Toque para explodir antes.', base: 0, desde: 1, raio: 9, especial: 1 }
 };
-// # concreto · s fresta · = convés de aço · w vidro · m barreira · b tambor · f vão aberto · g/G soldado
-// T canhão no topo da torre (fica na emenda entre esta coluna e a próxima, contando de trás para a frente)
-// h escada de mão: por ela os soldados descem para o abrigo
-const A = ['.........T..', '........====', '........#fg#', '.T......=h==', '====.G..fh##', '#gf#====#h##', '##h######h##', '#fhf##bffhf#', '############'];
-const B = ['.T..........T..', '====.......====', '#gf#.......#fg#', '==h=.......=h==', '##hf...G...fh##', '#wh#=======#h##', '#fhf#fbbf#ffhf#', '###############', '###############'];
-const D = ['..........T.....', '.........====...', '.........#fg#...', '..T......=h==...', '.====.G..fh##G..', '.#ff#=====h=====', '###h######h#####', '#ffhf##bffhff#b#', '################', '################'];
-const E = ['........T.........', '.......====.......', '.......#fg#.......', '.T.....=h==....T..', '====...#h##...====', '#fg#...#h##...#gf#', '=h======h=======h=', '#h######h#######h#', '#hfff#bfhfb#ffffh#', '##################', '##################'];
-const F = ['..T...........T...', '.====..G.....====.', '.#fg#=====h==#gf#.', '##h#######h####h##', '#fhfff#bffhff#fhf#', '##################', '##################'];
-const G = ['..........T...', '.........====.', '.........#fg#.', '.........=h==.', '.T.......#h##.', '====.....#fg#.', '#gf#.....=h==.', '==h=======h===', '#fhf#bff##hff#', '##############', '##############'];
+// # concreto · s fresta · = convés de aço · w vidro · m barreira · b tambor · f vão aberto · h escada de mão
+// T torre de tiro (fica na emenda entre esta coluna e a próxima, contando de trás para a frente): 3 por lado, quem perde as três perde a batalha
+const A = ['.........T..', '........====', '........#ff#', '.T......=h==', '====.T..fh##', '#ff#====#h##', '##h######h##', '#fhf##bffhf#', '############'];
+const B = ['.T..........T..', '====.......====', '#ff#.......#ff#', '==h=.......=h==', '##hf..T....fh##', '#wh#=======#h##', '#fhf#fbbf#ffhf#', '###############', '###############'];
+const D = ['..........T.....', '.........====...', '.........#ff#...', '..T......=h==...', '.====.T..fh##...', '.#ff#=====h=====', '###h######h#####', '#ffhf##bffhff#b#', '################', '################'];
+const E = ['........T.........', '.......====.......', '.......#ff#.......', '.T.....=h==....T..', '====...#h##...====', '#ff#...#h##...#ff#', '=h======h=======h=', '#h######h#######h#', '#hfff#bfhfb#ffffh#', '##################', '##################'];
+const F = ['..T...........T...', '.====...T....====.', '.#ff#=====h==#ff#.', '##h#######h####h##', '#fhfff#bffhff#fhf#', '##################', '##################'];
+const G = ['..........T...', '.........====.', '.........#ff#.', '.........=h==.', '.T.......#h##.', '====.....#ff#.', '#ff#.T...=h==.', '==h=======h===', '#fhf#bff##hff#', '##############', '##############'];
 export const MEU = B;
 // pico = altura do morro · largo = largura · lago = água dos dois lados · erro = pontaria do rival (menor é melhor) · ilhas = pedras no ar [x, y, meia largura, altura]
 export const BATALHAS = [
@@ -50,13 +50,15 @@ export const BATALHAS = [
   { nome: 'Apagão',             cen: 'cidade', forte: F, pico: 420, largo: 140, duplo: 1, vento: 60, vida: 1.30, erro: .049 },
   { nome: 'Rio de lava',        cen: 'vulcao', forte: D, pico: 340, largo: 140, lago: 1, vento: 44, vida: 1.25, erro: .054 },
   { nome: 'Boca de fogo',       cen: 'vulcao', forte: G, pico: 410, largo: 150, duplo: 1, lago: 1, vento: 50, vida: 1.30, erro: .050 },
-  { nome: 'Cinzas no vento',    cen: 'vulcao', forte: F, pico: 300, largo: 150, lago: 1, ilhas: [[1000, 170, 110, 60]], vento: 70, vida: 1.35, erro: .047 },
+  { nome: 'Cinzas no vento',    cen: 'vulcao', forte: F, pico: 300, largo: 150, lago: 1, ilhas: [[1000, 170, 110, 60]], vento: 58, vida: 1.2, erro: .07 },
   { nome: 'Agulha negra',       cen: 'vulcao', forte: E, pico: 490, largo: 110, lago: 1, vento: 56, vida: 1.35, erro: .043 },
   { nome: 'Pouso suave',        cen: 'lua',    forte: A, pico: 300, largo: 170, grav: .55, vento: 14, vida: 1.35, erro: .049 },
   { nome: 'Crateras gêmeas',    cen: 'lua',    forte: G, pico: 340, largo: 150, duplo: 1, grav: .55, vento: 18, vida: 1.35, erro: .046 },
   { nome: 'Pedras flutuantes',  cen: 'lua',    forte: D, pico: 200, largo: 160, grav: .55, ilhas: [[840, 230, 65, 52], [1000, 130, 75, 60], [1170, 240, 65, 52]], vento: 22, vida: 1.40, erro: .043 },
-  { nome: 'Última base',        cen: 'lua',    forte: E, pico: 430, largo: 170, grav: .55, ilhas: [[1000, 70, 80, 50]], vento: 28, vida: 1.50, erro: .038 }
+  { nome: 'Última base',        cen: 'lua',    forte: E, pico: 395, largo: 165, grav: .55, ilhas: [[1000, 105, 70, 46]], vento: 24, vida: 1.25, erro: .058 }
 ];
+// morro maior: 20% na primeira batalha até 45% na última (pico, largura e pedras no ar crescem juntos)
+BATALHAS.forEach((b, i) => { b.meta = i < 12 ? 6 : 5; const k = 1.2 + .25 * i / 23; b.pico = Math.min(700, b.pico * k); b.largo *= k; if (b.ilhas) b.ilhas = b.ilhas.map(([x, y, a, h]) => [MX + (x - 1000) * k, Math.max(70, PLANO - (640 - y) * k), a * k, h * k]); });
 export const CENARIOS = {
   vale:  { nome: 'Vale verde',    alto: [70, 122, 178], baixo: [205, 224, 232], sol: [.74, .2], halo: [255, 240, 205], longe: [128, 148, 168], perto: [82, 108, 84], rocha: [148, 138, 122], terra: [104, 76, 50], capa: [92, 124, 48], agua: [36, 82, 92], luz: 1, pinho: 1 },
   costa: { nome: 'Costa dourada', alto: [66, 80, 124], baixo: [250, 186, 128], sol: [.7, .5], halo: [255, 196, 110], longe: [146, 118, 132], perto: [96, 84, 78], rocha: [164, 132, 106], terra: [112, 74, 48], capa: [128, 122, 50], agua: [54, 74, 96], luz: .96, pinho: .5 },

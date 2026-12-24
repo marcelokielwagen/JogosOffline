@@ -1,11 +1,20 @@
-// Todos os sons são gerados na hora (Web Audio), com eco de vale e atraso pela distância.
+// Canhões, explosões, ricochetes e fogo são gravações de verdade (CC0, montadas por ferramentas/morro-abaixo/sons-tiros.py); o resto é gerado na hora
+// (Web Audio), com eco de vale e atraso pela distância. Se o arquivo faltar, os sons gerados tomam o lugar dos gravados.
+const TIROS = {disparo0:[0.3,1.3393], disparo1:[1.6993,1.4286], disparo2:[3.1878,1.5789], explosao0:[4.8268,2.4], explosao1:[7.2868,2.2609], explosao2:[9.6076,2.5882], capsula0:[12.2559,0.42], capsula1:[12.7359,0.42], metal0:[13.2159,0.4], metal1:[13.6759,0.4], metal2:[14.1359,0.45], metal3:[14.6459,0.4], fogo:[15.1059,3.5], troca:[18.6659,0.4468]};
 export function criarSom(prefs) {
   let A = null, seco, eco, amb, mus, ru, laco = null, ambNos = [], vivos = 0, cen = 'vale', prox = 0, passoM = 0, tenso = false, ass = null;
   const cam = { x: -46, y: 10, z: 0, s: 1 }, r = (a, b) => a + Math.random() * (b - a), ultimo = {};
+  const G = {}, arquivo = fetch(new URL('../audio/tiros.aac', import.meta.url)).then(q => q.ok ? q.arrayBuffer() : null).catch(() => null); let pronto = null;
+  async function abrirGravados() {
+    const dados = await arquivo; if (!dados) return; const tudo = await A.decodeAudioData(dados), x = tudo.getChannelData(0), sr = tudo.sampleRate;
+    let m = 0; while (m < .28 * sr && Math.abs(x[m]) < .3) m++; const atraso = m < .28 * sr ? m / sr - .05 : 0;   // cada aparelho atrasa um pouco o começo do arquivo: o estalo em 0,05 s mostra quanto
+    for (const n in TIROS) { const [ini, dur] = TIROS[n], a = Math.max(0, Math.round((ini + atraso) * sr)), b = A.createBuffer(1, Math.round(dur * sr), sr); b.copyToChannel(x.subarray(a, a + b.length), 0); (G[n.replace(/\d+$/, '')] ||= []).push(b); }
+  }
+  function gravado(n, s, t, vol, v = r(.95, 1.06)) { const L = G[n]; if (!L) return false; const o = A.createBufferSource(), g = A.createGain(); o.buffer = L[Math.random() * L.length | 0]; o.playbackRate.value = v; g.gain.value = vol; o.connect(g).connect(s); o.start(t); vivos++; o.onended = () => { vivos--; g.disconnect(); }; return true; }
   function ligar() {
     if (A) { if (A.state === 'suspended') A.resume(); return; }
     const K = window.AudioContext || window.webkitAudioContext; if (!K) return; A = new K();
-    const comp = A.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.connect(A.destination);
+    const comp = A.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; const meia = A.createGain(), teto = A.createWaveShaper(), cv = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 3, m = Math.abs(x); cv[i] = Math.sign(x) * (m < .6 ? m : .6 + .36 * Math.tanh((m - .6) / .36)); } teto.curve = cv; meia.gain.value = 1 / 3; comp.connect(meia).connect(teto).connect(A.destination);   // arredonda os picos em vez de estourar no alto-falante
     seco = A.createGain(); seco.connect(comp); const conv = A.createConvolver(), n = Math.floor(A.sampleRate * 3), b = A.createBuffer(2, n, A.sampleRate);
     for (let c = 0; c < 2; c++) {
       const d = b.getChannelData(c); let s = 0; for (let i = 0; i < n; i++) { const t = i / A.sampleRate, k = Math.min(.95, t * .5); s = s * k + (Math.random() * 2 - 1) * (1 - k); d[i] = s * Math.exp(-t * 1.7) * 1.5; }
@@ -14,7 +23,7 @@ export function criarSom(prefs) {
     conv.buffer = b; conv.connect(comp); eco = A.createGain(); eco.connect(conv);
     amb = A.createGain(); amb.connect(comp); mus = A.createGain(); mus.connect(comp); const me = A.createGain(); me.gain.value = .5; mus.connect(me).connect(conv);
     ru = A.createBuffer(1, A.sampleRate * 3, A.sampleRate); { const d = ru.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    volumes(); ambiente(cen); setInterval(musica, 120);
+    volumes(); ambiente(cen); setInterval(musica, 120); pronto = abrirGravados().catch(() => 0);
   }
   function volumes() { if (!A) return; seco.gain.value = prefs.som ? .9 : 0; eco.gain.value = prefs.som ? .42 : 0; amb.gain.value = prefs.som ? .5 : 0; mus.gain.value = prefs.musica ? .34 : 0; }
   function saida(p) {
@@ -38,14 +47,16 @@ export function criarSom(prefs) {
     quebra(s, t, f) { sopro(s, t, .4, 'lowpass', 2600, 240, .7, .75 * f); tom(s, t, .3, 110, 38, .6 * f); for (let i = 0; i < 7; i++) sopro(s, t + r(.05, .75), r(.03, .09), 'bandpass', r(900, 3400), r(500, 900), 3, r(.08, .28) * f); },
     baque(s, t, f) { f = Math.min(1, f); tom(s, t, .55, 88, 28, 1.1 * f); sopro(s, t, .34, 'lowpass', 1500, 120, .6, .9 * f); },
     madeira(s, t, f) { for (let i = 0; i < 3; i++) sopro(s, t + i * r(.01, .05), r(.04, .12), 'bandpass', r(700, 1900), r(350, 600), 4, f * .9); tom(s, t, .12, r(210, 320), 120, f * .35, 'triangle'); },
-    explosao(s, t, f) { tom(s, t, 1.5, 82, 20, 1.5 * f); sopro(s, t, 1.7, 'lowpass', 3800, 70, .5, 1.5 * f); sopro(s, t, .09, 'highpass', 1800, 900, .5, .9 * f); sopro(s, t + .25, 2.6, 'lowpass', 300, 45, .5, .6 * f, .2); },
+    explosao(s, t, f) { if (gravado('explosao', s, t, Math.min(1.9, .75 + f * .85), r(.94, 1.08) * (f > 1.1 ? .86 : f < .7 ? 1.12 : 1))) { tom(s, t, 1.1, 70, 22, .7 * f); return; } tom(s, t, 1.5, 82, 20, 1.5 * f); sopro(s, t, 1.7, 'lowpass', 3800, 70, .5, 1.5 * f); sopro(s, t, .09, 'highpass', 1800, 900, .5, .9 * f); sopro(s, t + .25, 2.6, 'lowpass', 300, 45, .5, .6 * f, .2); },
     sino(s, t, f) { for (let i = 0; i < 3; i++) { tom(s, t + i * .5, .27, 620, 640, .16 * f, 'square', .02); tom(s, t + i * .5 + .25, .27, 465, 480, .16 * f, 'square', .02); } },   // sirene
     ranger(s, t, f) { for (let i = 0; i < 5; i++) tom(s, t + i * .035 + r(0, .015), .05, r(95, 150), r(70, 110), .1 * f, 'sawtooth'); },
-    disparo(s, t) { tom(s, t, .5, 150, 30, 1.3); sopro(s, t, .06, 'highpass', 2400, 1200, .5, .8); sopro(s, t, .7, 'lowpass', 3000, 110, .6, 1.2); sopro(s, t + .32, .07, 'bandpass', 2300, 1300, 6, .2); sopro(s, t + .46, .06, 'bandpass', 1700, 900, 6, .22); },
-    metal(s, t, f) { const b = r(190, 330); for (const [m, v] of [[1, .3], [2.76, .2], [5.4, .1]]) tom(s, t, r(.25, .5), b * m, b * m * .98, v * f, 'triangle'); sopro(s, t, .12, 'bandpass', r(1400, 2600), 700, 2, .6 * f); },
+    disparo(s, t) { if (gravado('disparo', s, t, 1.35)) { gravado('capsula', s, t + r(.55, .8), .22); return; } tom(s, t, .5, 150, 30, 1.3); sopro(s, t, .06, 'highpass', 2400, 1200, .5, .8); sopro(s, t, .7, 'lowpass', 3000, 110, .6, 1.2); sopro(s, t + .32, .07, 'bandpass', 2300, 1300, 6, .2); sopro(s, t + .46, .06, 'bandpass', 1700, 900, 6, .22); },
+    metal(s, t, f) { if (gravado('metal', s, t, .55 * f, r(.7, .95))) f *= .45; const b = r(190, 330); for (const [m, v] of [[1, .3], [2.76, .2], [5.4, .1]]) tom(s, t, r(.25, .5), b * m, b * m * .98, v * f, 'triangle'); sopro(s, t, .12, 'bandpass', r(1400, 2600), 700, 2, .6 * f); },
     vidro(s, t, f) { sopro(s, t, .08, 'highpass', 4200, 2600, .7, .5 * f); for (let i = 0; i < 8; i++) { const q = r(2400, 5600); tom(s, t + r(0, .35), r(.05, .16), q, q * .97, .07 * f); } },
     estouro(s, t) { sopro(s, t, .07, 'highpass', 1500, 700, .6, 1.1); tom(s, t, .1, 620, 160, .5); },
     caixa(s, t) { for (const [i, f] of [[0, 392], [.09, 523], [.18, 659]]) tom(s, t + i, .22, f, f, .14, 'square', .005); sopro(s, t, .1, 'bandpass', 1100, 500, 2, .6); },
+    fogo(s, t, f) { if (!gravado('fogo', s, t, .5 * f)) sopro(s, t, 3, 'lowpass', 900, 300, .6, .5 * f, .2); },
+    troca(s, t) { if (!gravado('troca', s, t, .7)) SONS.ranger(s, t, .8); },
     passo(s, t, f) { sopro(s, t, .06, 'lowpass', 900, 250, .8, .5 * f); },
     jato(s, t) { sopro(s, t, 2.6, 'bandpass', 420, 1500, .8, 1.1, 1.1); tom(s, t, 2.4, 190, 90, .22, 'sawtooth', 1); },
     duplica(s, t) { for (const [i, f] of [[0, 523], [.07, 784], [.14, 1047], [.21, 1568]]) for (const k of [.996, 1.004]) tom(s, t + i, .45, f * k, f * k, .13, 'triangle', .01); sopro(s, t, .5, 'bandpass', 600, 4200, 2, .4, .2); },
@@ -92,5 +103,5 @@ export function criarSom(prefs) {
   }
   return { ligar, volumes, ambiente, assobio, tensao: v => { tenso = v; }, ouvir(p, s) { cam.x = p.x; cam.y = p.y; cam.z = p.z; cam.s = s; },
     tocar(n, p, f = 1) { if (!A || !prefs.som || A.state !== 'running') return; const t0 = A.currentTime, esp = { pedra: .05, quebra: .05, madeira: .05, sino: .22, baque: .06 }[n] || 0; if (t0 - (ultimo[n] ?? -9) < esp) return; ultimo[n] = t0; const s = saida(p); SONS[n](s.g, s.t, f); setTimeout(() => s.g.disconnect(), 8000); },
-    pausar() { if (A) A.suspend(); } };
+    get pronto() { return pronto; }, pausar() { if (A) A.suspend(); } };
 }

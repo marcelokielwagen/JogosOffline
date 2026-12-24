@@ -17,13 +17,16 @@ if (parte === '2') {
 }
 if (parte === '3') {
   await p.av('__morro.comecar(2)'); await ate(/abertura/); await ate(/mirar/); await p.av('__morro.J.muni="broca";__morro.J.mira={a:.25,f:.9};__morro.disparar()'); await ate(/voo/); await dorme(900); await p.foto(`${d}/t-furando.png`); for (let i = 0; i < 90 && await p.av("!!__morro.J.tiro"); i++) await dorme(50); await dorme(500); await p.foto(`${d}/t-broca.png`); await ate(/rival/);
-await p.av('for(const g of __morro.W.guardas)if(g.lado){g.hp=1;g.fim=.1}'); console.log('fim', await ate(/fim/, 160)); await dorme(3000); await p.foto(`${d}/t-fim.png`);
+await p.av('{const W=__morro.W;W.quem=0;for(const m of W.vivos(1))W.explodir(m.x,m.y-18,{R:40,dano:400})}'); console.log('fim', await ate(/fim/, 160)); await dorme(3000); await p.foto(`${d}/t-fim.png`);
 }
 if (parte === '4') {
   await p.vp(844, 390, true, 2); await p.av('__morro.comecar(10)'); await ate(/abertura/); await ate(/mirar/); await dorme(1200); await p.foto(`${d}/t-deitado.png`);
 }
-if (parte === '5') {   // torre derrubada perde o canhão; o último sempre sobra
-  await p.av('__morro.comecar(0)'); await ate(/abertura/); await ate(/mirar/); await dorme(300);
-  const cai = () => p.av('(()=>{const W=__morro.W,m=W.arma(0);W.quem=1;for(let y=m.y+20;y<640;y+=40)W.explodir(m.x,y,{R:70,dano:300});return W.armas(0).length})()'); await cai(); await dorme(3000); console.log('após 1ª torre cair:', await p.av('__morro.W.armas(0).length')); await cai(); await dorme(3500); console.log('após a 2ª:', await p.av('JSON.stringify(__morro.W.armas(0).map(m=>[m.x,Math.round(m.y),m.vy]))')); await p.foto(`${d}/t-caiu.png`);
+if (parte === '5') {   // toque numa torre troca para ela; toque duplo não amplia a tela; botão responde a toque rápido
+  await p.av('__morro.comecar(0)'); await ate(/abertura/); await ate(/mirar/); await dorme(1500);
+  const onde = k => p.av(`(()=>{const {W,cam}=__morro,m=W.armas(0)[${k}];return [(m.x-cam.x)*cam.z+innerWidth/2,(m.y-18-cam.y)*cam.z+innerHeight/2]})()`), qual = () => p.av('__morro.W.armas(0).indexOf(__morro.W.arma(0))');
+  console.log('torre antes', await qual()); await p.toque(...await onde(1)); await dorme(1200); console.log('toquei na do meio ->', await qual()); await p.foto(`${d}/t-meio.png`);
+  for (let i = 0; i < 6; i++) { await p.toque(200, 300); await dorme(60); } await dorme(500); console.log('escala da tela após toques rápidos', await p.av('visualViewport.scale'), await est());
+  for (let i = 0; i < 4; i++) { await p.toque(...await meio('#bDir')); await dorme(90); } await dorme(300); console.log('4 toques rápidos em ▶: torre', await qual(), '(esperado 2)'); await p.toque(...await meio('#bPausa')); await dorme(300); console.log('pausa aberta', await p.av("!document.querySelector('#pausa').hidden"));
 }
 console.log('parte', parte, [...new Set(p.erros)].slice(0, 5).join('\n') || 'sem erros'); p.fim();

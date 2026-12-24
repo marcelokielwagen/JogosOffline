@@ -1,5 +1,5 @@
 // Tudo que é pintado antes da batalha: céu, serras, torres ao longe, morro, concreto, aço, vidro e lascas.
-import { L, H, AGUA, CEL } from './dados.js';
+import { L, H, AGUA, MX, PLANO, CEL } from './dados.js';
 let sem = 7; export const sorte = () => { sem = (sem * 1664525 + 1013904223) >>> 0; return sem / 4294967296; }; export const semear = s => { sem = s >>> 0; };
 export const tela = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -59,37 +59,59 @@ function modernizar(longe, perto, c) {
 // ---------- céu e serras ----------
 export function fundo(c) {
   const W = 800, A = 560, sx = c.sol[0] * W, sy = c.sol[1] * A, mist = (a, b, k) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * k);
-  const ceu = pixels(W, A, (x, y) => {
+  const ceu = tela(W, A), meia = pixels(W / 2, A / 2, (x, y) => {      // pintado na metade do tamanho: as nuvens são macias e abre bem mais rápido
+    x *= 2; y *= 2;
     const v = y / A, b = mist(c.alto, c.baixo, Math.pow(sm(0, .85, v), .8)), d = Math.hypot(x - sx, (y - sy) * 1.1), hal = Math.exp(-d / 90) * .75 + Math.exp(-d / 330) * .22;
     const p = 60 / (v * .9 + .22), n = liso((x - 400) * p * .012 + 900, p * 5.2) * .7 + liso(x * .5 * p * .02 + 300, p * 14) * .3, lim = c.clima === 'chuva' ? .28 : .5, k = sm(lim, lim + .26, n) * sm(.98, .5, v) * (c.lua ? 0 : .85), br = liso((x - 400) * p * .012 + 905, p * 5.2 + 7) , so = sm(-.1, .12, n - br + .02);
     const nu = mist(mist(c.alto, c.baixo, .55), [255, 250, 242].map(q => q * (c.clima === 'chuva' ? .55 : 1)), .25 + so * .7); let o = mist(b, nu, k); o = mist(o, c.halo, Math.min(1, hal * (1 - k * .5))); if (d < 11 && c.clima !== 'chuva' && !c.lua && !c.lava) o = mist(o, [255, 253, 240], sm(11, 8, d)); return o;
   });
+  ceu.getContext('2d').drawImage(meia, 0, 0, W, A);
   if (c.noite) { const g = ceu.getContext('2d'); g.globalCompositeOperation = 'source-over'; if (!c.lava) for (let i = 0; i < (c.lua ? 330 : 130); i++) { const y = sorte() * (c.lua ? 520 : 260); g.fillStyle = `rgba(235,240,255,${(.25 + sorte() * .7) * (1 - y / 620)})`; const q = sorte() < .1 ? 1.7 : .9; g.fillRect(sorte() * W, y, q, q); }
     if (c.lua) { const R = 46, q = g.createRadialGradient(sx - 14, sy - 14, 4, sx, sy, R); q.addColorStop(0, '#7cc4ee'); q.addColorStop(.6, '#2b6cb0'); q.addColorStop(1, '#0a1c38'); g.fillStyle = q; g.beginPath(); g.arc(sx, sy, R, 0, 7); g.fill(); g.save(); g.clip(); g.fillStyle = '#5f9a5cc0'; for (const [x, y, a, b] of [[-18, -8, 15, 10], [-6, 14, 9, 15], [20, -14, 12, 8], [24, 12, 8, 7]]) { g.beginPath(); g.ellipse(sx + x, sy + y, a, b, .5, 0, 7); g.fill(); } g.strokeStyle = '#ffffff66'; g.lineWidth = 2; for (const y of [-29, -9, 21]) { g.beginPath(); g.moveTo(sx - 40, sy + y); g.quadraticCurveTo(sx, sy + y - 10, sx + 30, sy + y + 3); g.stroke(); } const e = g.createLinearGradient(sx - 30, sy - 30, sx + 40, sy + 40); e.addColorStop(.4, '#0000'); e.addColorStop(1, '#020610e8'); g.fillStyle = e; g.fillRect(sx - R, sy - R, R * 2, R * 2); g.restore(); } }
   const serra = (W, A, base, amp, f, cor, seed, luz, nev, nevoa) => { const alt = new Float32Array(W + 4); for (let x = 0; x < W + 4; x++) { const t = x / W, q = (o, k) => liso(((x * f * k) % 512 + 512) % 512, seed + o); alt[x] = base - amp * (1 - Math.abs(q(0, .12) * 2 - 1)) * (.55 + q(40, .4) * .9) - amp * .1 * q(80, 2.2); }
-    return pixels(W, A, (x, y) => { const d = y - alt[x]; if (d < 0) return null; const e = liso(x * 1.1 + d * .45 + seed, y * .8), g = liso(x * 1.1 + d * .45 + seed + 3, y * .8 + 2), s = .84 + (e - g) * 4.5 * luz + (alt[x + 3] - alt[x]) * .035 * Math.exp(-d / 45); let o = cor.map(v => v * s); if (nev) { const k = sm(amp * .55, amp * .1, d + (e - .5) * amp * .7); o = mist(o, [238, 243, 250].map(v => v * (s * .5 + .5)), k); } return [...mist(o, c.baixo, Math.max(nevoa + sm(0, A - base + amp * .7, d) * .5 * (1 - nevoa), sm(A - 110, A - 4, y))), 255 * Math.min(1, d + .3)]; }); };
-  const longe = serra(1000, 420, 330, 270, 1.6, c.longe, 60, 1, c.pinho === 1, .32), perto = serra(1300, 420, 330, 170, 2.3, c.perto, 260, .8, c.neve, .1);
+    const cv = tela(W, A), gc = cv.getContext('2d'), im = gc.createImageData(W, A), D = im.data, [B0, B1, B2] = c.baixo, fundoD = A - base + amp * .7;
+    for (let y = 0, o = 0; y < A; y++) { const pe = sm(A - 110, A - 4, y); for (let x = 0; x < W; x++, o += 4) {
+      const d = y - alt[x]; if (d < 0) continue; const m = Math.max(nevoa + sm(0, fundoD, d) * .5 * (1 - nevoa), pe); let R = B0, G = B1, B = B2;
+      if (m < .985) { const u = x * 1.1 + d * .45 + seed, v = y * .8, e = liso(u, v), g = liso(u + 3, v + 2), s = .84 + (e - g) * 4.5 * luz + (alt[x + 3] - alt[x]) * .035 * Math.exp(-d / 45); R = cor[0] * s; G = cor[1] * s; B = cor[2] * s; if (nev) { const k = sm(amp * .55, amp * .1, d + (e - .5) * amp * .7), q = s * .5 + .5; R += (238 * q - R) * k; G += (243 * q - G) * k; B += (250 * q - B) * k; } R += (B0 - R) * m; G += (B1 - G) * m; B += (B2 - B) * m; }
+      D[o] = R; D[o + 1] = G; D[o + 2] = B; D[o + 3] = 255 * Math.min(1, d + .3); } }
+    gc.putImageData(im, 0, 0); return copia(cv); };
+  const longe = serra(1000, 420, 330, 270, 1.6, c.longe, 60, 1, c.pinho === 1, .32), perto = serra(1300, 420, 330, 170, 2.3, c.perto, 260, .8, c.neve, .1), meio = serra(1100, 260, 170, 96, 2.9, mist(c.perto, c.lua ? c.rocha : c.capa, .35).map(v => v * .74), 410, .9, 0, .02);
   if (c.pinho) { const g = perto.getContext('2d'), dd = (() => { const q = tela(1300, 420), k = q.getContext('2d', { willReadFrequently: true }); k.drawImage(perto, 0, 0); return k.getImageData(0, 0, 1300, 420).data; })(), t = pinheiro(c.perto.map(v => v * .72), c.neve); g.globalCompositeOperation = 'source-over'; for (let i = 0; i < 150 * c.pinho; i++) { const x = sorte() * 1300, xi = x | 0; let y = 0; while (y < 419 && dd[(y * 1300 + xi) * 4 + 3] < 200) y++; y += sorte() * 130; const s = .16 + (y / 420) * .16; g.globalAlpha = .8; g.drawImage(t, x - 45 * s, y - 154 * s, 90 * s, 160 * s); } g.globalAlpha = 1; }
   if (!c.lua) modernizar(longe, perto, c);
-  return { ceu, longe, perto };
+  if (c.pinho) { const g = meio.getContext('2d'), k = tela(1100, 260).getContext('2d', { willReadFrequently: true }); k.drawImage(meio, 0, 0); const dd = k.getImageData(0, 0, 1100, 260).data, t = pinheiro(c.perto.map(v => v * .5), c.neve); g.globalCompositeOperation = 'destination-over'; for (let i = 0; i < 95 * c.pinho; i++) { const x = 20 + sorte() * 1060, xi = x | 0; let y = 0; while (y < 259 && dd[(y * 1100 + xi) * 4 + 3] < 200) y++; const s = .24 + sorte() * .2; g.drawImage(t, x - 45 * s, y + 5 - 154 * s, 90 * s, 160 * s); } }
+  // luz do sol que transborda por cima da cena, neblina e escurecido das bordas
+  const brilho = tela(128, 128), bg = brilho.getContext('2d'), q = bg.createRadialGradient(64, 64, 0, 64, 64, 64), h = c.halo; q.addColorStop(0, `rgba(${h},.55)`); q.addColorStop(.3, `rgba(${h},.2)`); q.addColorStop(1, `rgba(${h},0)`); bg.fillStyle = q; bg.fillRect(0, 0, 128, 128);
+  const nevoa = pixels(512, 96, (x, y) => { const n = liso(x, y * 1.4 + 120) * .65 + liso(x * 2, y * 3 + 40) * .35; return [...c.baixo, 255 * sm(.3, .75, n) * sm(0, 40, y) * sm(96, 52, y)]; });
+  const borda = tela(128, 128), vg = borda.getContext('2d'), v = vg.createRadialGradient(64, 60, 56, 64, 64, 98); v.addColorStop(0, '#05080c00'); v.addColorStop(1, '#05080c66'); vg.fillStyle = v; vg.fillRect(0, 0, 128, 128);
+  return { ceu, longe, perto, meio, brilho, nevoa, borda };
 }
 // ---------- o terreno ----------
 export function relevo(b, i) {
-  const s = new Float32Array(L), pl = 640, dir = 640 - (i * 53 % 4) * 18; for (let x = 0; x < L; x++) {
-    const m = pl + (dir - pl) * sm(800, 1200, x), d = Math.abs(x - 1000), n = (liso(x * .55 + i * 71, 30 + i * 9) - .5), n2 = liso(x * 2.4 + i * 31, 90) - .5; let q = Math.exp(-((d / b.largo) ** 2)); if (b.duplo) q = Math.max(Math.exp(-(((x - 1000 + b.largo * .95) / (b.largo * .72)) ** 2)), .8 * Math.exp(-(((x - 1000 - b.largo * .95) / (b.largo * .72)) ** 2))); if (b.mesa) q = sm(b.largo * 1.5, b.largo * .75, d);
-    const vale = sm(420, 300, Math.abs(d)) * 0 + sm(470, 380, d), chao = sm(400, 440, d); let y = m + (1 - chao) * (b.lago ? 260 * sm(b.largo * 1.1, b.largo * 1.7, d) * sm(440, 330, d) : 46 * vale); y -= b.pico * q * (1 + n * .5); y += (n * 60 + n2 * 22) * (1 - chao); const bor = Math.min(x, L - x) + n2 * 46; y += (H - y) * Math.pow(sm(92, -6, bor), 1.3); s[x] = Math.min(H - 14, y); }
+  const s = new Float32Array(L), pl = PLANO, dir = PLANO - (i * 53 % 4) * 18; for (let x = 0; x < L; x++) {
+    const m = pl + (dir - pl) * sm(MX - 200, MX + 200, x), d = Math.abs(x - MX), n = (liso(x * .55 + i * 71, 30 + i * 9) - .5), n2 = liso(x * 2.4 + i * 31, 90) - .5; let q = Math.exp(-((d / b.largo) ** 2)); if (b.duplo) q = Math.max(Math.exp(-(((x - MX + b.largo * .95) / (b.largo * .72)) ** 2)), .8 * Math.exp(-(((x - MX - b.largo * .95) / (b.largo * .72)) ** 2))); if (b.mesa) q = sm(b.largo * 1.5, b.largo * .75, d);
+    const vale = sm(640, 530, d), chao = sm(550, 610, d); let y = m + (1 - chao) * (b.lago ? 260 * sm(b.largo * 1.1, b.largo * 1.7, d) * sm(600, 480, d) : 46 * vale); y -= b.pico * q * (1 + n * .5); y += (n * 60 + n2 * 22) * (1 - chao); const bor = Math.min(x, L - x) + n2 * 46; y += (H - y) * Math.pow(sm(92, -6, bor), 1.3); s[x] = Math.min(H - 14, y); }
   return s;
 }
 export function terreno(s, c, ilhas = []) {
   const mask = new Uint8Array(L * H), cp = new Float32Array(L); for (let x = 0; x < L; x++) cp[x] = 5 + r2(x * 2, 9) * (c.neve ? 17 : 9);
-  const im = pixels(L, H, (x, y) => {
-    let d = y - s[x], solta = false; if (d < 0) { for (const [ix, iy, rx, ry] of ilhas) { const u = (x - ix) / rx; if (u <= -1 || u >= 1) continue; const t = y - iy + (r2(x * .7, iy) - .5) * 26 - 8 * (1 - u * u); if (t >= 0 && t < ry * Math.sqrt(1 - u * u) * (.55 + r2(x * 1.3, 40 + iy) * .8)) { d = t; solta = true; } } if (!solta) return null; } mask[y * L + x] = 1; const i = Math.max(4, Math.min(L - 5, x)), inc = solta ? 0 : (s[i + 4] - s[i - 4]) / 8;
-    const wx = x + r2(x * .5, y * .5) * 60, e = liso(wx * .9 + 512, y * .9), g = liso(wx * .9 + 515, y * .9 + 3), f = r1(x * 3, y * 3), luz = 1 + (e - g) * 6.5; let k, o;
-    const terra = 20 + r2(x, 200) * 34 - Math.abs(inc) * 16;
-    const str = c.estrato ? .8 + .36 * r1(7, y * 2.2 + r1(x * .5, 50) * 26) : .9 + .16 * r1(x * .12, y * 1.7 + x * .25);
-    if (d < cp[x] * (Math.abs(inc) > 1.5 && !c.neve ? .45 : 1)) { k = (.72 + f * .5) * (1.12 - d * .025); o = c.capa; } else if (d < terra) { k = (.62 + f * .55) * (.9 + (e - g) * 3); o = c.terra; } else { k = (.6 + f * .34) * luz * str; o = c.rocha; }
-    k *= c.luz * (1 - .42 * sm(40, 420, d)) * (1 - .16 * Math.max(-1, Math.min(1, -inc * .8))); if (y > AGUA - 26) k *= 1 - .4 * sm(AGUA - 26, AGUA, y); return [o[0] * k, o[1] * k, o[2] * k, 255 * Math.min(1, d + .2)];
-  });
+  // volume: um mapa de alturas em baixa resolução (paredões, sulcos e lombadas) iluminado pelo lado do sol do cenário
+  const Q = 4, lw = L / Q + 2, lh = H / Q + 2, al = new Float32Array(lw * lh), lz = new Float32Array(lw * lh), sol = c.sol[0] < .5 ? -1 : 1, lar = new Float32Array(L);
+  for (let x = 0; x < L; x++) lar[x] = Math.max(-1, Math.min(1, (s[Math.min(L - 1, x + 34)] - s[Math.max(0, x - 34)]) / 68 * .75));   // para onde a encosta olha: -1 esquerda, 1 direita
+  for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) { const x = i * Q, y = j * Q, d = y - s[Math.min(L - 1, x)], cv = lar[Math.min(L - 1, x)], u = x * .30 - cv * d * .16 + liso(x * .5, y * .5 + 150) * 16, v = y * .21 + 200; const a = 1 - Math.abs(liso(u + 40, v) * 2 - 1), b = 1 - Math.abs(liso(u * 2.3 + 90, v * 2.1 + 50) * 2 - 1); al[j * lw + i] = a * 1.25 + b * .7 + liso(x * .7, y * .7 + 300) * .35 - 1.3 * Math.exp(-Math.max(0, d) / 26); }
+  for (let j = 0; j < lh - 1; j++) for (let i = 1; i < lw - 1; i++) { const o = j * lw + i, gx = (al[o + 1] - al[o - 1]) * 3.2, gy = (al[o + lw] - al[Math.max(0, o - lw)]) * 3.2, n = 1 / Math.hypot(gx, gy, 1); lz[o] = Math.max(.3, (gx * sol * -.62 + gy * .5 + .72) * n + .28) * (.8 + .2 * Math.min(1, al[o] / 1.3)); }
+  const relevoLuz = (x, y) => { const u = x / Q, v = y / Q, i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * lw + i; return (lz[o] * (1 - a) + lz[o + 1] * a) * (1 - b) + (lz[o + lw] * (1 - a) + lz[o + lw + 1] * a) * b; };
+  // im = frente do morro · dor = o topo e as paredes que se veem atrás da borda (dá a espessura)
+  const im0 = tela(L, H), dor0 = tela(L, H), g0 = im0.getContext('2d'), g1 = dor0.getContext('2d'), da = g0.createImageData(L, H), db = g1.createImageData(L, H), A = da.data, D = db.data;
+  for (let y = 0, o = 0; y < H; y++) for (let x = 0; x < L; x++, o += 4) {
+    let d = y - s[x], solta = false; if (d < 0) { for (const [ix, iy, rx, ry] of ilhas) { const u = (x - ix) / rx; if (u <= -1 || u >= 1) continue; const t = y - iy + (r2(x * .7, iy) - .5) * 26 - 8 * (1 - u * u); if (t >= 0 && t < ry * Math.sqrt(1 - u * u) * (.55 + r2(x * 1.3, 40 + iy) * .8)) { d = t; solta = true; } } if (!solta) continue; } mask[y * L + x] = 1; const i = Math.max(4, Math.min(L - 5, x)), inc = solta ? 0 : (s[i + 4] - s[i - 4]) / 8;
+    const f = r1(x * 3, y * 3), gr = r2(x * 1.7, y * 1.7), terra = 20 + r2(x, 200) * 34 - Math.abs(inc) * 16, capa = d < cp[x] * (Math.abs(inc) > 1.5 && !c.neve ? .45 : 1);
+    const str = c.estrato ? .8 + .36 * r1(7, y * 2.2 + r1(x * .5, 50) * 26) : .9 + .16 * r1(x * .12, y * 1.7 + x * .25), vol = relevoLuz(x, y), lado = solta ? 0 : lar[x] * sol; let k, q;
+    if (capa) { k = (.72 + f * .5) * (1.12 - d * .025); q = c.capa; } else if (d < terra) { k = (.62 + f * .45) * (.62 + vol * .42); q = c.terra; } else { const wx = x * .9 + gr * 26, wy = y * .9; k = (.62 + f * .2 + gr * .2) * vol * str * (1 + (liso(wx, wy) - liso(wx - 2.6 * sol, wy + 3)) * 5.2); q = c.rocha; }
+    k *= c.luz * (1 + lado * (lado > 0 ? .2 : .42) * Math.exp(-d / 420)) * (1 - .42 * sm(60, 460, d)); if (y > AGUA - 26) k *= 1 - .4 * sm(AGUA - 26, AGUA, y);
+    A[o] = q[0] * k; A[o + 1] = q[1] * k; A[o + 2] = q[2] * k; A[o + 3] = 255 * Math.min(1, d + .2);
+    const mato = (capa || d < 12) && (c.neve || Math.abs(inc) < 1.1), kd = c.luz * (mato ? (.98 + f * .34) : .5 + f * .34) * (1 + lado * .16), t = mato ? c.capa : d < terra && Math.abs(inc) < 1.6 ? c.terra : c.rocha; D[o] = t[0] * kd; D[o + 1] = t[1] * kd; D[o + 2] = t[2] * kd; D[o + 3] = 255;
+  }
+  g0.putImageData(da, 0, 0); g1.putImageData(db, 0, 0); const im = copia(im0), dor = copia(dor0);
   const g = im.getContext('2d'); if (!c.neve && !c.lua && !c.lava) for (let x = 0; x < L; x += c.estrato ? 23 : 1.6) { const i = x | 0, inc = Math.abs((s[Math.min(L - 1, i + 3)] - s[Math.max(0, i - 3)]) / 6); if (inc > 1.6 || s[i] > AGUA - 8) continue; const v = .6 + sorte() * .7, a = 5 + sorte() * 9 * (r1(x * 2, 77) + .3); g.strokeStyle = `rgb(${c.capa.map(q => q * v | 0)})`; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, s[i] + 3); g.quadraticCurveTo(x, s[i] - a * .5, x + (sorte() - .4) * 7, s[i] - a); g.stroke(); }
-  return { im, g, mask };
+  return { im, g, mask, dor, gd: dor.getContext('2d') };
 }
