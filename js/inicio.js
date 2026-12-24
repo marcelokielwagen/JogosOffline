@@ -4,8 +4,12 @@
   const esc = s => s.replace(/&/g, '&amp;');
 
   // ---------- Lista ----------
-  const linha = j => `<a class="cartao linha" href="jogos/${j.u}"><img class="ico" src="icones/jogos/${j.c}.webp" width="240" height="240" alt="" decoding="async"><span class="txt"><b>${esc(j.n)}</b><small>${esc(j.f)}</small></span><span class="jogar">Jogar</span></a>`;
+  const data = s => s.replace(/(\d+)-(\d+)-(\d+) (.+)/, '$3/$2/$1 às $4');
+  const versao = j => { const v = VERSOES[j.u.split('/')[0]]; return v ? `<small class="ver">${v[0]} · ${data(v[1])}</small>${v[2] ? `<small class="ver">${esc(v[2])}</small>` : ''}` : ''; };
+  const linha = j => `<a class="cartao linha" href="jogos/${j.u}"><img class="ico" src="icones/jogos/${j.c}.webp" width="240" height="240" alt="" decoding="async"><span class="txt"><b>${esc(j.n)}</b><small>${esc(j.f)}</small>${versao(j)}</span><span class="jogar">Jogar</span></a>`;
   $('#todos').innerHTML = CATEGORIAS.map(([k, n]) => `<section class="bloco" id="cat-${k}"><h2>${n}</h2><div class="lista">${JOGOS.filter(j => j.k === k).map(linha).join('')}</div></section>`).join('');
+
+  $('#atualizado').textContent = `Última atualização: ${data(ATUALIZADO[0])}\n${ATUALIZADO[1]}`;
 
   // ---------- Ao voltar de um jogo, fica na mesma altura ----------
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';

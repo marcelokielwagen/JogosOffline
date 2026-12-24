@@ -20,6 +20,7 @@ body { font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; pa
 .txt { flex: 1; min-width: 0; }
 .txt b { display: block; font-size: 1.08rem; font-weight: 600; line-height: 1.2; }
 .txt small { display: block; margin-top: 3px; font-size: .92rem; line-height: 1.25; color: var(--texto2); }
+.txt .ver { font-size: .8rem; font-variant-numeric: tabular-nums; }
 .jogar { flex: none; min-width: 78px; padding: 7px 16px; border-radius: 99px; text-align: center; font-size: 1rem; font-weight: 700; background: var(--pilula); color: var(--azul); }
 
 .bloco { margin: 0 0 30px; scroll-margin-top: 12px; }
@@ -33,6 +34,7 @@ body { font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; pa
 #status-offline.ok { color: var(--o); }
 #status-offline .barra { display: block; width: 70%; max-width: 300px; height: 6px; margin: 8px auto 0; border-radius: 3px; background: var(--superficie2); overflow: hidden; }
 #status-offline .barra i { display: block; height: 100%; background: var(--o); transition: width .3s var(--ease-out); }
+#atualizado { white-space: pre-line; margin: 6px 0 0; text-align: center; font-size: .92rem; color: var(--texto2); }
 .atualizar { margin: 12px 0 0; text-align: center; }
 .atualizar .btn { min-height: 46px; border: 0; border-radius: 99px; background: var(--pilula); color: var(--azul); }
 

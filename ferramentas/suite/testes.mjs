@@ -19,6 +19,10 @@ if (parte === 'menu') {
   await ir('index.html'); await dorme(400); await foto('jogos'); ok('cabe na largura', await cabe());
   const l = await p.av(links); ok('16 jogos em 5 categorias', new Set(l).size === 16 && await p.av(`document.querySelectorAll('#todos .bloco').length`) === 5);
   ok('todo jogo tem página e ícone', await p.av(`Promise.all(JOGOS.flatMap(j=>['jogos/'+j.u,'icones/jogos/'+j.c+'.webp']).map(u=>fetch(u).then(r=>r.ok))).then(a=>a.every(Boolean))`));
+  ok('versão e data em todo jogo', await p.av(`[...document.querySelectorAll('#todos .ver')].filter(e=>/^v\\d+\\.\\d · \\d\\d\\/\\d\\d\\/\\d{4} às \\d\\d:\\d\\d$/.test(e.textContent)).length`) === 16 && /\d\d:\d\d$/.test(await p.av(`document.querySelector('#atualizado').textContent.split('\\n')[0]`)));
+  ok('todo jogo tem resumo', await p.av(`Object.values(VERSOES).every(v=>v[2])&&!!ATUALIZADO[1]`));
+  const dif = await p.av(`Promise.all(JOGOS.map(j=>fetch('jogos/'+j.u).then(r=>r.text()).then(t=>{const n=+t.match(/data-v="(\\d+)"/)[1];return VERSOES[j.u.split('/')[0]][0]===('v'+(Math.floor(n/10)+1)+'.'+n%10)?'':j.n}))).then(a=>a.filter(Boolean).join(', '))`);
+  ok('versão do menu igual à do jogo', !dif, dif && `${dif}: normal só se ainda não foi publicado`);
   ok('alvos de toque de 44 ou mais', await p.av(`[...document.querySelectorAll('main a,main button')].every(e=>e.getBoundingClientRect().height>=44)`));
   await p.av('scrollTo(0,99999)'); await dorme(300); await foto('fim');
   const y = await p.av('scrollY'); await p.av(`document.querySelector('#todos a[href*=caca-palavras]').click()`); await chegou('jogos/caca-palavras/index.html'); await ir('index.html');
