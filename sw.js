@@ -1,6 +1,6 @@
 // Funcionamento offline: guarda todos os arquivos no aparelho na primeira visita.
 // IMPORTANTE: aumente o número abaixo sempre que qualquer arquivo mudar.
-const VERSAO = 'jogos-offline-v184'; // v184: Luz Zen v1.5, luz que corre com calma e sons de natureza; v183: Tsunami v1.9 realista
+const VERSAO = 'jogos-offline-v185'; // v185: Cozinha da Le v2.2, Lelaine na cozinha e rostos novos; v184: Luz Zen v1.5, luz que corre com calma e sons de natureza; v183: Tsunami v1.9 realista
 const ARQUIVOS = [
   './', './index.html', './manifest.webmanifest',
   './css/base.css', './css/inicio.css', './js/comum.js', './js/suite.js', './js/jogos.js', './js/inicio.js', './js/cartas.js', './js/materiais.js', './js/cartas-arte.js', './js/cartas-mesa.js', './css/oficina.css', './css/cartas-mesa.css', './js/tabuleiro3d.js', './js/cenarios3d.js', './js/sons-palavras.js', './js/fases.js', './js/versao.js', './css/palavras.css', './css/calmo.css',

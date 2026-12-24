@@ -50,3 +50,10 @@ Personagens no balcão: **Cão 1** (cocker ruivo e branco, à esquerda), **perso
 - **Fumaça (`vapor`, `nuvem`, `fumo`):** mais forte nas sopas (`quente` em `COMIDAS`), nenhuma nas frias (`FRIAS`); chaminé nos Alpes e vulcão no México.
 - **Fantasias típicas:** mariachi só no México, poncho andino só nos Alpes (`cena` em `ROUPAS`).
 - **Som:** trompetes, grilos e chiado de chapa.
+
+## 24/12/2026 — Lelaine na cozinha e rostos novos (v2.2)
+- **Lelaine (`LEL`, `visita`):** aparece quando `st.feitos % 3 === 2`, no lugar de quem foi ao camarim, com uma das `FRASES_LE`; no final fica no meio, atrás, abraçando todos.
+- **Rostos realistas:** Marcelo e Lelaine, pintados por código (`luzRosto`, `nevoa`, `fios`); nenhuma foto entra no jogo. `aqueceGente()` pinta tudo na abertura.
+- **Mafalda (`classica`):** mantém o desenho antigo a pedido dele; mudou só o cabelo (liso) e saiu o rosado das bochechas. Não refazer em estilo realista.
+- **Cachorros:** focinho de cocker, mais comprido (`FOC`).
+- **Conferir:** `node ferramentas/cozinha-da-le/rostos.mjs <pasta>` fotografa balcão, fome, visita e final.
