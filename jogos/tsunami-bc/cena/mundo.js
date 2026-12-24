@@ -6,6 +6,9 @@ export const LIM = { s0: -186, s1: 188, z0: -9, z1: 102.3 };
 export const CADEIRA = { x: -112, z: 13.2, a: .74 };   // a = para onde a cadeira olha (à esquerda do mar aberto: roda-gigante, molhe e navio)
 export const RODA = { x: -256, z: -20 };
 export const GEMEAS = { s: 1750, z: 135, alt: 380 };        // as duas torres iguais do canto sul (maiores que as de verdade, para dominar de longe como na foto)
+export const SENNA = { s: 1010, z: 178, alt: 600 };           // Senna Tower: antes das gêmeas para quem olha da cadeira, e bem mais alta
+export const FIM = 1850;                              // a praia e a cidade acabam aqui, logo depois das torres gêmeas: daí em diante é morro
+export const ILHA = { x: 440, z: -430, rx: 78, rz: 46 };        // ilha no meio da enseada (e não na frente do navio)
 export const RUAS = [-62, 62];                       // ruas transversais
 export const SOL = new THREE.Vector3(.34, .62, -.70).normalize();
 export const NEVOA = { cor: new THREE.Color(.62, .76, .88), dens: .00016 };
@@ -44,6 +47,12 @@ export function orla(s, z) {
   if (s <= INI) return [s, z, 0];
   const f = Math.min((s - INI) / PASSO, tab.length - 1.001), i = f | 0, r = f - i, A = tab[i], B = tab[i + 1], t = mis(A[2], B[2], r);
   return [mis(A[0], B[0], r) + Math.sin(t) * z, mis(A[1], B[1], r) + Math.cos(t) * z, t];
+}
+// caminho de volta: do mapa (x, z) para a posição na orla [s, z, ângulo]. s0 = palpite (a posição do quadro anterior)
+export function daOrla(x, z, s0 = x) {
+  let s = s0 < INI && x < INI ? x : Math.max(INI, s0), A = orla(s, 0), d = z;
+  for (let i = 0; i < 4 && (s > INI || x > INI); i++) { const c = Math.cos(A[2]), n = Math.sin(A[2]), a = x - A[0], b = z - A[1]; d = a * n + b * c; const k = (orla(s + 10, 0)[2] - A[2]) / 10; s = Math.min(3800, s + (a * c - b * n) / Math.max(.2, 1 + k * d)); A = orla(s, 0); }
+  if (s <= INI) return [x, z, 0]; return [s, (x - A[0]) * Math.sin(A[2]) + (z - A[1]) * Math.cos(A[2]), A[2]];
 }
 // posições em s: apertadas perto do jogador, largas ao longe
 export function cortes(s0, s1, perto, passo, longe = 40) { const L = []; let s = s0; while (s < s1) { L.push(s); const d = Math.max(0, Math.abs(s) - perto); s += Math.min(longe, passo + d * .05); } L.push(s1); return L; }

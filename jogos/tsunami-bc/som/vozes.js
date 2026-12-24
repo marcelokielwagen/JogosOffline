@@ -9,4 +9,8 @@ function taxa(x, de) { const k = de / SR, n = Math.floor((x.length - 3) / k), y 
 export const vozes = () => pacote('./vozes.bin', 'fala_');
 // carros gravados: passando, acelerando com o turbo no fim e só o turbo (ferramentas/tsunami-bc/vozes/carros.py)
 export const carros = () => pacote('./carros.bin', 'carro_');
+// gritos reais gravados: avulsos e a multidão em pânico (Freesound, licença CC0; ferramentas/tsunami-bc/vozes/gritos.py)
+export const gritos = () => pacote('./gritos.bin', '');
+// motor de jet ski gravado: marcha lenta, andando, no máximo e a arrancada do turbo (Freesound, CC0; ferramentas/tsunami-bc/vozes/motor.py)
+export const motores = () => pacote('./motor.bin', '');
 async function pacote(arq, pre) { const r = await fetch(new URL(arq, import.meta.url)); if (!r.ok) throw new Error(arq + ' ' + r.status); const b = await r.arrayBuffer(), h = new DataView(b).getUint32(0, true), c = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, h))), B = new Uint8Array(b, 4 + h), S = {}; for (const n in c.n) S[pre + n] = [taxa(abre(B, ...c.n[n]), c.taxa)]; return S; }

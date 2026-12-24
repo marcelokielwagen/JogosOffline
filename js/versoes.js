@@ -1,5 +1,5 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-24 15:28", "Sport Games v1.6: Surf no mar livre: reme para qualquer lado, passe por cima da onda e volte para ela. 6 praias, letras S-U-R-F, tubos e estrelas para ganhar"];
+const ATUALIZADO = ["2026-12-24 15:59", "Tsunami em Balneário v2.0: Mais tempo de praia, Estrada da Rainha, Senna Tower, bondinho, ilha, avião, helicóptero, ETs, bicicletas e patinetes, bar, parapente, jet ski novo e o craque que cai pedindo falta"];
 const VERSOES = {
   "nascente": ["2026-12-24 12:28", [
     ["v2.3", "O som suave de girar e assentar as peças voltou, no lugar da pedra gravada"],
@@ -112,7 +112,8 @@ const VERSOES = {
     ["v1.2", "Era moderna, tiros saem das torres e anel no túnel que dobra o tiro"],
     ["v1.1", "Jogo novo: batalha de castelos em 2D, com morro que se destrói"],
   ]],
-  "tsunami-bc": ["2026-12-24 13:18", [
+  "tsunami-bc": ["2026-12-24 15:59", [
+    ["v2.0", "Mais tempo de praia, Estrada da Rainha, Senna Tower, bondinho, ilha, avião, helicóptero, ETs, bicicletas e patinetes, bar, parapente, jet ski novo e o craque que cai pedindo falta"],
     ["v1.9", "Pessoas, carrões e entradas realistas, Hotel Marambaia, bar, FG, sombreiros, botão Fazer o L, comandos mais fáceis e vista ampla"],
     ["v1.8", "Grito da cocada com voz feminina"],
     ["v1.7", "Tia da cocada vem até você, sair do jet ski a qualquer hora e pulo para o prédio mais fácil"],

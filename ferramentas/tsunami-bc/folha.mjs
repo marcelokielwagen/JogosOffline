@@ -1,0 +1,5 @@
+// Junta várias fotos numa folha.  node folha.mjs <saida.png> <colunas> <largura de cada> <foto> <foto>...
+import { abrir, dorme } from './nav.mjs'; import { writeFileSync, copyFileSync, mkdtempSync } from 'fs'; import { tmpdir } from 'os'; import path from 'path';
+const [, , sai, col, larg, ...L] = process.argv, raiz = mkdtempSync(path.join(tmpdir(), 'folha-')); L.forEach((f, i) => copyFileSync(f, `${raiz}/${i}.png`));
+writeFileSync(raiz + '/x.html', `<body style="margin:0;display:grid;grid-template-columns:repeat(${col},${larg}px);width:${col * larg}px;font:14px sans-serif">${L.map((f, i) => `<div style="position:relative"><img src="${i}.png" style="width:100%;display:block"><b style="position:absolute;left:4px;top:4px;background:#fff">${path.basename(f, '.png')}</b></div>`).join('')}`);
+const p = await abrir({ w: col * larg, h: 800, url: '/x.html?manifest', raiz }); await dorme(500); const h = await p.av('document.body.scrollHeight'); await p.vp(col * larg, h); await dorme(200); await p.foto(sai); p.fim();

@@ -4,7 +4,7 @@ import * as T from './texturas.js';
 import { DIR_UV } from './ceu.js';
 export function criarMar(cena, ceu, Q) {
   const u = { t: { value: 0 }, rec: { value: 0 }, D: { value: 1e5 }, H: { value: 0 }, ceu: { value: ceu.textura }, nrm: { value: T.agua(Q.movel ? 256 : 512) }, esp: { value: T.espuma(Q.movel ? 256 : 512) }, sol: { value: SOL }, nev: { value: NEVOA.cor }, dens: { value: NEVOA.dens } };
-  const mat = new THREE.ShaderMaterial({ uniforms: u, transparent: true, side: THREE.DoubleSide,
+  const faz = longe => new THREE.ShaderMaterial({ defines: { LG: longe }, uniforms: u, transparent: true, side: THREE.DoubleSide,
     vertexShader: `attribute vec2 sd;attribute vec2 tg;uniform float t,rec,D,H;varying vec3 P,N;varying vec2 S;varying float E,A,Hc;
     float r1(float n){return fract(sin(n*127.1)*43758.5453);}
     float rs(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(r1(i),r1(i+1.),f);}
@@ -20,8 +20,8 @@ export function criarMar(cena, ceu, Q) {
       float L=smoothstep(8.,70.,D);y+=L*(.10*sin(s*.11+D*.09+t*.8)+.07*sin(s*-.17+D*.13+t*1.1)+.05*sin(s*.31+D*.05-t*1.3));
       y=y*(1.-.45*rec)-5.4*rec*(1.-smoothstep(170.,620.,dr));e*=1.-.55*rec;return vec2(y,e);}
     void main(){vec2 o=onda(sd);float a=max(.6,sd.y*.012);float dD=(onda(sd+vec2(0,a)).x-onda(sd-vec2(0,a)).x)/(2.*a),dS=(onda(sd+vec2(a,0)).x-onda(sd-vec2(a,0)).x)/(2.*a);
-      vec3 p=position;p.y+=o.x-4.8*rec*step(699.,sd.y);vec3 T=vec3(tg.x,0.,-tg.y),F=vec3(-tg.y,0.,-tg.x);N=normalize(vec3(0,1,0)-T*dS-F*dD);
-      float z=-sd.y,chao=z<=0.?max(-7.,z*.052):2.3*(1.-pow(max(.0001,1.-min(z,70.)/70.),1.6));A=p.y-chao+6.*step(699.,sd.y);Hc=o.x+5.4*rec*(1.-smoothstep(170.,620.,sd.y));if(sd.y>D+30.)p.y=min(p.y,-9.);E=o.y;P=p;S=sd;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      vec3 p=position;p.y+=o.x-4.8*rec*LG;vec3 T=vec3(tg.x,0.,-tg.y),F=vec3(-tg.y,0.,-tg.x);N=normalize(vec3(0,1,0)-T*dS-F*dD);
+      float z=-sd.y,chao=z<=0.?max(-7.,z*.052):2.3*(1.-pow(max(.0001,1.-min(z,70.)/70.),1.6));A=p.y-chao+20.*LG;Hc=o.x+5.4*rec*(1.-smoothstep(170.,620.,sd.y));if(sd.y>D+30.)p.y=min(p.y,-9.);E=o.y;P=p;S=sd;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fragmentShader: `uniform float t,dens,rec;uniform sampler2D ceu,nrm,esp;uniform vec3 sol,nev;varying vec3 P,N;varying vec2 S;varying float E,A,Hc;${DIR_UV}
     void main(){if(A<-.02)discard;vec3 v=cameraPosition-P;float d=length(v);v/=d;
       vec2 w=S;vec3 n1=texture2D(nrm,w*.115+vec2(t*.012,t*.045)).xyz*2.-1.,n2=texture2D(nrm,w*.031+vec2(-t*.009,t*.014)).xyz*2.-1.,n3=texture2D(nrm,w*.0062+vec2(t*.002,t*.003)).xyz*2.-1.;
@@ -38,14 +38,14 @@ export function criarMar(cena, ceu, Q) {
       float beira=smoothstep(.10,.03,A)*smoothstep(-.02,.015,A)*(.45+.55*e2);es=max(es,beira*.85);
       c=mix(c,vec3(.93,.96,.97)*(.80+.25*te),clamp(es,0.,1.)*.95);
       float al=max(smoothstep(0.,.42,A)*.90+f*.5+.04,es);al=mix(al,1.,smoothstep(.4,1.3,A));al*=smoothstep(-.02,.02,A);
-      float k=d*dens;c=mix(nev,c,exp(-k*k));gl_FragColor=vec4(c,clamp(al,0.,1.));}` });
-  const Ls = cortes(-1500, 3950, 130, Q.movel ? 2.6 : 1.7, 60), Ld = []; for (let D = -13; D < 640;) { Ld.push(D); D += (Q.movel ? .85 : .6) + Math.max(0, D - 45) * .045; } Ld.push(640);
+      float k=d*dens;c=mix(nev,c,exp(-k*k));gl_FragColor=vec4(c,clamp(al,0.,1.));}` }), mat = faz('0.');
+  const Ls = cortes(-1500, 3950, 130, Q.movel ? 2.6 : 1.7, 60), Ld = []; for (let D = -13; D < 1700;) { Ld.push(D); D += Math.min(Q.movel ? 26 : 18, (Q.movel ? .85 : .6) + Math.max(0, D - 45) * .045); } Ld.push(1700);   // o jet ski vai até depois do navio
   const p = [], sd = [], tg = [], I = [], n = Ld.length; for (const s of Ls) for (const D of Ld) { const [x, z, a] = orla(s, -D); p.push(x, 0, z); sd.push(s, D); tg.push(Math.cos(a), Math.sin(a)); }
   for (let i = 0; i < Ls.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j; I.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('sd', new THREE.Float32BufferAttribute(sd, 2)); g.setAttribute('tg', new THREE.Float32BufferAttribute(tg, 2)); g.setIndex(I);
   const perto = new THREE.Mesh(g, mat); perto.frustumCulled = false; perto.renderOrder = 8; cena.add(perto);
   // mar aberto até o horizonte
-  const G = new THREE.PlaneGeometry(17000, 17000, 24, 24); G.rotateX(-Math.PI / 2); G.translate(0, -1.6, -4300); const c = G.attributes.position.count, s2 = new Float32Array(c * 2), t2 = new Float32Array(c * 2); for (let i = 0; i < c; i++) { s2[i * 2] = G.attributes.position.getX(i); s2[i * 2 + 1] = Math.max(700, -G.attributes.position.getZ(i)); t2[i * 2] = 1; }
-  G.setAttribute('sd', new THREE.BufferAttribute(s2, 2)); G.setAttribute('tg', new THREE.BufferAttribute(t2, 2)); const longe = new THREE.Mesh(G, mat); longe.frustumCulled = false; longe.renderOrder = 7; cena.add(longe);
+  const G = new THREE.PlaneGeometry(17000, 17000, 24, 24); G.rotateX(-Math.PI / 2); G.translate(0, -6, -4300); const c = G.attributes.position.count, s2 = new Float32Array(c * 2), t2 = new Float32Array(c * 2); for (let i = 0; i < c; i++) { s2[i * 2] = G.attributes.position.getX(i); s2[i * 2 + 1] = Math.max(700, -G.attributes.position.getZ(i)); t2[i * 2] = 1; }
+  G.setAttribute('sd', new THREE.BufferAttribute(s2, 2)); G.setAttribute('tg', new THREE.BufferAttribute(t2, 2)); const longe = new THREE.Mesh(G, faz('1.')); longe.frustumCulled = false; longe.renderOrder = 7; cena.add(longe);
   return { u, atualiza(t) { u.t.value = t; } };
 }

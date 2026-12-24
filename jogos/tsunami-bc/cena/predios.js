@@ -1,5 +1,5 @@
 // Arranha-céus. TERREO = os 12 prédios da frente, com entradas de verdade (viram abrigos na Fase 3). O resto da orla é simplificado.
-import { Z, ALT, GEMEAS, orla, ale, semente } from './mundo.js';
+import { Z, ALT, GEMEAS, FIM, SENNA, orla, ale, semente } from './mundo.js';
 import { Lote, matriz } from './lote.js';
 import * as T from './texturas.js';
 // s = centro, w = largura, a = andares da torre, f = fachada, e = entrada
@@ -83,7 +83,7 @@ export function criarPredios(cena, Q, M) {
   escadaFora(-135); P.caixa(-135, base + 15.5, Z.predios + 2.6, 4, 31, 4, 0xd9d4c8);      // vão entre o hotel e o Azul Infinito
   // o resto da cidade: 3 fileiras ao longo da enseada
   semente(97);
-  const torre = (s, z, w, d, alt, f, coroa = 1) => { const [x, y, a] = orla(s, z), L = longe[f], t = new THREE.Color().setHSL(ale(.05, .6), .09, ale(.84, 1)), du = (ale(8) | 0) / 8; if (Math.abs(s - GEMEAS.s) < 125 && z < 330) return; L.predio(x, base, y, w, alt, d, t, a, 3.6, 3, 8, du); const k = LAJE[f]; P.caixa(x, base + alt + .4, y, w + .5, 1.1, d + .5, k, a);
+  const lixo = new Lote(), P0 = P, torre = (s, z, w, d, alt, f, coroa = 1) => { const fora = s > FIM, P = fora ? lixo : P0, [x, y, a] = orla(s, z), L = fora ? lixo : longe[f], t = new THREE.Color().setHSL(ale(.05, .6), .09, ale(.84, 1)), du = (ale(8) | 0) / 8; if (Math.abs(s - GEMEAS.s) < 125 && z < 330 || Math.abs(s - SENNA.s) < 52 && z > 135 && z < 240) return; L.predio(x, base, y, w, alt, d, t, a, 3.6, 3, 8, du); const k = LAJE[f]; P.caixa(x, base + alt + .4, y, w + .5, 1.1, d + .5, k, a);
     if (alt > 45 && f !== 0) { const c = Math.cos(a), q = Math.sin(a), yy = y + -c * d / 2, xx = x - q * d / 2; for (const o of w > 19 ? [-.3, .3] : [0]) L.predio(xx + c * o * w, base + 6, yy - q * o * w, w * (w > 19 ? .26 : .45), alt - 8, 2.4, t, a, 3.6, 3, 8, du + .25); }
     if (coroa) { P.caixa(x, base + alt + 3, y, w * ale(.3, .6), ale(4, 8), d * .5, k, a); if (alt > 100 && ale() < .6) P.tubo([x, base + alt, y], [x, base + alt * 1.16, y], .5, 0xd6dde0, 5, .08); } };
   for (let s = 205; s < 3900;) { const w = ale(17, 29), n = s < 1100 ? 1 : s < 2600 ? .82 : 1.12; torre(s + w / 2, Z.predios + 13 + ale(3), w, ale(17, 24), (ale() < .18 ? ale(12, 30) : ale(42, 118)) * n, ale() < .16 ? 0 : ale() < .5 ? 1 : ale() < .55 ? 2 : ale() < .45 ? 3 : 4); s += w + ale(3, 13); }

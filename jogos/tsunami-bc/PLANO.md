@@ -86,3 +86,29 @@ Pedidos dele: botão de voltar, latinha virada certo com líquido, tontura, grit
 - **Controles**: metade esquerda da tela anda, empurrar até a borda corre, um dedo só já vira o corpo; vista mais aberta.
 - **Pendente**: vozes gravadas por ele (`ferramentas/tsunami-bc/vozes/`). "Faz o L" deve sair de um homem na hora em que começa a correr.
 - Testes novos: `empaca.mjs` (ninguém preso na fuga) e `cacaerro.mjs` (muitas partidas ao acaso).
+
+## v2.0 (feita em 24/12/2026, aguardando OK para publicar)
+Pedidos dele: cocada mais tarde, voz no "Faz o L", ouvir os gritos, mais tempo antes da onda, mapa maior, comprar bebida, soco do craque, parapente caindo, carros mais altos, vozes menos robóticas e jet ski estilo Sea-Doo.
+- **Calma** de 150 s (`CALMA` em `principal.js`; era 26). A tia só anda aos 6 s e só fala aos ~14 s.
+- **Mapa**: `daOrla(x,z,s)` é o inverso de `orla(s,z)`. O jet ski guarda K.x/K.z/K.h na orla e vai até z=-1500 (atrás do navio) e s=1500; `barra()` segura no molhe, morro e navio. Mar com malha própria até 1700 m.
+- **Jet ski**: `jogador/jetski-modelo.js` (casco, banco, painel que marca km/h). Com a onda vindo, o limite do mar não tira velocidade.
+- **Bar**: `BEBIDAS` em `cena/marambaia.js`, carteira de R$ 80 por partida, 4 goles por copo; os botões somem com o copo na mão.
+- ~~Soco do craque~~ (trocado, a pedido dele, pela **falta**: a menos de 2,9 m ele cai, rola e levanta a mão; `pose.falta`, `povo.falta`; `falta.mjs`). Sem nome nem rosto real.
+- **Parapente**: `cena/parapente.js`, cai entre T 3,5 e 9,5.
+- **Sons**: `som/gritos.bin` (`vozes/gritos.py`) tem gritos reais do Freesound, todos CC0: avulsos 393488, 733539, 556976, 574835, 397686, 319258; multidão 486179, 438438, 479895. Substituem os gritos calculados, que ficam de reserva. `som/carros.bin` ganhou `transito`.
+- **Vozes**: `som/vozes.bin` refeito com o Chatterbox (MIT, Resemble AI), instalado em `Projetos/Estudio-Vozes` (fora do repositório).
+- Testes novos: `novo110.mjs`, `longe.mjs` (onda pega o jet ski em alto mar), `volumes.mjs` (peso de cada som contínuo), `vitrine-jet.mjs`, `folha.mjs`.
+
+### Atrações (24/12/2026, também na v2.0, aguardando OK para publicar)
+Pedidos dele com 7 fotos: avião com faixa, helicóptero, ilha, ETs e bondinho.
+- **Avião** (`cena/aviao.js`): volta oval sobre o mar com a faixa "Por do Sol, Centro Geriátrico" (o texto se lê dos dois lados; ali não cruza o morro). Sobe quando a onda vem.
+- **Helicóptero** (`cena/helicoptero.js`, fuselagem em `cena/casco.js`): chega aos ~22 s, para na areia (`DESCE`), o homem desce de corda até ~33 s e passa a andar e acenar (`visita` em `multidao.js`, num = 20 na roupa). Careca, camisa verde e calça amarela; **rosto inventado, sem nome**: não copiar o de pessoa real.
+- **Ilha** (`cena/ilha.js`, `ILHA` em `mundo.js`): ele pediu no meio da enseada, à direita, não na frente do navio. O jet ski contorna.
+- **ETs** (`gente/ets.js`): seis, num = 30 na roupa; passeiam na beira, param e dançam na frente da cadeira.
+- **Fim da praia** (`FIM` em `mundo.js`): a pedido dele, depois das torres gêmeas acabam os prédios e vem o morro, com a estação e o bondinho (`cena/bondinho.js`). De longe as cabines crescem até 3,4x para serem vistas. O jet ski agora vai até s=1700.
+- **Figura do capacete de chifres** (`gente/chifres.js`, num = .35 pinta o rosto mais velho): passeia na beira e acena. Rosto inventado, sem nome.
+- **Bicicletas FG e patinetes azuis** (`gente/rodas.js`): gente andando na ciclovia (sobe até a estrada) e pontos de parada no calçadão. Braços e pernas se ajustam sozinhos a cada corpo; na fuga largam tudo e correm.
+- **Estrada da Rainha, praça e bombeiros** (`cena/rainha.js`): a avenida acaba em s=-236 e sobe o morro ao lado da roda-gigante; `corta` abre o relevo, os carros continuam por ela.
+- **Senna Tower** (`cena/senna.js`, `SENNA` em `mundo.js`): 600 m, antes das torres gêmeas para quem olha da cadeira. Testes: `rainha.mjs`.
+- Testes: `atracoes.mjs`, `somatracoes.mjs`. Custo no celular simulado: cerca de 1 ms a mais por quadro.
+- **Ao publicar**, incluir no `sw.js`: `cena/{casco,aviao,helicoptero,ilha,bondinho,parapente,rainha,senna}.js`, `gente/{ets,chifres,rodas}.js`, `jogador/jetski-modelo.js`, `som/gritos.bin`, `som/motor.bin`.

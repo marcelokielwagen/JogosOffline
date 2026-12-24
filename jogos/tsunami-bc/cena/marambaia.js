@@ -34,6 +34,11 @@ export function criarMarambaia(cena, Q, M) {
 }
 // ---------- bar ----------
 export const BAR = { x0: -110.2, x1: -103.5 };
+// o que o bar vende: preço, quanto cada gole deixa tonto e as cores do copo
+export const BEBIDAS = [
+  { nome: 'Caipirinha', preco: 20, forca: .15, cor: 0xd5e0a0, casca: 0x3f8f2c, polpa: 0xcfe59a },
+  { nome: 'Caipifruta', preco: 25, forca: .09, cor: 0xe2405c, casca: 0xf08a1d, polpa: 0xffc24a },
+  { nome: 'Capeta', preco: 30, forca: .24, cor: 0xb98249, casca: 0xd3303a, polpa: 0xf3a0a0 }];
 export function criarBar(cena, Q, M) {
   // avenida.js não planta árvore na frente do bar
   const { x0, x1 } = BAR, cx = (x0 + x1) / 2, w = x1 - x0, z = Z.predios, b = ALT.calcada, P = new Lote(), D = new Lote(), mad = 0x8a5a30, esc = 0x5a3719; semente(503);

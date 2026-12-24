@@ -1,0 +1,7 @@
+// Quanto cada som contínuo pesa de verdade (volume x força da gravação) ao longo da partida.  node volumes.mjs [z do jogador na calma]
+import { abrir, dorme } from './nav.mjs'; const [, , z = 40] = process.argv, p = await abrir({ w: 480, h: 270 });
+await p.av("document.getElementById('bComecar').click();1"); await p.av('jogo.som.pronto.then(()=>1)'); { const a = Date.now(); while (await p.av('jogo.som.saida.context.state') !== 'running' && Date.now() - a < 15000) await dorme(100); }
+await p.av("window.som=()=>{jogo.parado=false};window.F={};for(const n in jogo.som.fonte){let s=0,k=0;const b=jogo.som.fonte[n].buffer;for(let c=0;c<b.numberOfChannels;c++)for(const v of b.getChannelData(c)){s+=v*v;k++}F[n]=Math.sqrt(s/k)}1");
+const ve = async t => { await p.av('jogo.parado=false;1'); await dorme(350); await p.av('jogo.parado=true;1'); console.log(t, await p.av("Object.entries(jogo.som.alvo).map(([n,v])=>[n,v*F[n]]).filter(a=>a[1]>.004).sort((a,b)=>b[1]-a[1]).map(a=>a[0]+' '+(20*Math.log10(a[1])).toFixed(0)).join('  ')")); };
+for (const q of [5, z, 85]) { await p.av(`jogo.C.acao('levantar');jogo.ir(-110,${q},0,0);for(let i=0;i<9;i++)jogo.passo(.03);1`); await ve('calma z=' + q); }
+await p.av("jogo.parado=true;jogo.roteiro.vai(8);1"); for (const T of [12, 20, 30, 40, 48, 54, 58]) { await p.av(`for(let i=0;i<2000&&jogo.onda.T<${T};i++)jogo.passo(.03);1`); await ve('T ' + T); } console.log(p.erros); p.fim();

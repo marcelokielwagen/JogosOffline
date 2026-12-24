@@ -1,0 +1,2 @@
+// O helicóptero e o avião soam na hora certa? Lê o volume pedido a cada segundo, em tempo real.  node somatracoes.mjs
+import { abrir, dorme } from './nav.mjs'; const p = await abrir({ w: 600, h: 400 }); await p.av("jogo.pular();document.getElementById('bComecar').click();1"); for (let i = 0; i < 20; i++) { await dorme(2000); const r = await p.av("(()=>{const a=jogo.som.alvo||{};return [jogo.calma,a.helicoptero,a.aviao,a.mar,a.burburinho].map(v=>v===undefined?null:+v.toFixed(2)).join(' ')})()"); if (i % 2) console.log(r); } console.log(p.erros.slice(0, 3)); p.fim();
