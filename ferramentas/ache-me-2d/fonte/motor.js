@@ -17,7 +17,8 @@ const DESC = { sapos: { facil: 'Ache 8 dos 20 sapos.', medio: 'Ache 14 dos 20 sa
 const FILTROS = [['todos', 'Todos'], ['sapos', 'Sapos'], ['mundo', 'Pelo mundo'], ['riscos', 'Revista'], ['chao', 'De cima'], ['mesa', 'Mesas'], ['estante', 'Estantes'], ['quarto', 'Cômodos'], ['natureza', 'Ao ar livre']];
 
 /* ---------- fotos: guardadas no aparelho depois da primeira vez ---------- */
-const url = (id, s) => `cenas/${id}${s || ''}.webp`;
+/* cena redesenhada ganha nome de arquivo novo (v), para o aparelho não misturar com a foto antiga guardada */
+const NOVA = Object.fromEntries(CENAS.filter(c => c.v).map(c => [c.id, '_' + c.v])), url = (id, s) => `cenas/${id}${NOVA[id] || ''}${s || ''}.webp`;
 async function arquivo(u) {
   let c = null; try { c = await caches.open(CACHE); const r = await c.match(u); if (r) return r.blob(); } catch (e) {}
   const r = await fetch(u); if (!r.ok || !/image/.test(r.headers.get('content-type') || '')) throw new Error('sem foto');
@@ -172,7 +173,7 @@ $('denovo').onclick = () => { Som.iniciar(); novoJogo(cena.id); };
 $('proxima').onclick = () => { Som.iniciar(); let l = doFiltro(Save.d.filtro); if (!l.some(c => c.id === cena.id)) l = CENAS; const i = l.findIndex(c => c.id === cena.id), r = [...l.slice(i + 1), ...l.slice(0, i)]; novoJogo((r.find(c => !feito(c.id, DIF)) || r[0] || cena).id); };
 $('bfases').onclick = $('vfases').onclick = () => { Som.tique(); abrirMenu(); };
 function terminar() {
-  J.estado = 'fim'; Som.fanfarra(); const seg = J.t + J.pen, par = GR ? [J.total * 9 + 20, J.total * 18 + 40] : DIFS[DIF].par, e = seg <= par[0] ? 3 : seg <= par[1] ? 2 : 1, k = cena.id + ':' + DIF, f = Save.d.casos[k] || (Save.d.casos[k] = { e: 0, t: 0 });
+  J.estado = 'fim'; Som.fanfarra(); const seg = J.t + J.pen, par = GR ? [J.total * 15 + 30, J.total * 30 + 60] : DIFS[DIF].par, e = seg <= par[0] ? 3 : seg <= par[1] ? 2 : 1, k = cena.id + ':' + DIF, f = Save.d.casos[k] || (Save.d.casos[k] = { e: 0, t: 0 });
   Save.d.moedas += e * 20; J.ganhas += e * 20; f.e = Math.max(f.e, e); f.t = f.t ? Math.min(f.t, Math.round(seg)) : Math.round(seg); Save.gravar(); cam.tw = { x0: cam.x, y0: cam.y, z0: cam.z, x1: (X0 + X1) / 2, y1: (Y0 + Y1) / 2, z1: zMin(), t: 0, d: 1.4 };
   $('fimEstrelas').innerHTML = [0, 1, 2].map(i => `<span class="${i < e ? '' : 'vz'}">★</span>`).join(''); $('fT').textContent = fmt(J.t) + (J.pen ? ` + ${J.pen} s` : ''); $('fE').textContent = J.erros; $('fM').textContent = '+' + J.ganhas; $('fTitulo').textContent = cena.nome;
   const meu = pedido; setTimeout(() => { if (meu === pedido) $('fim').hidden = false; }, 1500);
@@ -182,7 +183,7 @@ function terminar() {
 let baixando = false;
 const partes = c => c.tipo === 'sapos' || c.tipo === 'riscos' ? ['', '-i', '-c'] : ['', '-i'];
 /* apaga do aparelho as fotos de cenas que saíram do jogo */
-async function limparVelhas() { try { const c = await caches.open(CACHE), ids = new Set(CENAS.map(x => x.id)); if (!ids.size) return; for (const r of await c.keys()) { const m = r.url.match(/\/cenas\/([^/]+?)(-[ic])?\.webp$/); if (m && !ids.has(m[1])) await c.delete(r); } } catch (e) {} }
+async function limparVelhas() { try { const c = await caches.open(CACHE), valem = new Set(CENAS.flatMap(x => partes(x).map(s => new URL(url(x.id, s), location.href).href))); if (!valem.size) return; for (const r of await c.keys()) if (!valem.has(r.url)) await c.delete(r); } catch (e) {} }
 async function faltam() { try { const c = await caches.open(CACHE), t = new Set((await c.keys()).map(r => r.url)); return CENAS.filter(x => partes(x).some(s => !t.has(new URL(url(x.id, s), location.href).href))); } catch (e) { return null; } }
 async function estadoBaixar() { const f = await faltam(); if (baixando) return; if (!f) { $('baixar').hidden = true; return; } $('baixar').hidden = !f.length; $('baixarTxt').textContent = f.length ? `${CENAS.length - f.length} de ${CENAS.length} no aparelho. Faltam cerca de ${Math.max(1, Math.round(f.reduce((a, c) => a + c.kb, 0) / 1024))} MB.` : 'Todos os cenários estão no aparelho.'; }
 $('baixar').onclick = async () => {

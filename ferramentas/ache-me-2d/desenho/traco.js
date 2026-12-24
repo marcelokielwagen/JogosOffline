@@ -5,7 +5,7 @@ const { sin, cos, abs, min, max, hypot, PI, floor, round, ceil } = Math;
 function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const tela = () => { const c = document.createElement('canvas'); c.width = W * ESC; c.height = H * ESC; return c.getContext('2d', { willReadFrequently: true }); };
 function comecar(o) {
-  Object.assign(K, { esc: 1, n: 0, alvo: 0, escolhidos: null, cor: false, lw: o.neg ? 7.5 : 6.5, tinta: o.neg ? '#f5f5f3' : '#141414', papel: o.neg ? '#050505' : '#ffffff', r: rng(o.seed || 1) }, o);
+  Object.assign(K, { esc: 1, n: 0, alvo: 0, escolhidos: null, cor: false, gancho: null, dentro: 0, lw: o.neg ? 7.5 : 6.5, tinta: o.neg ? '#f5f5f3' : '#141414', papel: o.neg ? '#050505' : '#ffffff', r: rng(o.seed || 1) }, o);
   K.g = tela(); K.i = tela(); for (const c of [K.g, K.i]) { c.fillStyle = c === K.g ? K.papel : '#000'; c.fillRect(0, 0, W, H); c.setTransform(ESC, 0, 0, ESC, 0, 0); c.lineJoin = c.lineCap = 'round'; }
 }
 const r = (a = 0, b = 1) => a + K.r() * (b - a), ri = (a, b) => floor(r(a, b + 1)), um = l => l[floor(K.r() * l.length)], vez = p => K.r() < p;
@@ -14,11 +14,12 @@ function em(x, y, s, rot, fn, vira) { const e = K.esc, sy = s; for (const c of [
 /* ris: f = preenchimento (papel por padrão, null = nenhum, 1 = tinta), l = grossura relativa (0 = sem linha), cor = cor quando o alvo é achado */
 function ris(d, o = {}) {
   const p = typeof d === 'string' ? new Path2D(d) : d, g = K.g, i = K.i, vivo = K.alvo && K.cor, f = o.f === undefined ? K.papel : o.f === 1 ? K.tinta : o.f; i.fillStyle = i.strokeStyle = K.alvo ? idCor(K.alvo) : '#000';
+  if (f && K.gancho && !K.alvo && !K.dentro) { const t = i.fillStyle; K.gancho(p, d); i.fillStyle = i.strokeStyle = t; }
   if (f) { g.fillStyle = vivo ? (o.cor || (o.f === 1 ? '#10240c' : f)) : f; g.fill(p, o.regra || 'nonzero'); i.fill(p, o.regra || 'nonzero'); }
   if (o.l !== 0) { g.lineWidth = i.lineWidth = (o.l || 1) * K.lw / K.esc; g.strokeStyle = vivo ? '#10240c' : K.tinta; g.stroke(p); i.stroke(p); }
 }
 const lin = (d, l = 1) => ris(d, { f: null, l });
-function dentro(d, fn) { const p = typeof d === 'string' ? new Path2D(d) : d; for (const c of [K.g, K.i]) { c.save(); c.clip(p); } fn(); K.g.restore(); K.i.restore(); }
+function dentro(d, fn) { const p = typeof d === 'string' ? new Path2D(d) : d; for (const c of [K.g, K.i]) { c.save(); c.clip(p); } K.dentro++; fn(); K.dentro--; K.g.restore(); K.i.restore(); }
 const n1 = v => round(v * 10) / 10, circ = (x, y, a, b = a) => `M${n1(x - a)} ${n1(y)}a${n1(a)} ${n1(b)} 0 1 0 ${n1(2 * a)} 0a${n1(a)} ${n1(b)} 0 1 0 ${n1(-2 * a)} 0Z`;
 const pol = (pts, fecha = true) => 'M' + pts.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L') + (fecha ? 'Z' : '');
 const ret = (x, y, w, h, q = 0) => q ? `M${x + q} ${y}h${w - 2 * q}q${q} 0 ${q} ${q}v${h - 2 * q}q0 ${q} ${-q} ${q}h${2 * q - w}q${-q} 0 ${-q} ${-q}v${2 * q - h}q0 ${-q} ${q} ${-q}Z` : `M${x} ${y}h${w}v${h}h${-w}Z`;

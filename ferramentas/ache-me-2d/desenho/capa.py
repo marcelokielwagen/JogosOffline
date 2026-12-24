@@ -2,8 +2,8 @@
 from PIL import Image,ImageDraw
 import json
 C='jogos/ache-me-2d/cenas/'; W,H=1440,1800; s=open(C+'dados.js',encoding='utf8').read(); D={c['id']:c for c in json.loads(s[s.index('['):s.rindex(']')+1])}
-foto=lambda i:Image.open(C+i+'.webp').convert('RGB')
-sp=foto('sapo-casa'); cores=Image.open(C+'sapo-casa-c.webp').convert('RGB'); its=D['sapo-casa']['itens']
+arq=lambda i:C+i+('_%d'%D[i]['v'] if D[i].get('v') else ''); foto=lambda i:Image.open(arq(i)+'.webp').convert('RGB')
+sp=foto('sapo-casa'); cores=Image.open(arq('sapo-casa')+'-c.webp').convert('RGB'); its=D['sapo-casa']['itens']
 for k,it in enumerate(its):
     if k in(3,6,7,13,17): m=it['m']; w=m['w']*8; h=-(-len(m['b'])*4//m['w'])*8; sp.paste(cores.crop((k%6*200,k//6*200,k%6*200+min(w,200),k//6*200+min(h,200))),(int(m['x']*.8),int(m['y']*.8)))
 alvo=its[3]
@@ -14,4 +14,4 @@ for k,(im,cx,cy,w) in enumerate(F):
     m=Image.new('L',(W,H),0); ImageDraw.Draw(m).polygon([(0,a+inc),(W,a),(W,b),(0,b+inc)],fill=255); out.paste(t,(0,0),m)
 d=ImageDraw.Draw(out)
 for y in L[1:-1]: d.line([(-20,y+inc+2),(W+20,y-2)],fill='#f4b63f',width=14)
-out.resize((720,900),Image.LANCZOS).save('capas/ache-me-2d.webp',quality=86); out.resize((576,720)).save('C:/Users/Minhoca/AppData/Local/Temp/claude/s/999019310242/scratchpad/j/capa.png')
+out.resize((720,900),Image.LANCZOS).save('capas/ache-me-2d.webp',quality=86)

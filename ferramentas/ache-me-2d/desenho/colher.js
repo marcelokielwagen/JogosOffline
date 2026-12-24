@@ -12,17 +12,18 @@ function escolher(m, n, seed) {   // longe uns dos outros, sem encostar
 }
 const b64 = (c, q, t = 'image/webp') => c.toDataURL(t, q);
 function atlas(lista, S = 144) { const c = document.createElement('canvas'); c.width = S * 6; c.height = S * ceil(max(lista.length, 1) / 6); const g = c.getContext('2d'); lista.forEach((f, q) => { g.save(); g.translate((q % 6 + .5) * S, (floor(q / 6) + .5) * S); f(g, S); g.restore(); }); return c; }
-const SAPO_AREA = 5600;
+const SAPO_AREA = 8200;
 function gerar(id, teste) {
   const c = CENAS2D().find(x => x.id === id); let out;
   if (c.tipo === 'sapos') {
     const base = { neg: true, seed: c.seed, sapos: 1, ts: c.ts || 1 };
-    const tam = []; const S0 = esconde; comecar(base); window.esconde = (x, y, s, ...a) => { tam[K.n + 1] = s; return S0(x, y, s, ...a); }; c.fn(); window.esconde = S0; let m = medir(K.i); const total = K.n;
-    for (const k in m) { const v = m[k].a / (SAPO_AREA * (tam[k] * ESC) ** 2); m[k].v = v; if (v < .42 || m[k].x0 < 8 || m[k].x1 > W * ESC - 9 || m[k].y0 < 8 || m[k].y1 > H * ESC - 9) delete m[k]; }
-    const e = escolher(m, 20, c.seed), conj = new Set(e.map(a => a.k));
-    if (teste) { comecar({ ...base, escolhidos: conj, cor: teste === 2 }); c.fn(); return { img: b64(K.g.canvas, .85), total, bons: Object.keys(m).length, n: e.length }; }
-    comecar({ ...base, escolhidos: conj }); c.fn(); const foto = K.g.canvas; m = medir(K.i); const its = e.map((a, i) => ({ id: 's' + i, n: 'Sapo', gr: 'sapo', ...mascara(m[a.k]) }));
-    comecar({ ...base, escolhidos: conj, cor: true }); c.fn(); const cor = K.g.canvas;
+    /* só valem sapos bem escondidos; escolhe longe uns dos outros, de preferência onde o desenho é mais cheio */
+    const { bons, total } = medirEsconderijos(base, c.fn, c.seed), R = rng(c.seed), l = bons.map(b => ({ ...b, ...b.a, cx: (b.a.x0 + b.a.x1) / 2, cy: (b.a.y0 + b.a.y1) / 2 })), e = [];
+    while (e.length < 20 && l.length) { let b = -1, bv = 0; l.forEach((a, i) => { let v = 420; for (const o of e) { if (abs(a.c.x - o.c.x) < 150 && abs(a.c.y - o.c.y) < 150) { v = 0; break; } v = min(v, hypot(a.cx - o.cx, (a.cy - o.cy) * 1.2)); } v *= (.7 + R() * .3) * (.45 + min(1, a.cheio / .3)); if (v > bv) { bv = v; b = i; } }); if (b < 0) break; e.push(l.splice(b, 1)[0]); }
+    const esc = e.map((a, i) => ({ ...a.c, id: i + 1 }));
+    if (teste) { passar(base, c.fn, esc, undefined, { cor: teste === 2 }); return { img: b64(K.g.canvas, .85), total, bons: bons.length, n: e.length, visto: e.map(a => round(a.v * 100)).join(' ') }; }
+    passar(base, c.fn, esc); const foto = K.g.canvas, m = medir(K.i); const its = esc.map((a, i) => ({ id: 's' + i, n: 'Sapo', gr: 'sapo', ...mascara(m[a.id]) }));
+    passar(base, c.fn, esc, undefined, { cor: true }); const cor = K.g.canvas;
     comecar({ neg: true, seed: 1, cor: true }); K.g.clearRect(0, 0, W, H); K.alvo = 1; em(500, 500, 3, 0, sapoDesenho); K.alvo = 0; const sp = K.g.canvas;
     out = { its, foto, cor, icones: atlas([(g, S) => g.drawImage(sp, (500 - 62 * 3) * ESC, (500 - 112 * 3) * ESC, 124 * 3 * ESC, 124 * 3 * ESC, -S / 2, -S / 2, S, S)]), grupos: [{ id: 'sapo', n: 'Sapos', q: 0 }], total, bons: Object.keys(m).length };
   } else out = gerarRevista(c, teste);

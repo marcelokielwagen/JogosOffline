@@ -9,6 +9,6 @@ while novas: out+=[novas.pop(0),fotos.pop(0)]
 out+=fotos; assert len({c['id'] for c in out})==130
 open(f,'w',encoding='utf8',newline='').write(pre+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n')
 w=R+'/sw.js'; s=open(w,encoding='utf8',newline='').read(); l=[x for x in s.split('\n') if "'./jogos/ache-me-2d/cenas/" in x and '-m.webp' in x]
-novo='  '+' '.join(f"'./jogos/ache-me-2d/cenas/{c['id']}-m.webp'," for c in out)+('\r' if l[0].endswith('\r') else '')
+novo='  '+' '.join(f"'./jogos/ache-me-2d/cenas/{c['id']}{'_%d'%c['v'] if c.get('v') else ''}-m.webp'," for c in out)+('\r' if l[0].endswith('\r') else '')
 for k,x in enumerate(l): s=s.replace(x+'\n',novo+'\n' if k==0 else '')
 open(w,'w',encoding='utf8',newline='').write(s); print(len(out),'cenas',round(sum(c['kb'] for c in out)/1024),'MB')
