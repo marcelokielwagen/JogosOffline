@@ -112,3 +112,19 @@ Pedidos dele com 7 fotos: avião com faixa, helicóptero, ilha, ETs e bondinho.
 - **Senna Tower** (`cena/senna.js`, `SENNA` em `mundo.js`): 600 m, antes das torres gêmeas para quem olha da cadeira. Testes: `rainha.mjs`.
 - Testes: `atracoes.mjs`, `somatracoes.mjs`. Custo no celular simulado: cerca de 1 ms a mais por quadro.
 - **Ao publicar**, incluir no `sw.js`: `cena/{casco,aviao,helicoptero,ilha,bondinho,parapente,rainha,senna}.js`, `gente/{ets,chifres,rodas}.js`, `jogador/jetski-modelo.js`, `som/gritos.bin`, `som/motor.bin`.
+
+## v2.1 (feita em 24/12/2026, aguardando OK para publicar)
+Pedidos dele com 4 fotos: avenida de mão única, calçada, rio com ponte, olhar ao contrário, dois quiosques e helicóptero que espera.
+- **Avenida** (`Z`, `FAIXAS`, `VAGA`, `CICLO` em `mundo.js`): calçadão de 12,5 m em pedra portuguesa, ciclovia vermelha, duas faixas só no sentido da Estrada da Rainha (-x) e vagas do lado dos prédios. Não existe mais canteiro nem `Z.p2`.
+- **Rio e ponte** (`cena/rio.js`, `RIO`): entra entre o molhe e a roda-gigante, passa torto por baixo da avenida e sai entre o Flat e o Marambaia (o hotel não deixa ir reto). Seca quando o mar recua. O jogador pode ir pela avenida até x=-228 (`LIM.ponte`).
+- **Quiosques** (`cena/quiosques.js`, `QUIOSQUES`): `balcao` (foto 3) e `casa` (foto 4), virados para a avenida.
+- **Olhar**: o olhar vai para onde o dedo vai (antes a paisagem era puxada). Vale no jet ski também. NÃO voltar ao modo antigo.
+- **Helicóptero**: para em `ESPERA` até o jogador chegar a `CHEGOU` = 17 m; se a onda vier antes, o homem não desce.
+- Teste: `avenida21.mjs <pasta> <olhar|ponte|heli>`.
+
+### Mais 7 fotos (24/12/2026, também na v2.1)
+- **Pizza Hot** (`cena/pizzahot.js`, `PIZZA`): esquina da rua, no lugar de parte da vitrine da Moda Praia (o abrigo `moda` continua igual). Letras do letreiro desenhadas por traços. Quem come (`mesa`, `dentro`) foge para os fundos.
+- **Posto 5, gazebos, Banana Boat, estrelas, barras, carrinhos de lixo** (`cena/posto.js`). `ocupado()` diz onde não nasce guarda-sol. O guarda-vidas da torre não foge.
+- **Vendedor de picolé** (`gente/picole.js`): carrinho empurrado na beira (`VENDE`), para perto do jogador. Da foto NÃO foram copiados nome, telefone, Instagram nem marcas de cerveja.
+- **Vôlei** (`gente/volei.js`, quadra `VOLEI` em `praia.js`): rali com manchete, levantada e cortada. **Varredores**: `gari`, num = 16 na roupa.
+- Teste: `orla21.mjs <pasta>`.

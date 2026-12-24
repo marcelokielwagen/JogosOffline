@@ -1,8 +1,9 @@
 // Medidas do lugar (metros), sem desenho. s = posição ao longo da orla (+ = sul), z = distância da linha d'água (+ = cidade, - = mar).
 // O trecho jogável é reto (s = x); depois de s = 200 a orla faz a curva da enseada, em direção ao mar.
-export const Z = { calcada: 70, ciclo: 78.4, p1: 81, canteiro: 88, p2: 90.5, passeio: 97.5, predios: 103 };
+export const Z = { calcada: 70, ciclo: 82.5, borda: 86, p1: 86.5, passeio: 97.5, predios: 103 };          // calçadão, ciclovia, meio-fio, pista (mão única, duas faixas e vagas), calçada dos prédios
+export const FAIXAS = [88.9, 92.8], VAGA = 96.3, CICLO = 84.25;          // meio de cada faixa, das vagas e da ciclovia
 export const ALT = { calcada: 2.5, rua: 2.36 };
-export const LIM = { s0: -186, s1: 188, z0: -9, z1: 102.3 };
+export const LIM = { s0: -186, s1: 188, z0: -9, z1: 102.3, ponte: -228, zPonte: 70.7 };          // pela avenida dá para ir até o fim da ponte
 export const CADEIRA = { x: -112, z: 13.2, a: .74 };   // a = para onde a cadeira olha (à esquerda do mar aberto: roda-gigante, molhe e navio)
 export const RODA = { x: -256, z: -20 };
 export const GEMEAS = { s: 1750, z: 135, alt: 380 };        // as duas torres iguais do canto sul (maiores que as de verdade, para dominar de longe como na foto)
@@ -36,7 +37,7 @@ export function altAreia(s, z) {
 }
 export function altura(s, z) {
   if (z < Z.calcada) return altAreia(s, z);
-  if (z < Z.p1 || z >= Z.canteiro && z < Z.p2 || z >= Z.passeio) return ALT.calcada;
+  if (z < Z.p1 || z >= Z.passeio) return ALT.calcada;
   return ALT.rua;
 }
 

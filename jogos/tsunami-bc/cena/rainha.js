@@ -1,5 +1,5 @@
 // Estrada da Rainha: a avenida termina aqui e sobe o morro ao lado da roda-gigante, com jardim e ciclovia em curvas. No pé dela, a praça e o corpo de bombeiros.
-import { ALT, RODA, ale, semente, sua, mis, lim, ruido } from './mundo.js';
+import { ALT, RODA, CICLO, ale, semente, sua, mis, lim, ruido } from './mundo.js';
 import { Lote, espalha, matriz } from './lote.js';
 export const INI = -236, COMP = 505;                       // onde começa (em s) e quanto anda
 export const QUARTEL = { x: -259, z: 47, ry: -1.32 };
@@ -9,10 +9,10 @@ const tab = [[INI, 89, 0, ALT.rua + .06]]; for (let i = 1; i <= COMP / PASSO + 1
 const no = u => { const f = lim(u / PASSO, 0, tab.length - 1.001), i = f | 0, r = f - i; return tab[i].map((a, k) => mis(a, tab[i + 1][k], r)); };
 // posição [x, z, ângulo, altura, subida] para s < INI; z = o mesmo lateral usado na orla
 export function estrada(s, z) { const u = INI - s, [x, c, t, y] = no(u); return [x + Math.sin(t) * (z - 89), c + Math.cos(t) * (z - 89), t, y, (no(u + 3)[3] - no(u - 3)[3]) / 6]; }
-const beira = u => mis(81, 86, sua(0, 34, u)), aperta = (z, u) => z <= 77.4 ? z : z < 86 ? 77.4 + (z - 77.4) * (beira(u) - 77.4) / 8.6 : mis(beira(u), Z1, (z - 86) / (Z1 - 86));
-const meio = u => 81.4 + 2.1 * Math.sin(u / PER * 6.28319 - .88);
-export const cicloMorro = (s, o) => { const u = INI - s; return mis(79.5 + o, aperta(meio(u) + o, u), sua(0, 12, u)); };
-export const pistaMorro = (s, z) => mis(z, z < 89 ? 88.9 : 94.6, sua(0, 34, INI - s));
+const beira = u => mis(86.5, 86, sua(0, 34, u)), aperta = (z, u) => z <= 77.4 ? z : z < 86 ? 77.4 + (z - 77.4) * (beira(u) - 77.4) / 8.6 : mis(beira(u), Z1, (z - 86) / (Z1 - 86));
+const meio = u => 81.4 + 2.1 * Math.sin(u / PER * 6.28319 + 1.571);
+export const cicloMorro = (s, o) => { const u = INI - s; return mis(CICLO + o, aperta(meio(u) + o, u), sua(0, 12, u)); };
+export const pistaMorro = (s, z) => mis(z, z < 90 ? 88.9 : 94.6, sua(0, 34, INI - s));
 function perto(x, z) { let m = 1e9, k = 0; for (let i = 0; i < tab.length; i++) { const d = (tab[i][0] - x) ** 2 + (tab[i][1] - z) ** 2; if (d < m) { m = d; k = i; } } const [a, b, t, y] = tab[k], dx = x - a, dz = z - b; return { u: k * PASSO - (dx * Math.cos(t) - dz * Math.sin(t)), l: 89 + dx * Math.sin(t) + dz * Math.cos(t), y: no(k * PASSO - (dx * Math.cos(t) - dz * Math.sin(t)))[3] }; }
 const talude = (y0, nat, w, W) => mis(y0 - .12, nat, sua(1, W - 5, w));
 // chão do morro já cortado pela estrada; malha = 1 para o relevo grosso, que fica escondido embaixo da faixa detalhada
@@ -26,7 +26,7 @@ function pintaPista(N) {          // um módulo de 34 m: calçada, faixa verde, 
   for (let i = 0; i < N * 9; i++) { const z = ale(77.4, 85.7), k = ale(); g.fillStyle = k < .5 ? 'rgba(30,60,14,.5)' : 'rgba(150,180,70,.4)'; g.fillRect(ale(N), Y(z), 2, 3); }
   const flor = (u0, z0, ru, rz, cor) => { for (let i = 0; i < 420; i++) { const a = ale(6.283), r = Math.sqrt(ale()); g.fillStyle = cor[ale(cor.length) | 0]; const u = (u0 + Math.cos(a) * r * ru + PER) % PER; g.fillRect(X(u), Y(z0 + Math.sin(a) * r * rz), ale(2, 5), ale(2, 4)); } }; const p = u => meio(u); for (let u = 4; u < PER; u += 8.5) { const s = p(u) > 81.4 ? -1 : 1; flor(u, 81.4 + s * 2.4, 3.2, 1.1, u % 17 < 8.5 ? ['#a3212b', '#c4352f', '#7c1a22'] : ['#d9762a', '#e39a35', '#8a3a1c']); }
   const cobra = (w, cor, d) => { g.strokeStyle = cor; g.lineWidth = w * m; g.setLineDash(d || []); g.beginPath(); for (let u = -2; u <= PER + 2; u += .5) g[u < -1.9 ? 'moveTo' : 'lineTo'](X(u), Y(p(u))); g.stroke(); g.setLineDash([]); }; cobra(3.1, '#ece8de'); cobra(2.8, '#b8323c'); cobra(2.2, '#8d8784'); cobra(.1, '#e6b62e', [m * 1.2, m * .8]);
-  for (let i = 0; i < N * 26; i++) { const k = 60 + ale(70) | 0; g.fillStyle = `rgba(${k},${k},${k + 3},.35)`; g.fillRect(ale(N), Y(ale(86, Z1)), 2, 2); } f(86.4, 86.55, '#eceae2'); f(97, 97.15, '#eceae2'); f(91.55, 91.69, '#e3ad25'); f(91.81, 91.95, '#e3ad25');
+  for (let i = 0; i < N * 26; i++) { const k = 60 + ale(70) | 0; g.fillStyle = `rgba(${k},${k},${k + 3},.35)`; g.fillRect(ale(N), Y(ale(86, Z1)), 2, 2); } f(86.4, 86.55, '#eceae2'); f(97, 97.15, '#eceae2'); for (let u = 0; u < PER; u += 8.5) { g.fillStyle = '#eceae2'; g.fillRect(X(u), Y(91.82), X(3.6), Y(91.68) - Y(91.82)); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t;
 }
 const fita = (cols, us, pos, cor) => { const P = [], U = [], C = [], I = [], n = cols.length; us.forEach((u, i) => cols.forEach((c, j) => { const r = pos(u, c, j); P.push(r[0], r[1], r[2]); U.push(r[3], r[4]); if (cor) C.push(...cor(u, c, j)); if (i && j) { const a = (i - 1) * n + j - 1, b = a + 1, d = a + n, e = d + 1; I.push(a, d, b, b, d, e); } })); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); if (cor) g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); if (g.attributes.normal.getY(n + 1) < 0) { for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.setIndex(I); g.computeVertexNormals(); } return g; };
@@ -45,7 +45,7 @@ export function criarRainha(cena, Q, M, nat) {
   // praça no pé da estrada, com o mosaico azul
   { const c = document.createElement('canvas'), n = 1024; c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = '#e4dfd3'; g.fillRect(0, 0, n, n); g.strokeStyle = 'rgba(120,110,95,.25)'; for (let i = 0; i <= n; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, n); g.moveTo(0, i); g.lineTo(n, i); g.stroke(); }
     const poca = (r, cor) => { g.fillStyle = cor; g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * 6.283, q = r * (1 + .16 * Math.sin(a * 3 + 1) + .07 * Math.sin(a * 5)); g.lineTo(n * .5 + Math.cos(a) * q * 1.3, n * .5 + Math.sin(a) * q * .85); } g.fill(); }; poca(285, '#f7f6f1'); poca(268, '#1466b8'); poca(225, '#2288d4'); poca(150, '#3fa8e6'); semente(12); for (let i = 0; i < 46; i++) { g.strokeStyle = ['#ffffff', '#9fd8f5', '#0d4f97'][i % 3]; g.lineWidth = 5; const x = n * .5 + ale(-240, 240), y = n * .5 + ale(-140, 140); g.beginPath(); g.moveTo(x - 34, y); g.quadraticCurveTo(x - 17, y - 16, x, y); g.quadraticCurveTo(x + 17, y + 16, x + 34, y); g.stroke(); }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(42, 26), new THREE.MeshStandardMaterial({ map: t, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.rotation.x = -Math.PI / 2; m.position.set(-227, ALT.calcada + .04, 58.6); m.receiveShadow = true; cena.add(m); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 23), new THREE.MeshStandardMaterial({ map: t, roughness: .7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.rotation.x = -Math.PI / 2; m.position.set(-235.4, ALT.calcada + .04, 58); m.receiveShadow = true; cena.add(m); }
   quartel(cena, M);
 }
 // corpo de bombeiros: térreo com garagem, andar vermelho e amarelo, terraço e a caixa alta com o 193. -z = frente

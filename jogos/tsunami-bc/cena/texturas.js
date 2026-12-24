@@ -26,21 +26,23 @@ export function asfalto(N) {
   const cor = pinta(N, (u, v) => { const a = fbm(u * 5, v * 5, 5, 5), k = 84 + (a - .5) * 30 + (Math.random() - .5) * 30; return [k, k, k * 1.02]; });
   return { cor: tex(cor), normal: normal(campo(N, () => Math.random()), N, .55) };
 }
-// pista vista de cima: 12 m de comprimento x 7 m (vaga + faixa de rolamento). vaga = lado do estacionamento
-export function pista(N, vagaEmBaixo, setas) {
-  const w = N * 2, h = N, [c, g] = folha(w, h), id = g.createImageData(w, h), D = id.data;
-  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { const u = x / w, v = y / h, a = fbm(u * 6, v * 4, 5, 6), r = vagaEmBaixo ? 1 - v : v, trilho = Math.exp(-(((r - .52) / .05) ** 2)) + Math.exp(-(((r - .8) / .05) ** 2)); const k = 82 + (a - .5) * 34 - trilho * 9 + (Math.random() - .5) * 26; D[i] = k; D[i + 1] = k; D[i + 2] = k * 1.03; D[i + 3] = 255; } g.putImageData(id, 0, 0);
-  const m = h / 7, Y = q => vagaEmBaixo ? h - q * m : q * m, L = (x, y, a, b) => { g.fillStyle = 'rgba(232,232,226,.86)'; g.fillRect(x, y, a, b); };
-  L(0, Y(2.35) - .06 * m, w, .12 * m); for (const x of [0, 6]) L(x * m * (w / (12 * m)), Math.min(Y(0), Y(2.3)), .1 * m, 2.3 * m);
-  L(0, Y(6.8) - .05 * m, w, .1 * m); g.fillStyle = '#d3a834'; g.fillRect(0, Y(.12) - .05 * m, w, .1 * m);
-  g.globalCompositeOperation = 'destination-out'; g.globalCompositeOperation = 'source-over'; g.strokeStyle = 'rgba(30,30,32,.5)'; g.lineWidth = m * .02; semente(9); for (let i = 0; i < 7; i++) { let x = ale(w), y = ale(h); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) g.lineTo(x += ale(-.3, .5) * m, y += ale(-.3, .3) * m); g.stroke(); }
-  return tex(c);
+// pista vista de cima, mão única: 12 m de comprimento x 11 m. De baixo (praia) para cima (prédios): faixa, faixa e vagas
+export function pista(N) {
+  const [c, g] = folha(N), m = N / 11, k = N / 12, Y = q => N - q * m, G = pinta(256, (u, v) => { const a = fbm(u * 5, v * 5, 4, 5), k = 80 + (a - .5) * 30 + (Math.random() - .5) * 28; return [k, k, k * 1.03]; }); g.fillStyle = g.createPattern(G, 'repeat'); g.fillRect(0, 0, N, N);
+  for (const q of [1.6, 3.2, 5.5, 7.1]) { const w = g.createLinearGradient(0, Y(q + .45), 0, Y(q - .45)); w.addColorStop(0, 'rgba(40,40,44,0)'); w.addColorStop(.5, 'rgba(40,40,44,.22)'); w.addColorStop(1, 'rgba(40,40,44,0)'); g.fillStyle = w; g.fillRect(0, Y(q + .45), N, .9 * m); }
+  const L = (x, q, a, b) => { g.fillStyle = 'rgba(234,234,228,.88)'; g.fillRect(x * k, Y(q + b / 2), a * k, b * m); }; L(0, .32, 12, .12); for (const x of [1, 7]) L(x, 4.35, 3.2, .12); L(0, 8.35, 12, .11); for (const x of [0, 6]) { g.fillStyle = 'rgba(234,234,228,.88)'; g.fillRect(x * k, Y(10.8), .1 * k, 2.45 * m); }
+  g.strokeStyle = 'rgba(30,30,32,.22)'; g.lineWidth = m * .02; semente(9); for (let i = 0; i < 4; i++) { let x = ale(N), y = ale(N); g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 9; j++) g.lineTo(x += ale(.05, .5) * m, y += ale(-.2, .2) * m); g.stroke(); }
+  return tex(c, { aniso: 12 });
 }
-export function calcadao(N) {      // pedra portuguesa clara com ondas cinza, 4 m x 8 m
-  const [c, g] = folha(N, N * 2), n = 48, p = N / n; semente(3);
-  g.fillStyle = '#a39c90'; g.fillRect(0, 0, N, N * 2);
-  for (let y = 0; y < n * 2; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, o = Math.sin(u * 6.283) * .16, f = ((v + o) % .5 + .5) % .5, esc = f > .3 && v > .25 && v < 1.75; const k = ale(-14, 14); g.fillStyle = esc ? `rgb(${106 + k},${104 + k},${106 + k})` : `rgb(${216 + k},${208 + k},${193 + k})`; g.fillRect(x * p + .5, y * p + .5, p - 1, p - 1); }
-  return tex(c);
+// ciclovia vermelha gasta, 4 m x 3,5 m, com bordas claras e tracejado amarelo no meio
+export function ciclovia(N) {
+  const c = pinta(N, (u, v) => { const a = fbm(u * 4, v * 4, 5, 4), k = (a - .5) * 46 + (Math.random() - .5) * 20; return [164 + k, 78 + k * .8, 76 + k * .8]; }), g = c.getContext('2d'), p = N / 3.5; g.fillStyle = 'rgba(236,231,222,.9)'; g.fillRect(0, 0, N, p * .14); g.fillRect(0, N - p * .14, N, p * .14); g.fillStyle = 'rgba(232,186,52,.95)'; g.fillRect(N * .1, N / 2 - p * .05, N * .4, p * .1); return tex(c, { aniso: 12 });
+}
+export function calcadao(N) {      // pedra portuguesa: fundo claro e ondas escuras largas, com filetes ao lado (8 m x 12,5 m, como na foto dele)
+  const w = N, h = Math.round(N * 1.5), [c, g] = folha(w, h), nx = 84, ny = 130, px = w / nx, py = h / ny; semente(3); g.fillStyle = '#8f887b'; g.fillRect(0, 0, w, h);
+  const O = (u, f = 0) => Math.sin(u * 6.2832 + f), escuro = (u, z) => { const a = z - (9.3 + 1.15 * O(u)), b = z - (3.1 + .85 * O(u, 2.2)), d = z - (6.5 + .5 * O(u, .9)); return Math.abs(a) < .42 + .16 * O(u, 1.2) || Math.abs(a - 1.0) < .09 || Math.abs(a - 1.34) < .09 || Math.abs(a + .95) < .09 || Math.abs(b) < .30 + .12 * O(u, 3) || Math.abs(b + .72) < .08 || Math.abs(b - .72) < .08 || Math.abs(d) < .07; };
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const u = (x + .5) / nx, z = (1 - (y + .5) / ny) * 12.5, k = ale(-17, 17), q = ale(-9, 7), e = escuro(u, z); g.fillStyle = e ? `rgb(${66 + k * .8},${65 + k * .8},${68 + k * .8})` : `rgb(${208 + k},${199 + k + q * .3},${180 + k + q})`; const i = ale(-.10, .10) * px, j = ale(-.10, .10) * py; g.fillRect(x * px + px * .07 + i, y * py + py * .07 + j, px * ale(.78, .92), py * ale(.78, .92)); }
+  return tex(c, { aniso: 12 });
 }
 export function passeio(N) { const [c, g] = folha(N), n = 8, p = N / n; semente(4); g.fillStyle = '#8c8880'; g.fillRect(0, 0, N, N); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const k = ale(-9, 9); g.fillStyle = `rgb(${186 + k},${181 + k},${172 + k})`; g.fillRect(x * p + 1, y * p + 1, p - 2, p - 2); } const d = g.getImageData(0, 0, N, N); for (let i = 0; i < d.data.length; i += 4) { const k = (Math.random() - .5) * 16; d.data[i] += k; d.data[i + 1] += k; d.data[i + 2] += k; } g.putImageData(d, 0, 0); return tex(c); }
 

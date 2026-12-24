@@ -2,7 +2,8 @@
 import { Z, LIM, CADEIRA, orla, cortes, altAreia, perfilAreia, ale, semente } from './mundo.js';
 import { Lote, espalha, matriz } from './lote.js';
 import * as T from './texturas.js';
-export const TUBO = 0xdfe3e6;
+import { ocupado } from './posto.js';
+export const TUBO = 0xdfe3e6, VOLEI = [-84, 50];
 
 export function geoCadeira() {      // cadeira de praia baixa: alumínio e tecido listrado (branco recebe a cor da cópia)
   const f = new Lote(), a = new Lote(), W = .27, r = .011;
@@ -43,7 +44,7 @@ export function criarPraia(cena, Q, M) {
   };
   const ca = Math.cos(CADEIRA.a), sa = Math.sin(CADEIRA.a), rel = (d, t) => [CADEIRA.x + ca * d + sa * t, CADEIRA.z - sa * d + ca * t]; poe(...rel(1.25, .45), 0xd8342c, 0); // o do jogador
   const [ix, iz] = rel(.74, -.3); cl.push(matriz(ix, altAreia(ix, iz), iz, CADEIRA.a + .2)); clC.push(0x1c62b0); M.colisores.push({ x: ix, z: iz, r: .3 });
-  const livre = (x, z) => Math.hypot(x - CADEIRA.x, z - CADEIRA.z) > 4.2 && !(Math.abs((x - CADEIRA.x) * ca - (z - CADEIRA.z) * sa) < 3.2 && (x - CADEIRA.x) * sa + (z - CADEIRA.z) * ca < 0 && Math.hypot(x - CADEIRA.x, z - CADEIRA.z) < 40) && !QUADRAS.some(q => Math.abs(x - q[0]) < 11 && Math.abs(z - q[1]) < 7.5) && !(Math.abs(x - 34) < 4 && Math.abs(z - 30) < 4);
+  const livre = (x, z) => !ocupado(x, z) && Math.hypot(x - CADEIRA.x, z - CADEIRA.z) > 4.2 && !(Math.abs((x - CADEIRA.x) * ca - (z - CADEIRA.z) * sa) < 3.2 && (x - CADEIRA.x) * sa + (z - CADEIRA.z) * ca < 0 && Math.hypot(x - CADEIRA.x, z - CADEIRA.z) < 40) && !QUADRAS.some(q => Math.abs(x - q[0]) < 11 && Math.abs(z - q[1]) < 7.5) && !(Math.abs(x - 34) < 4 && Math.abs(z - 30) < 4);
   const QUADRAS = [[-24, 47], [30, 52], [92, 47], [-84, 50]]; let q = 0; for (let i = 0; i < 900 && q < (Q.movel ? 78 : 110); i++) { const x = i % 2 ? ale(-196, 20) : (ale() + ale() - 1) * 178, z = 11.5 + 40 * Math.pow(ale(), 1.35); if (!livre(x, z) || gs.some(m => Math.hypot(m.elements[12] - x, m.elements[14] - z) < 3.4)) continue; poe(x, z, CORES[ale(8) | 0], 1 + ale(3.4) | 0); q++; }
   const pano = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .85 }), liso = M.mat.metal;
   M.quadras = QUADRAS; const solta = (...a) => { const g = espalha(...a); M.soltos.push(g); cena.add(g); }; solta(GS.pano, pano, gs, gsC); solta(GS.branco, pano, gs); solta(GS.haste, liso, gs); solta(CD.tecido, pano, cd, cdC); solta(CD.armacao, liso, cd);
@@ -51,7 +52,7 @@ export function criarPraia(cena, Q, M) {
 
   // quadras de futevôlei: fitas, postes e rede
   const L = new Lote(), tr = new THREE.MeshStandardMaterial({ map: T.rede(1024), alphaTest: .2, side: THREE.DoubleSide, roughness: .9 });
-  for (const [x, z] of QUADRAS) { const y = perfilAreia(z) + .03; for (const s of [-1, 1]) { L.caixa(x + s * 9, y, z, .06, .03, 9, 0x1f5fb8).caixa(x, y, z + s * 4.5, 18, .03, .06, 0x1f5fb8).tubo([x, y - .3, z + s * 5], [x, y + 2.3, z + s * 5], .05, 0xf0c22a, 10); M.colisores.push({ x, z: z + s * 5, r: .15 }); } const r = new THREE.Mesh(new THREE.PlaneGeometry(10, 1), tr); r.position.set(x, y + 1.7, z); r.rotation.y = Math.PI / 2; r.castShadow = true; cena.add(r); }
+  for (const [x, z] of QUADRAS) { const y = perfilAreia(z) + .03, vol = x === VOLEI[0]; for (const s of [-1, 1]) { L.caixa(x + s * 9, y, z, .06, .03, 9, 0x1f5fb8).caixa(x, y, z + s * 4.5, 18, .03, .06, 0x1f5fb8).tubo([x, y - .3, z + s * 5], [x, y + (vol ? 2.6 : 2.3), z + s * 5], vol ? .085 : .05, vol ? 0x1b1c1e : 0xf0c22a, 10); if (vol) L.caixa(x, y + 2.42 - (s > 0 ? 0 : .98), z, .025, .08, 9.8, 0xd8262a).caixa(x, y + 1.93, z + s * 4.55, .03, .96, .55, 0xd8262a).caixa(x, y + 1.93, z + s * 4.55, .034, .5, .36, 0xf4f1ea); M.colisores.push({ x, z: z + s * 5, r: .15 }); } const r = new THREE.Mesh(new THREE.PlaneGeometry(10, 1), tr); r.position.set(x, y + (vol ? 1.93 : 1.7), z); r.rotation.y = Math.PI / 2; r.castShadow = true; cena.add(r); }
   // posto salva-vidas
   const px = 34, pz = 30, py = perfilAreia(pz); for (const a of [-1.3, 1.3]) for (const b of [-1.3, 1.3]) L.tubo([px + a * 1.15, py - .2, pz + b * 1.15], [px + a, py + 2.4, pz + b], .075, 0xe9e4d8);
   L.caixa(px, py + 2.45, pz, 3.4, .14, 3.4, 0xe9e4d8).caixa(px, py + 3.45, pz + .5, 2.4, 1.9, 1.9, 0xd8342c).caixa(px, py + 3.6, pz - .47, 1.6, .9, .06, 0x22343c).caixa(px, py + 4.5, pz + .2, 3.3, .1, 3.2, 0xf7f3e8); for (const a of [-1.65, 1.65]) L.tubo([px + a, py + 3.4, pz - 1.65], [px + a, py + 3.4, pz + 1.65], .035, 0xe9e4d8).tubo([px + a, py + 2.5, pz - 1.65], [px + a, py + 3.4, pz - 1.65], .035, 0xe9e4d8);

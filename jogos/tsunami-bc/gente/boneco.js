@@ -54,7 +54,8 @@ vec3 tecido(vec3 k,vec3 p){return k*.96;}
 // letras de 3 x 5 quadradinhos: BRASIL
 float letra(vec2 q){if(q.x<0.||q.x>=6.||q.y<0.||q.y>=1.)return 0.;int g[6]=int[6](31471,27565,11245,31183,29847,18727);int n=int(q.x);vec2 f=vec2(fract(q.x)*4.,(1.-q.y)*5.);if(f.x>=3.)return 0.;int b=14-(int(f.y)*3+int(f.x));return float((g[n]>>b)&1);}
 vec3 camisa(vec3 p,float ax){vec3 k=estampa(c1.rgb,p,c4.y);
-  if(c2.a>15.&&c2.a<25.&&vX.y<.5&&p.z<0.){vec3 am=vec3(.98,.78,.05);k=mix(k,am,letra(vec2((.112-p.x)/.0385,(p.y-1.235)/.062)));if(abs(p.x)<.108&&(abs(p.y-1.215)<.004||abs(p.y-1.315)<.004))k=am;}
+  if(c2.a>15.&&c2.a<17.&&(abs(p.y-1.16)<.022||abs(p.y-1.08)<.022))k=vec3(.86,.88,.78);          // faixas refletivas do varredor
+  if(c2.a>18.&&c2.a<25.&&vX.y<.5&&p.z<0.){vec3 am=vec3(.98,.78,.05);k=mix(k,am,letra(vec2((.112-p.x)/.0385,(p.y-1.235)/.062)));if(abs(p.x)<.108&&(abs(p.y-1.215)<.004||abs(p.y-1.315)<.004))k=am;}
   if(c2.a>5.&&c2.a<15.){float at=step(0.,p.z),es=mix(.62,1.,at);vec2 q=vec2(p.x*(at*2.-1.),p.y-mix(1.29,1.25,at))/es;k=c1.rgb;if(p.y>1.415)k=c2.rgb*vec3(.1,2.2,.5);bool um=abs(q.x+.052)<.013&&abs(q.y)<.078||abs(q.x+.066)<.012&&abs(q.y-.055)<.013;vec2 z=abs(q-vec2(.028,0.));bool ze=z.x<.038&&z.y<.078&&!(z.x<.014&&z.y<.052);if((um||ze)&&vX.y<.5)k=vec3(.01,.16,.07);}
   if(c2.a>1.5&&c2.a<5.&&vX.y<.5){float gola=p.y-1.265-ax*1.55;if(p.z>0.)gola=p.y-1.40;if(gola<0.&&ax<mix(.30,.158,smoothstep(1.06,1.20,p.y))-max(p.y-1.30,0.)*.18){k=vec3(.90,.90,.87);if(p.z<0.){if(abs(p.x-.014)<.002)k*=.84;if(length(vec2(p.x,mod(p.y,.1)-.05))<.0065)k=vec3(.62,.62,.60);}if(gola>-.010)k*=.86;}}
   return k;}

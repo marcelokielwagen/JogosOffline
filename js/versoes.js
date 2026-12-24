@@ -1,5 +1,5 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-24 17:03", "Sport Games v1.7: Surf: arrancada forte logo no começo da onda, surfista nova com roupa de neoprene e movimentos contínuos, mais fácil entrar na onda"];
+const ATUALIZADO = ["2026-12-24 17:29", "Tsunami em Balneário v2.1: Avenida de mão única, calçadão, rio com ponte, quiosques, Pizza Hot, Posto 5, vôlei, turma no gazebo e vendedor de picolé. O olhar segue o dedo e o helicóptero espera você chegar perto"];
 const VERSOES = {
   "nascente": ["2026-12-24 12:28", [
     ["v2.3", "O som suave de girar e assentar as peças voltou, no lugar da pedra gravada"],
@@ -116,7 +116,8 @@ const VERSOES = {
     ["v1.2", "Era moderna, tiros saem das torres e anel no túnel que dobra o tiro"],
     ["v1.1", "Jogo novo: batalha de castelos em 2D, com morro que se destrói"],
   ]],
-  "tsunami-bc": ["2026-12-24 15:59", [
+  "tsunami-bc": ["2026-12-24 17:29", [
+    ["v2.1", "Avenida de mão única, calçadão, rio com ponte, quiosques, Pizza Hot, Posto 5, vôlei, turma no gazebo e vendedor de picolé. O olhar segue o dedo e o helicóptero espera você chegar perto"],
     ["v2.0", "Mais tempo de praia, Estrada da Rainha, Senna Tower, bondinho, ilha, avião, helicóptero, ETs, bicicletas e patinetes, bar, parapente, jet ski novo e o craque que cai pedindo falta"],
     ["v1.9", "Pessoas, carrões e entradas realistas, Hotel Marambaia, bar, FG, sombreiros, botão Fazer o L, comandos mais fáceis e vista ampla"],
     ["v1.8", "Grito da cocada com voz feminina"],
