@@ -10,43 +10,20 @@
 <link rel="icon" href="icones/app-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icones/app-180.png">
 <link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="lib/swiper/swiper-bundle.min.css">
 <link rel="stylesheet" href="css/inicio.css">
 <script src="js/comum.js"></script>
 <script src="js/suite.js"></script>
 </head>
 <body>
 <main class="loja">
-  <section class="tela" id="tela-hoje" aria-labelledby="t-hoje">
-    <header class="cab">
-      <div><p id="data"></p><h1 id="t-hoje">Hoje</h1></div>
+  <header class="cab"><h1>Jogos</h1>
       <button class="redondo" data-abre="stats" aria-label="Estatísticas"><svg viewBox="0 0 24 24"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg></button>
       <button class="redondo" data-abre="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
-    </header>
-    <div id="hoje"></div>
-  </section>
-
-  <section class="tela" id="tela-jogos" aria-labelledby="t-jogos" hidden>
-    <header class="cab"><div><h1 id="t-jogos">Jogos</h1></div></header>
-    <div class="swiper" id="vitrine"><div class="swiper-wrapper"></div></div>
-    <div id="todos"></div>
-    <p id="status-offline">Preparando para funcionar sem internet…</p>
-    <p class="atualizar"><button class="btn" data-acao="atualizar">🔄 Atualizar jogos</button></p>
-  </section>
-
-  <section class="tela" id="tela-buscar" aria-labelledby="t-buscar" hidden>
-    <header class="cab"><div><h1 id="t-buscar">Buscar</h1></div></header>
-    <form id="busca" role="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
-      <input id="campo" type="search" placeholder="Nome ou tipo de jogo" aria-label="Buscar jogo" autocomplete="off" enterkeyhint="search"></form>
-    <div id="achados" aria-live="polite"></div>
-  </section>
+  </header>
+  <div id="todos"></div>
+  <p id="status-offline">Preparando para funcionar sem internet…</p>
+  <p class="atualizar"><button class="btn" data-acao="atualizar">🔄 Atualizar jogos</button></p>
 </main>
-
-<nav class="abas" aria-label="Seções">
-  <button type="button" data-aba="hoje"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Hoje</button>
-  <button type="button" data-aba="jogos"><svg viewBox="0 0 24 24"><path d="M7.5 7h9a5 5 0 0 1 4.9 4l.6 4.2a2.6 2.6 0 0 1-4.5 2.1L15.500 15h-7l-2 2.300A2.600 2.600 0 0 1 2 15.200L2.600 11a5 5 0 0 1 4.900-4zM8 9.500v3M6.500 11h3M16 11h.01"/></svg>Jogos</button>
-  <button type="button" data-aba="buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>Buscar</button>
-</nav>
 
 <dialog id="stats">
   <h2>Estatísticas</h2>
@@ -63,7 +40,6 @@
   <button hidden data-acao="tema"></button>
   <button class="btn principal" data-fecha>Fechar</button>
 </dialog>
-<script src="lib/swiper/swiper-bundle.min.js"></script>
 <script src="js/jogos.js"></script>
 <script src="js/inicio.js"></script>
 </body>

@@ -1,23 +1,19 @@
 /* Menu estilo loja de aplicativos. As cores valem só aqui; os jogos continuam com as do base.css. */
 :root {
   --fundo: #000; --superficie: #1c1c1e; --superficie2: #2c2c2e; --texto: #fff; --texto2: #a3a3aa; --borda: rgba(255,255,255,.14);
-  --destaque: #0a84ff; --azul: #4aa3ff; --pilula: #2c2c2e; --o: #32d074; --vidro: rgba(28,28,30,.82); --sombra: none;
+  --destaque: #0a84ff; --azul: #4aa3ff; --pilula: #2c2c2e; --o: #32d074;
 }
 :root[data-tema="claro"] {
   --fundo: #fff; --superficie: #fff; --superficie2: #f0f0f4; --texto: #000; --texto2: #67676e; --borda: rgba(0,0,0,.13);
-  --destaque: #0071e3; --azul: #0066cc; --pilula: #ececf1; --o: #17823b; --vidro: rgba(250,250,252,.86); --sombra: 0 8px 28px rgba(0,0,0,.16);
+  --destaque: #0071e3; --azul: #0066cc; --pilula: #ececf1; --o: #17823b; --sombra: 0 8px 28px rgba(0,0,0,.16);
 }
 body { font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; padding-bottom: 0; }
-.loja { max-width: 760px; margin: 0 auto; padding: 0 20px calc(110px + env(safe-area-inset-bottom)); }
-.tela[hidden] { display: none; }
+.loja { max-width: 760px; margin: 0 auto; padding: 0 20px 36px; }
 .cab { display: flex; align-items: flex-end; gap: 10px; padding: 18px 0 14px; }
-.cab div { flex: 1; min-width: 0; }
-.cab p { margin: 0; font-size: .95rem; font-weight: 600; color: var(--texto2); }
-.cab p::first-letter { text-transform: uppercase; }
-.cab h1 { margin: 0; font-size: 2.15rem; line-height: 1.1; font-weight: 800; letter-spacing: -.025em; }
+.cab h1 { flex: 1; margin: 0; font-size: 2.15rem; line-height: 1.1; font-weight: 800; letter-spacing: -.025em; }
 .redondo { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--pilula); color: var(--azul); transition: transform .15s var(--ease-out); }
 .redondo:active { transform: scale(.94); }
-.redondo svg, .abas svg, #busca svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.redondo svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 .cartao { color: inherit; text-decoration: none; transition: transform .18s var(--ease-out); }
 .ico { flex: none; display: block; width: 66px; height: 66px; border-radius: 15px; box-shadow: 0 0 0 .5px var(--borda); }
@@ -31,41 +27,7 @@ body { font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; pa
 .linha { display: flex; align-items: center; gap: 13px; padding: 11px 0; position: relative; }
 .linha + .linha::before { content: ""; position: absolute; top: 0; left: 79px; right: 0; height: 1px; background: var(--borda); transform: scaleY(.5); }
 .linha:active { transform: scale(.98); }
-.linha:active .jogar, .grande:active .jogar, .faixa:active .jogar { opacity: .6; }
-
-.grande { position: relative; display: block; margin: 0 0 32px; border-radius: 22px; overflow: hidden; color: #fff; box-shadow: var(--sombra); }
-.grande:active { transform: scale(.97); }
-.grande .capa { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
-.grande .sobre { position: absolute; inset: auto 0 88px; padding: 84px 20px 16px; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.9) 76px, rgba(0,0,0,.96)); }
-.sobre i, .sobre strong, .sobre em { display: block; font-style: normal; }
-.sobre i { font-size: .95rem; font-weight: 700; }
-.sobre strong { margin: 2px 0 4px; font-size: 1.95rem; line-height: 1.08; font-weight: 800; letter-spacing: -.02em; }
-.sobre em { font-size: 1rem; line-height: 1.35; }
-.grande .pe { position: relative; display: flex; align-items: center; gap: 12px; height: 88px; margin-top: -1px; padding: 0 16px; background: #1c1c1e; }
-.pe .ico { width: 54px; height: 54px; border-radius: 12px; }
-.pe small { color: #b9b9c0; }
-.pe .jogar { background: rgba(255,255,255,.2); color: #fff; }
-
-#vitrine { margin: 0 -20px 26px; }
-#vitrine .swiper-slide { width: min(86%, 420px); }
-.faixa { display: block; border-top: 1px solid var(--borda); padding-top: 10px; }
-.faixa i { display: block; font-style: normal; font-size: .9rem; font-weight: 700; color: var(--azul); }
-.faixa b { display: block; font-size: 1.35rem; font-weight: 600; line-height: 1.2; }
-.faixa small { display: block; font-size: 1.1rem; line-height: 1.25; color: var(--texto2); }
-.quadro { position: relative; display: block; margin-top: 10px; border-radius: 14px; overflow: hidden; }
-.quadro img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 11; object-fit: cover; object-position: 50% 28%; }
-.quadro .jogar { position: absolute; right: 12px; bottom: 12px; background: #fff; color: #0058b0; }
-
-#busca { display: flex; align-items: center; gap: 8px; height: 48px; margin: 0 0 10px; padding: 0 12px; border-radius: 13px; background: var(--superficie2); color: var(--texto2); }
-#campo { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--texto); font: inherit; font-size: 1.08rem; user-select: text; -webkit-user-select: text; }
-#campo::placeholder { color: var(--texto2); opacity: 1; }
-#busca:focus-within { box-shadow: 0 0 0 2px var(--destaque); }
-.vazio { padding: 40px 0; text-align: center; color: var(--texto2); }
-
-.abas { position: fixed; inset: auto 0 0; z-index: 5; display: flex; justify-content: center; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); background: var(--vidro); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); border-top: .5px solid var(--borda); }
-.abas button { flex: 1; max-width: 180px; min-height: 54px; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: .82rem; font-weight: 600; color: var(--texto2); }
-.abas button[aria-current="page"] { color: var(--azul); }
-.abas svg { width: 27px; height: 27px; }
+.linha:active .jogar { opacity: .6; }
 
 #status-offline { margin: 8px 0 0; text-align: center; font-size: .92rem; color: var(--texto2); }
 #status-offline.ok { color: var(--o); }
@@ -76,9 +38,8 @@ body { font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; pa
 
 @media (min-width: 700px) {
   .loja { max-width: 1000px; }
-  #hoje { columns: 2; column-gap: 32px; } #hoje .grande, #hoje .bloco { break-inside: avoid; }
-  .lista { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } #hoje .lista { display: block; }
-  #todos .linha:nth-child(2)::before, #achados .linha:nth-child(2)::before { display: none; }
+  .lista { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+  #todos .linha:nth-child(2)::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .cartao, .redondo { transition: none; } }
 
