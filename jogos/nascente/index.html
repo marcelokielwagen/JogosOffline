@@ -1490,12 +1490,11 @@ const Som = (() => {
     get saida() { return mestre; }, get final() { return saidaFinal; }, pequeno: PEQUENO, get contexto() { return ctx; },
     dormir(v) { if (!ctx || ctx.state === 'closed') return; parado = null; if (v) { const p = ctx.suspend(); if (p) p.catch(() => {}); } else retomar(); },
     // pedra raspando enquanto gira
-    raspar() { if (!pronto() || gravado('raspa', .3, { molhado: .15 })) return; const t = ctx.currentTime; chiado(t, .26, .07, ALEA(420, 640), 1.4); chiado(t + .05, .2, .025, ALEA(1500, 2100), 2); },
+    raspar() { if (!pronto()) return; const t = ctx.currentTime; chiado(t, .26, .07, ALEA(420, 640), 1.4); chiado(t + .05, .2, .025, ALEA(1500, 2100), 2); },
     // cerâmica assentando: ressonâncias curtas, sempre um pouco diferentes
     assentar() {
-      if (!pronto() || (G && ctx.currentTime - (ultimo.encaixe ?? -1) < .05)) return; const t = ctx.currentTime, k = ALEA(.92, 1.09), p = ALEA(-.25, .25);
+      if (!pronto()) return; const t = ctx.currentTime, k = ALEA(.92, 1.09), p = ALEA(-.25, .25);
       tom(ALEA(84, 98), t, .16, .17, { ate: 58, pan: p, molhado: .1 });
-      if (gravado('encaixe', .26, { pan: p, molhado: .2 })) return;
       for (const [f, v, d] of [[312, .05, .22], [741, .03, .16], [1236, .014, .1], [2110, .006, .06]]) tom(f * k * ALEA(.985, 1.015), t + ALEA(0, .006), d * ALEA(.85, 1.2), v, { pan: p, ataque: .002, molhado: .22 });
       chiado(t, .05, .05, ALEA(700, 1100), .8);
     },
@@ -3018,6 +3017,6 @@ abrirFase(salvo.fase, { texto: 'Nascente' }).then(() => requestAnimationFrame(qu
 // ganchos de teste (só no computador do desenvolvedor)
 if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') window.__nascente = { THREE, FASES, TIPOS, J, Cam, Som, R, cena, camera, salvo, MUNDOS, DIFS, lerFase, correr, completa, venceu, vazamentos, certa, unidadeCerta, atendido, focarAndar, U, assinatura, girar, desfazer, reiniciar, pedirDica, abrirFase, montar, passo, resolver() { for (const u of J.F.unidades) if (!u.membros[0].fixa) { if (u.membros[0].tipo === 'torneira') { for (let k = 0; k < 3 && !unidadeCerta(u); k++) girar(u.membros[0]); continue; } let n = 0; while (!unidadeCerta(u) && n++ < 4) girar(u.membros[0]); } } };
 </script>
-<script src="../../js/versao.js" data-v="12"></script>
+<script src="../../js/versao.js" data-v="13"></script>
 </body>
 </html>
