@@ -1,0 +1,14 @@
+// Celular simulado com toque de verdade: node toque.mjs <pasta>. Toque duplo gira duas vezes e não dá zoom, botões, fim de fase, progresso salvo.
+import { abrir, dorme } from './nav.mjs'; let falhas = 0; const ok = (n, b, x = '') => { if (!b) falhas++; console.log(b ? 'OK   ' : 'FALHA', n, x); };
+const p = await abrir({ w: 390, h: 844, movel: true, dpr: 2, url: '/jogos/nascente/index.html#semescolha' });
+await p.av(`localStorage['nascente.v2']=JSON.stringify({...JSON.parse(localStorage['nascente.v2']||'{}'),fase:11,dif:0,feitas:[[0,1,2,3],[5],[]],ouro:[[0,1],[],[]]});1`); await p.recarregar(); await dorme(1500);
+for (let i = 0; i < 40 && !(await p.av('!!window.__nascente&&__nascente.J.estado==="jogando"').catch(() => 0)); i++) await dorme(200); await dorme(5200);
+ok('progresso antigo lido', await p.av('__nascente.salvo.fase===11&&__nascente.salvo.feitas[0].length===4&&__nascente.salvo.ouro[0].length===2'));
+const i = await p.av(`(()=>{const N=__nascente,F=N.J.F;return F.grade.findIndex(c=>c&&!c.lugar&&!c.fixa&&!c.grupo&&(c.tipo==='curva'||c.tipo==='te'||c.tipo==='T'||true)&&!c.fixa)})()`), [x, y] = await p.onde(i), giro = () => p.av(`__nascente.J.passos.length`);
+const g0 = await giro(); await p.toque(x, y); await dorme(60); await p.toque(x, y); await dorme(900); ok('toque duplo vale dois giros', await giro() - g0 === 2, `${await giro() - g0}`); ok('sem zoom', await p.av('visualViewport.scale===1'));
+const bot = id => p.av(`(()=>{const r=document.getElementById('${id}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
+let q = await bot('b-desfazer'); await p.toque(...q); await dorme(60); await p.toque(...q); await dorme(700); ok('desfazer com toque rápido', await giro() - g0 === 0, `${await giro() - g0}`);
+await p.toque(...await bot('b-dica')); await dorme(400); ok('dica', await p.av('!!__nascente.J.dica')); await p.toque(...await bot('b-fases')); await dorme(500); ok('lista de fases abre', await p.av('document.getElementById("d-fases").open')); await p.av('document.getElementById("d-fases").close()');
+await p.av('window.__q=0;(function f(){__q++;requestAnimationFrame(f)})();__nascente.resolver();1'); await dorme(1200); await p.foto(process.argv[2] + '/enchendo.png'); const a = await p.av('[__q,performance.now()]'); await dorme(4000); const b = await p.av('[__q,performance.now()]'); console.log('quadros por segundo', ((b[0] - a[0]) / (b[1] - a[1]) * 1000).toFixed(0));
+for (let k = 0; k < 40 && !(await p.av('!!__nascente.J.fim')); k++) await dorme(300); ok('fase concluída', await p.av('__nascente.J.estado==="florido"&&!!__nascente.J.fim')); ok('progresso gravado', await p.av(`JSON.parse(localStorage['nascente.v2']).feitas[0].includes(11)&&JSON.parse(localStorage['nascente.v2']).feitas[0].length===5`));
+await p.foto(process.argv[2] + '/fim.png'); ok('sem erros', !p.erros.length, p.erros.slice(0, 3).join('\n')); console.log('falhas', falhas); p.fim();

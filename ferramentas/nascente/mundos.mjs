@@ -1,0 +1,5 @@
+// Monta e resolve a última fase de cada mundo e confere erros: node mundos.mjs <parte> <de quantas>
+import { abrir } from './nav.mjs'; const [a, n] = process.argv.slice(2).map(Number); const p = await abrir({ w: 390, h: 844, movel: true, url: '/jogos/nascente/index.html#semescolha' });
+await p.av('window.requestAnimationFrame=f=>setTimeout(()=>f(0),1e6)'); const T = await p.av('__nascente.MUNDOS.length'); let ruins = 0, feitos = 0;
+for (let m = a; m < T; m += n) { const r = await p.av(`(()=>{const N=__nascente,m=${m};let i=-1;for(let k=N.FASES.length-1;k>=0;k--){N.lerFase;if((k<100?k/10|0:10+((k-100)/25|0))===m){i=k;break;}}N.salvo.dif=1;N.salvo.andamento={};N.J.estado='jogando';N.montar(i);N.J.estado='jogando';N.J.surgir=1;N.resolver();for(let t=0;t<14;t+=.1)N.passo(.05);return [i+1,N.J.F.mundo===m,N.completa(N.J.F)||N.venceu(N.J.F)]})()`); feitos++; if (!r[1] || !r[2]) { ruins++; console.log('ver', m, r); } }
+console.log('mundos', feitos, 'ruins', ruins, 'erros', [...new Set(p.erros)].slice(0, 3).join('\n') || 'nenhum'); p.fim();

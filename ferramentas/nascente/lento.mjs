@@ -1,0 +1,4 @@
+// Aparelho lento simulado (processador N vezes mais lento): a relva deve diminuir antes da nitidez. node lento.mjs [vezes]
+import { abrir, dorme } from './nav.mjs'; const p = await abrir({ w: 412, h: 892, movel: true, dpr: 2, url: '/jogos/nascente/index.html#semescolha' });
+await p.av('__nascente.salvo.dif=1;__nascente.abrirFase(64);1'); await dorme(3000); await p.av('window.__q=0;(function f(){__q++;requestAnimationFrame(f)})();1'); const ver = () => p.av('JSON.stringify({relva:__nascente.J.ilha.relva.count,de:__nascente.J.ilha.relva.instanceMatrix.count,nitidez:__nascente.R.getPixelRatio(),quadros:(()=>{const q=__q;__q=0;return q})()})');
+console.log('normal', await ver()); await p.cmd('Emulation.setCPUThrottlingRate', { rate: +process.argv[2] || 20 }); for (let i = 0; i < 4; i++) { await dorme(3000); console.log('lento', (i + 1) * 3, 's', await ver()); } console.log('erros', p.erros.slice(0, 2).join('\n') || 'nenhum'); p.fim();
