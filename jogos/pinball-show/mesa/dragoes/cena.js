@@ -1,4 +1,4 @@
-// Desenho 3D da Mesa dos Dragões: templo sombrio à noite, iluminado só por fogo, com lava nas fendas da pedra. O dragão de
+// Desenho 3D do Medieval Pinball: castelo sombrio à noite, iluminado só por fogo, com lava nas fendas da pedra. O dragão de
 // obsidiana guarda a boca no centro e dois dragões se enrolam nas laterais (dragao.js); chamas, brasas e jatos em fogo.js.
 // Devolve as mesmas funções de mesa/cena3d.js.
 import * as THREE from 'three';
@@ -27,7 +27,7 @@ export function criarCena(container) {
   let pixel = Math.min(window.devicePixelRatio || 1, 1.5);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setClearColor(0x050302, 1);
-  const cv = renderer.domElement; cv.className = 'tela3d'; cv.setAttribute('aria-label', 'Mesa dos Dragões em 3D'); container.appendChild(cv);
+  const cv = renderer.domElement; cv.className = 'tela3d'; cv.setAttribute('aria-label', 'Medieval Pinball em 3D'); container.appendChild(cv);
   const cena = new THREE.Scene(), camera = new THREE.PerspectiveCamera(23, 1, 10, 5000);
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: movel ? 2 : 4 })); composer.renderTarget1.samples = 0;
   composer.addPass(new RenderPass(cena, camera)); const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .42, .6, 1); composer.addPass(bloom); composer.addPass(new OutputPass());
@@ -101,7 +101,7 @@ export function criarCena(container) {
   const uLava = { value: 0 }; { const antes = matChao.onBeforeCompile; matChao.onBeforeCompile = (q, r) => { antes(q, r); q.uniforms.tLava = uLava; q.uniforms.ruido = { value: RUIDO() }; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float tLava; uniform sampler2D ruido;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= .35 + 1.5 * texture2D(ruido, rP.xz * .006 + vec2(tLava * .013, -tLava * .02)).r;'); }; }
   const chaoMesa = extrudar([[14, 10], [386, 10], [386, 968], [14, 968]], -14, 0, [matChao, M.madeira]);
 
-  // ---------- Gabinete: madeira queimada e bronze; no fundo, o vulcão e o templo à noite ----------
+  // ---------- Gabinete: madeira queimada e bronze; no fundo, o vulcão e o castelo à noite ----------
   for (const [x, s] of [[12, 1], [388, -1]]) { caixa(14, 52, 976, M.madeira, x, 488, 12); caixa(16, 4, 978, M.laca, x - s * 1.5, 488, 40); caixa(3, 4.6, 978, M.bronze, x + s * 7, 488, 40); for (let y = 690; y < 960; y += 44) { const o = cilindro(3.4, 4, 2.6, M.bronze, x - s * 2, y, 43, 8); o.rotation.y = .4; } }
   caixa(402, 46, 16, M.madeira, 200, 976, 9); { const b = cilindro(8, 8, 404, M.bronze, 200, 978, 31); b.rotation.z = Math.PI / 2; b.scale.x = .55; } caixa(402, 40, 12, M.madeira, 200, 4, 6);
   extrudar([[20, 886], [146, 922], [224, 922], [348, 886], [348, 968], [20, 968]], 14, 19, M.pedraEscura).castShadow = false; murete([[20, 886], [146, 922], [224, 922], [348, 886]], 2.6, 14, 20.6, M.bronze);
@@ -115,16 +115,23 @@ export function criarCena(container) {
     g.fillStyle = '#140807'; g.beginPath(); g.moveTo(330, h); g.quadraticCurveTo(540, 380, 588, 206); g.lineTo(612, 214); g.lineTo(640, 204); g.lineTo(664, 212); g.quadraticCurveTo(730, 400, 960, h); g.fill(); nuvem(626, 206, 120, '255,110,30', .75); nuvem(626, 206, 46, '255,220,130', .9);
     for (let i = 0; i < 6; i++) { let x = 604 + i * 9, y = 212; g.strokeStyle = i % 2 ? '#ff6a18' : '#ffb244'; g.shadowColor = '#ff4a08'; g.shadowBlur = 14; g.lineWidth = 3.4 - i * .3; g.beginPath(); g.moveTo(x, y); while (y < 330 + rnd() * 190) { y += 13; x += (x - 626) * .055 + (rnd() - .5) * 12; g.lineTo(x, y); } g.stroke(); } g.shadowBlur = 0;
     for (let i = 0; i < 40; i++) nuvem(rnd() * w, 440 + rnd() * 60, 90, '150,56,24', .1); serra(530, 70, 1.9, '#0e0605', '#050202');
-    // pagode com janelas acesas
-    for (const [cx, e] of [[230, 1], [880, .55]]) for (let k = 0; k < 5; k++) { const y = 520 - k * 58 * e, l = (118 - k * 18) * e; g.fillStyle = '#080403'; g.fillRect(cx - l * .56, y - 6, l * 1.12, 60 * e); g.beginPath(); g.moveTo(cx - l - 26 * e, y - 4 * e); g.quadraticCurveTo(cx - l * .55, y - 12 * e, cx - l * .3, y - 34 * e); g.lineTo(cx + l * .3, y - 34 * e); g.quadraticCurveTo(cx + l * .55, y - 12 * e, cx + l + 26 * e, y - 4 * e); g.quadraticCurveTo(cx, y + 9 * e, cx - l - 26 * e, y - 4 * e); g.fill(); g.strokeStyle = 'rgba(214,92,34,.5)'; g.lineWidth = 1.4; g.stroke(); g.fillStyle = '#ffa23a'; g.shadowColor = '#ff7a1a'; g.shadowBlur = 12; for (let q = -2; q <= 2; q++) g.fillRect(cx + q * l * .2 - 4 * e, y + 14 * e, 8 * e, 17 * e); g.shadowBlur = 0; }
+    // castelo com torres, ameias, bandeiras e janelas acesas
+    for (const [cx, e] of [[230, 1], [880, .55]]) {
+      const borda = 'rgba(214,92,34,.5)', Y = v => 520 - v * e, X = v => cx + v * e;
+      const muro = (x, larg, alt) => { g.fillStyle = '#080403'; g.strokeStyle = borda; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(x), Y(-40)); g.lineTo(X(x), Y(alt)); const n = Math.max(3, Math.round(larg / 11) | 1), d = larg / n; for (let q = 0; q < n; q++) { const t = alt + (q % 2 ? 0 : 9); g.lineTo(X(x + q * d), Y(t)); g.lineTo(X(x + (q + 1) * d), Y(t)); } g.lineTo(X(x + larg), Y(-40)); g.fill(); g.stroke(); };
+      const cone = (x, larg, alt, sobe) => { g.beginPath(); g.moveTo(X(x - 7), Y(alt)); g.lineTo(X(x + larg / 2), Y(alt + sobe)); g.lineTo(X(x + larg + 7), Y(alt)); g.fill(); g.stroke(); g.fillStyle = '#b8381c'; g.beginPath(); g.moveTo(X(x + larg / 2), Y(alt + sobe + 24)); g.lineTo(X(x + larg / 2 + 26), Y(alt + sobe + 16)); g.lineTo(X(x + larg / 2), Y(alt + sobe + 9)); g.fill(); g.beginPath(); g.moveTo(X(x + larg / 2), Y(alt + sobe)); g.lineTo(X(x + larg / 2), Y(alt + sobe + 25)); g.stroke(); };
+      const janela = (x, y) => { g.fillStyle = '#ffa23a'; g.shadowColor = '#ff7a1a'; g.shadowBlur = 12; g.beginPath(); g.moveTo(X(x - 4), Y(y)); g.lineTo(X(x - 4), Y(y + 13)); g.quadraticCurveTo(X(x), Y(y + 21), X(x + 4), Y(y + 13)); g.lineTo(X(x + 4), Y(y)); g.fill(); g.shadowBlur = 0; };
+      muro(-52, 104, 190); muro(-22, 44, 262); cone(-22, 44, 262, 62); muro(-150, 300, 96); for (const x of [-162, 116]) { muro(x, 46, 168); cone(x, 46, 168, 58); } for (const x of [-84, 50]) { muro(x, 34, 214); cone(x, 34, 214, 46); }
+      for (const [x, y] of [[-139, 118], [139, 118], [-139, 62], [139, 62], [-67, 168], [67, 168], [-67, 120], [67, 120], [0, 222], [-26, 146], [0, 146], [26, 146], [-98, 54], [98, 54], [-62, 54], [62, 54]]) janela(x, y);
+      g.fillStyle = '#ff8a2a'; g.shadowColor = '#ff6a10'; g.shadowBlur = 18; g.beginPath(); g.moveTo(X(-17), Y(-4)); g.lineTo(X(-17), Y(34)); g.quadraticCurveTo(X(0), Y(64), X(17), Y(34)); g.lineTo(X(17), Y(-4)); g.fill(); g.shadowBlur = 0; g.strokeStyle = '#140604'; g.lineWidth = 2.4 * e; for (let q = -11; q <= 11; q += 5.5) { g.beginPath(); g.moveTo(X(q), Y(-4)); g.lineTo(X(q), Y(52)); g.stroke(); } for (const y of [8, 22, 36]) { g.beginPath(); g.moveTo(X(-17), Y(y)); g.lineTo(X(17), Y(y)); g.stroke(); }
+    }
     for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,${110 + rnd() * 110 | 0},40,${.3 + rnd() * .7})`; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); }
   });
-  const nome = tela(1024, 140, (g, w, h) => { g.fillStyle = '#0c0403'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8a5a26'; g.lineWidth = 3; g.strokeRect(9, 9, w - 18, h - 18); g.font = '700 86px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const f = g.createLinearGradient(0, 30, 0, 112); f.addColorStop(0, '#ffe9a8'); f.addColorStop(.5, '#ff9a2c'); f.addColorStop(1, '#c02c08'); g.shadowColor = '#ff4a08'; g.shadowBlur = 26; g.fillStyle = f; g.fillText('MESA DOS DRAGÕES', w / 2, h / 2 + 4); });
+  const nome = tela(1024, 140, (g, w, h) => { g.fillStyle = '#0c0403'; g.fillRect(0, 0, w, h); g.strokeStyle = '#8a5a26'; g.lineWidth = 3; g.strokeRect(9, 9, w - 18, h - 18); g.font = '700 86px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const f = g.createLinearGradient(0, 30, 0, 112); f.addColorStop(0, '#ffe9a8'); f.addColorStop(.5, '#ff9a2c'); f.addColorStop(1, '#c02c08'); g.shadowColor = '#ff4a08'; g.shadowBlur = 26; g.fillStyle = f; g.fillText('MEDIEVAL PINBALL', w / 2, h / 2 + 4); });
   { const luz = (t, k) => mat(0, { emissiveMap: t, emissive: 0xffffff, emissiveIntensity: k }), q = (m, w, h, d, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [M.madeira, M.madeira, M.madeira, M.madeira, m, M.madeira]); o.position.copy(P(200, -8, z)); add(o); }; q(luz(vista, .95), 402, 176, 12, 98); q(luz(nome, 1), 340, 46, 14, 206); for (const z of [182, 230]) caixa(346, 3, 17, M.bronze, 200, -8, z);
-    for (const s of [-1, 1]) { cilindro(10, 11, 236, M.laca, 200 + s * 198, -2, 118, 26); for (const z of [30, 60, 178, 226]) anel(200 + s * 198, -2, z, 11, 2, M.bronze); }
-    // telhado do templo, com telhas e pontas viradas para cima
-    const pos = [], pt = (u, v) => { const x = u * (188 + v * 44), a = Math.abs(u); return P(200 + x, -22 + v * 44, 268 - v * 30 + (a ** 5) * 26 * (.4 + v) + Math.cos(u * 74) * 1.7 - (1 - v) * v * 12).toArray(); }; for (let i = 0; i < 260; i++) for (let k = 0; k < 6; k++) { const a = pt(i / 130 - 1, k / 6), b = pt((i + 1) / 130 - 1, k / 6), c = pt(i / 130 - 1, (k + 1) / 6), d = pt((i + 1) / 130 - 1, (k + 1) / 6); pos.push(...a, ...c, ...b, ...b, ...c, ...d); } malhaDe(pos, M.pedraEscura);
-    tubo(Array.from({ length: 21 }, (_, i) => new THREE.Vector3(...pt(i / 10 - 1, 0)).add(new THREE.Vector3(0, 3, 0))), 4.4, M.bronze, 80); tubo(Array.from({ length: 21 }, (_, i) => new THREE.Vector3(...pt(i / 10 - 1, 1))), 2.6, M.bronze, 80); for (const u of [-1, 1]) { const o = sombra(new THREE.Mesh(new THREE.ConeGeometry(5, 24, 10), M.bronze)); o.position.set(...pt(u, 1)); o.position.y += 9; o.rotation.z = -u * .6; add(o); } }
+    // muralha com ameias e duas torres de pedra com telhado em cone
+    for (const s of [-1, 1]) { const x = 200 + s * 198; cilindro(12, 13.5, 240, M.pedraEscura, x, -2, 120, 20); for (const z of [30, 178]) anel(x, -2, z, 13.4, 2, M.bronze); cilindro(17, 13, 12, M.pedra, x, -2, 244, 20); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; caixa(6.4, 9, 6.4, M.pedra, x + Math.cos(a) * 13.4, -2 + Math.sin(a) * 13.4, 254).rotation.y = -a; } cilindro(.4, 13.5, 32, M.laca, x, -2, 265, 20); }
+    caixa(372, 26, 20, M.pedraEscura, 200, -12, 243); caixa(376, 3, 25, M.pedra, 200, -12, 256); for (let i = 0; i < 13; i++) for (const y of [-2.5, -21.5]) caixa(16, 13, 5, M.pedra, 200 + (i - 6) * 28, y, 264); }
 
   // ---------- Paredes e guias ----------
   for (const l of LINHAS) switch (l.tipo) {
@@ -165,7 +172,10 @@ export function criarCena(container) {
   const arteArena = tela(1024, 768, (g, w, h) => {
     g.scale(w / 256, h / 192); g.translate(-57, -34); g.fillStyle = '#5c4e44'; g.fillRect(57, 34, 256, 192); if (fotoPedra) { g.save(); g.globalCompositeOperation = 'overlay'; for (const x of [57, 157, 257]) for (const y of [34, 134]) g.drawImage(fotoPedra, x, y, 100, 100); g.restore(); }
     for (const [r, l] of [[70, 2], [64, .7], [34, 1.2]]) { g.strokeStyle = '#b07c36'; g.lineWidth = l; g.beginPath(); g.ellipse(185, 118, r * 1.3, r * .82, 0, 0, 7); g.stroke(); } for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; g.beginPath(); g.moveTo(185 + Math.cos(a) * 45, 118 + Math.sin(a) * 28.5); g.lineTo(185 + Math.cos(a) * 82, 118 + Math.sin(a) * 52); g.stroke(); }
-    g.font = '700 44px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#b07c36'; g.fillText('龍', 185, 120); for (let i = 0; i < 14; i++) { const x = 70 + rnd() * 230, y = 46 + rnd() * 150, q = g.createRadialGradient(x, y, 0, x, y, 24); q.addColorStop(0, 'rgba(6,3,2,.5)'); q.addColorStop(1, 'rgba(6,3,2,0)'); g.fillStyle = q; g.fillRect(x - 24, y - 24, 48, 48); }
+   // brasão: escudo com cruz e duas espadas cruzadas atrás
+    g.strokeStyle = g.fillStyle = '#b07c36'; g.lineCap = 'round'; for (const s of [-1, 1]) { g.save(); g.translate(185, 118); g.rotate(s * .95); g.lineWidth = 3; g.beginPath(); g.moveTo(0, 30); g.lineTo(0, -34); g.stroke(); g.lineWidth = 2.4; g.beginPath(); g.moveTo(-6, 22); g.lineTo(6, 22); g.stroke(); g.restore(); }
+    g.beginPath(); g.moveTo(169, 101); g.lineTo(201, 101); g.lineTo(201, 118); g.quadraticCurveTo(200, 134, 185, 142); g.quadraticCurveTo(170, 134, 169, 118); g.closePath(); g.fillStyle = '#1c100a'; g.fill(); g.lineWidth = 2.4; g.stroke(); g.fillStyle = '#b07c36'; g.fillRect(182.5, 104, 5, 33); g.fillRect(172, 113, 26, 5);
+    for (let i = 0; i < 14; i++) { const x = 70 + rnd() * 230, y = 46 + rnd() * 150, q = g.createRadialGradient(x, y, 0, x, y, 24); q.addColorStop(0, 'rgba(6,3,2,.5)'); q.addColorStop(1, 'rgba(6,3,2,0)'); g.fillStyle = q; g.fillRect(x - 24, y - 24, 48, 48); }
     g.strokeStyle = '#080403'; for (let i = 0; i < 9; i++) { let x = 70 + rnd() * 230, y = 46 + rnd() * 140, a = rnd() * 6.3; g.lineWidth = .6 + rnd(); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 7; k++) { a += (rnd() - .5) * 1.4; x += Math.cos(a) * 8; y += Math.sin(a) * 8; g.lineTo(x, y); } g.stroke(); }
   }); arteArena.repeat.set(1 / 256, 1 / 192); arteArena.offset.set((200 - 57) / 256, 1 - (480 - 34) / 192);
   const matArena = mat(0xffffff, { map: arteArena, roughness: .55, envMapIntensity: .8, transparent: true, ...relevo(1 / 100, .7) }), pisoArena = extrudar([[132, 206], [64, 168], [62, 58], [84, 38], [286, 38], [308, 58], [306, 168], [238, 206]], ZA - 9, ZA, [matArena, M.pedraEscura]);
@@ -187,7 +197,7 @@ export function criarCena(container) {
     return { h, b, pele, peleC, s, abre: 0 };
   });
   performance.measure('dragoes', 'd0');
-  // os que voam: o vermelho persegue o guerreiro na arena; os outros dois rondam o templo
+  // os que voam: o vermelho persegue o guerreiro na arena; os outros dois rondam o castelo
   const alado = criarAlado(M, { cor: 0x6a180e, realce: 0xf08050, barriga: 0xd0a060, asa: 0xb8381c }, 2.6), rondas = [{ cor: 0x2c2c32, realce: 0xb0a698, barriga: 0x8a6c4a, asa: 0x6e5a50 }, { cor: 0x28583e, realce: 0x8ad0a0, barriga: 0xb0905a, asa: 0x3f8058 }].map((c, i) => { const a = criarAlado(M, c, 3); a.g.scale.setScalar(i ? .42 : .58); add(a.g); return a; });
   alado.g.scale.setScalar(.52); add(alado.g); const guerreiro = criarGuerreiro(); guerreiro.g.scale.multiplyScalar(1.45); add(guerreiro.g);
   // luz própria da arena: fria por cima, para o dragão e o guerreiro saírem do fundo vermelho
@@ -198,7 +208,7 @@ export function criarCena(container) {
   // braseiros de ferro sobre as laterais e nos cantos
   const BRASEIROS = [[34, 34, 20, 58], [366, 34, 20, 58], [10, 726, 44, 34], [390, 726, 44, 34]];
   for (const [x, y, z, t] of BRASEIROS) { const e = t / 58, copo = sombra(new THREE.Mesh(new THREE.LatheGeometry([[3, 0], [5, 2], [4, 8], [12, 14], [16, 22], [14, 23], [11, 18]].map(p => new THREE.Vector2(p[0] * e, p[1] * e)), 26), M.bronzeEscuro)); copo.position.copy(P(x, y, z)); add(copo); const b = new THREE.Mesh(new THREE.CircleGeometry(13 * e, 24), mat(0, { emissive: 0xffffff, emissiveMap: carvao, emissiveIntensity: 1 })); b.rotation.x = -Math.PI / 2; b.position.copy(P(x, y, z + 20 * e)); add(b); }
-  // gongo: disco de bronze que desce quando a boca abre
+  // escudo (no código, "gongo"): disco de bronze que desce quando a boca abre
   const gongo = new THREE.Group(), matGongo = mat(0xd09040, { metalness: .85, roughness: .3, emissive: OURO, emissiveIntensity: .05, envMapIntensity: 1.5 });
   { const d = sombra(new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 3, 44), matGongo)); d.rotation.x = Math.PI / 2; d.scale.x = 1.35; d.position.y = 21; for (const r of [18, 13]) { const a = new THREE.Mesh(new THREE.TorusGeometry(r, .8, 8, 44), M.bronzeEscuro); a.scale.x = 1.35; a.position.set(0, 21, 1.6); gongo.add(a); } for (const x of [-29, 29]) { const p = sombra(new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.2, 30, 10), M.bronzeEscuro)); p.position.set(x, 15, 0); gongo.add(p); } gongo.add(d); const c = sombra(new THREE.Mesh(new THREE.SphereGeometry(6.5, 20, 14), matGongo)); c.scale.z = .4; c.position.set(0, 21, 2); gongo.add(c); gongo.position.copy(P(185, 373)); add(gongo); }
   // ninhos: furo com borda de pedra e tampa de jade
@@ -238,7 +248,7 @@ export function criarCena(container) {
   }
 
   // ---------- Câmera: enche a tela com a mesa; antes da partida, chega perto do dragão ----------
-  const cantos = []; for (const x of [4, W - 4]) cantos.push(P(x, 980, 20), P(x, 980, 38), P(x, 0, 40), P(x, -8, 262));
+  const cantos = []; for (const x of [4, W - 4]) cantos.push(P(x, 980, 20), P(x, 980, 38), P(x, 0, 40), P(x, -8, 280));
   const alvo = new THREE.Vector3(0, 20, 30), jogoPos = new THREE.Vector3(), jogoAlvo = new THREE.Vector3(), olhar = new THREE.Vector3(), posV = new THREE.Vector3(), alvoV = new THREE.Vector3();
   function enquadrar() {
     const w = container.clientWidth || 1, h = container.clientHeight || 1; renderer.setPixelRatio(pixel); renderer.setSize(w, h, false); composer.setPixelRatio(pixel); composer.setSize(w, h); reflexo.tamanho(w * pixel * (movel ? .4 : .6), h * pixel * (movel ? .4 : .6)); bloom.resolution.set(w / 2, h / 2); camera.aspect = w / h; ceu.material.uniforms.a.value = w / h;

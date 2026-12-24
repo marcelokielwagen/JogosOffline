@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140d0c">
+<script src="../../js/suite.js"></script>
+<title>Medieval Pinball — Jogos Offline</title>
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="icon" href="../../icones/icone-192.png">
+<link rel="stylesheet" href="../../css/base.css">
+<link rel="stylesheet" href="../pinball-show/jogo.css">
+<script src="../../js/comum.js"></script>
+<script src="../../js/trava-zoom.js"></script>
+</head>
+<body class="pshow dragoes" data-mesa="medieval">
+<div class="ps">
+  <header class="topo">
+    <a class="icone-btn" href="../../index.html" aria-label="Voltar para a tela inicial">←</a>
+    <h1>Medieval Pinball</h1>
+    <button id="musica" class="icone-btn" aria-label="Música ligada ou desligada">♪</button>
+    <button class="icone-btn" data-abre="ajuda" aria-label="Como jogar">?</button>
+  </header>
+
+  <div class="painel"><canvas id="visor" aria-hidden="true"></canvas></div>
+  <div class="placar so-leitor" aria-label="Placar">
+    <div><span>Pontos</span><b id="pontos">0</b></div>
+    <div><span>Bola</span><b id="bola">1/3</b></div>
+    <div><span>Turbo</span><b id="vinil">x1</b></div>
+    <div><span>Recorde</span><b id="recorde">0</b></div>
+  </div>
+
+  <div id="mesa" class="mesa">
+    <div id="estouro" class="estouro" aria-hidden="true"></div>
+    <div id="msg" class="msg" hidden></div>
+    <div class="faixas" aria-hidden="true">
+      <div id="show" class="faixa show" hidden><span>REENTRADA</span><i id="show-tempo"></i></div>
+      <div id="salva" class="faixa salva" hidden><span>BOLA SALVA</span></div>
+      <div id="combo" class="faixa" hidden><span id="combo-n"></span><i id="combo-tempo"></i></div>
+    </div>
+    <div id="cartao" class="cartao-mesa" hidden>
+      <div id="objetivos" class="objetivos" aria-hidden="true"></div>
+      <div id="dica" class="dica"></div>
+    </div>
+    <div id="anuncio" class="so-leitor" role="status" aria-live="polite"></div>
+    <div id="inicio" class="inicio">
+      <p class="selo" id="selo">Cerco ao castelo</p>
+      <h2 id="inicio-titulo">Medieval Pinball</h2>
+      <p id="inicio-texto">Acorde o dragão, prenda 3 bolas e acerte a boca dele. São 3 rodadas.</p>
+      <button id="jogar" class="btn principal">Jogar</button>
+    </div>
+    <p id="sem3d" class="sem3d" hidden>Este aparelho não conseguiu abrir o desenho em 3D (WebGL).</p>
+  </div>
+</div>
+
+<dialog id="ajuda">
+  <h2>Como jogar</h2>
+  <ul>
+    <li><b>Celular:</b> toque na metade <b>esquerda</b> ou <b>direita</b> da mesa para bater com as palhetas daquele lado.</li>
+    <li><b>Lançar:</b> segure a metade direita (ou Espaço) e solte. Quanto mais tempo segurar, mais forte. Sem força, a bola volta.</li>
+    <li><b>Computador:</b> Z e / (ou as setas ← →) para as palhetas. P pausa.</li>
+  </ul>
+  <h3>Como vencer o dragão</h3>
+  <ul>
+    <li><b>1 Acordar:</b> bata no <b>escudo</b>, no centro da mesa.</li>
+    <li><b>2 Ninhos:</b> prenda uma bola em cada um dos <b>3 ninhos</b>. A cada bola presa, você recebe outra.</li>
+    <li><b>3 Duelo:</b> as 3 bolas voltam juntas. Acerte a <b>boca aberta</b> do dragão até ele cair.</li>
+    <li>São <b>3 rodadas</b>. Nas duas últimas a boca abre e fecha; o escudo abre de novo na hora.</li>
+  </ul>
+  <h3>Ajudas</h3>
+  <ul>
+    <li><b>Arena:</b> as duas <b>rampas de metal</b> levam ao andar de cima. Acerte o <b>dragão voador</b> para salvar o guerreiro. As 3 armas do fundo fazem o próximo golpe valer 2.</li>
+    <li>Derrubar o dragão voador dá pontos, pode dar bola extra e faz o próximo golpe na boca valer 2.</li>
+    <li><b>Brasa:</b> complete F-O-G-O ou derrube as 4 escamas verdes para multiplicar os pontos, até x4.</li>
+    <li><b>Combo:</b> faça um caminho diferente atrás do outro.</li>
+    <li>Perder a bola não apaga o que você já fez na rodada.</li>
+  </ul>
+  <button class="btn principal" data-fecha>Entendi</button>
+</dialog>
+
+<script type="importmap">{ "imports": { "three": "../../lib/three/three.module.min.js" } }</script>
+<script type="module" src="../pinball-show/principal.js"></script>
+<script src="../../js/versao.js" data-v="1"></script>
+</body>
+</html>

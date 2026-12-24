@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { V, sorte, entre, mat, verniz, metal, luz, tela, malha, esfera, caixa, letras, relevo, estudio, fotografar, camera } from './base.js';
 import { ruido, criarPlaneta, criarCometa } from '../../jogos/pinball-show/mesa/espaco.js';
 import { criarAstronauta, criarNave } from '../../jogos/pinball-show/mesa/astronauta.js';
+import { criarCabeca, couro } from '../../jogos/pinball-show/mesa/dragoes/dragao.js';
+import { criarAlado, criarGuerreiro } from '../../jogos/pinball-show/mesa/dragoes/alado.js';
 
 const tubo = (pts, r, m, n = 240, fechado = false) => malha(new THREE.TubeGeometry(pts.getPointAt ? pts : new THREE.CatmullRomCurve3(pts, fechado), n, r, 16, fechado), m);
 const mistura = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), faixa = (v, a, b) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -67,7 +69,7 @@ const cromo = () => metal('#f4f6fb', .03);
 const degrade = (...c) => tela(16, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); c.forEach(([p, cor]) => g.addColorStop(p, cor)); x.fillStyle = g; x.fillRect(0, 0, w, h); });
 // título em camadas: contorno de neon, base escura e letra com degradê
 function titulo(txt, larg, o) {
-  const g = new THREE.Group(), base = { alt: 1, tam: 200, estilo: 'italic', fonte: '"Segoe UI Black","Arial Black",sans-serif', espaco: o.espaco || 4 };
+  const g = new THREE.Group(), base = { alt: 1, tam: 200, estilo: o.estilo ?? 'italic', fonte: o.fonte || '"Segoe UI Black","Arial Black",sans-serif', espaco: o.espaco || 4 };
   const t = degrade(...o.cores.map(([p, c]) => [.22 + p * .53, c])), f = letras(txt, { ...base, prof: .12, chanfro: .05, frente: mat({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: o.emi ?? .32, roughness: .18, metalness: .25, clearcoat: 1, clearcoatRoughness: .04 }), lado: metal(o.lado, .2) }); f.position.z = .12;
   const b = letras(txt, { ...base, engorda: 24, prof: .16, chanfro: .03, frente: verniz(o.fundo, { roughness: .2 }) }); b.position.z = -.06;
   const n = letras(txt, { ...base, engorda: 36, prof: .04, chanfro: .02, frente: luz(o.neon, o.neonF || 1.5) }); n.position.z = -.14; n.castShadow = n.receiveShadow = false;
@@ -211,4 +213,48 @@ export function galaticPinball(W, H, rapido) {
   const c = larga ? camera(W, H, 33, [0, .25, 10.4], [0, .15, 0]) : camera(W, H, 36, [0, .25, 10.2], [0, .15, 0]);
   const est = estudio([[0xff3fb0, 7, -6, 1, 0, 3, 7], [0x2fd8ff, 7, 6, 1, 0, 3, 7], [0xfff2dc, 9, 2, 7, 5, 4, 3], [0x3a8cff, 2.2, 0, -7, 0, 10, 8], [0xffffff, .5, 0, 1, 10, 10, 4]], 0x14082c);
   return fotografar(s, c, { raio: 6.5, alvo: V(larga ? .6 : 0, 0, -1), abertura: .035, foco: 9.2, estudio: est, chaves: [{ cor: 0xfff2dc, k: 2.3, pos: [2.6, 4, 5], suave: .16 }, { cor: 0xff3fb0, k: 2.6, pos: [-5, 1.4, -1.6], suave: .3 }, { cor: 0x2fd0ff, k: 2.6, pos: [5, .6, -2], suave: .3 }], domo: { ceu: 0x8a6aff, chao: 0x2a6adf, k: .5 }, bloom: { f: .2, r: .6, l: 1.05 }, contraste: 1.12, espelhos: [{ malha: bola, k: 1.25 }, { malha: ast.cab, materiais: [visor], escondidos: [ast.g], k: 1.7 }], vinheta: .42, saturacao: 1.14 }, W, H, rapido);
+}
+
+// ---------- Medieval Pinball: o dragão da mesa solta fogo na frente do castelo, e o guerreiro espera embaixo ----------
+function castelo(pedra) {
+  const g = new THREE.Group(), telha = mat({ color: '#6a1c12', roughness: .7 }), acesa = luz('#ff9a34', 2.2), bandeira = mat({ color: '#c8281a', side: THREE.DoubleSide, roughness: .8, emissive: 0x7a1008, emissiveIntensity: .5 });
+  const janela = (x, y, z) => { const j = malha(new THREE.PlaneGeometry(.1, .24), acesa, x, y, z); j.castShadow = false; g.add(j); };
+  const muro = (x, y0, z, w, h) => { g.add(malha(new THREE.BoxGeometry(w, h, .7), pedra, x, y0 + h / 2, z)); const n = Math.round(w / .3); for (let i = 0; i < n; i++) g.add(malha(new THREE.BoxGeometry(w / n * .58, .2, .7), pedra, x - w / 2 + (i + .5) * w / n, y0 + h + .1, z)); };
+  const torre = (x, y0, z, r, h, alt) => {
+    g.add(malha(new THREE.CylinderGeometry(r, r * 1.06, h, 40), pedra, x, y0 + h / 2, z), malha(new THREE.CylinderGeometry(r * 1.22, r, .28, 40), pedra, x, y0 + h + .1, z)); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, m = malha(new THREE.BoxGeometry(r * .34, .2, r * .2), pedra, x + Math.sin(a) * r * 1.12, y0 + h + .33, z + Math.cos(a) * r * 1.12); m.rotation.y = a; g.add(m); }
+    g.add(malha(new THREE.ConeGeometry(r * 1.05, alt, 40), telha, x, y0 + h + .24 + alt / 2, z)); const topo = y0 + h + .24 + alt; g.add(malha(new THREE.CylinderGeometry(.018, .018, .6, 8), telha, x, topo + .25, z)); const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(.55, -.14); s.lineTo(0, -.3); g.add(malha(new THREE.ShapeGeometry(s), bandeira, x, topo + .54, z));
+    for (const [dx, v] of [[0, .82], [-.3, .56], [.3, .56], [0, .3]]) janela(x + dx * r, y0 + h * v, z + r * 1.05);
+  };
+  muro(0, 0, 0, 7.4, 2); muro(0, 0, -1.2, 3.4, 3.9); torre(-3.5, 0, .2, .62, 3, 1.5); torre(3.5, 0, .2, .62, 3.3, 1.5); torre(-1.75, 0, -1, .52, 4.7, 1.5); torre(1.75, 0, -1, .52, 5.1, 1.5);
+  for (const x of [-2.6, -1.9, 1.9, 2.6]) janela(x, 1.3, .37); return g;
+}
+export function medievalPinball(W, H, rapido) {
+  const s = new THREE.Scene(), nu = ruido(W, H, 3, 6, 31), nv = ruido(W, H, 6, 6, 58);
+  s.background = tela(W, H, c => {
+    const im = c.createImageData(W, H); for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const v = y / H; let p = mistura(mistura([10, 16, 38], [92, 30, 30], faixa(v, 0, .42)), [255, 122, 34], faixa(v, .28, .72)); p = mistura(p, [16, 8, 14], faixa(nu[i] * .6 + nv[i] * .4, .44, .7) * .82); p = p.map((q, k) => q + [120, 48, 12][k] * faixa(nv[i], .5, .75) * v); const k = i * 4; im.data[k] = p[0]; im.data[k + 1] = p[1]; im.data[k + 2] = p[2]; im.data[k + 3] = 255; } c.putImageData(im, 0, 0);
+    const lx = W * .2, ly = H * .13, q = c.createRadialGradient(lx, ly, 10, lx, ly, W * .3); q.addColorStop(0, 'rgba(255,226,180,.75)'); q.addColorStop(.2, 'rgba(255,170,100,.25)'); q.addColorStop(1, 'rgba(255,120,60,0)'); c.fillStyle = q; c.fillRect(0, 0, W, H); c.fillStyle = '#ffeccb'; c.beginPath(); c.arc(lx, ly, W * .062, 0, 7); c.fill();
+  });
+  const rp = ruido(512, 512, 8, 6, 9), bloco = f => pintar(512, 512, (x, y) => { const l = Math.floor(y / 32), xx = (x + (l % 2) * 32) % 64, junta = y % 32 < 3 || xx < 3, tom = .8 + .4 * Math.abs(Math.sin(l * 12.9 + Math.floor((x + (l % 2) * 32) / 64) * 78.2)), v = junta ? .3 : tom * (.6 + rp[y * 512 + x] * .8); return f(v); }, false);
+  const tp = bloco(v => [122 * v, 106 * v, 96 * v]), tb = bloco(v => [150 * v, 150 * v, 150 * v]); for (const t of [tp, tb]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); }
+  const cas = castelo(mat({ map: tp, bumpMap: tb, bumpScale: 3, roughness: .92 })); cas.position.set(0, -.75, -6.5); cas.scale.setScalar(.92); s.add(cas); { const m = malha(new THREE.SphereGeometry(5, 64, 40), mat({ color: '#241410', roughness: 1, bumpMap: tb, bumpScale: 6 }), 0, -5.3, -5.6); m.scale.set(1.7, .95, .7); s.add(m); }
+  // dragão: a mesma cabeça da mesa, de boca aberta, com pescoço e asas
+  const M = { chifre: mat({ color: '#b09a78', roughness: .4, clearcoat: .3 }), espinho: mat({ color: '#4a1c10', roughness: .4 }), dente: mat({ color: '#fff0cc', roughness: .22, clearcoat: .6 }), lingua: mat({ color: '#8a1a0e', roughness: .3, emissive: 0xff3a08, emissiveIntensity: .5 }) };
+  const pele = couro({ cor: 0x5a140c, realce: 0xe8683a, barriga: 0xc08a4c }), h = criarCabeca(pele, M, { detalhe: rapido ? 2 : 1.1, inteira: true }), dr = new THREE.Group(); pele.brasa.value = .5; h.olho.emissiveIntensity = 2.4; h.cima.rotation.x = -.2; dr.add(h.g);
+  dr.scale.setScalar(.031); dr.position.set(-.1, .3, .3); dr.rotation.set(.36, -.3, .03); s.add(dr);
+  const vo = criarAlado(M, { cor: 0x5a140c, realce: 0xe8683a, barriga: 0xc08a4c, asa: 0xa8301a }, 3); vo.mover(.32, 4.2, .3); vo.h.g.visible = false; vo.g.scale.setScalar(.036); vo.g.position.set(.25, 1.75, -1.2); vo.g.rotation.set(.45, -.12, .02); s.add(vo.g);
+  // fogo na garganta e brasas no ar
+  h.baixo.traverse(m => { if (m.geometry && m.geometry.type === 'BoxGeometry') m.visible = false; }); dr.updateMatrixWorld(true);
+  for (let i = 0; i < 46; i++) { const u = i / 45, b = fulgor(u < .3 ? '#ffe49a' : u < .65 ? '#ff9a2a' : '#ff4a0c', entre(.7, 1.25) * (.7 + u * .75), .34 - u * .16); b.position.copy(dr.localToWorld(V((sorte() - .5) * 44 * (.35 + u * .5), 17 - u * 17 + (sorte() - .5) * 12, -24 + u * 62))); s.add(b); }
+  const fogo = new THREE.PointLight(0xff7a20, 26, 9, 1.8); fogo.position.copy(dr.localToWorld(V(0, 16, 46))); s.add(fogo);
+  for (let i = 0; i < 90; i++) { const p = malha(new THREE.SphereGeometry(entre(.008, .03), 8, 6), luz(i % 3 ? '#ff7a1c' : '#ffd070', entre(1.5, 4)), entre(-3, 3), entre(-2, 3.4), entre(-3, 3)); p.castShadow = false; s.add(p); }
+  // trilho de bronze com a bola, e o guerreiro de espada erguida
+  const cam1 = [V(-5, -.35, 1.2), V(-3, -.72, 1.9), V(-1.6, -.86, 2.5), V(0, -.84, 2.8), V(1.6, -.8, 2.5), V(3, -.55, 1.8), V(5, -.1, 1)], bronze = metal('#d08a48', .16);
+  s.add(trilho(cam1, .4, .045, bronze, { n: 420, passo: 9, m2: metal('#8a4c20', .25) }));
+  const bola = esfera(.46, cromo(), 0, 0, 0); bola.position.copy(new THREE.CatmullRomCurve3(cam1).getPointAt(.355)).add(V(0, .36, 0)); s.add(bola);
+  const gu = criarGuerreiro(); gu.mover(0, 0, .97); gu.g.scale.setScalar(.05); gu.g.position.set(1.38, -.76, 2.6); gu.g.rotation.y = -2.5; s.add(gu.g);
+  const o = { cores: [[0, '#fff6d0'], [.3, '#ffcf5a'], [.52, '#f08a1c'], [.56, '#a8300c'], [.78, '#ff8a2a'], [1, '#ffe08a']], lado: '#c8782c', fundo: '#2a0a06', neon: '#ff5a14', neonF: 1.4, fonte: '"Palatino Linotype","Book Antiqua",Georgia,serif', estilo: '' };
+  const g1 = titulo('MEDIEVAL', 3.45, o), g2 = titulo('PINBALL', 2.45, { ...o, espaco: 10, cores: [[0, '#ffffff'], [.4, '#d4dae4'], [.52, '#8c96a8'], [.56, '#4a5264'], [.8, '#aab4c4'], [1, '#f4f8ff']], lado: '#9aa4b4' });
+  g1.position.set(0, -1.28, 3); g2.position.set(0, -1.85, 3.1); g1.rotation.x = g2.rotation.x = -.08; s.add(g1, g2);
+  const est = estudio([[0xff6a20, 8, -6, 1, 0, 3, 7], [0xff9a40, 6, 6, 0, 1, 3, 7], [0xfff0d8, 9, 2, 7, 5, 4, 3], [0xb03010, 3, 0, -7, 0, 10, 8], [0xffffff, .5, 0, 1, 10, 10, 4]], 0x1a0c0a);
+  return fotografar(s, camera(W, H, 36, [0, .25, 10.2], [0, .15, 0]), { raio: 6.5, alvo: V(0, 0, -1), abertura: .035, foco: 9.4, estudio: est, chaves: [{ cor: 0xffe6c4, k: 2.7, pos: [2.4, 4, 5], suave: .18 }, { cor: 0xff6a20, k: 3, pos: [-5, 1, -1.4], suave: .3 }, { cor: 0x5a90ff, k: 1.6, pos: [5, 2, -2], suave: .3 }], domo: { ceu: 0x7a86c0, chao: 0xb0481a, k: .5 }, bloom: { f: .24, r: .6, l: 1 }, contraste: 1.1, espelhos: [{ malha: bola, estudio: .9 }] }, W, H, rapido);
 }

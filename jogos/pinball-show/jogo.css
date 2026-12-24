@@ -37,15 +37,9 @@ body.pshow { overflow: hidden; color: #f3eaff; background: radial-gradient(ellip
 .inicio .btn.principal { background: linear-gradient(#ffc85a, #e88a1c); color: #2a1200; border: none; box-shadow: 0 2px 0 #7a3d08, 0 4px 12px rgba(0,0,0,.5); }
 .inicio .selo { margin: 0; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #ffc63a; }
 .inicio .btn { min-width: 160px; }
-/* escolha da mesa */
-.mesas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-.mesas button { min-height: 52px; padding: 6px; border-radius: 10px; border: 2px solid #6d6460; background: #2a2120; color: #f6ece0; font: inherit; }
-.mesas b, .mesas small { display: block; } .mesas small { font-size: .72rem; color: #d2c2b0; }
-.mesas button[aria-pressed="true"] { border-color: #ffb93a; background: #4a2a16; }
-.mesas .trancada { opacity: .75; border-style: dashed; }
-.trava { margin-bottom: 12px; font-size: .74rem; line-height: 1.3; color: #d2c2b0; } .trava[hidden] { display: none; }
-.trava i { display: block; height: 5px; margin-bottom: 5px; border-radius: 3px; overflow: hidden; background: #46352b; } .trava i b { display: block; height: 100%; background: #ffb93a; transform-origin: left; }
-/* mesa dos dragões: mensagens em brasa e ouro */
+/* Medieval Pinball: título e mensagens em brasa e ouro */
+.dragoes .ps .topo h1 { background-image: linear-gradient(90deg, #ffe9a8, #ff9a2c 55%, #e0501a); text-shadow: none; filter: none; }
+@media (max-width: 420px) { .dragoes .ps .topo h1 { font-size: clamp(.68rem, calc((100vw - 262px) / 9.4), 1rem); } }
 .dragoes .msg span { -webkit-text-stroke-color: #240b04; } .dragoes .msg .titulo { text-shadow: 0 0 14px #ff6a1a, 0 3px 0 #240b04; } .dragoes .msg .sub { color: #ffdca0; text-shadow: 0 2px 0 #240b04; } .dragoes .msg .pontos { text-shadow: 0 0 18px #ff5a1a, 0 4px 0 #240b04; }
 .dragoes .faixa { background: rgba(42,16,8,.88); border-color: #ffb93a; } .dragoes .faixa i { background: #ffb93a; }
 /* faixas de combo e show (canto de cima) e dica do próximo passo (embaixo) */
@@ -88,4 +82,3 @@ body.pshow { overflow: hidden; color: #f3eaff; background: radial-gradient(ellip
 }
 /* na arena o texto desce, para não tapar a batalha */
 .msg.baixo { top: 62%; } .msg.baixo .pontos { font-size: clamp(1.6rem, 8vw, 3rem); }
-.codigo { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; } .codigo input { width: 84px; min-height: 40px; border-radius: 8px; border: 2px solid #6d6460; background: #1c1514; color: #ffb93a; font-family: inherit; font-weight: 700; font-size: 16px; text-align: center; letter-spacing: .2em; }

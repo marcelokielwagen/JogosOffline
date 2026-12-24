@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { V, semear, sorte, entre, mat, verniz, metal, luz, tela, malha, esfera, caixa, relevo, letras, naipe3d, carta, estudio, infinito, fotografar, camera } from './base.js';
 import { paciencia, freecell, cruzadas, cacaPalavras } from './classicos.js';
-import { pinballGalaxia, galaticPinball } from './pinballs.js';
+import { pinballGalaxia, galaticPinball, medievalPinball } from './pinballs.js';
 
 const W = 720, H = 900;
 const X = '#ff5c78', O = '#3fd6c2', OURO = '#ffc34d', AZUL = '#6d7dff';
@@ -86,7 +86,7 @@ function dobro(rapido) {
 
 const CENAS = {
   velha, 'resta-um': restaUm, paciencia, freecell, cruzadas, 'caca-palavras': cacaPalavras, dobro,
-  pinball: r => pinballGalaxia(W, H, r), 'pinball-show': r => galaticPinball(W, H, r), 'pinball-show-larga': r => galaticPinball(1200, 750, r),
+  pinball: r => pinballGalaxia(W, H, r), 'pinball-show': r => galaticPinball(W, H, r), 'pinball-show-larga': r => galaticPinball(1200, 750, r), 'pinball-medieval': r => medievalPinball(W, H, r),
 };
 export const NOMES = Object.keys(CENAS).filter(n => n !== 'pinball' && n !== 'dobro');   // Pinball Galáxia e Dobro estão em guardados/; dá para pedir pelo nome
 export async function capa(nome, rapido) { semear(11); Math.random = sorte; await document.fonts.ready; return CENAS[nome](rapido); }

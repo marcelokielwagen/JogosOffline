@@ -19,9 +19,9 @@ const toque = async sel => { const [x, y] = await p.av(`(()=>{const e=document.q
 
 if (parte === 'menu') {
   await ir('index.html'); await dorme(400); await foto('jogos'); ok('cabe na largura', await cabe());
-  const l = await p.av(links); ok('16 jogos em 5 categorias', new Set(l).size === 16 && await p.av(`document.querySelectorAll('#todos .bloco').length`) === 5);
+  const l = await p.av(links); ok('17 jogos em 5 categorias', new Set(l).size === 17 && await p.av(`document.querySelectorAll('#todos .bloco').length`) === 5);
   ok('todo jogo tem página e ícone', await p.av(`Promise.all(JOGOS.flatMap(j=>['jogos/'+j.u,'icones/jogos/'+j.c+'.webp']).map(u=>fetch(u).then(r=>r.ok))).then(a=>a.every(Boolean))`));
-  ok('versão e data em todo jogo', await p.av(`[...document.querySelectorAll('#todos .ver')].filter(e=>/^v\\d+\\.\\d · \\d\\d\\/\\d\\d\\/\\d{4} às \\d\\d:\\d\\d$/.test(e.textContent)).length`) === 16 && /\d\d:\d\d$/.test(await p.av(`document.querySelector('#atualizado').textContent.trim()`)));
+  ok('versão e data em todo jogo', await p.av(`[...document.querySelectorAll('#todos .ver')].filter(e=>/^v\\d+\\.\\d · \\d\\d\\/\\d\\d\\/\\d{4} às \\d\\d:\\d\\d$/.test(e.textContent)).length`) === 17 && /\d\d:\d\d$/.test(await p.av(`document.querySelector('#atualizado').textContent.trim()`)));
   ok('todo jogo tem resumo', await p.av(`Object.values(VERSOES).every(v=>v[1].length&&v[1].every(e=>e[0]&&e[1]))&&!!ATUALIZADO[1]`));
   const dif = await p.av(`Promise.all(JOGOS.map(j=>fetch('jogos/'+j.u).then(r=>r.text()).then(t=>{const n=+t.match(/data-v="(\\d+)"/)[1];return VERSOES[j.u.split('/')[0]][1][0][0]===('v'+(Math.floor(n/10)+1)+'.'+n%10)?'':j.n}))).then(a=>a.filter(Boolean).join(', '))`);
   ok('versão do menu igual à do jogo', !dif, dif && `${dif}: normal só se ainda não foi publicado`);
@@ -58,6 +58,6 @@ if (parte === 'offline') {
   ok('guardou tudo', await espera(`/^✓/.test(document.getElementById('status-offline').textContent)`, 400, 500), await p.av(`document.getElementById('status-offline').textContent`));
   await p.cmd('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
   await ir('index.html'); await dorme(500);
-  ok('menu sem internet: imagens', await p.av(`document.images.length===16&&Promise.all([...document.images].map(i=>{const n=new Image();n.src=i.src;return n.decode().then(()=>1,()=>0)})).then(a=>a.every(Boolean))`));
+  ok('menu sem internet: imagens', await p.av(`document.images.length===17&&Promise.all([...document.images].map(i=>{const n=new Image();n.src=i.src;return n.decode().then(()=>1,()=>0)})).then(a=>a.every(Boolean))`));
   await p.av(`document.querySelector('#todos a[href*=freecell]').click()`); await chegou('jogos/freecell/index.html'); ok('jogo abre sem internet', /FreeCell/i.test(await p.av('document.title')) && await voltas() > 0); fim();
 }

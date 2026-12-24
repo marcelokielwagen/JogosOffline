@@ -11,7 +11,7 @@ export const MUSICA = f => [1, 3, 5][f];                   // que parte da trilh
 export const RODADAS = [                                    // aberta/fechada: segundos da boca do dragão no duelo (0 = sempre aberta)
   { gongo: 3, vida: 3, aberta: 0, fechada: 0 }, { gongo: 4, vida: 5, aberta: 6, fechada: 4 }, { gongo: 5, vida: 7, aberta: 4.5, fechada: 6 },
 ];
-const CAMINHOS = { costas: ['SUBIU PARA A ARENA', 8000], cauda: ['SUBIU PARA A ARENA', 8000], volta: ['VOLTA DO TEMPLO', 6000] };
+const CAMINHOS = { costas: ['SUBIU PARA A ARENA', 8000], cauda: ['SUBIU PARA A ARENA', 8000], volta: ['VOLTA DO CASTELO', 6000] };
 const T_COMBO = 6, T_BRASA = 25, T_FORTE = 15, T_ALADO = 40, ARMAS = ALVOS.filter(a => a.grupo === 'armas'), fmt = n => Math.round(n).toLocaleString('pt-BR');
 
 export function criarConexoes(saida) {
@@ -37,7 +37,7 @@ export function criarConexoes(saida) {
     if (C.fase === 0) {
       C.feitos++; saida.efeito('missao');
       if (C.feitos >= alvoDaFase()) { const p = v + pontuar(20000 * C.nivel); irPara(1); saida.msg(`O DRAGÃO ACORDOU!\n${fmt(p)}\nPRENDA 3 BOLAS`, 2.6); }
-      else saida.msg(`GONGO ${C.feitos}/${alvoDaFase()}`, .9);
+      else saida.msg(`ESCUDO ${C.feitos}/${alvoDaFase()}`, .9);
     } else if (C.fase === 2) { C.tBoca = 0; aplicar(); saida.msg('A BOCA ABRIU!', 1); }      // no duelo, o gongo reabre a boca na hora
   }
   function ninho(n) {
@@ -84,7 +84,7 @@ export function criarConexoes(saida) {
   }
   // luz das setas e peças: 0 apagada, 1 acesa, 2 é a que vale agora
   function luz(nome) { if (nome === 'gongo') return C.fase === 0 || (C.fase === 2 && !PORTAS.boca.aberta) ? 2 : 1; if (nome.startsWith('arma')) return C.golpe || ARMAS[+nome[4]].aceso ? 2 : 1; if (nome === 'boca') return PORTAS.boca.aberta ? 2 : 0; if (nome.startsWith('ninho')) return C.ninhos[+nome[5]] && C.fase === 1 ? 1 : PORTAS[nome].aberta ? 2 : 0; return C.fase === 2 && nome !== 'volta' && !C.forte ? 2 : 1; }
-  const dica = () => C.fase === 0 ? `Bata no gongo (${C.feitos}/${alvoDaFase()})` : C.fase === 1 ? `Prenda bolas nos ninhos (${C.feitos}/3)` : PORTAS.boca.aberta ? `Acerte a boca (${C.feitos}/${alvoDaFase()})` : 'Bata no gongo para abrir a boca';
+  const dica = () => C.fase === 0 ? `Bata no escudo (${C.feitos}/${alvoDaFase()})` : C.fase === 1 ? `Prenda bolas nos ninhos (${C.feitos}/3)` : PORTAS.boca.aberta ? `Acerte a boca (${C.feitos}/${alvoDaFase()})` : 'Bata no escudo para abrir a boca';
   Object.assign(C, { T_COMBO, T_SHOW: 1, zerar, perdeuBola, caminho, tecla, bumper, cometa, alvo, alta() {}, letra, catraca, girouNoVinil() {}, girarLetras, passar, luz, dica, ninho, boca, progresso: () => Math.min(1, C.feitos / alvoDaFase()) });
   aplicar(); return C;
 }

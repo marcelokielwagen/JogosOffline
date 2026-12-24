@@ -56,7 +56,7 @@ const JO = (() => {
   function estatisticas() {
     const p = carregar('paciencia', null), c = carregar('cruzadas', null);
     const k = carregar('caca', null), fc = carregar('freecell', null);
-    const ps = carregar('pinballShow', null), pz = carregar('ponteZero', null);
+    const ps = carregar('pinballShow', null), pm = carregar('pinballMedieval', null) || { melhor: (ps && ps.melhorDragoes) || 0, jogos: 0 }, pz = carregar('ponteZero', null);
     let na = null, naFeitas = 0; try { na = JSON.parse(localStorage.getItem('nascente.v2')) || JSON.parse(localStorage.getItem('nascente.v1')); naFeitas = new Set(na ? (na.feitas || [na.concluidas || []]).flat() : []).size; } catch (e) {}
     let lz = null; try { lz = JSON.parse(localStorage.getItem('luzzen.v1')); } catch (e) {}
     let zn = {}; try { const x = JSON.parse(localStorage.getItem('zen.v1')); zn = (x && x.feitas) || {}; } catch (e) {}
@@ -74,6 +74,7 @@ const JO = (() => {
       ['Palavras Cruzadas', [['Partidas rápidas', c && c.qn ? Object.values(c.qn).reduce((a, b) => a + b, 0) : 0], ['Grades grandes completas', feitas + ' de ' + ((c && c.total) || 26)]]],
       ['Caça-Palavras', fases(k)],
       ['Galatic Pinball', [['Recorde de pontos', ps && ps.melhor ? ps.melhor.toLocaleString('pt-BR') : 0], ['Partidas', ps ? ps.jogos : 0]]],
+      ['Medieval Pinball', [['Recorde de pontos', pm.melhor ? pm.melhor.toLocaleString('pt-BR') : 0], ['Partidas', pm.jogos]]],
       ['Soldier Survivor', [['Recorde de eliminações', pz ? pz.melhor : 0], ['Vitórias', pz ? `${pz.vitorias || 0} de ${pz.jogos}` : '–'], ['Chefes vencidos', pz && pz.medalhas ? `${Object.keys(pz.medalhas).length} de 13` : '0 de 13']]],
       ['Nascente', [['Fases concluídas', `${naFeitas} de 800`]]],
       ['Luz Zen', [['Fases acesas', `${lz && Array.isArray(lz.done) ? lz.done.length : 0} de 400`]]],

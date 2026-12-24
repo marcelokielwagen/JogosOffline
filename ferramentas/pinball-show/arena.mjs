@@ -1,6 +1,6 @@
 // Teste da Arena (2º andar da Mesa dos Dragões): node arena.mjs pasta movel|pc qualidade
 import { abrir, dorme } from '../nascente/nav.mjs';
-const [, , pasta, modo = 'movel', q = '3'] = process.argv, m = modo === 'movel', p = await abrir({ w: m ? 390 : 1280, h: m ? 844 : 900, dpr: m ? 2 : 1, movel: m, url: `/jogos/pinball-show/index.html?manifest&mesa=dragoes&qualidade=${q}` });
+const [, , pasta, modo = 'movel', q = '3'] = process.argv, m = modo === 'movel', p = await abrir({ w: m ? 390 : 1280, h: m ? 844 : 900, dpr: m ? 2 : 1, movel: m, url: `/jogos/pinball-medieval/index.html?manifest&qualidade=${q}` });
 let falhas = 0; const ok = (n, c, x = '') => { if (!c) falhas++; console.log(modo, c ? 'OK   ' : 'FALHA', n, c ? '' : x); }, J = e => p.av(`(()=>{const {F,X,L,COMETA}=__pinball;${e}})()`), ate = async (e, s) => { const t = Date.now(); while (Date.now() - t < s * 1000) { if (await J('return !!(' + e + ')')) return true; await dorme(50); } return false; };
 const poe = (x, y, vx, vy, andar = 0) => J(`F.bolas.length=1;Object.assign(F.bolas[0],{trilha:null,naMola:false,sozinha:0,presa:0,andar:${andar},tempoVaranda:0,ignora:0,x:${x},y:${y},z:${andar ? 110 : 0},vx:${vx},vy:${vy},vz:0})`);
 await p.av('localStorage.setItem("jo:pinballShow",JSON.stringify({melhor:2000000,jogos:1}))'); await p.recarregar(); await dorme(400); for (let i = 0; i < 200 && !(await p.av('!!window.__pinball').catch(() => 0)); i++) await dorme(100); await dorme(800);

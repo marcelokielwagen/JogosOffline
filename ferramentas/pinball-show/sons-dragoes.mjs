@@ -1,6 +1,6 @@
 // Sons gravados da Mesa dos Dragões dentro do jogo: node sons-dragoes.mjs medir | gravar <saida sem extensão>
 import { abrir, dorme } from '../nascente/nav.mjs'; import { writeFileSync } from 'node:fs';
-const modo = process.argv[2] || 'medir', p = await abrir({ w: 390, h: 700, movel: true, url: '/jogos/pinball-show/index.html?manifest&mesa=dragoes&qualidade=7' }); let falhas = 0; const ok = (n, c, x = '') => { if (!c) falhas++; console.log(c ? 'OK   ' : 'FALHA', n, x); }, pronto = async () => { for (let i = 0; i < 250 && !(await p.av('!!window.__pinball').catch(() => 0)); i++) await dorme(100); };
+const modo = process.argv[2] || 'medir', p = await abrir({ w: 390, h: 700, movel: true, url: '/jogos/pinball-medieval/index.html?manifest&qualidade=7' }); let falhas = 0; const ok = (n, c, x = '') => { if (!c) falhas++; console.log(c ? 'OK   ' : 'FALHA', n, x); }, pronto = async () => { for (let i = 0; i < 250 && !(await p.av('!!window.__pinball').catch(() => 0)); i++) await dorme(100); };
 await p.av('localStorage.setItem("jo:pinballShow",JSON.stringify({melhor:2000000,jogos:1}))'); await p.recarregar(); await dorme(400); await pronto(); await dorme(500);
 const b = await p.av('(()=>{const r=document.getElementById("jogar").getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()'); await p.toque(...b);
 const T = 'const {ctx,mestre,trilha,efeitos,saida,pecas}=__pinball.som.paraTestes(),e=ms=>new Promise(r=>setTimeout(r,ms));';

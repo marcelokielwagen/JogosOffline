@@ -47,11 +47,6 @@
       <p class="selo" id="selo">Missão no espaço</p>
       <h2 id="inicio-titulo">Galatic Pinball</h2>
       <p id="inicio-texto">6 missões, loopings em planetas, cometa e música. Suba até o astronauta e a nave!</p>
-      <div class="mesas" role="group" aria-label="Escolha a mesa">
-        <button id="mesa-espaco" type="button" aria-pressed="true"><b>Espaço</b><small>Mesa principal</small></button>
-        <button id="mesa-dragoes" type="button" aria-pressed="false"><b>Dragões</b><small id="mesa-dragoes-info"></small></button>
-      </div>
-      <div id="trava" class="trava"><i><b id="trava-barra"></b></i>Os Dragões abrem com 1 milhão numa partida ou 3 milhões somados.<label class="codigo">Código de teste <input id="codigo" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"></label></div>
       <button id="jogar" class="btn principal">Jogar</button>
     </div>
     <p id="sem3d" class="sem3d" hidden>Este aparelho não conseguiu abrir o desenho em 3D (WebGL).</p>
@@ -64,26 +59,8 @@
     <li><b>Celular:</b> toque na metade <b>esquerda</b> ou <b>direita</b> da mesa para bater com as palhetas daquele lado.</li>
     <li><b>Lançar:</b> segure a metade direita (ou Espaço) e solte. Quanto mais tempo segurar, mais forte. Sem força, a bola volta.</li>
     <li><b>Computador:</b> Z e / (ou as setas ← →) para as palhetas. P pausa.</li>
-    <li id="ajuda-varandas"><b>Duas plataformas no fundo:</b> à esquerda a do <b>astronauta</b>, à direita a do <b>ônibus espacial</b>. Só se chega lá pelos canos. Cada uma é um mini-pinball com duas palhetas.</li>
+    <li><b>Duas plataformas no fundo:</b> à esquerda a do <b>astronauta</b>, à direita a do <b>ônibus espacial</b>. Só se chega lá pelos canos. Cada uma é um mini-pinball com duas palhetas.</li>
   </ul>
-  <div id="ajuda-dragoes" hidden>
-  <h3>Como vencer o dragão</h3>
-  <ul>
-    <li><b>1 Acordar:</b> bata no <b>gongo</b>, no centro da mesa.</li>
-    <li><b>2 Ninhos:</b> prenda uma bola em cada um dos <b>3 ninhos</b>. A cada bola presa, você recebe outra.</li>
-    <li><b>3 Duelo:</b> as 3 bolas voltam juntas. Acerte a <b>boca aberta</b> do dragão até ele cair.</li>
-    <li>São <b>3 rodadas</b>. Nas duas últimas a boca abre e fecha; o gongo abre de novo na hora.</li>
-  </ul>
-  <h3>Ajudas</h3>
-  <ul>
-    <li><b>Arena:</b> as duas <b>rampas de metal</b> levam ao andar de cima. Acerte o <b>dragão voador</b> para salvar o guerreiro. As 3 armas do fundo fazem o próximo golpe valer 2.</li>
-    <li>Derrubar o dragão voador dá pontos, pode dar bola extra e faz o próximo golpe na boca valer 2.</li>
-    <li><b>Brasa:</b> complete F-O-G-O ou derrube as 4 escamas verdes para multiplicar os pontos, até x4.</li>
-    <li><b>Combo:</b> faça um caminho diferente atrás do outro.</li>
-    <li>Perder a bola não apaga o que você já fez na rodada. Esta mesa tem recorde próprio.</li>
-  </ul>
-  </div>
-  <div id="ajuda-espaco">
   <h3>Missões</h3>
   <ul>
     <li><b>1 Decolagem:</b> suba por 3 canos (ou elevador).</li>
@@ -111,12 +88,11 @@
     <li><b>Combo:</b> faça um caminho diferente atrás do outro, antes de a barra acabar.</li>
     <li>Nos primeiros 8 segundos depois do lançamento, a bola perdida <b>volta</b>.</li>
   </ul>
-  </div>
   <button class="btn principal" data-fecha>Entendi</button>
 </dialog>
 
 <script type="importmap">{ "imports": { "three": "../../lib/three/three.module.min.js" } }</script>
 <script type="module" src="principal.js"></script>
-<script src="../../js/versao.js" data-v="8"></script>
+<script src="../../js/versao.js" data-v="9"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Fotos rápidas da Mesa dos Dragões: node fotos-dragoes.mjs pasta movel|pc qualidade nomes (menu,mesa,arena,duelo,fogo)
 import { abrir, dorme } from '../nascente/nav.mjs';
-const [, , pasta, modo = 'movel', q = '0', quais = 'menu,mesa,duelo,fogo'] = process.argv, m = modo === 'movel', p = await abrir({ w: m ? 390 : 1280, h: m ? 844 : 900, dpr: m ? 2 : 1, movel: m, url: `/jogos/pinball-show/index.html?manifest&mesa=dragoes&qualidade=${q}` }), quer = n => quais.includes(n), foto = n => p.foto(`${pasta}/${modo}-f-${n}.png`);
+const [, , pasta, modo = 'movel', q = '0', quais = 'menu,mesa,duelo,fogo'] = process.argv, m = modo === 'movel', p = await abrir({ w: m ? 390 : 1280, h: m ? 844 : 900, dpr: m ? 2 : 1, movel: m, url: `/jogos/pinball-medieval/index.html?manifest&qualidade=${q}` }), quer = n => quais.includes(n), foto = n => p.foto(`${pasta}/${modo}-f-${n}.png`);
 await p.av('localStorage.setItem("jo:pinballShow",JSON.stringify({melhor:2000000,jogos:1}))'); await p.recarregar(); const t0 = Date.now(); await dorme(500);
 for (let i = 0; i < 160 && !(await p.av('!!window.__pinball').catch(() => 0)); i++) await dorme(150); console.log('abriu em', Date.now() - t0, 'ms', [...new Set(p.erros)].slice(0, 3).join('\n').slice(0, 1500)); await dorme(1200);
 if (quer('menu')) { await p.av('document.getElementById("inicio").style.visibility="hidden"'); await foto('menu'); }

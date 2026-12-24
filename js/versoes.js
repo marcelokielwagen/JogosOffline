@@ -1,5 +1,5 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-24 16:06", "Botão Jogar corrigido: volta a abrir todos os jogos"];
+const ATUALIZADO = ["2026-12-24 16:28", "Galatic Pinball v1.9: Agora só com a mesa do espaço, sem código; os dragões viraram um jogo separado · Medieval Pinball v1.1: Jogo novo, separado do Galatic: castelo, dragões, arena e duelo em 3 rodadas, aberto desde o começo"];
 const VERSOES = {
   "nascente": ["2026-12-24 12:28", [
     ["v2.3", "O som suave de girar e assentar as peças voltou, no lugar da pedra gravada"],
@@ -83,7 +83,8 @@ const VERSOES = {
     ["v1.2", "Virou Coroa do Minhoca, sem a pintura, com 3 dicas por nível"],
     ["v1.1", "Jogo novo, então chamado Tico's Crown: joias, resgate, canhão e pintura, com 22 níveis"],
   ]],
-  "pinball-show": ["2026-12-23 18:06", [
+  "pinball-show": ["2026-12-24 16:28", [
+    ["v1.9", "Agora só com a mesa do espaço, sem código; os dragões viraram um jogo separado"],
     ["v1.8", "Mesa dos Dragões com arena e batalha, sons gravados, bola cromada, placar de fliperama e trilha nova"],
     ["v1.7", "Bola de aço que reflete a mesa, chão com reflexo, galáxia, fumaça e câmera lenta"],
     ["v1.6", "Menu por categorias e botão de voltar"],
@@ -92,6 +93,9 @@ const VERSOES = {
     ["v1.3", "Virou Galatic Pinball: mesa no espaço, missões, efeitos e música"],
     ["v1.2", "Visual neon dos anos 80"],
     ["v1.1", "Primeira versão da mesa, com 3 andares"],
+  ]],
+  "pinball-medieval": ["2026-12-24 16:28", [
+    ["v1.1", "Jogo novo, separado do Galatic: castelo, dragões, arena e duelo em 3 rodadas, aberto desde o começo"],
   ]],
   "ponte-zero": ["2026-12-23 20:47", [
     ["v2.1", "Câmera firme, ação desde o primeiro segundo, sons de guerra gravados e sem zoom no toque duplo"],
