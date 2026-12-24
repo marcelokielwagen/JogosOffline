@@ -132,7 +132,7 @@ function gerar(n){
   // origem da luz: peça de 2+ pontas mais perto do centro
   let src=0,best=1e9;
   for(let i=0;i<w*h;i++){if(pc(m[i])<2)continue;const dx=i%w-(w-1)/2,dy=(i/w|0)-(h-1)/2,q=dx*dx+dy*dy;if(q<best){best=q;src=i}}
-  const tiles=m.map((b,i)=>({b,r:0,ang:0,vel:0,l:i==src?1:0,lt:0,on:i==src}));
+  const tiles=m.map((b,i)=>({b,r:0,ang:0,vel:0,l:i==src?1:0,f:i==src?1:0,fl:0,du:0,de:-1,lt:-9,on:i==src}));
   do{tiles.forEach(t=>{t.r=(R()*4)|0;t.ang=t.r*M.PI/2})}while(calc(tiles,w,h,src).solved);
   tiles.forEach(t=>{t.r0=t.r});
   return{w,h,t0,t1,sp,src,tiles,q:m.filter(Boolean).length};
@@ -156,32 +156,44 @@ let gSw=null,AC=null,mg=null,sfx=null,amb=null,gDia=null,gNoite=null,som=true,at
 function audioInit(){
   if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
     mg=AC.createGain();mg.connect(AC.destination);sfx=AC.createGain();sfx.connect(mg);amb=AC.createGain();amb.connect(mg);
-    // eco suave (espaço) para os sons de interação
-    const dl=AC.createDelay(1),fb=AC.createGain(),wet=AC.createGain();dl.delayTime.value=.27;fb.gain.value=.33;wet.gain.value=.22;
-    sfx.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(mg);
+    // sala grande e macia: cada nota fica no ar e some devagar
+    const cv=AC.createConvolver(),sr=AC.sampleRate,L=sr*4.5|0,ir=AC.createBuffer(2,L,sr),wet=AC.createGain(),lpw=AC.createBiquadFilter();
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);let u=0;for(let i=0;i<L;i++){const k=i/L;u+=((Math.random()*2-1)-u)*(.5-.42*k);d[i]=u*Math.pow(1-k,3.2)*Math.min(1,i/(sr*.02))}}
+    cv.buffer=ir;lpw.type='lowpass';lpw.frequency.value=2600;wet.gain.value=.9;sfx.connect(cv);cv.connect(lpw);lpw.connect(wet);wet.connect(mg);
     const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;ruido=b;
     aplicaVol();
   }
-  if(AC.state=='suspended')AC.resume();
+  if(AC.state!='running')AC.resume();
   if(!atvAmb){atvAmb=true;montaAmbiente()}
 }
 function aplicaVol(){if(!AC)return;mg.gain.setTargetAtTime(som?(S.vol/100)*.9:0,AC.currentTime,.08);amb.gain.setTargetAtTime((S.amb/100),AC.currentTime,.3)}
 function osc(tipo,f,dest){const o=AC.createOscillator();o.type=tipo;o.frequency.value=f;o.connect(dest);o.start();return o}
 function ruidoFx(tipo,f,q,dest){const s=AC.createBufferSource();s.buffer=ruido;s.loop=true;const fl=AC.createBiquadFilter();fl.type=tipo;fl.frequency.value=f;fl.Q.value=q;s.connect(fl);fl.connect(dest);s.start(AC.currentTime,Math.random()*1.5);return fl}
 function lfo(f,prof,alvo){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=prof;o.connect(g);g.connect(alvo);o.start()}
+// Natureza gravada (CC0, a mesma do Nascente, montada por ferramentas/nascente/sons-natureza.py): [início, duração]. Sem o arquivo, valem os sons fabricados.
+const NAT={riacho:[.3,10],mar:[16.42,15],vento:[38.54,10],mata:[48.6,14],grilos:[62.66,6],gota0:[81.3,.34],gota1:[81.7,.21],sabia0:[81.97,3.2],sabia1:[85.23,2.9],sabia2:[88.19,2.5],sabia3:[90.75,2.5],passaro0:[93.31,1.7],passaro1:[95.07,1.6],sapo0:[109.1,2.8],sapo1:[111.96,2.6]};
+let nat=null,proxBicho=0,proxAcorde=0,nAcorde=0;
+async function abreNatureza(){
+  try{const q=await fetch('../nascente/audio/natureza.aac');if(!q.ok)return;const a=await AC.decodeAudioData(await q.arrayBuffer()),x=a.getChannelData(0),sr=a.sampleRate,g={};
+    let m=0;while(m<.28*sr&&Math.abs(x[m])<.3)m++;const at=m<.28*sr?m/sr-.05:0;   // o estalo em 0,05 s mostra o atraso de cada aparelho
+    for(const n in NAT){const i=Math.max(0,Math.round((NAT[n][0]+at)*sr)),b=AC.createBuffer(1,Math.round(NAT[n][1]*sr),sr);b.copyToChannel(x.subarray(i,i+b.length),0);g[n]=b}
+    // camas: duas leituras do mesmo trecho, uma em cada ouvido, em velocidades diferentes, para não se notar a repetição
+    const cama=(n,v,dest,vel,f,p)=>{const o=AC.createGain();v*=2.4;o.gain.value=v;o.connect(dest);lfo(f,v*p,o.gain);for(const l of[-1,1]){const s=AC.createBufferSource();s.buffer=g[n];s.loop=true;s.playbackRate.value=vel*(1+l*.03);let u=s;if(AC.createStereoPanner){u=AC.createStereoPanner();u.pan.value=l*.75;s.connect(u)}u.connect(o);s.start(0,l<0?0:g[n].duration*.47)}};
+    cama('riacho',.17,gDia,.92,.05,.3);cama('mata',.085,gDia,.97,.037,.35);cama('vento',.09,gDia,.9,.06,.5);
+    cama('mar',.2,gNoite,.86,.041,.25);cama('grilos',.032,gNoite,.95,.033,.45);cama('vento',.06,gNoite,.8,.05,.5);
+    gFab.gain.setTargetAtTime(0,AC.currentTime,2);proxBicho=AC.currentTime+6;nat=g}catch(e){}
+}
+function bicho(n,v,dest){const L=Object.keys(NAT).filter(k=>k.startsWith(n)),s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();s.buffer=nat[L[Math.random()*L.length|0]];s.playbackRate.value=.9+Math.random()*.12;g.gain.value=v;f.type='lowpass';f.frequency.value=3800;
+  s.connect(f);f.connect(g);let u=g;if(AC.createStereoPanner){u=AC.createStereoPanner();u.pan.value=Math.random()*1.6-.8;g.connect(u)}u.connect(dest);u.connect(sfx);s.start()}
+// acordes longos que respiram: entram em 5 s, somem em 9 s e se misturam com o seguinte
+const ACORDES=[[146.83,220,293.66,440],[130.81,196,329.63,392],[174.61,220,261.63,392],[146.83,196,293.66,369.99]];
+function acorde(t){const n=ACORDES[nAcorde++%4];n.forEach((f,i)=>{for(const d of[-1,1]){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*(1+d*.0016);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.017/(1+i*.3),t+5+i*.6);g.gain.setTargetAtTime(0,t+8+i*.4,2.6);o.connect(g);g.connect(amb);g.connect(cAc);o.start(t);o.stop(t+24)}})}
+let gFab=null,cAc=null;
 function montaAmbiente(){
   gDia=AC.createGain();gDia.gain.value=0;gDia.connect(amb);gNoite=AC.createGain();gNoite.gain.value=0;gNoite.connect(amb);
-  // DIA — brisa nas folhas
-  const v=AC.createGain();v.gain.value=.05;v.connect(gDia);ruidoFx('bandpass',520,.6,v);lfo(.07,.03,v.gain);
-  const v2=AC.createGain();v2.gain.value=.02;v2.connect(gDia);ruidoFx('highpass',2600,.4,v2);lfo(.11,.015,v2.gain);
-  // DIA — pad cristalino (Dó add9 em senos com leve tremolo)
-  [523.25,659.25,783.99,1174.66,1318.5].forEach((f,i)=>{const g=AC.createGain();g.gain.value=.011;g.connect(gDia);const o=osc('sine',f*(1+(i-2)*.0006),g);lfo(.05+i*.013,.006,g.gain)});
-  // NOITE — água calma
-  const w=AC.createGain();w.gain.value=.04;w.connect(gNoite);ruidoFx('bandpass',900,1.4,w);lfo(.23,.02,w.gain);
-  const w2=AC.createGain();w2.gain.value=.025;w2.connect(gNoite);ruidoFx('lowpass',300,.7,w2);lfo(.09,.012,w2.gain);
-  // NOITE — pad quente (Ré maj7), triângulo filtrado
-  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;lp.connect(gNoite);
-  [146.83,220,293.66,369.99].forEach((f,i)=>{const g=AC.createGain();g.gain.value=.03;g.connect(lp);osc('triangle',f*(1+(i-1.5)*.0008),g);lfo(.04+i*.011,.012,g.gain)});
+  gFab=AC.createGain();gFab.connect(amb);cAc=AC.createGain();cAc.gain.value=.5;cAc.connect(sfx);
+  const v=AC.createGain();v.gain.value=.035;v.connect(gFab);ruidoFx('lowpass',420,.5,v);lfo(.07,.02,v.gain);   // brisa fabricada, só até a gravação abrir
+  proxAcorde=AC.currentTime+.5;abreNatureza();
   // QUASE LÁ — pad que cresce quando faltam poucas peças (só senos)
   gSw=AC.createGain();gSw.gain.value=0;gSw.connect(amb);
   [293.66,440,587.33,880,1174.66].forEach((f,i)=>{const g=AC.createGain();g.gain.value=.03/(1+i*.35);g.connect(gSw);osc('sine',f*(1+(i-2)*.0007),g);lfo(.3+i*.07,.006,g.gain)});
@@ -190,9 +202,9 @@ function montaAmbiente(){
 // eventos esporádicos: pássaros (dia), grilos e crepitar (noite)
 function agenda(){
   if(!AC||AC.state!='running'||!som)return;const t=AC.currentTime,k=tAud;
-  if(k<.7&&Math.random()<.16*(1-k))passaro(t);
-  if(k>.3&&Math.random()<.22*k)grilo(t);
-  if(k>.25&&Math.random()<.7*k)for(let i=0,n=1+(Math.random()*3|0);i<n;i++)estalo(t+Math.random()*.25);
+  if(t>=proxAcorde){proxAcorde=t+13;acorde(t)}
+  if(!nat){if(k<.7&&Math.random()<.05*(1-k))passaro(t);return}
+  if(t>=proxBicho){proxBicho=t+11+Math.random()*16;if(k<.5)bicho(Math.random()<.6?'sabia':'passaro',.05,gDia);else if(Math.random()<.5)bicho('sapo',.035,gNoite);else bicho('gota',.07,gNoite)}
 }
 function passaro(t){
   const f0=2300+Math.random()*1400,n=2+(Math.random()*3|0),dest=sfx;
@@ -225,28 +237,29 @@ const PENT=[0,2,4,7,9],nota=i=>261.63*M.pow(2,(PENT[i%5]+12*((i/5)|0))/12);
 // giro: toque de madeira/cerâmica (ruído curto + corpo senoidal), mais grave ao entardecer
 function somGiro(){
   if(!AC||!som)return;const t=AC.currentTime,f=(300+M.random()*70)*(1-.25*tAud);
-  const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=ruido;fl.type='bandpass';fl.frequency.value=f*4;fl.Q.value=2;
-  g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);s.connect(fl);fl.connect(g);g.connect(sfx);s.start(t,Math.random(),.08);
-  tom(f,.16,.12,'sine');tom(f*1.5,.09,.04,'sine');
+  const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=ruido;fl.type='bandpass';fl.frequency.value=f*2.4;fl.Q.value=1.2;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.05,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.08);s.connect(fl);fl.connect(g);g.connect(sfx);s.start(t,Math.random(),.08);
+  tom(f*.8,.26,.06,'sine');
 }
-// conexão: nota de pentatônica; dia = sino de vento cristalino, noite = piano elétrico quente
-function somNota(i){
-  const f=nota(i);
-  if(tAud<.5){tom(f*2,2.2,.07,'sine');tom(f*5.04,.9,.018,'sine');tom(f*2,2.2,.03,'sine',.27)}
-  else{tom(f,1.8,.09,'triangle');tom(f*2,1,.03,'sine');tom(f*4.02,.35,.015,'sine')}
+// a luz passando: notas macias de uma escala sem tensão, que passeiam para cima e para baixo; a flor ou lanterna soa mais longa
+let passeio=4,ultNota=0;
+function somLuz(ponta){
+  if(!AC||!som)return;const t=AC.currentTime;if(!ponta&&t-ultNota<.24)return;ultNota=t;
+  passeio=clamp(passeio+[-2,-1,1,1,2][M.random()*5|0],0,9);const f=nota(passeio)*(tAud<.5?1:.5);
+  macia(f,ponta?5:3,ponta?.05:.028);if(ponta){macia(f*1.5,4.5,.018,.12);macia(f*2,3.5,.012,.05);if(nat)bicho('gota',.045,sfx)}
 }
+function macia(f,dur,vol,atraso){const t=AC.currentTime+(atraso||0);for(const[m,a]of[[1,1],[2.001,.22],[3.01,.05]]){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol*a,t+.07);g.gain.setTargetAtTime(0,t+.07,dur/(4+m));o.connect(g);g.connect(sfx);o.start(t);o.stop(t+dur*1.6)}}
 // tigela tibetana ao completar: parciais inarmônicos com batimento lento
 function somFim(){
   if(!AC||!som)return;
-  [[196,1],[392.7,.8],[540,.5],[1058,.25]].forEach(([f,a],i)=>{tom(f,9,.11*a,'sine',i*.04);tom(f*1.004,9,.07*a,'sine',i*.04)});
-  [261.63,329.63,392,523.25].forEach((f,i)=>{tom(f,6,.045,'sine',.9+i*.22);tom(f*2.003,4,.012,'sine',.9+i*.22)});
+  for(const[f,a]of[[146.83,.075],[293.7,.05],[441.2,.026],[587.9,.014]]){macia(f,11,a);macia(f*1.003,11,a*.7,.05)}
+  [293.66,369.99,440,587.33].forEach((f,i)=>macia(f,7,.03,1+i*.55));
 }
 
 // onda de notas que sobe junto com a onda de luz ao completar
 function somBrilho(md){
-  if(!AC||!som)return;const dur=md*.111+.4;
-  for(let j=0;j<12;j++){const f=nota(5+j),at=.25+j*dur/12;
-    if(tAud<.5){tom(f,2.6,.034,'sine',at);tom(f*2,1.4,.012,'sine',at+.012)}else{tom(f*.5,2.6,.045,'triangle',at);tom(f,1.2,.015,'sine',at+.012)}}
+  if(!AC||!som)return;const dur=M.max(3,md*.154+.6);
+  for(let j=0;j<8;j++)macia(nota(3+j%7)*(tAud<.5?1:.5),4,.016,.6+j*dur/8);
 }
 
 // ============================================================
@@ -310,7 +323,7 @@ function particulas(tm,dt,tc){
 }
 
 function folha(x,y,t,tl,tm,idx){   // flor (dia) ⇄ lanterna de papel (crepúsculo) — mesma peça, mistura por tl
-  const l=t.l,fl=flick(tm,idx*1.7),r=sz*.2;
+  const l=t.fl,fl=flick(tm,idx*1.7),r=sz*.2;
   if(tl<.99){ // flor
     const a=1-tl,n=6;ctx.save();ctx.translate(x,y);ctx.rotate(tm*.05+idx);
     for(let k=0;k<n;k++){ctx.save();ctx.rotate(k*TAU/n);const L=r*(.55+.65*l);
@@ -341,26 +354,36 @@ function origem(x,y,tl,tm,idx){    // pérola de luz (dia) ⇄ chama de candeia 
   ctx.fillStyle=rgb([255,255,235],.9);ctx.beginPath();ctx.arc(0,r*.1,r*.42*(1-.25*tl),0,TAU);ctx.fill();
   ctx.restore();
 }
+// mancha de luz redonda e sem borda, pronta em imagem (leve para o celular): [dia, entardecer]
+const HALO=[[255,206,92],[255,166,78]].map(c=>{const k=document.createElement('canvas');k.width=k.height=96;const x=k.getContext('2d'),g=x.createRadialGradient(48,48,0,48,48,48);
+  for(let j=0;j<=12;j++){const r=j/12;g.addColorStop(r,rgb(c,M.max(0,(M.exp(-4*r*r)-.0183)/.9817)))}x.fillStyle=g;x.fillRect(0,0,96,96);return k});
+function halo(x,y,tl,a){const R=sz*.62;for(let j=0;j<2;j++){const f=a*(j?tl:1-tl);if(f>.004){ctx.globalAlpha=M.min(1,f);ctx.drawImage(HALO[j],x-R,y-R,R*2,R*2)}}ctx.globalAlpha=1}
 function peca(t,i,tc,tm){
   if(!t.b)return;
   const gx=i%G.w,gy=i/G.w|0,x=ox+(gx+.5)*sz,y=oy+(gy+.5)*sz,tl=clamp(tc+(gx/M.max(1,G.w-1)-.5)*G.sp,0,1),l=t.l,lw=sz*.11;
   ctx.save();ctx.translate(x,y);ctx.rotate(t.ang);ctx.lineCap='round';ctx.lineJoin='round';
   const arms=()=>{ctx.beginPath();for(let k=0;k<4;k++)if(t.b&D[k][0]){ctx.moveTo(0,0);ctx.lineTo(D[k][1]*sz/2,D[k][2]*sz/2)}};
+  // trecho já alcançado pela luz: da ponta de entrada ao centro, depois do centro às outras pontas
+  const F=t.f,en=t.de,luz=()=>{ctx.beginPath();for(let k=0;k<4;k++)if(t.b&D[k][0]){const X=D[k][1]*sz/2,Y=D[k][2]*sz/2;
+    if(k==en){const q=1-M.min(1,F*2);ctx.moveTo(X,Y);ctx.lineTo(X*q,Y*q)}else{const q=en<0?F:F*2-1;if(q>0){ctx.moveTo(0,0);ctx.lineTo(X*q,Y*q)}}}};
   arms();ctx.strokeStyle=rgb(mix(P.linD,P.linN,tl),.9);ctx.lineWidth=lw;ctx.stroke();            // contorno sutil (apagada)
   if(l>.01){
-    const fl=flick(tm,i)*(.6+.4*tl)+(1-tl)*.4,glo=mix(P.gloD,P.gloN,tl),viv=mix(mix(P.vivD,[150,208,164],sm(.15,.65,tc)),P.vivN,sm(.35,.85,tl));
-    const ga=.12+.88*tl;   // de dia o halo é só um sopro; ao entardecer vira luz de verdade
-    ctx.globalCompositeOperation=tl>.4?'lighter':'source-over';ctx.strokeStyle=rgb(glo,.05*ga*l*fl);ctx.lineWidth=sz*.4;arms();ctx.stroke();
-    ctx.strokeStyle=rgb(glo,.11*ga*l*fl);ctx.lineWidth=sz*.24;ctx.stroke();ctx.globalCompositeOperation='source-over';
-    ctx.strokeStyle=rgb(viv,l);ctx.lineWidth=lw*1.05;arms();ctx.stroke();
+    const fl=flick(tm,i)*(.6+.4*tl)+(1-tl)*.4,viv=mix(mix(P.vivD,[150,208,164],sm(.15,.65,tc)),P.vivN,sm(.35,.85,tl));
+    // luz macia ao longo do caminho (sem quadrados) e um brilho a mais enquanto a peça acende
+    const ac=t.on?4*l*(1-l):0,bz=(.07+.1*tl)*l*fl+.18*ac;
+    if(tl>.4)ctx.globalCompositeOperation='lighter';const q=h=>clamp((F-h)*3+.15,0,1);halo(0,0,tl,bz*q(.4));
+    for(let k=0;k<4;k++)if(t.b&D[k][0]){const e=k==en,X=D[k][1]*sz,Y=D[k][2]*sz;halo(X*.25,Y*.25,tl,bz*q(e?.15:.65));halo(X*.5,Y*.5,tl,bz*.5*q(e?0:.9));
+      if(F<1){const u=e?(F<.5?.5-F:-1):(en<0?F/2:F-.5);if(u>=0)halo(X*u,Y*u,tl,.34*M.min(1,l*6))}}   // a cabeça da luz, um pouco mais clara
+    ctx.globalCompositeOperation='source-over';
+    ctx.strokeStyle=rgb(viv,M.min(1,l*3));ctx.lineWidth=lw*1.05;luz();ctx.stroke();
     if(tl>.3){ctx.strokeStyle=rgb([255,238,196],l*.35*tl);ctx.lineWidth=lw*.4;ctx.stroke()}
     const pu=pulsoT(info.dep[i])+.15*wn,sh=ant*(.5+.5*M.sin(tm*3.6-info.dep[i]*.8));   // onda de vitória / cintilar do quase lá
-    if(pu>.01||sh>.01){ctx.globalCompositeOperation='lighter';ctx.strokeStyle=rgb(mix([255,248,214],[255,200,120],tl),clamp((.4*pu+.25*sh)*l,0,.6));ctx.lineWidth=lw*(1.3+1.8*pu);arms();ctx.stroke();ctx.globalCompositeOperation='source-over'}
+    if(pu>.01||sh>.01){ctx.globalCompositeOperation='lighter';ctx.strokeStyle=rgb(mix([255,248,214],[255,200,120],tl),clamp((.2*pu+.18*sh)*l,0,.32));ctx.lineWidth=lw*(1.15+.5*pu);luz();ctx.stroke();ctx.globalCompositeOperation='source-over'}
   }
   ctx.restore();
   if(i==G.src)origem(x,y,tl,tm,i);else if(pc(t.b)==1)folha(x,y,t,tl,tm,i);
   const pu=pulsoT(info.dep[i])+.12*wn+.22*ant*(.5+.5*M.sin(tm*3.6-info.dep[i]*.8));
-  if(pu>.03&&t.l>.3){ctx.globalCompositeOperation='lighter';brilho(x,y,sz*(.5+.4*M.min(1,pu)),mix([255,236,176],P.gloN,tl),clamp(.26*pu,0,.4));ctx.globalCompositeOperation='source-over'}
+  if(pu>.03&&t.l>.3){ctx.globalCompositeOperation='lighter';brilho(x,y,sz*(.5+.4*M.min(1,pu)),mix([255,236,176],P.gloN,tl),clamp(.18*pu,0,.26));ctx.globalCompositeOperation='source-over'}
 }
 
 // ============================================================
@@ -370,12 +393,12 @@ let S={n:0,auto:true,som:true,vol:70,amb:60,done:[]};
 try{const o=JSON.parse(localStorage.getItem('luzzen.v1'));if(o&&typeof o=='object')S=Object.assign(S,o)}catch(e){}
 S.n=clamp(S.n|0,0,LV.length-1);S.done=Array.isArray(S.done)?[...new Set(S.done.filter(x=>Number.isInteger(x)&&x>=0&&x<LV.length))]:[];S.vol=clamp(+S.vol||0,0,100);S.amb=clamp(+S.amb||0,0,100);som=S.som!==false;
 const salvar=()=>{try{localStorage.setItem('luzzen.v1',JSON.stringify({n:S.n,auto:S.auto,som,vol:S.vol,amb:S.amb,done:S.done}))}catch(e){}};
-let fade=0,info,tc=LV[S.n][2],litS=0,tm=0,won=false,wonAt=0,tNext=0,tMsg=0;
+let fade=0,ven=0,info,tc=LV[S.n][2],litS=0,tm=0,won=false,wonAt=0,tNext=0,tMsg=0;
 
 function carregar(n){
-  S.n=n;salvar();fade=1;G=gerar(n);won=false;litS=0;ant=0;wn=0;wv=-1;fx.length=0;clearTimeout(tNext);
+  S.n=n;salvar();fade=1;G=gerar(n);won=false;ven=0;litS=0;ant=0;wn=0;wv=-1;fx.length=0;clearTimeout(tNext);
   $('nx').classList.remove('on');$('msg').classList.remove('on');
-  G.tiles.forEach(t=>t.on=false);G.tiles[G.src].on=true;
+  G.tiles.forEach(t=>t.on=false);G.tiles[G.src].on=true;G.tiles[G.src].f=1;
   info=calc(G.tiles,G.w,G.h,G.src);layout();pintaTexto();
   G.tiles.forEach((t,i)=>{if(i!=G.src){t.l=0}});marcar(false);
 }
@@ -385,32 +408,38 @@ function pintaTexto(){
 }
 // atualiza quem está aceso; peças recém-alcançadas acendem em onda a partir da origem
 function marcar(som_){
-  const antes=info?info.n:0;info=calc(G.tiles,G.w,G.h,G.src);const now=tm;
-  G.tiles.forEach((t,i)=>{const r=info.dep[i]>=0;if(r&&!t.on)t.lt=now+info.dep[i]*.09;t.on=r});
-  if(som_&&info.n>antes&&!info.solved)somNota(clamp(((info.n/G.q)*9)|0,0,9));
-  if(info.solved&&!won)vencer();
+  info=calc(G.tiles,G.w,G.h,G.src);const T=G.tiles,dep=info.dep,mk=T.map(t=>rotm(t.b,t.r)),novas=[];
+  T.forEach((t,i)=>{if(dep[i]<0)t.on=false;else if(!t.on)novas.push(i)});
+  novas.sort((a,b)=>dep[a]-dep[b]);let fim=tm;
+  // passo calmo; em caminhos longos anda um pouco mais rápido, para não passar de uns 4 segundos
+  const passo=novas.length?M.min(.27,4/(dep[novas[novas.length-1]]-dep[novas[0]]+1)):0;
+  for(const i of novas){const t=T[i];t.on=true;t.lt=tm;t.du=passo;t.soa=som_;if(t.l<.05)t.f=0;t.de=-1;
+    for(let k=0;k<4;k++){const x=i%G.w+D[k][1],y=(i/G.w|0)+D[k][2],j=y*G.w+x;if(mk[i]&D[k][0]&&x>=0&&y>=0&&x<G.w&&y<G.h&&mk[j]&opp(D[k][0])&&dep[j]==dep[i]-1){t.de=(k-t.r)&3;t.lt=M.max(tm,T[j].lt+T[j].du);break}}
+  }
+  T.forEach(t=>{if(t.on)fim=M.max(fim,t.lt+t.du)});
+  if(info.solved&&!won&&!ven)ven=fim+.7;else if(!info.solved)ven=0;   // a festa espera a luz chegar ao fim do caminho
 }
 function vencer(){
-  won=true;wonAt=tm;somFim();somBrilho(M.max(...info.dep));explosao();if(!S.done.includes(S.n))S.done.push(S.n);salvar();
+  ven=0;won=true;wonAt=tm;somFim();somBrilho(M.max(...info.dep));explosao();if(!S.done.includes(S.n))S.done.push(S.n);salvar();
   const m=$('msg');m.textContent=FIM[(M.random()*FIM.length)|0];setTimeout(()=>m.classList.add('on'),900);
   if(S.n<LV.length-1||true){setTimeout(()=>$('nx').classList.add('on'),2600)}
-  if(S.auto)tNext=setTimeout(proxima,9000);
+  if(S.auto)tNext=setTimeout(proxima,13000);
 }
 function explosao(){   // explosão de luz saindo da origem
   const sx=ox+(G.src%G.w+.5)*sz,sy=oy+((G.src/G.w|0)+.5)*sz;
-  for(let i=0;i<70;i++){const a=M.random()*TAU,v=60+M.random()*240;faisca(sx,sy,M.cos(a)*v,M.sin(a)*v,1.6+M.random()*1.8,1.4+M.random()*2.4,0)}
+  for(let i=0;i<34;i++){const a=M.random()*TAU,v=30+M.random()*120;faisca(sx,sy,M.cos(a)*v,M.sin(a)*v,1.6+M.random()*1.8,1.4+M.random()*2.4,0)}
   G.tiles.forEach(t=>{t.sp=false});
 }
 function proxima(){clearTimeout(tNext);carregar(S.n+1<LV.length?S.n+1:0)}
 
 cv.addEventListener('pointerdown',e=>{
-  audioInit();if(won||!G)return;
+  audioInit();if(won||ven||!G)return;
   const gx=M.floor((e.clientX-ox)/sz),gy=M.floor((e.clientY-oy)/sz);
   if(gx<0||gy<0||gx>=G.w||gy>=G.h)return;
   const t=G.tiles[gy*G.w+gx];if(t.b==15||!t.b)return;
   t.r++;somGiro();marcar(true);
 });
-$('br').onclick=()=>{audioInit();clearTimeout(tNext);won=false;$('nx').classList.remove('on');$('msg').classList.remove('on');G.tiles.forEach(t=>{t.r=t.r0});marcar(false)};
+$('br').onclick=()=>{audioInit();clearTimeout(tNext);won=false;ven=0;$('nx').classList.remove('on');$('msg').classList.remove('on');G.tiles.forEach(t=>{t.r=t.r0});marcar(false)};
 $('nx').onclick=proxima;
 $('ba').onclick=e=>{S.auto=!S.auto;e.currentTarget.setAttribute('aria-pressed',S.auto);if(won){clearTimeout(tNext);if(S.auto)tNext=setTimeout(proxima,5000)}salvar()};
 $('bm').onclick=e=>{audioInit();som=!som;e.currentTarget.setAttribute('aria-pressed',som);aplicaVol();salvar()};
@@ -452,14 +481,14 @@ function efeitos(dt){
   const cor=mix([214,170,92],[240,180,100],tc),k=tm-wonAt,sx=ox+(G.src%G.w+.5)*sz,sy=oy+((G.src/G.w|0)+.5)*sz,cx=ox+G.w*sz/2,cy=oy+G.h*sz/2;
   if(won){
     ctx.globalCompositeOperation='lighter';
-    if(k<2.4)brilho(sx,sy,M.hypot(W,H)*(.3+.55*k/2.4),cor,.24*M.exp(-k*1.7));            // clarão
+    if(k<2.4)brilho(sx,sy,M.hypot(W,H)*(.3+.55*k/2.4),cor,.13*M.exp(-k*1.1));            // clarão
     const ra=sm(0,1.5,k)*(.018+.04*M.exp(-k*.5))*(.85+.15*M.sin(tm*1.7));                                     // raios giratórios
     if(ra>.01){const R=M.hypot(W,H)*.62,g=ctx.createLinearGradient(0,0,R,0);g.addColorStop(0,rgb(cor,ra));g.addColorStop(1,rgb(cor,0));
       ctx.save();ctx.translate(cx,cy);ctx.rotate(tm*.045);ctx.fillStyle=g;ctx.beginPath();
       for(let j=0;j<14;j++){const a=j*TAU/14,c=M.cos(a),s=M.sin(a),w=R*.05;ctx.moveTo(0,0);ctx.lineTo(c*R-s*w,s*R+c*w);ctx.lineTo(c*R+s*w,s*R-c*w)}
       ctx.fill();ctx.restore()}
     for(let j=0;j<4;j++){const q=k-j*.55;if(q<0||q>4.8)continue;const f=1-q/4.8,r=q*sz*2.5;           // ondas de luz
-      ctx.strokeStyle=rgb(cor,.3*f*f);ctx.lineWidth=2+5*f;ctx.beginPath();ctx.arc(sx,sy,r,0,TAU);ctx.stroke();
+      ctx.strokeStyle=rgb(cor,.17*f*f);ctx.lineWidth=2+5*f;ctx.beginPath();ctx.arc(sx,sy,r,0,TAU);ctx.stroke();
       ctx.strokeStyle=rgb(cor,.08*f*f);ctx.lineWidth=16*f+4;ctx.stroke()}
     ctx.globalCompositeOperation='source-over';
     // luz nas bordas da tela, como um abraço quente
@@ -469,7 +498,7 @@ function efeitos(dt){
     G.tiles.forEach((t,i)=>{if(!t.sp&&info.dep[i]>=0&&wv>=info.dep[i]){t.sp=true;const x=ox+(i%G.w+.5)*sz,y=oy+((i/G.w|0)+.5)*sz;
       for(let n=0;n<3;n++){const a=M.random()*TAU,v=25+M.random()*70;faisca(x,y,M.cos(a)*v,M.sin(a)*v-20,1.2+M.random()*1.2,1.2+M.random()*1.8,0)}}});
     // chuva contínua e suave de pétalas / brasas subindo
-    sobra+=dt*(k<3?34:11);
+    sobra+=dt*(k<3?16:9);
     while(sobra>=1){sobra--;const i=(M.random()*G.tiles.length)|0,x=ox+(i%G.w+M.random())*sz,y=oy+((i/G.w|0)+M.random())*sz,d=tc<.5;
       if(d&&M.random()<.5)faisca(x,y-sz,(M.random()-.5)*20,14+M.random()*22,4+M.random()*3,2.6+M.random()*2.4,1);
       else if(!d&&M.random()<.5)faisca(x,y,(M.random()-.5)*14,-(14+M.random()*34),3.4+M.random()*3,1.6+M.random()*2,2);
@@ -496,12 +525,14 @@ function frame(ts){
   let sum=0;
   for(const t of G.tiles){
     const al=t.r*M.PI/2;for(let k=0;k<3;k++){t.vel+=((al-t.ang)*110-t.vel*10.5)*dt/3;t.ang+=t.vel*dt/3}
-    if(t.on&&tm>=t.lt)t.l+=(1-t.l)*M.min(1,dt*3.2);else if(!t.on)t.l-=t.l*M.min(1,dt*7);
+    if(t.on&&tm>=t.lt){const f0=t.f;t.f=t.du?M.min(1,t.f+dt/t.du):1;t.l+=(1-t.l)*M.min(1,dt*2.2);
+      if(f0<.5&&t.f>=.5&&t.soa)somLuz(pc(t.b)==1);if(t.f>=.5)t.fl+=(1-t.fl)*M.min(1,dt*1.5)}
+    else if(!t.on){t.l-=t.l*M.min(1,dt*2.6);t.fl-=t.fl*M.min(1,dt*2.2);if(t.l<.02)t.f=0}
     sum+=t.l;
   }
-  litS=sum/G.q;
+  litS=sum/G.q;if(ven&&tm>=ven)vencer();
   ant+=((won?0:clamp(1-(info.dang-2)/8,0,1)*sm(.12,.35,litS))-ant)*M.min(1,dt*2);
-  wn+=((won?1:0)-wn)*M.min(1,dt*(won?.9:3));wv=won?(tm-wonAt)*9:-1;audioAnt(ant);
+  wn+=((won?1:0)-wn)*M.min(1,dt*(won?.9:3));wv=won?(tm-wonAt)*6.5:-1;audioAnt(ant);
   const alvo=G.t0+(G.t1-G.t0)*litS;tc+=(alvo-tc)*M.min(1,dt*1.3);
   audioCena(tc);const dk=sm(.15,.65,tc)>.5;if(document.body.classList.contains('dk')!=dk){document.body.classList.toggle('dk',dk)}
   fundo(tc,tm,litS);particulas(tm,dt,tc);
@@ -511,8 +542,8 @@ function frame(ts){
   requestAnimationFrame(frame);
 }
 carregar(S.n);resize();requestAnimationFrame(frame);
-if(location.hostname=='localhost'||location.hostname=='127.0.0.1')window.__lz={get info(){return info},G:()=>G,resolver(){G.tiles.forEach(t=>{t.r=(t.r+3&~3)});marcar(true)},ir:carregar,tc:()=>tc};
+if(location.hostname=='localhost'||location.hostname=='127.0.0.1')window.__lz={get info(){return info},G:()=>G,resolver(){G.tiles.forEach(t=>{t.r=(t.r+3&~3)});marcar(true)},ir:carregar,tc:()=>tc,audio:()=>({AC,mg,nat:!!nat}),ven:()=>ven};
 </script>
-<script src="../../js/versao.js" data-v="4"></script>
+<script src="../../js/versao.js" data-v="5"></script>
 </body>
 </html>
