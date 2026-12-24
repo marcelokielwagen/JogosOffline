@@ -77,9 +77,17 @@ vec3 rosto(vec3 c,vec3 b,float ax){
 }
 vec3 pintaPele(vec3 b){
   vec3 c=c_pele*(.96+.08*n3(b*9.));float ax=abs(b.x);gRug=.56;gDobra=0.;
-  if(b.y>1.5&&ax<.16)return rosto(c,b,ax);
+  if(b.y>(uMac>2.5?1.548:1.5)&&ax<.16)return rosto(c,b,ax);
   float t=(ax-uOm)*.848-(b.y-1.43)*.53;
   if(uMac>.5){float corte=uMac>1.5?.50:.16,barra=uMac>1.5?.13:.62;float d=(ax>.16&&(b.y>1.10||ax>.32))?t-corte:barra-b.y;float k=bd(0.,d);
+    if(uMac>2.5){ // neoprene: painel colorido no peito e nas mangas, recorte curvo claro, costura fina
+      vec3 z=c_macacao*(.94+.10*n3(b*60.));float br=smoothstep(.16,.19,ax)*step(1.05,b.y),on=1.235+.55*ax*ax*4.-.05*smoothstep(0.,.1,b.z);
+      float pt=max(bd(0.,on-b.y)*(1.-br),br*bd(0.,t-.23));z=mix(z,c_camisa,pt);
+      z=mix(z,c_detalhe,max(bd(.008,abs(b.y-on))*(1.-br),br*bd(.007,abs(t-.23))));
+      float pa=.118+.018*sin(b.y*5.+.4);z=mix(z,c_camisa,bd(.009,abs(ax-pa-.012))*step(b.y,.80)*step(.17,b.y));
+      z*=1.-.35*bd(.0016,abs(b.y-1.035-.25*ax*ax))*step(ax,.2);z=mix(z,c_macacao*.7,bd(.012,abs(t-corte+.012))*step(.2,ax)+bd(.012,abs(b.y-barra-.012))*step(b.y,.5));
+      float gl=length((b-vec3(0.,1.535,.012))/vec3(.078,.075,.088));z=mix(z,c_macacao*.85,bd(1.22,gl));
+      float gola=ax<.13?bd(0.,b.y-1.530+.22*b.z):1.;c=mix(c,z,k*gola);gRug=mix(gRug,.38,k);gDobra=k*.55;return c;}
     vec3 r=c_macacao;r=mix(r,c_detalhe,bd(.011,abs(ax-.125-.02*sin(b.y*7.)))*step(b.y,1.40)*step(.2,b.y));r=mix(r,c_camisa,smoothstep(1.28,1.285,b.y)*step(t,corte));
     c=mix(c,r,k);gRug=mix(gRug,.42,k);gDobra=k*.35;}
   if(uMeia>0.&&b.y<uMeia){c=mix(c_meia,c_camisa,bd(.008,abs(b.y-uMeia+.03)));gRug=.92;}
@@ -108,7 +116,7 @@ vec3 pintaAtleta(){
 float dobra(vec3 b){return (n3(b*vec3(26.,9.,26.))+.5*n3(b*vec3(52.,20.,52.)+7.))*.0042*gDobra;}`;
 function material(o) {
   const m = new THREE.MeshStandardMaterial({ roughness: .7, metalness: 0, envMapIntensity: .9, side: THREE.DoubleSide, shadowSide: THREE.FrontSide });
-  const U = { uNum: { value: texNumero(o.numero ?? '', o.nome) }, uPisca: { value: 0 }, uMac: { value: o.macacao === 'longo' ? 2 : o.macacao === 'curto' ? 1 : 0 }, uMeia: { value: o.roupa.includes('tenis') ? (o.meia ?? .2) : 0 }, uTemCab: { value: o.cabelo || o.chapeu ? 1 : 0 }, uLabio: { value: o.sexo === 'ela' ? 1 : .35 }, uOm: { value: BASE[o.sexo][O.bracoE][0] }, uBrilho: { value: new THREE.Color(0) }, uManga: { value: o.roupa.includes('moletom') ? .505 : o.roupa.includes('camisa') ? .160 : 0 }, uBarra: { value: o.roupa.includes('calca') ? .08 : o.sexo === 'ela' ? .70 : .625 } };
+  const U = { uNum: { value: texNumero(o.numero ?? '', o.nome) }, uPisca: { value: 0 }, uMac: { value: o.macacao === 'surf' ? 3 : o.macacao === 'longo' ? 2 : o.macacao === 'curto' ? 1 : 0 }, uMeia: { value: o.roupa.includes('tenis') ? (o.meia ?? .2) : 0 }, uTemCab: { value: o.cabelo || o.chapeu ? 1 : 0 }, uLabio: { value: o.sexo === 'ela' ? 1 : .35 }, uOm: { value: BASE[o.sexo][O.bracoE][0] }, uBrilho: { value: new THREE.Color(0) }, uManga: { value: o.roupa.includes('moletom') ? .505 : o.roupa.includes('camisa') ? .160 : 0 }, uBarra: { value: o.roupa.includes('calca') ? .08 : o.sexo === 'ela' ? .70 : .625 } };
   for (const k in CORES) U['c_' + k] = { value: new THREE.Color((o.cores || {})[k] || CORES[k]) };
   m.userData.u = U;
   m.onBeforeCompile = s => {
@@ -122,7 +130,7 @@ function material(o) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {float f=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);if(vPa<.5)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.42,.28)*(.05+.22*f*f);totalEmissiveRadiance+=uBrilho*(.25+f*f*1.6);}`);
   };
-  m.customProgramCacheKey = () => 'atleta1'; return m;
+  m.customProgramCacheKey = () => 'atleta2'; return m;
 }
 
 // ---------- posturas ----------
@@ -166,7 +174,7 @@ export const ciclos = {
 // direção de um osso para o lado l (0 = esquerda, 1 = direita)
 const lado = (p, k, l) => { const d = p[k + 'ED'[l]]; if (d) return d; const s = p[k] || P0[k]; return l ? [-s[0], s[1], s[2]] : s; };
 const e1 = new THREE.Euler(), v1 = V(), v2 = V(), v3 = V(), q1 = Q(), q2 = Q(), q3 = Q(), m1 = new THREE.Matrix4(), BRACO = [V(DA[0], DA[1], 0), V(-DA[0], DA[1], 0)], CAMPOS = ['y', 'x', 'z', 'solo', 'sobe'];
-const giro = (q, e, k = 1) => q.setFromEuler(e1.set(e[0] * k, e[1] * k, e[2] * k, 'XYZ'));
+const QP = [Q(), Q(), Q()], giro = (q, e, k = 1) => q.setFromEuler(e1.set(e[0] * k, e[1] * k, e[2] * k, 'XYZ'));
 
 // ---------- corpo com peso ----------
 // Cada osso persegue a postura como uma mola: o quadril puxa, o tronco acompanha e a mão chega por último, passando um pouco do ponto.
@@ -247,7 +255,7 @@ export class Atleta {
       for (const J of [13, 16]) { m1.copy(o[0].matrix); for (let k = J; k < J + 3; k++) { o[k].updateMatrix(); m1.multiply(o[k].matrix); } for (const z of [-.07, .16]) mn = Math.min(mn, v1.set(0, -.085, z).applyMatrix4(m1).y); }
       o[0].position.y += (s.sobe - mn) * s.solo;
     }
-    if (this.ik.E) this.resolvePe(0, this.ik.E, this.ik.jE); if (this.ik.D) this.resolvePe(1, this.ik.D, this.ik.jD);
+    const kp = this.ik.k ?? 1; for (const [l, J, al, jo] of [[0, 13, this.ik.E, this.ik.jE], [1, 16, this.ik.D, this.ik.jD]]) if (al) { if (kp < 1) for (let i = 0; i < 3; i++) QP[i].copy(o[J + i].quaternion); this.resolvePe(l, al, jo); if (kp < 1) for (let i = 0; i < 3; i++) o[J + i].quaternion.slerpQuaternions(QP[i], q1.copy(o[J + i].quaternion), kp); }   // ik.k = quanto os pés já estão presos na prancha
     if (dt > 0) { // rabo de cavalo com peso e balanço
       this.raiz.getWorldPosition(v1); v2.copy(v1).sub(this.ant); this.ant.copy(v1); if (v2.lengthSq() > 4) v2.set(0, 0, 0); this.raiz.getWorldQuaternion(q1).invert(); v2.applyQuaternion(q1).divideScalar(dt); this.pesa(v2, dt);
       const r = this.rb, inc = 2 * (s.q[0].x + s.q[1].x + s.q[2].x + s.q[3].x), f1 = clamp(v2.z * .10 + Math.max(0, -v2.y) * .22 - inc * .7, -.6, 1.6), f2 = clamp(-v2.x * .12, -.9, .9), k = Math.min(dt, .033);

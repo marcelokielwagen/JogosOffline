@@ -6,7 +6,7 @@ import { Audio3 as S } from '../motor/audio.js';
 import { forma, rugas, pesoRugas } from '../motor/onda.js';
 import { criaOnda, costaLonge } from '../motor/nazare.js';
 import { CEU, MARES, terra, letra, pedraMar, barbatana } from '../motor/praias.js';
-import { SALTO_Z, LETRAS } from './mar.js';
+import { SALTO_Z, LETRAS, SOBE } from './mar.js';
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 // sentado na prancha esperando a onda; deitado para remar; mergulhando por baixo da espuma
@@ -38,9 +38,9 @@ export class MarCena extends SurfCena {
     const J = this.J, z = J.zona === 'tras' && (J.mode === 'tras' || J.mode === 'rema' || J.mode === 'parado') ? 'tras' : 'frente', c = z === 'tras' ? J.s : J.w, q = J.piso(J.a, z, c, J.agua), f = forma(J.a, J.P), t = z === 'tras' ? 0 : J.w / f.r, viva = z !== 'tras' && J.w > 0;
     return { y: q.y - this.mg * .75, z: q.z, T: V(...q.T), U: V(...q.U), N: V(...q.N), pr: viva ? pesoRugas(f, t) : 0, rug: rugas(J.x, J.w - J.agua * this.sub), st: viva ? Math.sin(clamp(t, 0, Math.PI / 2)) : 0 };
   }
-  postura(p) { const J = this.J, m = J.mode; if (m === 'pronto') return 'surfSenta'; if (m === 'rema' || (m === 'parado' && this.deita > .5)) return J.mergulho > 0 ? 'surfMergulha' : J.v > .55 ? 'surfRema' : 'surfSenta'; if (J.subindo > .42) return 'surfApoio'; if (J.subindo > 0) return 'surfBaixo'; if (m === 'tras') return Math.abs(this.incl) > .3 ? p : 'surfBaixo'; return p; }
+  postura(p) { const J = this.J, m = J.mode; if (m === 'pronto') return 'surfSenta'; if (m === 'rema' || (m === 'parado' && this.deita > .5)) return J.mergulho > 0 ? 'surfMergulha' : J.v > .55 ? 'surfRema' : 'surfSenta'; if (J.subindo > SOBE * .62) return 'surfApoio'; return p; }
   atualiza(dt0, t, real) {
-    const J = this.J, dt = dt0 * J.ritmo, m = J.mode, deitado = m === 'rema' || m === 'pronto' || (m === 'parado' && this.deita > .5) || J.subindo > .5; this.deita = suave(this.deita, deitado ? 1 : 0, deitado ? 7 : 11, dt); if (this.deita < .02) this.deita = 0; if (this.deita > .985) this.deita = 1; this.mg = suave(this.mg, J.mergulho > .25 && m === 'rema' ? 1 : 0, 6, dt);
+    const J = this.J, dt = dt0 * J.ritmo, m = J.mode, deitado = m === 'rema' || m === 'pronto' || (m === 'parado' && this.deita > .5) || J.subindo > SOBE * .74; this.deita = suave(this.deita, deitado ? 1 : 0, deitado ? 7 : 13, dt); if (this.deita < .02) this.deita = 0; if (this.deita > .985) this.deita = 1; this.mg = suave(this.mg, J.mergulho > .25 && m === 'rema' ? 1 : 0, 6, dt);
     super.atualiza(dt0, t, real); const T = this.terra, C = this.M.camera; T.position.set(this.p.x + 30 - 60 * Math.sin(this.p.x * .0011), 0, C.p.z - 235); this.onda.userData.u.uMorro.value = 9999; this.coisas(dt, t);
   }
   coisas(dt, t) { // letras, pedras e barbatanas no lugar certo da água

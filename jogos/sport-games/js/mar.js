@@ -6,7 +6,7 @@ import { forma, ponto, base } from '../motor/onda.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, { sin, cos, abs, PI, hypot, max, min } = Math, G = PI / 180;
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const CALMA = .55;   // enquanto se rema, a onda quebra mais devagar: dá tempo de se ajeitar
-export const TEMPO = 150, SALTO_Z = 60, LETRAS = 'SURF';   // duração da sessão (s); quanto o mar "anda" quando a onda velha some atrás da câmera e nasce a nova
+export const SOBE = .55, TEMPO = 150, SALTO_Z = 60, LETRAS = 'SURF';   // duração da sessão (s); quanto o mar "anda" quando a onda velha some atrás da câmera e nasce a nova
 
 // H = altura em unidades; esc = metros por unidade; wp = velocidade com que a onda quebra; dur = duração da onda (s); pesos das seções; alvo = pontos da 1ª estrela
 export const PRAIAS = [
@@ -32,7 +32,7 @@ export function costas(f, s) {
 export class Mar extends Surf {
   get ritmo() { return this.d && this.d.esc > 2 ? .85 : .95; }
   get praia() { return this.praia_ || PRAIAS[0]; } set praia(p) { this.praia_ = p; }
-  regra(dif) { const p = this.praia, d = DIFS[dif], f = { facil: .90, normal: 1, dificil: 1.1 }[dif]; return { ...d, H: p.H * { facil: .94, normal: 1, dificil: 1.08 }[dif], esc: p.esc, wp: p.wp * f, dur: p.dur, kmh: p.esc * 2.6, folga: d.folga + .4, c: 4.2, volta: 2.6, fundo: -11, need: { facil: 1.9, normal: 2.6, dificil: 3.1 }[dif] }; }
+  regra(dif) { const p = this.praia, d = DIFS[dif], f = { facil: .90, normal: 1, dificil: 1.1 }[dif]; return { ...d, H: p.H * { facil: .94, normal: 1, dificil: 1.08 }[dif], esc: p.esc, wp: p.wp * f, dur: p.dur, kmh: p.esc * 2.6, folga: d.folga + .4, c: 4.2, trilho: 1, base: .30, curva: .30, volta: 2.6, fundo: -11, need: { facil: 1.9, normal: 2.6, dificil: 3.1 }[dif] }; }
 
   // ---------- sessão ----------
   comecar(dif) {
@@ -54,11 +54,12 @@ export class Mar extends Surf {
   get surfando() { return this.mode === 'ride' || this.mode === 'air' || this.mode === 'tras'; }
 
   sub(dt) {
-    const m = this.mode; if (m === 'demo') return super.sub(dt); const W = this.w_, d = this.d; if (m === 'pronto') { this.tPronto = (this.tPronto || 0) + dt; W.xb += 0; return; } if (m === 'parado') { this.v = 0; return; }
+    const m = this.mode; if (m === 'demo' || (m === 'air' && this.mode0 === 'demo')) return super.sub(dt); const W = this.w_, d = this.d; if (m === 'pronto') { this.tPronto = (this.tPronto || 0) + dt; W.xb += 0; return; } if (m === 'parado') { this.v = 0; return; }
     if (!this.livre && m !== 'wipe') { this.tempo = max(0, this.tempo - dt / this.ritmo); if (!this.tempo) { if (!this.surfando) return this.acaba('tempo'); if (!this.ultima) { this.ultima = true; this.on.evento('ÚLTIMA ONDA!', 'otimo', 0, 1); this.avisa('ultima'); } } }
     const anda = m === 'ride' || m === 'air'; if (anda) W.t += dt; this.saiu += dt; const T = this.trecho = anda ? this.trechos.find(q => W.t > q.t0 && W.t < q.t1) || null : null, sec = this.secao = T && T.tipo === 'tubo' ? this.secoes.find(q => q[0] === T.t0) : undefined;
     if (T && this.avisado !== T.t0) { this.avisado = T.t0; this.avisa(T.tipo === 'tubo' ? 'abrindo' : T.tipo); }
-    const mult = T ? { rapida: 1.22, lenta: .66, tubo: 1 }[T.tipo] : 1; this.multS = lerp(this.multS || 1, mult, 1 - Math.exp(-1.4 * dt)); W.wp = W.wp0 * this.multS * (1 + .05 * sin(W.t * .7 + W.ph)); W.xb += W.wp * (m === 'rema' && this.zona === 'frente' ? CALMA : 1) * dt;
+    const mult = T ? { rapida: 1.22, lenta: .66, tubo: 1 }[T.tipo] : 1; this.multS = lerp(this.multS || 1, mult, 1 - Math.exp(-1.4 * dt)); const longe = anda ? clamp(this.a - 8, 0, 9) : m === 'rema' && this.zona === 'frente' ? clamp((this.a - 9) * 1.6, 0, 14) : 0; this.corre = lerp(this.corre || 0, longe, 1 - Math.exp(-2 * dt)); W.wp = W.wp0 * this.multS * (1 + .05 * sin(W.t * .7 + W.ph)) * (1 + .055 * this.corre);   // quem dispara na frente leva a parte forte da onda junto
+    W.xb += W.wp * (m === 'rema' && this.zona === 'frente' ? CALMA : 1) * dt;
     this.P.abre += clamp((sec ? 1 : 0) - this.P.abre, -.55 * dt, .55 * dt); if (m === 'rema' && this.zona === 'frente') this.P.vida = .30 + .70 * ss(-27, -4, this.w);
     if (this.subindo > 0) this.subindo -= dt; if (this.mergulho > 0) this.mergulho -= dt;
     if (m === 'ride') this.ride(dt); else if (m === 'air') { this.noAr(dt); this.coisas(dt); } else if (m === 'tras') this.tras(dt); else if (m === 'rema') this.rema(dt);
@@ -85,13 +86,13 @@ export class Mar extends Surf {
     if (fundo) { this.w += d.c * 1.7 * dt; this.furou = true; } else if (a < 1.0 && !this.furou) return this.cair('caldo');
     else {
       const emb = this.v * max(0, cos(this.dir + .55)) + (d.assist > .9 ? .3 : 0), need = d.need * (1 + .55 * ss(7, 17, a)); this.need = need;
-      if (emb >= need && !this.semPega && a < 19) { this.pega += dt; this.w += 1.15 * dt; this.v = min(6, this.v + 2.6 * dt); this.boost = max(this.boost, 1.2); this.pode = this.fr > .02; if (this.pode && this.pega > (d.assist > .9 ? .75 : d.assist > 0 ? 1.15 : 9)) return this.levanta(.3); }
+      if (emb >= need && !this.semPega && a < 19) { this.pega += dt; this.w += (this.fr > .5 && this.pega < 2 ? .2 : 2.2) * dt; this.v = min(this.w_.wp * 1.05, this.v + 12 * dt); this.boost = max(this.boost, 1.2); this.pode = this.fr > .02; if (this.pode && this.pega > (d.assist > .9 ? .5 : d.assist > 0 ? .8 : 9)) return this.levanta(.3); }
       else { this.pega = max(0, this.pega - dt); this.w += (d.c * .8 + sobe * .4) * dt; }
     }
     if (this.w >= alt * .96) { this.zona = 'tras'; this.s = .3; if (this.furou) { this.stats.furadas++; this.pontua('FUROU A ONDA!', 60, 'bom', 'fura'); this.avisa('curva', .6); } else if (!this.semPega) this.on.evento('A ONDA PASSOU', 'bom', 0, 1); }
   }
   levanta(q) {
-    const W = this.w_; this.mode = 'ride'; this.zona = 'frente'; W.t = 0; this.P.vida = 1; this.w = max(this.w, .2); this.dir = -.5; this.om = 0; this.v = max(this.v, W.wp * (1.05 + .4 * q)); this.vx = this.v * .85; this.vw = -.6; this.subindo = .7; this.ondas++; this.stats.ondas = this.ondas; this.surfou = true; this.ptsOnda = this.pts; this.boost = 0;
+    const W = this.w_; this.mode = 'ride'; this.zona = 'frente'; W.t = 0; this.P.vida = 1; this.w = max(this.w, .2); this.dir = -.5; this.om = 0; this.v = max(this.v, W.wp * (1.15 + .3 * q)); this.vx = this.v * .85; this.vw = -.6; this.subindo = SOBE; this.embalo = 4.4 + .8 * q; this.ondas++; this.stats.ondas = this.ondas; this.surfou = true; this.ptsOnda = this.pts; this.boost = 0;
     Object.assign(this, { lay: null, pump: null, pumpCool: .5, flo: null, cut: 0, rasga: 0, sobe: 0, topo: 0, volt: 0, emTubo: false, tubo: 0, cospe: 0, segurou: false, rebote: 0, resto: 0, labT: 0, salto: 0, holdAnt: true, baixo: 0, drop: false, lostT: 0, pode: false, repete: {} });
     this.pontua(q > .72 ? 'ENTRADA PERFEITA!' : 'DE PÉ!', 60 + 160 * q, q > .72 ? 'otimo' : 'bom'); this.avisa('levanta', q);
   }

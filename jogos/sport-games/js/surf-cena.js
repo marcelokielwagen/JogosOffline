@@ -1,6 +1,7 @@
 // SURF 3D: tudo o que se vê e se ouve. As regras ficam em surf.js; a forma da onda em motor/onda.js.
 import { Motor, criaCeu, suave } from '../motor/motor.js';
 import { Atleta, POSTURAS, ciclos } from '../motor/atleta.js';
+import { VIVO, estilo, misturaSurf } from './surfista.js';
 import { prancha } from '../motor/cenarios.js';
 import { Particulas } from '../motor/efeitos.js';
 import { Audio3 as S } from '../motor/audio.js';
@@ -14,7 +15,7 @@ Object.assign(POSTURAS, {
   surfCurva: { ...POSTURAS.agachaBase, y: .62, qd: [.50, -.45, -.10], lo: [.34, .30, 0], pe: [.14, .55, 0], bE: [.70, -.50, .50], aE: [.62, -.50, .60], bD: [-.80, .35, .25], aD: [-.70, .55, .45] },
   surfTubo: { ...POSTURAS.agachaBase, y: .54, qd: [.62, -.35, 0], lo: [.40, .20, 0], pe: [.12, .45, 0], ca: [-.55, .80, 0], bE: [.88, -.10, .30], aE: [.95, .05, .20], bD: [-.45, -.10, .88], aD: [-.35, .05, .93] },
   surfFlo: { ...POSTURAS.base, y: .74, bE: [.85, .35, .25], aE: [.85, .45, .20], bD: [-.85, .35, .05], aD: [-.85, .45, .10] },
-  surfAr: { ...POSTURAS.aereo, solo: 1, y: .56, bE: [.75, .55, .20], aE: [.65, .70, .30], bD: [-.80, .40, .20], aD: [-.70, .55, .30] }, surfGrab: { ...POSTURAS.aereo, solo: 1, y: .46 },
+  surfAr: { ...POSTURAS.aereo, solo: 1, y: .58, qd: [.44, .38, 0], lo: [.30, .24, 0], pe: [.10, .28, 0], bE: [.60, .02, .74], aE: [.48, .24, .84], bD: [-.86, .02, -.05], aD: [-.82, .28, .32] }, surfGrab: { ...POSTURAS.aereo, solo: 1, y: .46 },
   // virada no alto: braço de trás joga a água, tronco abre para a praia
   surfTopo: { ...POSTURAS.agachaBase, y: .66, qd: [.34, -.10, .06], lo: [.26, .34, 0], pe: [.08, .62, 0], ca: [-.40, .62, 0], bE: [.66, .42, .50], aE: [.45, .55, .60], bD: [-.92, .30, -.10], aD: [-.80, .55, .10] },
   // segurando a prancha: bem baixo, mão da frente na borda e a de trás riscando a parede
@@ -22,14 +23,14 @@ Object.assign(POSTURAS, {
   // layback: corpo deitado para trás na parede, braço de apoio na água
   surfLay: { ...POSTURAS.agachaBase, y: .58, qd: [-.30, -.20, .22], lo: [-.34, .10, .10], pe: [-.20, .30, 0], ca: [.05, .70, 0], bE: [.70, .55, .40], aE: [.55, .70, .40], bD: [-.62, -.55, -.62], aD: [-.40, -.80, -.45] },
   // no ar, uma pegada para cada direção
-  surfIndy: { ...POSTURAS.aereo, solo: 1, y: .48, bE: [.85, .52, .05], aE: [.80, .58, .10] },
+  surfIndy: { ...POSTURAS.aereo, solo: 1, y: .42, qd: [.78, .10, 0], lo: [.46, .10, 0], pe: [.16, .20, 0], bE: [.85, .52, .05], aE: [.80, .58, .10] },
   surfMethod: { ...POSTURAS.aereo, solo: 1, y: .56, qd: [.02, -.25, .18], lo: [-.26, .1, 0], pe: [-.22, .25, 0], ca: [-.12, .6, 0], bD: [-.60, .78, .10], aD: [-.45, .85, .25] },
   surfTail: { ...POSTURAS.aereo, solo: 1, y: .54, qd: [.42, .15, -.20], lo: [.32, .20, -.10], bE: [.80, .58, .15], aE: [.62, .76, .20] },
   surfShove: { ...POSTURAS.aereo, solo: 1, y: .74, qd: [.30, -.2, .05], lo: [.22, .1, 0], bE: [.90, .34, .15], aE: [.80, .55, .20], bD: [-.90, .34, .05], aD: [-.80, .55, .20] },
   surfRodeo: { ...POSTURAS.aereo, solo: 1, y: .46, qd: [.80, -.40, .10], lo: [.55, -.10, 0], pe: [.22, -.30, 0], ca: [-.10, -.60, 0], bE: [.50, -.20, .75], aE: [.10, -.10, .95] },
   surfSuper: { solo: 0, y: .92, z: -.30, qd: [1.24, 0, 0], lo: [.06, 0, 0], pe: [-.06, 0, 0], ca: [-.95, 0, 0], b: [.24, .02, .97], a: [.02, .02, 1], c: [.12, -.10, -.98], n: [.10, .04, -.99], t: [1.2, .05] },
-  surfPousa: { ...POSTURAS.base, y: .84, bE: [.82, .30, .35], aE: [.78, .45, .30], bD: [-.84, .30, .10], aD: [-.75, .50, .20] },
-  surfApoio: { solo: 0, y: .42, qd: [1.05, 0, 0], lo: [-.10, 0, 0], pe: [-.20, 0, 0], ca: [-.60, 0, 0], b: [.22, -.30, .92], a: [.02, -.20, .98], c: [.20, -.45, .30], n: [.06, -.30, -.95], t: [.6, .1] },
+  surfPousa: { ...POSTURAS.base, y: .72, qd: [.30, .42, 0], lo: [.22, .24, 0], pe: [.08, .28, 0], bE: [.62, -.10, .72], aE: [.52, .14, .84], bD: [-.86, -.08, -.08], aD: [-.84, .20, .30] },
+  surfApoio: { solo: 0, y: .42, qd: [1.05, 0, 0], lo: [-.10, 0, 0], pe: [-.20, 0, 0], ca: [-.60, 0, 0], b: [.22, -.30, .92], a: [.02, -.20, .98], c: [.30, -.42, .86], n: [.06, -.38, -.92], t: [.6, .1] },
 });
 // rebocada: braços no cabo, corpo jogado para trás; piloto da moto: sentado com as mãos no guidão
 Object.assign(POSTURAS, {
@@ -58,12 +59,15 @@ export class SurfCena {
   constructor(tela, J, hud, { fixar = null, movel = null } = {}) {   // tela = um Motor já aberto ou um canvas
     this.J = J; this.H = hud; const M = this.M = tela.abrir ? tela : new Motor(tela, { fixar }); if (movel != null) M.movel = movel; const c = this.cena = new THREE.Scene(), dir = LUZ.dir.clone(), leve = M.movel;
     this.cenario(c, M, dir, leve); this.nev = new Particulas(c, leve ? 420 : 1100); this.agua = new Particulas(c, leve ? 1700 : 4600); this.est = new Esteira(c, leve ? 40 : 60); this.sDir = dir.clone().normalize();
-    const a = this.a = new Atleta({ sexo: 'ela', roupa: ['regata'], macacao: 'longo', cabelo: 'rabo', altura: 1.04, leve, cores: { pele: '#c98a62', cabelo: '#3a2012', macacao: '#1b222c', detalhe: '#f4f1e6', camisa: '#ff4a1c' } }); c.add(a.raiz); a.olhar = V(); a.ir('surf', 0); this.pr = prancha('#fff8ea', '#ff4a1c', '#12222e', 1.9); c.add(this.pr);
+    const a = this.a = new Atleta({ sexo: 'ela', roupa: [], macacao: 'surf', cabelo: 'rabo', altura: 1.04, leve, cores: { pele: '#c98a62', cabelo: '#3a2012', macacao: '#18202b', detalhe: '#f4f1e6', camisa: '#ff4a1c' } }); c.add(a.raiz); a.ir('surfVivo', 0); a.ossos[3].position.y -= .010; a.ossos[4].position.y -= .016; this.pr = prancha('#fff8ea', '#ff4a1c', '#12222e', 1.9); c.add(this.pr);
     this.moto = motoAquatica(); const pi = this.pi = new Atleta({ sexo: 'ele', roupa: ['regata'], macacao: 'longo', chapeu: 'capacete', cabelo: 'curto', leve: true, cores: { pele: '#d99a72', cabelo: '#2a1a12', macacao: '#1b222c', camisa: '#f0bd2a', detalhe: '#1b222c', chapeu: '#f4f1e6' } }); pi.raiz.position.set(0, -.10, -.32); pi.ir('piloto', 0); this.moto.add(pi.raiz); c.add(this.moto); this.mt = { a: 8, w: 1, res: 0 };
     this.cabo = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 5), new THREE.MeshStandardMaterial({ color: '#f0bd2a', roughness: .7 })); this.cabo.userData.semAO = true; c.add(this.cabo);
     this.baixo = 0; this.vb = 0; this.giroR = 0; this.sup = 0; this.maoE = 0; this.maoD = 0; this.tw = 0; this.vtw = 0; this.ro = 0; this.ac = 0; this.vAnt = 0; this.ikP = { E: V(), D: V() }; this.ikP.E.q = new THREE.Quaternion(); this.ikP.D.q = new THREE.Quaternion(); const eX = V(1, 0, 0), eZ = V(0, 0, 1), qq = new THREE.Quaternion();
-    // o corpo comanda a prancha: cabeça e ombros viram antes, braços equilibram, quadril vai para dentro da curva
-    a.extra = o => { const s = a.atual, w = this.tw, i = this.ro; s.y -= this.baixo; s.z += i * .12; s.x -= clamp(this.ac * .010, -.07, .07); o[1].quaternion.premultiply(qq.setFromAxisAngle(Y, w * .30)); o[2].quaternion.premultiply(qq.setFromAxisAngle(Y, w * .45)); o[4].quaternion.premultiply(qq.setFromAxisAngle(Y, w * .40)); for (const j of [6, 10]) { o[j].quaternion.premultiply(qq.setFromAxisAngle(eZ, -i * .42)); o[j].quaternion.premultiply(qq.setFromAxisAngle(eX, (j === 6 ? -1 : 1) * w * .35)); } };
+    // o corpo comanda a prancha: ombros viram antes, quadril vai para dentro da curva, olhos procuram o caminho
+    const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qI = new THREE.Quaternion(), mo = new THREE.Matrix4(), ex = V(), ey = V(); this.gz = V(.8, 0, .4); this.mira = 0;
+    a.extra = o => { const s = a.atual, w = this.tw, i = this.ro; { const pe = J.air ? 0 : clamp((s.y - .42) / .08, 0, 1); s.y = Math.max(Math.min(s.y, .47), s.y - this.baixo); if (s.y < .56) s.y += (.56 - s.y) * .45 * pe; } s.z += i * .05; s.x -= clamp(this.ac * .008, -.06, .06); o[1].quaternion.premultiply(qq.setFromAxisAngle(Y, w * .16)); o[2].quaternion.premultiply(qq.setFromAxisAngle(Y, w * .22)); for (const j of [6, 10]) o[j].quaternion.premultiply(qq.setFromAxisAngle(eZ, -i * .12)); if (this.mira < .01) return;
+      // a cabeça fica nivelada e olha para onde a prancha vai, sem torcer além do que um pescoço aguenta
+      qa.copy(o[0].quaternion).multiply(o[1].quaternion).multiply(o[2].quaternion); ex.crossVectors(Y, this.gz).normalize(); ey.crossVectors(this.gz, ex); qb.setFromRotationMatrix(mo.makeBasis(ex, ey, this.gz)).premultiply(qa.invert()); const an = 2 * Math.acos(clamp(Math.abs(qb.w), 0, 1)); if (an > 1.25) qb.slerp(qI, 1 - 1.25 / an); qa.slerpQuaternions(qI, qb, .42); o[3].quaternion.slerp(qa, this.mira); o[4].quaternion.slerp(qa.invert().multiply(qb), this.mira); };
     this.h = V(1, 0, 0); this.n = V(0, 1, 0); this.up = V(0, 1, 0); this.p = V(); this.erro = V(); this.incl = 0; this.lado = 1; this.tc = 0; this.m4 = new THREE.Matrix4(); this.intro = 0; this.queda = null; this.solto = 0;
     J.ouve = this.ouvidos(); M.abrir({ cena: c, atualiza: (dt, t, real) => this.atualiza(dt, t, real), cantos: false, grade: { brilho: .30, limiar: 1.05, cor: 1.06, contraste: 1.06, vinheta: .20, exposicao: 1.0, ...this.gr } }); this.inicio(true);
   }
@@ -116,14 +120,23 @@ export class SurfCena {
     const a = this.a, h = this.h, n = this.n.clone().addScaledVector(h, -this.n.dot(h)).normalize(), x = V().crossVectors(n, h), m = this.m4, k = this.k; m.makeBasis(x, n, h); this.pr.quaternion.setFromRotationMatrix(m); this.pr.position.copy(this.p); const A = this.J.air, tr = A ? A.tr : '', e = tr ? clamp(A.trT / A.trD, 0, 1) : 0, es = e * e * (3 - 2 * e), solta = tr === 'SHOVE-IT' ? Math.sin(e * Math.PI) : 0; this.sup = tr === 'SUPERMAN' ? Math.sin(Math.min(1, e * 1.02) * Math.PI) ** .6 : 0;
     if (solta) { this.pr.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(Y, es * Math.PI * 2)); this.pr.position.addScaledVector(n, -.10 * solta * k); } if (this.sup) this.pr.position.addScaledVector(h, .62 * this.sup * k).addScaledVector(n, .62 * this.sup * k);
     const u = this.up.clone().addScaledVector(h, -this.up.dot(h)).normalize(), xr = h.clone().negate(), z = V().crossVectors(xr, u), q = this.qa ??= new THREE.Quaternion(); m.makeBasis(xr, u, z); a.raiz.quaternion.setFromRotationMatrix(m); const dt9 = Math.max(this.sup, this.deita || 0); if (dt9) a.raiz.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(u, -Math.PI / 2 * dt9)); a.raiz.position.copy(this.p).addScaledVector(n, .16 * solta * k); this.zr = (this.zr ??= V()).copy(z); this.hr = h;
-    a.ik.E = this.ikP.E; a.ik.D = this.ikP.D; a.corpo.rotation.set(0, 0, 0); a.raiz.updateMatrixWorld(true); const inv = a.corpo.matrixWorld.clone().invert(), nl = n.clone().transformDirection(inv); q.setFromUnitVectors(Y, nl);
-    for (const [L, d, g] of [['E', .34, -.55], ['D', -.40, .12]]) { a.ik[L].copy(this.p).addScaledVector(h, d * k).addScaledVector(n, (.125 + .20 * solta) * k).applyMatrix4(inv); a.ik[L].q.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(Y, -g)); } if (dt9 > .15) a.ik.E = a.ik.D = null;
+    a.ik.E = this.ikP.E; a.ik.D = this.ikP.D; (a.ik.jE ??= V()).set(.30, 0, 1); (a.ik.jD ??= V()).set(.42, 0, 1);   // joelho de trás fechado para dentro
+    a.corpo.rotation.set(0, 0, 0); a.raiz.updateMatrixWorld(true); const inv = a.corpo.matrixWorld.clone().invert(), nl = n.clone().transformDirection(inv); q.setFromUnitVectors(Y, nl);
+    for (const [L, d, g] of [['E', .34, -.55], ['D', -.40, .12]]) { a.ik[L].copy(this.p).addScaledVector(h, d * k).addScaledVector(n, (.125 + .20 * solta) * k).applyMatrix4(inv); a.ik[L].q.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(Y, -g)); } { const q = clamp(1 - dt9 * 1.25, 0, 1); a.ik.k = q * q * (3 - 2 * q); if (a.ik.k < .01) a.ik.E = a.ik.D = null; }
+  }
+  // para onde ela olha: à frente da prancha, adiantando a curva; suave e sempre perto do horizonte
+  olha(dt) {
+    const J = this.J, l = V().crossVectors(this.n, this.h), d = this.h.clone().addScaledVector(l, clamp(J.om * .20, -.75, .75)); d.y = clamp(d.y * .55, -.42, .42) - .06; d.normalize().transformDirection(this.a.raiz.matrixWorld.clone().invert()); d.y = clamp(d.y, -.6, .6); this.gz.lerp(d.normalize(), dt > 0 ? 1 - Math.exp(-7 * dt) : 1); if (this.gz.lengthSq() < .05) this.gz.copy(d); this.gz.normalize(); this.mira = suave(this.mira, this.queda || this.sup > .1 || (J.air && J.air.tr) ? 0 : 1 - (this.deita || 0), 8, dt);
   }
   // mãos de verdade na prancha: borda de dentro (indy), borda de fora (method), rabo (tail grab) e a borda quando segura no tubo
   maos(dt) {
     const J = this.J, A = J.air, a = this.a, g = A ? A.pega : '', seg = !A && J.inp.hold && J.mode === 'ride' && !J.lay && this.J.freia > .1, sp = this.sup > .3, k = this.k, n = V(0, 1, 0).applyQuaternion(this.pr.quaternion), h = V(0, 0, 1).applyQuaternion(this.pr.quaternion), z = this.zr; this.maoE = suave(this.maoE, g === 'METHOD' || seg || sp ? 1 : 0, 11, dt); this.maoD = suave(this.maoD, g === 'INDY' || g === 'TAIL GRAB' || sp ? 1 : 0, 11, dt); if (g) this.ug = g;
     const inv = a.corpo.matrixWorld.clone().invert(), poe = (l, x, y, f) => { const q = this.pr.position.clone().addScaledVector(h, x * k).addScaledVector(z, y * k).addScaledVector(n, .07 * k).applyMatrix4(inv); a.pegaL(l, q, V(l === 'E' ? .6 : -.6, .2, -.5), f); };
     if (this.maoE > .02) sp ? poe('E', -.50, .0, this.maoE) : poe('E', A ? .22 : .12, A ? -.22 : .23, this.maoE); if (this.maoD > .02) sp ? poe('D', -.52, .1, this.maoD) : this.ug === 'TAIL GRAB' ? poe('D', -.84, .06, this.maoD) : poe('D', -.08, .23, this.maoD);
+  }
+  // levantando: as duas mãos empurram a prancha ao lado do peito e soltam quando os pés chegam
+  apoia(f) {
+    const a = this.a, k = this.k, n = V(0, 1, 0).applyQuaternion(this.pr.quaternion), h = V(0, 0, 1).applyQuaternion(this.pr.quaternion), z = this.zr, inv = a.corpo.matrixWorld.clone().invert(); for (const [l, y] of [['E', -.20], ['D', .20]]) a.pegaL(l, this.pr.position.clone().addScaledVector(h, .40 * k).addScaledVector(z, y * k).addScaledVector(n, .08 * k).applyMatrix4(inv), V(l === 'E' ? .7 : -.7, .3, -.6), f);
   }
   // reboque: a moto leva a surfista até a parede, solta o cabo e segue pelo ombro da onda; volta para o resgate na queda
   reboca(dt) {
@@ -149,11 +162,11 @@ export class SurfCena {
     const mo = u.uMorro.value = lerp(74, 40, clamp(J.w_.t / J.d.dur, 0, 1)); this.morro.position.x = xb + mo; this.pais.position.x = xb; this.pais.userData.atualiza(t);
     const anda = J.mode === 'ride' || J.mode === 'demo' || J.mode === 'fim' || J.mode === 'pronto', ar = J.air, f = forma(J.a, P);
     if (this.queda) this.rola(dt); else {
-      this.pose(dt); const alto = Math.abs(this.incl), ft = ar ? ar.t / ar.T : 0;
-      const post = J.mode === 'pronto' ? 'surfCabo' : ar ? (ar.tr ? { 'SHOVE-IT': 'surfShove', SUPERMAN: 'surfSuper', 'RODEO FLIP': 'surfRodeo' }[ar.tr] : ar.pega && ft < .84 ? { INDY: 'surfIndy', METHOD: 'surfMethod', 'TAIL GRAB': 'surfTail' }[ar.pega] : ft > .74 ? 'surfPousa' : 'surfAr') : J.lay ? 'surfLay' : J.inp.hold && J.mode === 'ride' ? 'surfSegura' : J.emTubo ? 'surfTubo' : J.flo ? 'surfFlo' : alto > .30 ? (J.om > 0 ? 'surfCurva' : 'surfTopo') : J.agacha > .4 || J.pump || this.solto < 1.2 ? 'surfBaixo' : 'surf'; a.ir(this.postura ? this.postura(post) : post, ar ? .20 : .36);
-      if (dt > 0) { const ac = clamp((J.v - this.vAnt) / dt, -14, 14); this.vAnt = J.v; this.ac = suave(this.ac, ac, 6, dt); this.ro = suave(this.ro, ar ? 0 : this.incl, 7, dt); const carga = ar ? -.02 : clamp((J.v - 9) * .006 + Math.abs(J.om) * J.v * .0050, 0, .19) + Math.sin(M.t * 9.1) * .006 * J.v / 10, tz = ar ? clamp(ar.spinV / 470, -1, 1) * .5 : clamp(-J.om * .30, -.66, .66), n = Math.ceil(dt * 125), q = dt / n; for (let i = 0; i < n; i++) { this.vb += ((carga - this.baixo) * 130 - this.vb * 11) * q; this.baixo = clamp(this.baixo + this.vb * q, -.10, .26); this.vtw += ((tz - this.tw) * 90 - this.vtw * 12) * q; this.tw += this.vtw * q; } }
-      this.monta(); a.olhar.copy(this.p).addScaledVector(this.h, 5).add(V(1.5, .6, 0)); }
-    a.atualiza(dt0); if (!this.queda && this.zr && !(this.deita > .15) && !a.ik.E === (this.sup > .15)) this.maos(dt); if (J.mode === 'pronto' && !this.queda) { a.raiz.updateMatrixWorld(true); this.punho = a.mao('E').lerp(a.mao('D'), .5); }
+      this.pose(dt); const ft = ar ? ar.t / ar.T : 0;
+      const post = J.mode === 'pronto' ? 'surfCabo' : ar ? (ar.tr ? { 'SHOVE-IT': 'surfShove', SUPERMAN: 'surfSuper', 'RODEO FLIP': 'surfRodeo' }[ar.tr] : ar.pega && ft < .84 ? { INDY: 'surfIndy', METHOD: 'surfMethod', 'TAIL GRAB': 'surfTail' }[ar.pega] : ft > .74 ? 'surfPousa' : 'surfAr') : 'surfVivo'; if (dt > 0) estilo(this, dt); a.ir(this.postura ? this.postura(post) : post, ar ? .22 : .30);
+      if (dt > 0) { const ac = clamp((J.v - this.vAnt) / dt, -14, 14); this.vAnt = J.v; this.ac = suave(this.ac, ac, 6, dt); this.ro = suave(this.ro, ar ? 0 : this.incl, 7, dt); const carga = ar ? -.02 : clamp((J.v - 9) * .006 + Math.abs(J.om) * J.v * .0050, 0, .11) + Math.sin(M.t * 9.1) * .006 * J.v / 10, tz = ar ? clamp(ar.spinV / 470, -1, 1) * .5 : clamp(-J.om * .30, -.66, .66), n = Math.ceil(dt * 125), q = dt / n; for (let i = 0; i < n; i++) { this.vb += ((carga - this.baixo) * 130 - this.vb * 11) * q; this.baixo = clamp(this.baixo + this.vb * q, -.10, .26); this.vtw += ((tz - this.tw) * 90 - this.vtw * 12) * q; this.tw += this.vtw * q; } }
+      this.monta(); this.olha(dt); }
+    a.atualiza(dt0); if (!this.queda && this.zr && !(this.deita > .15) && !a.ik.E === (this.sup > .15)) this.maos(dt); this.ap = suave(this.ap || 0, !this.queda && J.subindo > .26 ? 1 : 0, J.subindo > .26 ? 24 : 13, dt); if (this.ap > .02 && !this.queda) this.apoia(this.ap); if (J.mode === 'pronto' && !this.queda) { a.raiz.updateMatrixWorld(true); this.punho = a.mao('E').lerp(a.mao('D'), .5); }
     this.reboca(dt); this.sol.segue(this.p.x, this.p.z, this.p.y); u.uD.value.copy(this.h); u.uSr.value = .68 * this.k; const alt = ar ? 1 - clamp(ar.y - ar.y0, 0, 2) * .35 : 1; u.uS.value.copy(this.p).addScaledVector(this.sDir, ar ? -.4 : -.04); u.uSf.value = this.queda ? 0 : .5 * alt;
     this.est.atualiza(dt, J, anda && !ar && !J.flo && J.w > -.3); this.respinga(dt, f, anda); this.agua.atualiza(dt); this.nev.atualiza(dt); this.filma(dt0, real, f); this.sons(f);
   }

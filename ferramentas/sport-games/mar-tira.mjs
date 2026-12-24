@@ -1,0 +1,11 @@
+// Quadros seguidos do surfista no MAR LIVRE, de perto: node mar-tira.mjs arquivo.jpg "condicao de inicio" passo_s quadros [praia] [zoom] ["mando JS: recebe S"]
+import { abrir, dorme } from '../nascente/nav.mjs'; import { writeFileSync } from 'node:fs';
+const [, , arq, cond, passo = '.1', nq = '12', praia = 'joaquina', zoom = '1', mando = ''] = process.argv, p = await abrir({ w: 1280, h: 720, url: '/jogos/sport-games/index.html?q=1#manifest' });
+for (let i = 0; i < 80 && !(await p.av('!!window.__surf').catch(() => 0)); i++) await dorme(300);
+await p.av(`(async()=>{const{Dados}=await import('./js/salvar.js');Dados.mar.ultima='${praia}';document.querySelectorAll('.esp')[0].click();const m=await import('./js/mar.js');window.robo=m.roboMar;document.querySelector('#mjogar').click()})()`);
+for (let i = 0; i < 80 && await p.av('__surf.surf.mode!=="rema"'); i++) await dorme(150);
+console.log(await p.av(`(()=>{const S=__surf.surf,C=__surf.cena,M=C.M,rp=M.passo.bind(M),rd=M.V.render;M.passo=()=>{};S.on.fim=()=>{};const m=new Function('S','robo',${JSON.stringify(mando || 'robo(S,1/60,1)')}),f=new Function('S','C','return '+${JSON.stringify(cond)}),anda=()=>{S.tempo=99;S.pranchas=3;m(S,robo);rp(1/60)};M.V.render=()=>{};let n=0;while(n++<9000&&!f(S,C))anda();
+const N=${nq},k=Math.max(1,Math.round(${passo}*60)),W=420,col=Math.min(N,6),c=document.createElement('canvas');c.width=W*col;c.height=W*Math.ceil(N/col);const g=c.getContext('2d'),q=document.querySelector('#c3');g.font='20px sans-serif';
+for(let i=0;i<N;i++){M.V.render=rd;rp(1/600);const v=C.p.clone(),cam=M.camera.cam;v.y+=.8*C.k;const d=v.distanceTo(cam.position);v.project(cam);const x=(v.x+1)/2*q.width,y=(1-v.y)/2*q.height,z=q.height*2.6*C.k/(2*d*Math.tan(cam.fov*Math.PI/360))/${zoom};g.drawImage(q,x-z/2,y-z/2,z,z,(i%col)*W,(i/col|0)*W,W,W);g.fillStyle='#ff0';g.fillText(S.mode+' v'+S.v.toFixed(1)+' '+C.a.clipe,(i%col)*W+6,(i/col|0)*W+22);M.V.render=()=>{};for(let j=0;j<k;j++)anda()}
+window.saida=c.toDataURL('image/jpeg',.88);return 'achou em '+n})()`).catch(e => 'ERRO ' + e.message.slice(0, 900)));
+const u = await p.av('window.saida').catch(() => null); if (u) writeFileSync(arq, Buffer.from(u.split(',')[1], 'base64')); console.log([...new Set(p.erros)].filter(e => !/X4000/.test(e)).join('\n').slice(0, 2000) || 'sem erros'); p.fim(); setTimeout(() => process.exit(0), 1500);

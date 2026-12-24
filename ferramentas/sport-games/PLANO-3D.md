@@ -81,3 +81,10 @@ Pedido do dono em 19/12/2026. Regra: entregar uma fase, parar e esperar o "OK".
 - Campeonato antigo (moto e 3 ondas) = botão GIGANTES, id `surf`; o novo é id `mar`.
 - Testes: `mar-robo.mjs N [dif]`, `mar-foto.mjs pasta praia hora [movel|pc] [dif] ["nome=cond@@..."]`, `mar-toque.mjs pasta toque|teclas|tranco|velhos`.
 - Ao publicar: `sw.js` incluir `js/mar.js`, `js/mar-cena.js`, `motor/praias.js`; próximo cache livre; rodar `ferramentas/suite/versoes.mjs`.
+
+## [CHECKPOINT DE SESSÃO] 24/12/2026: surfista, arrancada e fluidez (v1.7)
+- **Arrancada:** antes ficava em pé a 8-9, caía para 3-4 e só recuperava em 6 s. Agora `embalo` (surf.js/mar.js), `trilho`, `base`, `curva` em `regra()`, e a onda acompanha quem dispara (`corre`). Medir: `mar-arranca.mjs`.
+- **Corpo:** `js/surfista.js` = uma postura contínua (`surfVivo`), mistura de `POSES` com pesos (`estilo`). Não voltar a trocar entre poses prontas. Olhar em `SurfCena.olha`, mãos ao levantar em `apoia`, `ik.k` = quanto os pés estão presos.
+- **Roupa:** `macacao: 'surf'` (neoprene pintado no corpo, sem a regata solta).
+- Fotos em sequência: `mar-tira.mjs arquivo.jpg "condicao" passo quadros [praia] [zoom] ["mando"]`.
+- Publicado com cache v192.

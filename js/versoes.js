@@ -1,5 +1,5 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-24 16:28", "Galatic Pinball v1.9: Agora só com a mesa do espaço, sem código; os dragões viraram um jogo separado · Medieval Pinball v1.1: Jogo novo, separado do Galatic: castelo, dragões, arena e duelo em 3 rodadas, aberto desde o começo"];
+const ATUALIZADO = ["2026-12-24 17:03", "Sport Games v1.7: Surf: arrancada forte logo no começo da onda, surfista nova com roupa de neoprene e movimentos contínuos, mais fácil entrar na onda"];
 const VERSOES = {
   "nascente": ["2026-12-24 12:28", [
     ["v2.3", "O som suave de girar e assentar as peças voltou, no lugar da pedra gravada"],
@@ -125,7 +125,8 @@ const VERSOES = {
     ["v1.5", "Gritos em português, tontura, 15 abrigos, torres gêmeas, jet ski e vários dedos ao mesmo tempo"],
     ["v1.4", "Jogo novo: sobrevivência em 3D, com multidão, onda gigante, abrigos sorteados e finais"],
   ]],
-  "sport-games": ["2026-12-24 15:28", [
+  "sport-games": ["2026-12-24 17:03", [
+    ["v1.7", "Surf: arrancada forte logo no começo da onda, surfista nova com roupa de neoprene e movimentos contínuos, mais fácil entrar na onda"],
     ["v1.6", "Surf no mar livre: reme para qualquer lado, passe por cima da onda e volte para ela. 6 praias, letras S-U-R-F, tubos e estrelas para ganhar"],
     ["v1.5", "Só surf e skate; o BMX saiu; capa nova"],
     ["v1.4", "Só surf, skate e BMX: descida livre na montanha, surf fluido e manobras novas"],

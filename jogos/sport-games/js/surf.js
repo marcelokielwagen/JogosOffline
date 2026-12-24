@@ -86,12 +86,16 @@ export class Surf {
     } else {
       this.segurou = false; const est = hypot(I.x, I.y), perto = I.x < -.3 && abs(this.dir) < 1.1 ? sst(6.2 + 2.4 * this.P.abre, 3.2 + 2.4 * this.P.abre, a) : 0; let alvo;
       if (est > .25) alvo = I.x >= -.35 ? Math.atan2(I.y * 1.3, .5 + .75 * d.assist + Math.max(I.x, 0) * .9) : Math.atan2(I.y * .8, I.x); else alvo = clamp((alt * .45 - this.w) * .14, -.28, .28);
+      if (d.trilho && est > .25 && I.x > .3) alvo += clamp((alt * .42 - this.w) * .16, -.25, .38) * clamp(1 - abs(I.y) / .35, 0, 1);   // dedo reto para a frente: a prancha procura o meio da parede, onde a onda empurra
+      if (this.subindo > 0) alvo = Math.min(alvo, -.35);
       if (perto > .5) alvo = I.y * .5;
       // voltando para a espuma: a prancha bate nela e retoma a frente sozinha, a tempo de entrar no tubo
       if (this.vx < 1 && a < alvoA + 3 + .62 * (W.wp - this.vx)) this.rebote = .45; if ((this.rebote = (this.rebote || 0) - dt) > 0) alvo = clamp((55 * G * f.r - this.w) * .25, -.7, .45);
       if (this.lay) alvo = -1.15; this.vira(alvo, giro * (this.lay ? 1.3 : this.rebote > 0 ? 1.45 : 1), dt);
       const s = sin(this.dir), inc = sin(Math.min(ang, PI / 2)), forca = a < 4 ? 1 : Math.exp(-(((a - 4) / 9) ** 2)), v = this.v;
-      let dv = -d.grav * inc * s * (s < 0 ? .95 : .42) + (4.6 * forca * Math.min(1, ang / .8) + .5) * (1 + .22 * this.agacha) - (.013 * v * v + .22 * v) - abs(this.om) * .55; if (perto > 0) { dv -= 8 * -I.x * perto; this.freia = Math.max(this.freia, perto); } if (v < W.wp * 1.08 && perto < .2 && this.w > -1) dv += 3.2 * d.assist * forca; if (this.w <= .05) dv -= 1.6; if (this.lay) dv -= 3;
+      let dv = -d.grav * inc * s * (s < 0 ? .95 : .42) + (4.6 * forca * Math.min(1, (d.base || 0) + ang / .8) + .5) * (1 + .22 * this.agacha) - (.013 * v * v + .22 * v) - abs(this.om) * (d.curva ?? .55); if (perto > 0) { dv -= 8 * -I.x * perto; this.freia = Math.max(this.freia, perto); } if (v < W.wp * 1.08 && perto < .2 && this.w > -1) dv += 3.2 * d.assist * forca; if (this.w <= .05) dv -= 1.6; if (this.lay) dv -= 3;
+      // embalo da largada: a onda empurra forte até a prancha passar da velocidade dela
+      if (this.embalo > 0) { this.embalo -= dt; const al = W.wp * (1.62 - .035 * clamp(a - 5, 0, 12)); if (v < al && I.x > -.3) dv = lerp(dv, Math.max(dv, (al - v) * 4.5), Math.min(1, this.embalo / 2.2)); }
       this.v = clamp(v + dv * dt, 2.6, 19); this.anda(this.v * cos(this.dir), this.v * s * .82, 11, 16, dt); if (this.w < 0 && d.volta) this.w += d.volta * Math.min(1, -this.w) * dt; const fundo = d.fundo ?? -.6; if (this.w < fundo) { this.w = fundo; this.vw = Math.max(0, this.vw); if (this.dir < 0) this.dir *= 1 - 5 * dt; }
       this.manobras(dt, antes, f, alt);
       if (this.mode === 'air' || this.mode === 'tras' || this.flo) return;
