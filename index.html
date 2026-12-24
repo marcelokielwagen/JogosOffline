@@ -22,13 +22,19 @@
   </header>
   <div id="todos"></div>
   <p id="status-offline">Preparando para funcionar sem internet…</p>
-  <p id="atualizado"></p>
+  <button id="atualizado"><span></span></button>
   <p class="atualizar"><button class="btn" data-acao="atualizar">🔄 Atualizar jogos</button></p>
 </main>
 
 <dialog id="stats">
   <h2>Estatísticas</h2>
   <div data-estatisticas></div>
+  <button class="btn principal" data-fecha>Fechar</button>
+</dialog>
+
+<dialog id="novidades">
+  <h2></h2>
+  <div class="rolar" tabindex="0"><p class="quando"></p><p class="feito"></p><div class="historico"></div></div>
   <button class="btn principal" data-fecha>Fechar</button>
 </dialog>
 

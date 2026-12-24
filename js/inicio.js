@@ -5,11 +5,28 @@
 
   // ---------- Lista ----------
   const data = s => s.replace(/(\d+)-(\d+)-(\d+) (.+)/, '$3/$2/$1 às $4');
-  const versao = j => { const v = VERSOES[j.u.split('/')[0]]; return v ? `<small class="ver">${v[0]} · ${data(v[1])}</small>${v[2] ? `<small class="ver">${esc(v[2])}</small>` : ''}` : ''; };
-  const linha = j => `<a class="cartao linha" href="jogos/${j.u}"><img class="ico" src="icones/jogos/${j.c}.webp" width="240" height="240" alt="" decoding="async"><span class="txt"><b>${esc(j.n)}</b><small>${esc(j.f)}</small>${versao(j)}</span><span class="jogar">Jogar</span></a>`;
+  // O link cobre a linha inteira; o botão da versão fica por cima dele.
+  const linha = j => {
+    const p = j.u.split('/')[0], v = VERSOES[p];
+    return `<div class="linha"><a class="cartao" href="jogos/${j.u}" aria-label="Jogar ${esc(j.n)}"></a><img class="ico" src="icones/jogos/${j.c}.webp" width="240" height="240" alt="" decoding="async"><span class="txt"><b>${esc(j.n)}</b><small>${esc(j.f)}</small>${v ? `<button class="ver" data-jogo="${p}" aria-label="Novidades de ${esc(j.n)}: ${v[1][0][0]}, ${data(v[0])}"><span>${v[1][0][0]} · ${data(v[0])}</span></button>` : ''}</span><span class="jogar" aria-hidden="true">Jogar</span></div>`;
+  };
   $('#todos').innerHTML = CATEGORIAS.map(([k, n]) => `<section class="bloco" id="cat-${k}"><h2>${n}</h2><div class="lista">${JOGOS.filter(j => j.k === k).map(linha).join('')}</div></section>`).join('');
 
-  $('#atualizado').textContent = `Última atualização: ${data(ATUALIZADO[0])}\n${ATUALIZADO[1]}`;
+  // ---------- Tocar na versão: o que mudou e o histórico ----------
+  $('#atualizado span').textContent = 'Última atualização: ' + data(ATUALIZADO[0]);
+  const novidades = (titulo, quando, texto, antigas = []) => {
+    const d = $('#novidades');
+    d.querySelector('h2').textContent = titulo; d.querySelector('.quando').textContent = quando; d.querySelector('.feito').textContent = texto;
+    d.querySelector('.historico').innerHTML = antigas.length ? `<h3>Versões anteriores</h3><dl>${antigas.map(([v, t]) => `<div><dt>${v}</dt><dd>${esc(t)}</dd></div>`).join('')}</dl>` : '';
+    d.showModal(); d.querySelector('.rolar').scrollTop = 0;
+  };
+  $('#atualizado').addEventListener('click', () => novidades('Última atualização', data(ATUALIZADO[0]), ATUALIZADO[1]));
+  $('#todos').addEventListener('click', e => {
+    const b = e.target.closest('.ver'); if (!b) return;
+    const [quando, [atual, ...antigas]] = VERSOES[b.dataset.jogo];
+    novidades(JOGOS.find(j => j.u.startsWith(b.dataset.jogo + '/')).n, `${atual[0]} · ${data(quando)}`, atual[1], antigas);
+  });
+  $('#novidades').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
   // ---------- Ao voltar de um jogo, fica na mesma altura ----------
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';

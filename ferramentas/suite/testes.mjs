@@ -19,17 +19,23 @@ if (parte === 'menu') {
   await ir('index.html'); await dorme(400); await foto('jogos'); ok('cabe na largura', await cabe());
   const l = await p.av(links); ok('16 jogos em 5 categorias', new Set(l).size === 16 && await p.av(`document.querySelectorAll('#todos .bloco').length`) === 5);
   ok('todo jogo tem página e ícone', await p.av(`Promise.all(JOGOS.flatMap(j=>['jogos/'+j.u,'icones/jogos/'+j.c+'.webp']).map(u=>fetch(u).then(r=>r.ok))).then(a=>a.every(Boolean))`));
-  ok('versão e data em todo jogo', await p.av(`[...document.querySelectorAll('#todos .ver')].filter(e=>/^v\\d+\\.\\d · \\d\\d\\/\\d\\d\\/\\d{4} às \\d\\d:\\d\\d$/.test(e.textContent)).length`) === 16 && /\d\d:\d\d$/.test(await p.av(`document.querySelector('#atualizado').textContent.split('\\n')[0]`)));
-  ok('todo jogo tem resumo', await p.av(`Object.values(VERSOES).every(v=>v[2])&&!!ATUALIZADO[1]`));
-  const dif = await p.av(`Promise.all(JOGOS.map(j=>fetch('jogos/'+j.u).then(r=>r.text()).then(t=>{const n=+t.match(/data-v="(\\d+)"/)[1];return VERSOES[j.u.split('/')[0]][0]===('v'+(Math.floor(n/10)+1)+'.'+n%10)?'':j.n}))).then(a=>a.filter(Boolean).join(', '))`);
+  ok('versão e data em todo jogo', await p.av(`[...document.querySelectorAll('#todos .ver')].filter(e=>/^v\\d+\\.\\d · \\d\\d\\/\\d\\d\\/\\d{4} às \\d\\d:\\d\\d$/.test(e.textContent)).length`) === 16 && /\d\d:\d\d$/.test(await p.av(`document.querySelector('#atualizado').textContent.trim()`)));
+  ok('todo jogo tem resumo', await p.av(`Object.values(VERSOES).every(v=>v[1].length&&v[1].every(e=>e[0]&&e[1]))&&!!ATUALIZADO[1]`));
+  const dif = await p.av(`Promise.all(JOGOS.map(j=>fetch('jogos/'+j.u).then(r=>r.text()).then(t=>{const n=+t.match(/data-v="(\\d+)"/)[1];return VERSOES[j.u.split('/')[0]][1][0][0]===('v'+(Math.floor(n/10)+1)+'.'+n%10)?'':j.n}))).then(a=>a.filter(Boolean).join(', '))`);
   ok('versão do menu igual à do jogo', !dif, dif && `${dif}: normal só se ainda não foi publicado`);
+  const toque = async sel => { const [x, y] = await p.av(`(()=>{const e=document.querySelector('${sel}');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); for (const type of ['mousePressed', 'mouseReleased']) await p.cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); await dorme(350); };
+  for (const [g, n] of [['nascente', 12], ['morro-abaixo', 3]]) {
+    await toque(`.ver[data-jogo=${g}]`); const r = await p.av(`(()=>{const d=document.querySelector('#novidades'),b=d.querySelector('.btn').getBoundingClientRect();return {a:d.open,n:d.querySelectorAll('dt').length,t:d.querySelector('.feito').textContent.length,b:b.bottom<=innerHeight,p:location.pathname}})()`);
+    await foto('novidades-' + g); ok('novidades de ' + g, r.a && r.n === n && r.t > 10 && r.b && r.p === '/index.html', JSON.stringify(r)); await toque('#novidades [data-fecha]'); ok('fecha', !(await p.av(`document.querySelector('#novidades').open`)));
+  }
+  await toque('#atualizado'); ok('última atualização abre', await p.av(`document.querySelector('#novidades').open&&!document.querySelector('.historico').innerHTML`)); await toque('#novidades [data-fecha]'); await p.av('scrollTo(0,0)');
   ok('alvos de toque de 44 ou mais', await p.av(`[...document.querySelectorAll('main a,main button')].every(e=>e.getBoundingClientRect().height>=44)`));
   await p.av('scrollTo(0,99999)'); await dorme(300); await foto('fim');
   const y = await p.av('scrollY'); await p.av(`document.querySelector('#todos a[href*=caca-palavras]').click()`); await chegou('jogos/caca-palavras/index.html'); await ir('index.html');
   ok('volta na mesma altura', y > 100 && Math.abs(await p.av('scrollY') - y) < 60, `${y} -> ${await p.av('scrollY')}`); await p.av('scrollTo(0,0)');
   await p.av(`document.querySelector('[data-abre=ajustes]').click();document.querySelector('#tema').click()`); await dorme(300);
   ok('tema claro', await p.av(`document.documentElement.dataset.tema`) === 'claro' && await p.av(`document.querySelector('meta[name=theme-color]').content`) === '#ffffff');
-  await p.av(`document.querySelector('[data-ajuste=letraGrande]').click();document.querySelector('#ajustes [data-fecha]').click()`); await dorme(300); ok('letra grande cabe', await cabe()); await foto('claro');
+  await p.av(`document.querySelector('[data-ajuste=letraGrande]').click();document.querySelector('#ajustes [data-fecha]').click()`); await dorme(300); ok('letra grande cabe', await cabe()); ok('letra grande sem sobrepor', await p.av(`[...document.querySelectorAll('.ver span')].every(e=>e.getBoundingClientRect().top>=e.closest('.txt').querySelector('small').getBoundingClientRect().bottom)`)); await foto('claro');
   await p.av(`document.querySelector('[data-abre=stats]').click()`); ok('estatísticas', await p.av(`document.querySelectorAll('.stat').length`) > 8); await p.av(`document.querySelector('#stats [data-fecha]').click();document.querySelector('[data-ajuste=letraGrande]').click()`);
   await p.vp(320, 640, true); await dorme(200); ok('cabe em celular pequeno', await cabe());
   await p.vp(1280, 900); await dorme(300); await foto('pc'); fim();
