@@ -1,10 +1,11 @@
 // Funcionamento offline: guarda todos os arquivos no aparelho na primeira visita.
 // IMPORTANTE: aumente o número abaixo sempre que qualquer arquivo mudar.
-const VERSAO = 'jogos-offline-v179.1'; // v179.1: Nascente v2.3: som suave de girar as peças de volta
+const VERSAO = 'jogos-offline-v180'; // v180: menu novo estilo loja (Hoje, Jogos, Buscar) e ícone novo
 const ARQUIVOS = [
   './', './index.html', './manifest.webmanifest',
-  './css/base.css', './css/inicio.css', './js/comum.js', './js/suite.js', './js/inicio3d.js', './js/cartas.js', './js/materiais.js', './js/cartas-arte.js', './js/cartas-mesa.js', './css/oficina.css', './css/cartas-mesa.css', './js/tabuleiro3d.js', './js/cenarios3d.js', './js/sons-palavras.js', './js/fases.js', './js/versao.js', './css/palavras.css', './css/calmo.css',
-  './icones/icone-192.png', './icones/icone-512.png',
+  './css/base.css', './css/inicio.css', './js/comum.js', './js/suite.js', './js/jogos.js', './js/inicio.js', './lib/swiper/swiper-bundle.min.js', './lib/swiper/swiper-bundle.min.css', './js/cartas.js', './js/materiais.js', './js/cartas-arte.js', './js/cartas-mesa.js', './css/oficina.css', './css/cartas-mesa.css', './js/tabuleiro3d.js', './js/cenarios3d.js', './js/sons-palavras.js', './js/fases.js', './js/versao.js', './css/palavras.css', './css/calmo.css',
+  './icones/icone-192.png', './icones/icone-512.png', './icones/app-180.png', './icones/app-192.png', './icones/app-512.png', './icones/app-mascara.png',
+  './icones/jogos/nascente.webp', './icones/jogos/aetherdrift.webp', './icones/jogos/luz-zen.webp', './icones/jogos/zen-ricochet.webp', './icones/jogos/ache-me-2d.webp', './icones/jogos/cozinha-da-le.webp', './icones/jogos/ticos-crown.webp', './icones/jogos/pinball-show.webp', './icones/jogos/ponte-zero.webp', './icones/jogos/morro-abaixo.webp', './icones/jogos/tsunami-bc.webp', './icones/jogos/sport-games.webp', './icones/jogos/paciencia.webp', './icones/jogos/freecell.webp', './icones/jogos/cruzadas.webp', './icones/jogos/caca-palavras.webp',
   './capas/paciencia.webp', './capas/freecell.webp', './capas/cruzadas.webp', './capas/caca-palavras.webp',
   './capas/pinball-show.webp', './capas/ponte-zero.webp', './capas/nascente.webp', './capas/aetherdrift.webp', './capas/cozinha-da-le.webp', './capas/ticos-crown.webp', './capas/ache-me-2d.webp', './capas/zen-ricochet.webp', './capas/luz-zen.webp',
   './jogos/paciencia/index.html', './jogos/paciencia/jogo.css', './jogos/paciencia/jogo.js', './jogos/paciencia/sorteio.js',

@@ -3,146 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1220">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="Jogos">
 <title>Jogos Offline</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icones/icone-192.png">
-<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="icon" href="icones/app-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icones/app-180.png">
 <link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="lib/swiper/swiper-bundle.min.css">
 <link rel="stylesheet" href="css/inicio.css">
 <script src="js/comum.js"></script>
 <script src="js/suite.js"></script>
 </head>
 <body>
-<div class="pagina larga">
-  <header class="topo">
-    <h1>Jogos Offline</h1>
-    <button class="icone-btn" data-abre="stats" aria-label="Estatísticas">📊</button>
-    <button class="icone-btn" data-abre="ajustes" aria-label="Ajustes">⚙️</button>
-    <button class="icone-btn" data-acao="tema" aria-label="Trocar tema claro ou escuro">☀️</button>
-  </header>
-  <p class="saudacao">Clássicos para jogar em qualquer lugar, mesmo sem internet.</p>
+<main class="loja">
+  <section class="tela" id="tela-hoje" aria-labelledby="t-hoje">
+    <header class="cab">
+      <div><p id="data"></p><h1 id="t-hoje">Hoje</h1></div>
+      <button class="redondo" data-abre="stats" aria-label="Estatísticas"><svg viewBox="0 0 24 24"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg></button>
+      <button class="redondo" data-abre="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
+    </header>
+    <div id="hoje"></div>
+  </section>
 
-  <nav class="categorias" aria-label="Categorias">
-    <button type="button" data-vai="relaxar">Para relaxar</button>
-    <button type="button" data-vai="achar">Combinar e achar</button>
-    <button type="button" data-vai="acao">Ação</button>
-    <button type="button" data-vai="cartas">Cartas</button>
-    <button type="button" data-vai="palavras">Palavras</button>
-  </nav>
+  <section class="tela" id="tela-jogos" aria-labelledby="t-jogos" hidden>
+    <header class="cab"><div><h1 id="t-jogos">Jogos</h1></div></header>
+    <div class="swiper" id="vitrine"><div class="swiper-wrapper"></div></div>
+    <div id="todos"></div>
+    <p id="status-offline">Preparando para funcionar sem internet…</p>
+    <p class="atualizar"><button class="btn" data-acao="atualizar">🔄 Atualizar jogos</button></p>
+  </section>
 
-  <main class="secoes">
-    <section class="categoria" id="cat-relaxar" aria-labelledby="t-relaxar">
-    <h2 id="t-relaxar" class="titulo-cat">Para relaxar</h2>
-    <div class="grade">
-    <a class="cartao" href="jogos/nascente/index.html">
-      <div class="arte"><img src="capas/nascente.webp" width="720" height="900" alt="" decoding="async"></div>
-      <h3>Nascente</h3><p>Gire os canais e leve a água: 800 fases em 38 mundos, com boeiros, torneiras e estrela dourada</p>
-    </a>
+  <section class="tela" id="tela-buscar" aria-labelledby="t-buscar" hidden>
+    <header class="cab"><div><h1 id="t-buscar">Buscar</h1></div></header>
+    <form id="busca" role="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+      <input id="campo" type="search" placeholder="Nome ou tipo de jogo" aria-label="Buscar jogo" autocomplete="off" enterkeyhint="search"></form>
+    <div id="achados" aria-live="polite"></div>
+  </section>
+</main>
 
-    <a class="cartao" href="jogos/aetherdrift/index.html">
-      <div class="arte"><img src="capas/aetherdrift.webp" width="720" height="900" alt="" decoding="async"></div>
-      <h3>AetherDrift</h3><p>Voo de parapente por 4 vales de verdade: gente acenando, festas, balões, cachoeiras e pouso no campo</p>
-    </a>
-
-    <a class="cartao" href="jogos/luz-zen/index.html">
-      <div class="arte"><img src="capas/luz-zen.webp" width="720" height="900" alt="" decoding="async"></div>
-      <h3>Luz Zen</h3><p>Do jardim ao santuário: gire os caminhos e acenda flores e lanternas. 400 fases, sons que mudam com a luz</p>
-    </a>
-
-    <a class="cartao" href="jogos/zen/index.html?jogo=okay">
-      <div class="arte"><img src="capas/zen-ricochet.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></div>
-      <h3>Estilingue Zen</h3><p>Cinco jardins japoneses: mire, solte o seixo e limpe a areia sem pressa. 150 fases, 30 desafios e um desafio por dia</p>
-    </a>
-    </div>
-    </section>
-
-    <section class="categoria" id="cat-achar" aria-labelledby="t-achar">
-    <h2 id="t-achar" class="titulo-cat">Combinar e achar</h2>
-    <div class="grade">
-    <a class="cartao" href="jogos/ache-me-2d/index.html">
-      <div class="arte"><img src="capas/ache-me-2d.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></div>
-      <h3>Ache-me</h3><p>Objetos escondidos em 130 cenários: 70 que parecem foto, 20 de achar sapos, 20 pontos turísticos do mundo e 20 no estilo revista</p>
-    </a>
-
-    <a class="cartao" href="jogos/cozinha-da-le/index.html">
-      <div class="arte"><img src="capas/cozinha-da-le.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></div>
-      <h3>Cozinha da Le</h3><p>Empilhe pratos de comida e sirva o balcão com dois cachorros fantasiados</p>
-    </a>
-
-    <a class="cartao" href="jogos/ticos-crown/index.html">
-      <div class="arte"><img src="capas/ticos-crown.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></div>
-      <h3>Crown &amp; Chaos</h3><p>300 desafios em 15 mundos com o Rei Minhoca: joias, resgates, torres, dragões, portões e baús</p>
-    </a>
-    </div>
-    </section>
-
-    <section class="categoria" id="cat-acao" aria-labelledby="t-acao">
-    <h2 id="t-acao" class="titulo-cat">Ação</h2>
-    <div class="grade">
-
-    <a class="cartao" href="jogos/pinball-show/index.html">
-      <div class="arte"><img src="capas/pinball-show.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></div>
-      <h3>Galatic Pinball</h3><p>Fliperama com 2 mesas: missões no espaço e batalha com dragões</p>
-    </a>
-
-    <a class="cartao" href="jogos/ponte-zero/index.html">
-      <div class="arte"><img src="capas/ponte-zero.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></div>
-      <h3>Soldier Survivor</h3><p>Pelotão contra zumbis: 50 fases, caminhos surpresa, bombas e gigantes que caem do céu</p>
-    </a>
-
-    <a class="cartao" href="jogos/morro-abaixo/index.html">
-      <div class="arte"><img src="capas/morro-abaixo.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></div>
-      <h3>Morro Abaixo</h3><p>Duas bases e um morro no meio: 24 batalhas por turnos para destruir as três torres do rival, com balões que abrem o tiro e medalhas</p>
-    </a>
-
-    <a class="cartao" href="jogos/tsunami-bc/index.html">
-      <div class="arte"><img src="capas/tsunami-bc.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></div>
-      <h3>Tsunami em Balneário</h3><p>Praia, cerveja e, de repente, o mar some. Corra pela avenida e ache o prédio que salva: muda a cada partida</p>
-    </a>
-
-    <a class="cartao" href="jogos/sport-games/index.html">
-      <div class="arte"><img src="capas/sport-games.webp" width="720" height="900" alt="" decoding="async"></div>
-      <h3>Sport Games</h3><p>Dois esportes em 3D: surf em ondas gigantes e skate no half-pipe</p>
-    </a>
-
-    </div>
-    </section>
-
-    <section class="categoria" id="cat-cartas" aria-labelledby="t-cartas">
-    <h2 id="t-cartas" class="titulo-cat">Cartas</h2>
-    <div class="grade">
-    <a class="cartao" href="jogos/paciencia/index.html">
-      <div class="arte"><img src="capas/paciencia.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></div>
-      <h3>Paciência</h3><p>O clássico das cartas</p>
-    </a>
-
-    <a class="cartao" href="jogos/freecell/index.html">
-      <div class="arte"><img src="capas/freecell.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></div>
-      <h3>FreeCell</h3><p>Paciência com células livres</p>
-    </a>
-    </div>
-    </section>
-
-    <section class="categoria" id="cat-palavras" aria-labelledby="t-palavras">
-    <h2 id="t-palavras" class="titulo-cat">Palavras</h2>
-    <div class="grade">
-    <a class="cartao" href="jogos/cruzadas/index.html">
-      <div class="arte"><img src="capas/cruzadas.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></div>
-      <h3>Palavras Cruzadas</h3><p>Dicas e grades em português</p>
-    </a>
-
-    <a class="cartao" href="jogos/caca-palavras/index.html">
-      <div class="arte"><img src="capas/caca-palavras.webp" width="720" height="900" alt="" loading="lazy" decoding="async"></div>
-      <h3>Caça-Palavras</h3><p>Em 3D, com 10 fases por tema</p>
-    </a>
-    </div>
-    </section>
-  </main>
-
-  <p id="status-offline">Preparando para funcionar sem internet…</p>
-  <p class="atualizar"><button class="btn" data-acao="atualizar">🔄 Atualizar jogos</button></p>
-</div>
+<nav class="abas" aria-label="Seções">
+  <button type="button" data-aba="hoje"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Hoje</button>
+  <button type="button" data-aba="jogos"><svg viewBox="0 0 24 24"><path d="M7.5 7h9a5 5 0 0 1 4.9 4l.6 4.2a2.6 2.6 0 0 1-4.5 2.1L15.500 15h-7l-2 2.300A2.600 2.600 0 0 1 2 15.200L2.600 11a5 5 0 0 1 4.900-4zM8 9.500v3M6.500 11h3M16 11h.01"/></svg>Jogos</button>
+  <button type="button" data-aba="buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>Buscar</button>
+</nav>
 
 <dialog id="stats">
   <h2>Estatísticas</h2>
@@ -152,59 +56,15 @@
 
 <dialog id="ajustes">
   <h2>Ajustes</h2>
-  <button class="chave" data-ajuste="som" data-padrao="1"><span>🔊 Sons</span><b></b></button>
-  <button class="chave" data-ajuste="vibra" data-padrao="1"><span>📳 Vibração</span><b></b></button>
-  <button class="chave" data-ajuste="letraGrande" data-padrao="0"><span>🔎 Letra grande</span><b></b></button>
+  <button class="chave" data-ajuste="som" data-padrao="1"><span>Sons</span><b></b></button>
+  <button class="chave" data-ajuste="vibra" data-padrao="1"><span>Vibração</span><b></b></button>
+  <button class="chave" data-ajuste="letraGrande" data-padrao="0"><span>Letra grande</span><b></b></button>
+  <button class="chave" id="tema"><span>Tema</span><b></b></button>
+  <button hidden data-acao="tema"></button>
   <button class="btn principal" data-fecha>Fechar</button>
 </dialog>
-<script>
-// Selos de offline: confere no cache do aparelho quais jogos já estão guardados por inteiro.
-(() => {
-  if (!window.caches || !('serviceWorker' in navigator)) return;
-  const el = document.getElementById('status-offline');
-  el.dataset.selos = '1';
-  const cartoes = [...document.querySelectorAll('a.cartao')].map(a => {
-    const u = new URL(a.href, location.href), m = u.pathname.match(/\/(jogos\/[^/]+)\//);
-    const selo = document.createElement('span'); selo.className = 'selo-offline baixando'; selo.textContent = '⏳';
-    a.querySelector('.arte').appendChild(selo);
-    return { selo, pasta: m && m[1] + '/' };
-  });
-  let lista = null, falhas = 0;
-  async function conferir() {
-    try {
-      if (!lista) {
-        const t = await fetch(new URL('sw.js', location.href)).then(r => r.text());
-        lista = (t.match(/'\.\/[^']*'/g) || []).map(s => new URL(s.slice(1, -1), location.href).href);
-      }
-      const nomes = (await caches.keys()).filter(n => n.startsWith('jogos-offline-')).sort();
-      const c = nomes.length ? await caches.open(nomes[nomes.length - 1]) : null;
-      const tem = new Set(c ? (await c.keys()).map(r => r.url) : []);
-      const feito = lista.filter(u => tem.has(u)).length;
-      let prontos = 0;
-      for (const k of cartoes) {
-        const meus = lista.filter(u => k.pasta && u.includes('/' + k.pasta));
-        const ok = meus.length > 0 && meus.every(u => tem.has(u));
-        if (ok) prontos++;
-        k.selo.textContent = ok ? '✓' : '⏳';
-        k.selo.className = 'selo-offline ' + (ok ? 'ok' : 'baixando');
-      }
-      if (feito >= lista.length) {
-        el.textContent = '✓ Todos os ' + cartoes.length + ' jogos prontos para jogar sem internet'; el.className = 'ok'; return;
-      }
-      el.className = '';
-      el.innerHTML = 'Baixando jogos para o aparelho… ' + prontos + ' de ' + cartoes.length + ' prontos<span class="barra"><i style="width:' + Math.round(100 * feito / lista.length) + '%"></i></span>';
-    } catch (e) {
-      if (++falhas > 3) { cartoes.forEach(k => k.selo.remove()); return; }
-    }
-    setTimeout(conferir, 700);
-  }
-  window.addEventListener('load', () => setTimeout(conferir, 300));
-})();
-</script>
-<script>
-document.querySelectorAll('[data-vai]').forEach(b => b.addEventListener('click', () =>
-  document.getElementById('cat-' + b.dataset.vai).scrollIntoView({ block: 'start', behavior: 'smooth' })));
-</script>
-<script src="js/inicio3d.js"></script>
+<script src="lib/swiper/swiper-bundle.min.js"></script>
+<script src="js/jogos.js"></script>
+<script src="js/inicio.js"></script>
 </body>
 </html>
