@@ -116,7 +116,7 @@ function posicionarBalao() {
 // ---------- telas ----------
 const telas = ['#telaInicio', '#telaNivel', '#telaFim', '#telaPausa', '#telaBau', '#telaMundos'];
 function mostrar(id) { document.body.classList.toggle('noMapa', id === '#telaInicio' || id === '#telaMundos'); telas.forEach(t => $(t).hidden = t !== id); }
-// Modos "à parte" (sem tabuleiro de joias). Para entrar um modo novo: criar fonte/modo-xxx.js com a mesma forma de Torre
+// Modos "à parte" (sem tabuleiro de joias). Para entrar um modo novo: criar fonte/modo-xxx.js com a mesma forma dos que estão
 // e acrescentar uma linha aqui (e o nome do arquivo em montar.mjs). Cada módulo oferece: carregar(nv), entrada(), festa(),
 // sair(), update(dt), enquadrar(), cena, cam, fx[], ativo; e, se quiser, toque(tipo, e) e recarregar(n).
 // chave = T.modo; nivel = valor de `modo` em niveis.js; cheia = cena ocupa a tela toda (rei num canto); extra = jogadas/bolas
@@ -124,23 +124,13 @@ function mostrar(id) { document.body.classList.toggle('noMapa', id === '#telaIni
 const MODOS = {
   pin: { mod: Pintura, nivel: 'pintura', rotulo: 'Pintura', faixa: 'Pintura! Nível ', unidade: 'jogadas', painel: 'Jogadas', musica: 'pintura', cheia: false, extra: 3, barra: 'potes', fala: 'Os números nos potes mostram quantos blocos cada cor pinta!', falaT: 3.6,
     intro: 'Escolha os potes de tinta: a parte pintada engole os blocos vizinhos da mesma cor. Pinte a escultura inteira!' },
-  bur: { mod: Buraco, nivel: 'buraco', rotulo: 'Buraco do Mago', faixa: 'Buraco do Mago! Nível ', unidade: 'segundos', painel: 'Segundos', musica: 'buraco', cheia: true, extra: 8, fala: 'Arraste o portal pelo chão e engula tudo!', falaT: 3.4,
-    intro: 'Arraste o portal mágico para engolir tesouros: quanto mais engole, maior ele fica. Antes do tempo acabar, tudo vira bola de fogo contra o dragão!' },
-  sai: { mod: Saida, nivel: 'saida', rotulo: 'Saída Real', faixa: 'Saída Real! Nível ', unidade: 'toques', painel: 'Toques', musica: 'saida', cheia: true, extra: 3, perda: 'Engarrafamento real!', fala: 'Toque num veículo para ele sair. Libere a carruagem do Rei!', falaT: 3.6,
-    intro: 'Toque nos veículos na ordem certa para abrir caminho e tirar a carruagem real do pátio. Quem está na frente fica vermelho!' },
-  tor: { mod: Torre, nivel: 'torre', rotulo: 'Torre Esmagadora', faixa: 'Torre Esmagadora! Nível ', unidade: 'corações', painel: 'Corações', musica: 'torre', cheia: true, extra: 2, perda: 'Ai, os espinhos!', fala: 'Segure para esmagar e arraste para girar a torre!', falaT: 3.6,
-    intro: 'Arraste para girar a torre e segure o dedo para a bola esmagar. Passe pelos buracos, quebre as cores e fuja das peças pretas! 3 anéis seguidos viram bola de fogo.' },
-  pno: { mod: Pino, nivel: 'pino', rotulo: 'Puxe o Pino', faixa: 'Puxe o Pino! Nível ', unidade: 'pinos', painel: 'Pinos', musica: 'pino', cheia: true, extra: 0, perda: 'O Rei se deu mal!', fala: 'Toque num pino dourado para puxá-lo!', falaT: 3.4,
-    intro: 'Puxe os pinos para o ouro cair até o Rei. Lava e monstros machucam: pense antes de puxar! Lava + água vira pedra.' },
-  por: { mod: Portoes, nivel: 'portoes', rotulo: 'Portões Reais', faixa: 'Portões Reais! Nível ', unidade: 'súditos', painel: 'Súditos', musica: 'portoes', cheia: true, extra: 8, fala: 'Toque rápido e arraste: a tropa vai atrás do dedo!', falaT: 3.6,
-    intro: 'Toque bem rápido para soltar súditos e arraste o dedo para guiá-los. Passe pelos portões que multiplicam, fuja dos vermelhos e derrube o chefe!' },
 };
 const chaveModo = nv => Object.keys(MODOS).find(k => MODOS[k].nivel === nv.modo) || 'joias';
 const MA = () => MODOS[T.modo] || null; // modo à parte em andamento (ou null: joias/resgate)
 const modoDe = nv => { const k = chaveModo(nv); return k !== 'joias' ? MODOS[k].nivel : nv.resgate ? 'resgate' : 'joias'; };
 const SVG_BAU = '<svg viewBox="0 0 60 52"><defs><linearGradient id="bm" x2="0" y2="1"><stop stop-color="#8a5a34"/><stop offset="1" stop-color="#3a2214"/></linearGradient><linearGradient id="bo" x2="0" y2="1"><stop stop-color="#ffe0a0"/><stop offset=".5" stop-color="#c08838"/><stop offset="1" stop-color="#6a4416"/></linearGradient></defs><path d="M6 22h48v26H6z" fill="url(#bm)" stroke="#140a06" stroke-width="2"/><path d="M6 31h48M6 40h48" stroke="#22130a" stroke-width="1.4"/><path d="M6 22c0-15 48-15 48 0z" fill="url(#bm)" stroke="#140a06" stroke-width="2"/><path d="M10 48V20c0-4 2-7 5-8v36zM50 48V20c0-4-2-7-5-8v36z" fill="url(#bo)"/><path d="M4 20h52v5H4z" fill="url(#bo)" stroke="#2a1606"/><path d="M24 18h12v13l-6 5-6-5z" fill="url(#bo)" stroke="#2a1606"/><circle cx="30" cy="25" r="3" fill="#c01830"/></svg>';
 const SVG_COROA = '<svg viewBox="0 0 46 40"><defs><linearGradient id="cf" x2="0" y2="1"><stop stop-color="#f0c878"/><stop offset="1" stop-color="#6a4216"/></linearGradient></defs><path d="M5 33L1 14l8 7 3-17 7 14 4-18 4 18 7-14 3 17 8-7-4 19z" fill="url(#cf)" stroke="#1c0e08" stroke-width="1.6" stroke-linejoin="round"/><path d="M5 31h36v6H5z" fill="#5a3812" stroke="#1c0e08"/><circle cx="23" cy="26" r="3.6" fill="#d01830" stroke="#2a0808"/><circle cx="13" cy="34" r="1.6" fill="#d01830"/><circle cx="33" cy="34" r="1.6" fill="#d01830"/></svg>';
-const ICONE = { joias: { t: 'cor', cor: 0 }, resgate: { t: 'entulho' }, portoes: { t: 'portao' }, buraco: { t: 'portal' }, pino: { t: 'pino' }, torre: { t: 'torre' }, saida: { t: 'carruagem' } };
+const ICONE = { joias: { t: 'cor', cor: 0 }, resgate: { t: 'entulho' } };
 const NOME_MODO = nv => ({ joias: 'Joias', resgate: 'Resgate' })[modoDe(nv)] || MODOS[chaveModo(nv)].rotulo;
 const CADEADO = '<svg viewBox="0 0 40 40"><path d="M12 19v-6a8 8 0 0 1 16 0v6" fill="none" stroke="#e8edf4" stroke-width="4.5"/><rect x="7" y="18" width="26" height="18" rx="4" fill="#ffc83a" stroke="#8a5a00" stroke-width="2"/><circle cx="20" cy="27" r="3" fill="#5a3a00"/></svg>';
 // Mapa: um trecho pintado para cada mundo (de baixo para cima). As pinturas só existem enquanto estão perto da tela.
@@ -421,7 +411,7 @@ function quadro(agora) {
 // corvos que cruzam o mapa de vez em quando, por cima de tudo
 const bandoMapa = new Bando(cenaOver, 7); bandoMapa.m.material = new THREE.MeshBasicMaterial({ color: 0x0c0809, side: THREE.DoubleSide }); { const u = bandoMapa.u; bandoMapa.m.material.onBeforeCompile = s => { s.uniforms.uT = u; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float asa,fase;uniform float uT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat bt=sin(uT*13.+fase)*.8+.15;transformed.y+=asa*bt*.8;transformed.x*=1.-asa*abs(bt)*.3;'); };
   for (let i = 0; i < 6; i++) { const y = .1 + (i * 37 % 10) * .06, s = i > 2 ? -1 : 1, dy = i * 17 % 40; bandoMapa.voar(24, (k, v) => { const q = Math.min(1, k * 2.4 + i * .0); v.set(s * (q - .5) * (L.W + 260) + dy, L.H * (y - .1) + Math.sin(q * 5 + i) * 34, 40 + Math.sin(q * 3) * 25); return q < 1 ? 1 : 0; }, 22 + i % 3 * 5, i * 1.3 + (i > 2 ? 11 : 0), true); } }
-window.__tico = { Criaturas, Retrato, pintarPaisagem, pintarTrecho, bandoTab, Patio, usarFuria, trocaJunto, movel, parada, melhorJogada, VEL, L, dispor, enquadrarTab, processarFila, Som, T, S, Rei, Resgate, Pintura, Portoes, Buraco, Pino, Torre, Saida, MODOS, Bau, abrirBau, aberto, proximo, abrirMundos, cenario, CEN, MUNDOS, Mapa, PinoNucleo, NucleoSaida, vis: () => vis, usarReforco, montarMapa, atingir, todas, Anim, VEL, R, celula, tentarTroca, tocarEspecial, abrirNivel, comecarNivel, irInicio, existeJogada, telaDe, posCel, NIVEIS, Jogo, novaGema };
+window.__tico = { Retrato, pintarPaisagem, pintarTrecho, bandoTab, Patio, usarFuria, trocaJunto, movel, parada, melhorJogada, VEL, L, dispor, enquadrarTab, processarFila, Som, T, S, Rei, Resgate, Pintura, MODOS, Bau, abrirBau, aberto, proximo, abrirMundos, cenario, CEN, MUNDOS, Mapa, vis: () => vis, usarReforco, montarMapa, atingir, todas, Anim, VEL, R, celula, tentarTroca, tocarEspecial, abrirNivel, comecarNivel, irInicio, existeJogada, telaDe, posCel, NIVEIS, Jogo, novaGema };
 try { R.compile(Rei.cena, Rei.cam); R.compile(cenaTab, camTab); } catch (e) {}
 // ensaio: com o mapa já na tela, prepara as peças das joias e do resgate num cantinho de 2 pontos, para a primeira fase abrir sem parar
 function ensaiar() {

@@ -1,4 +1,4 @@
-// Balanceamento: robôs jogam só os níveis de joias e resgate (guloso); os modos virais têm robôs próprios (portoes.mjs, buraco.mjs, pino.mjs, torre.mjs, saida.mjs).   node todos.mjs [primeiro] [ultimo] [rodadas]
+// Balanceamento: robôs jogam só os níveis de joias e resgate (guloso) (todas as 300 fases).   node todos.mjs [primeiro] [ultimo] [rodadas]
 import { abrir, dorme } from '../nascente/nav.mjs';
 const [a = 1, b = 64, rod = 1] = process.argv.slice(2).map(Number);
 const p = await abrir({ w: 1280, h: 760, url: '/jogos/ticos-crown/index.html#manifest' }), av = p.av;

@@ -1,9 +1,9 @@
 // Teste da migração do progresso antigo (v3 com 18 níveis e v4 com 68, com Arremesso) para a ordem atual (os 64 primeiros continuam no mesmo lugar; depois vieram os 236 novos).   node migra.mjs
 import { abrir, dorme } from '../nascente/nav.mjs';
 const p = await abrir({ w: 390, h: 844, movel: true, dpr: 1, url: '/jogos/ticos-crown/index.html#manifest' }), av = p.av;
-await dorme(1200);
+const pronto = async () => { for (let k = 0; k < 200 && !await av('!!window.__pronto').catch(() => 0); k++) await dorme(200); }; await pronto();
 async function caso(nome, save) {
-  await av(`localStorage.setItem('tico:v1', ${JSON.stringify(JSON.stringify(save))})`); await av('Storage.prototype.setItem=()=>{};location.reload()'); await dorme(3500);
+  await av(`localStorage.setItem('tico:v1', ${JSON.stringify(JSON.stringify(save))})`); await av('Storage.prototype.setItem=()=>{};location.reload()'); await dorme(800); await pronto();
   console.log(nome, await av('JSON.stringify({v:__tico.S.v,nivel:__tico.S.nivel,est:__tico.S.estrelas,baus:__tico.S.baus,tot:__tico.NIVEIS?__tico.NIVEIS.length:null})'));
 }
 const base = { v: 3, moedas: 700, vidas: 5, reforcos: { martelo: 1, flecha: 1, canhao: 1 } };

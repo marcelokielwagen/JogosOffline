@@ -170,5 +170,11 @@ cenários amplos; (3) Buraco do Mago lento e "não acompanha o dedo": corrigir p
 - **D, capa:** `capa.mjs pasta gravar` (com o computador folgado; sobrecarregado, sai com o tabuleiro incompleto).
 - **Testes da montagem final:** robô venceu os 300 (`conferir`, sem erros); `fluxo.mjs` celular e pc; `saida.mjs` 63 e `pino.mjs` 21 com `DEITADO=1` (toque real, celular deitado); fotos em 320×568, 568×320, 667×375 e PC
   (`vitrine.mjs pasta celular:320x568 0 4 64`); `migra.mjs`; `sons.mjs`; `offline.mjs` (menu → jogo sem internet).
-- **Retomada:** tudo pronto SEM commit. Com o OK dele: reler `sw.js` e subir o cache (último visto: v168; nenhum arquivo novo na lista, o jogo é um HTML só), commit só de `jogos/ticos-crown`, `ferramentas/ticos-crown`,
-  `capas/ticos-crown.webp` e `sw.js`, conferir com `git show --stat` e publicar. Depois, esperar o teste dele no celular.
+- **Retomada:** v1.9 PUBLICADA em 23/12/2026 (a09bd11, cache v168.2) e conferida no site com `offline.mjs pasta https://marcelokielwagen.github.io/JogosOffline/`. Aguardando o teste dele no celular: fluidez, primeiro resgate e sons.
+
+## v2.0 (24/12/2026): só joias e resgate — PUBLICADA em 24/12/2026 (cache v182), aguardando teste no celular
+Pedido dele, depois de ver fotos dos 15 tipos: tirar Portões Reais, Buraco do Mago, Puxe o Pino, Torre Esmagadora e Saída Real.
+- Código, testes e gerador antigos em `guardados/ticos-crown-5-desafios` (LEIA.md diz como voltar). As menções acima a esses modos são históricas.
+- Continuam 300 fases: as 85 de joias e resgate ficaram iguais e no mesmo número; as outras 215 foram refeitas por `gera-joias.mjs`
+  (204 joias e 96 resgates no total, nunca dois resgates seguidos; lava só depois da 74 e gosma só depois da 91). Salvamento continua v6, sem renumerar.
+- Refazer: `gera-joias` → `montar` → `calibra-300 medir 1 300` (até não faltar) → `gera-joias` → `montar` → `calibra-300 conferir 1 300`.
