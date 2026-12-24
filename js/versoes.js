@@ -1,5 +1,5 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-24 15:00", "Toque na versão de um jogo para ver o que mudou e o histórico"];
+const ATUALIZADO = ["2026-12-24 15:28", "Sport Games v1.6: Surf no mar livre: reme para qualquer lado, passe por cima da onda e volte para ela. 6 praias, letras S-U-R-F, tubos e estrelas para ganhar"];
 const VERSOES = {
   "nascente": ["2026-12-24 12:28", [
     ["v2.3", "O som suave de girar e assentar as peças voltou, no lugar da pedra gravada"],
@@ -120,7 +120,8 @@ const VERSOES = {
     ["v1.5", "Gritos em português, tontura, 15 abrigos, torres gêmeas, jet ski e vários dedos ao mesmo tempo"],
     ["v1.4", "Jogo novo: sobrevivência em 3D, com multidão, onda gigante, abrigos sorteados e finais"],
   ]],
-  "sport-games": ["2026-12-24 12:22", [
+  "sport-games": ["2026-12-24 15:28", [
+    ["v1.6", "Surf no mar livre: reme para qualquer lado, passe por cima da onda e volte para ela. 6 praias, letras S-U-R-F, tubos e estrelas para ganhar"],
     ["v1.5", "Só surf e skate; o BMX saiu; capa nova"],
     ["v1.4", "Só surf, skate e BMX: descida livre na montanha, surf fluido e manobras novas"],
     ["v1.3", "Surf com ondas gigantes, half-pipe realista na praia e vôlei em arena à noite"],

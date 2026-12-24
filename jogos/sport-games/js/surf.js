@@ -14,11 +14,12 @@ export const DIFS = {
 
 export class Surf {
   constructor() { this.inp = { x: 0, y: 0, grab: false, hold: false }; this.on = { evento() {}, fim() {} }; this.ouve = {}; this.cena = null; this.novaOnda('normal', 0); this.mode = 'demo'; }
+  get ritmo() { return RITMO; } regra(dif) { return DIFS[dif]; }
   avisa(q, d) { if (this.ouve[q]) this.ouve[q](d); }
 
   // ---------- partida ----------
   novaOnda(dif, idx) {
-    const d = this.d = DIFS[dif]; this.dif = dif; this.agua = 0; this.vmax = 0; this.P = { H: d.H * (.95 + .1 * Math.random()) * (1 + .05 * idx), abre: 0, vida: 1 };
+    const d = this.d = this.regra(dif); this.dif = dif; this.agua = 0; this.vmax = 0; this.P = { H: d.H * (.95 + .1 * Math.random()) * (1 + .05 * idx), abre: 0, vida: 1 };
     this.w_ = { t: 0, xb: 0, wp0: d.wp * (1 + .03 * idx), wp: d.wp, ph: Math.random() * 6.28 };
     // seções de tubo: quando o lábio se joga mais à frente
     this.secoes = [[2.2, 8.4]]; /* o primeiro tubo já abre depois do reboque */ let t = 17 + Math.random() * 3; while (t < d.dur - 9) { const du = 5 + Math.random() * 1.8; this.secoes.push([t, t + du]); t += du + 10 + Math.random() * 4; }
@@ -30,7 +31,7 @@ export class Surf {
   soltar() { this.mode = 'ride'; this.avisa('solta'); }
   parar() { this.novaOnda('normal', 0); this.mode = 'demo'; this.avisa('inicio'); }
   // altura da onda em metros e velocidade em km/h, para mostrar na tela
-  get metros() { return Math.round(this.P.H * this.d.esc); } get kmh() { return Math.round(this.v * KMH); }
+  get metros() { return Math.round(this.P.H * this.d.esc); } get kmh() { return Math.round(this.v * (this.d.kmh || KMH)); }
   get a() { return this.x - this.w_.xb; }
 
   aperta(q) { if (this.air) { if (q === 'jump') this.truque(); } else if (this.mode === 'ride') q === 'pump' ? this.impulso() : (this.salto = .38); }
@@ -43,7 +44,7 @@ export class Surf {
   pontua(txt, pts, cls, chave) { if (chave) { this.stats.manobras++; const n = this.repete[chave] = (this.repete[chave] || 0) + 1; pts *= Math.max(.4, 1.12 - n * .12); } const m = this.combo; this.pts += pts * m; this.comboT = 4.5; this.chain++; this.combo = Math.min(4, 1 + Math.floor(this.chain / 4)); if (this.mode !== 'demo') this.on.evento(txt, cls || 'bom', Math.round(pts * m), m); }
 
   // ---------- simulação ----------
-  passo(dt) { let r = Math.min(dt, .05) * RITMO; this.agua += r; while (r > 1e-6) { const d = Math.min(r, 1 / 120); this.sub(d); r -= d; } }
+  passo(dt) { let r = Math.min(dt, .05) * this.ritmo; this.agua += r; while (r > 1e-6) { const d = Math.min(r, 1 / 120); this.sub(d); r -= d; } }
   sub(dt) {
     const W = this.w_, m = this.mode; if (m === 'pronto' || m === 'parado') { W.xb += W.wp * dt; this.x += W.wp * dt; this.tPronto = (this.tPronto || 0) + dt; return; }
     W.t += dt; W.wp = W.wp0 * (1 + .10 * sin(W.t * .31 + W.ph) + .04 * sin(W.t * .9 + W.ph)); W.xb += W.wp * dt; this.saiu += dt;
@@ -90,18 +91,18 @@ export class Surf {
       if (this.vx < 1 && a < alvoA + 3 + .62 * (W.wp - this.vx)) this.rebote = .45; if ((this.rebote = (this.rebote || 0) - dt) > 0) alvo = clamp((55 * G * f.r - this.w) * .25, -.7, .45);
       if (this.lay) alvo = -1.15; this.vira(alvo, giro * (this.lay ? 1.3 : this.rebote > 0 ? 1.45 : 1), dt);
       const s = sin(this.dir), inc = sin(Math.min(ang, PI / 2)), forca = a < 4 ? 1 : Math.exp(-(((a - 4) / 9) ** 2)), v = this.v;
-      let dv = -d.grav * inc * s * (s < 0 ? .95 : .42) + (4.6 * forca * Math.min(1, ang / .8) + .5) * (1 + .22 * this.agacha) - (.013 * v * v + .22 * v) - abs(this.om) * .55; if (perto > 0) { dv -= 8 * -I.x * perto; this.freia = Math.max(this.freia, perto); } if (v < W.wp * 1.08 && perto < .2) dv += 3.2 * d.assist * forca; if (this.w <= .05) dv -= 1.6; if (this.lay) dv -= 3;
-      this.v = clamp(v + dv * dt, 2.6, 19); this.anda(this.v * cos(this.dir), this.v * s * .82, 11, 16, dt); if (this.w < -.6) { this.w = -.6; this.vw = Math.max(0, this.vw); if (this.dir < 0) this.dir *= 1 - 5 * dt; }
+      let dv = -d.grav * inc * s * (s < 0 ? .95 : .42) + (4.6 * forca * Math.min(1, ang / .8) + .5) * (1 + .22 * this.agacha) - (.013 * v * v + .22 * v) - abs(this.om) * .55; if (perto > 0) { dv -= 8 * -I.x * perto; this.freia = Math.max(this.freia, perto); } if (v < W.wp * 1.08 && perto < .2 && this.w > -1) dv += 3.2 * d.assist * forca; if (this.w <= .05) dv -= 1.6; if (this.lay) dv -= 3;
+      this.v = clamp(v + dv * dt, 2.6, 19); this.anda(this.v * cos(this.dir), this.v * s * .82, 11, 16, dt); if (this.w < 0 && d.volta) this.w += d.volta * Math.min(1, -this.w) * dt; const fundo = d.fundo ?? -.6; if (this.w < fundo) { this.w = fundo; this.vw = Math.max(0, this.vw); if (this.dir < 0) this.dir *= 1 - 5 * dt; }
       this.manobras(dt, antes, f, alt);
-      if (this.mode === 'air' || this.flo) return;
+      if (this.mode === 'air' || this.mode === 'tras' || this.flo) return;
     }
 
     // ---------- tubo: contagem ----------
     if (coberto) { if (!this.emTubo) { this.emTubo = true; this.tubo = 0; this.avisa('entrou'); if (!demo) this.on.evento('TUBO!', 'otimo', 0, 1); } this.tubo += dt; this.pts += 60 * dt * this.combo; this.comboT = Math.max(this.comboT, 2.5); }
     else if (this.emTubo) this.saiDoTubo();
     // ---------- perigos ----------
-    if (!demo) { this.labT = coberto && ang > d.lab * G ? (this.labT || 0) + dt : 0; if (this.labT > .45 - .15 * d.deriva) return this.cair('lábio'); if (a < f.fim + 1.2 - d.folga) return this.cair('espuma'); if (a > 30) return this.cair('ombro'); } else if (a < f.fim + 3) this.x += 6 * dt * Math.min(1, f.fim + 3 - a); else if (a > 20) this.x -= 6 * dt * Math.min(1, a - 20);
-    this.perigo = clamp(1 - (a - f.fim - 1.2) / 3.2, 0, 1); this.pts += this.v * .5 * dt; this.vmax = Math.max(this.vmax, this.kmh); if (!demo && W.t >= d.dur + (coberto ? 2.5 : 0)) { if (this.emTubo) this.saiDoTubo(); this.mode = 'fim'; this.fimT = 0; this.pontua('ONDA COMPLETA!', 200, 'otimo'); this.avisa('completa'); }
+    if (this.perigos && !demo) { if (this.perigos(dt, coberto, f)) return; } else if (!demo) { this.labT = coberto && ang > d.lab * G ? (this.labT || 0) + dt : 0; if (this.labT > .45 - .15 * d.deriva) return this.cair('lábio'); if (a < f.fim + 1.2 - d.folga) return this.cair('espuma'); if (a > 30) return this.cair('ombro'); } else if (a < f.fim + 3) this.x += 6 * dt * Math.min(1, f.fim + 3 - a); else if (a > 20) this.x -= 6 * dt * Math.min(1, a - 20);
+    this.perigo = clamp(1 - (a - f.fim - 1.2) / 3.2, 0, 1); this.pts += this.v * .5 * dt; this.vmax = Math.max(this.vmax, this.kmh); if (!demo && !this.perigos && W.t >= d.dur + (coberto ? 2.5 : 0)) { if (this.emTubo) this.saiDoTubo(); this.mode = 'fim'; this.fimT = 0; this.pontua('ONDA COMPLETA!', 200, 'otimo'); this.avisa('completa'); }
   }
   saiDoTubo() { const seg = this.segurou; this.emTubo = false; this.cospe = 0; this.saiu = 0; const t = this.tubo; this.tubo = 0; if (t > .8) { const s = this.stats; s.tubos++; s.tuboTempo += t; s.tuboMax = Math.max(s.tuboMax, t); this.v = Math.min(19, this.v + 2.5); this.pontua((t > 3.5 ? 'TUBAÇO ' : seg ? 'TUBO COM GRAB ' : 'TUBO ') + t.toFixed(1).replace('.', ',') + ' s!', 100 * t, 'otimo'); this.avisa('saiu', t); } else this.avisa('saiu', 0); }
 
@@ -125,6 +126,7 @@ export class Surf {
     if (this.salto > 0 && fr > .8 && s > .25 && f.ang < 150 * G) return this.voa(fr);
     if (fr > .80) { this.topo = .9; } else this.topo -= dt;
     if (this.w >= alt) { // bateu no lábio
+      if (this.cruza && this.cruza(s, f)) return;
       this.w = alt; if (this.a < 3.5 && this.a > f.fim + 3 && this.inp.y > .4 && abs(this.dir) < 1.2 && f.ang > 62 * G) { this.flo = { t: 0 }; this.avisa('floater'); return; }
       this.vw = Math.min(this.vw, 0); if (s > .12 && !(this.rebote > 0)) this.dir = volta(this.dir - sign(cos(this.dir)) * 7.5 * dt);
     }
@@ -155,7 +157,7 @@ export class Surf {
     let p = 150 + a.hmax * 60 + n * 150 + (tg ? 90 + Math.min(a.grab, 1.2) * 110 : 0) + a.fez.reduce((q, k) => q + vale[k], 0); if (perf) p *= 1.3; this.stats.aereos++; this.v = Math.min(19, a.vx + (perf ? 2.5 : 1));
     const nome = [...new Set(a.fez), tg, n === 1 ? 'REVERSE' : n > 1 ? String(n * 180) : ''].filter(Boolean).join(' + ') || 'AÉREO'; this.pontua((a.fez.length || tg ? '' : n ? 'AÉREO ' : '') + nome + (perf && n ? ' PERFEITO!' : '!'), p, n || a.fez.length || perf ? 'otimo' : 'bom', 'ar' + nome); this.avisa('pouso', perf ? 1 : .6);
   }
-  cair(motivo) { if (this.mode === 'wipe') return; this.wipe = { t: 0, motivo, fim: false, air: this.air }; this.mode = 'wipe'; this.emTubo = false; this.flo = null; this.pump = null; this.air = null; this.stats.quedas++; this.combo = 1; this.chain = 0; this.comboT = 0; this.on.evento({ 'lábio': 'O LÁBIO ENGOLIU VOCÊ!', espuma: 'A ESPUMA PEGOU!', ombro: 'A ONDA FICOU PARA TRÁS!' }[motivo] || 'POUSO RUIM!', 'ruim', 0, 1); this.avisa('caiu', motivo); }
+  cair(motivo) { if (this.mode === 'wipe') return; this.wipe = { t: 0, motivo, fim: false, air: this.air }; this.mode = 'wipe'; this.emTubo = false; this.flo = null; this.pump = null; this.air = null; this.stats.quedas++; this.combo = 1; this.chain = 0; this.comboT = 0; this.on.evento({ 'lábio': 'O LÁBIO ENGOLIU VOCÊ!', espuma: 'A ESPUMA PEGOU!', pedra: 'BATEU NA PEDRA!', barbatana: 'TUBARÃO!', caldo: 'CALDO!', ombro: 'A ONDA FICOU PARA TRÁS!' }[motivo] || 'POUSO RUIM!', 'ruim', 0, 1); this.avisa('caiu', motivo); }
 
   dica() { if (this.mode !== 'ride') return ''; if (this.solte) return 'SOLTE!'; if (this.inp.hold) return ''; if (this.perigo > .4 && !this.emTubo) return 'ACELERE  →'; if (this.secao && !this.emTubo && this.a < 14 && this.P.abre > .2) return 'SEGURE!'; return this.pump ? 'IMPULSO!' : ''; }
   hud() { const a = this.air; return { pts: Math.round(this.pts), combo: this.combo, comboT: clamp(this.comboT / 4.5, 0, 1), v: clamp((this.v - 3) / 14, 0, 1), prog: clamp(this.w_.t / this.d.dur, 0, 1), kmh: this.kmh, pump: !!this.pump, ar: !!a, giro: a ? a.spin : 0, tol: this.d.tol, perigo: this.emTubo ? this.perigo * .4 : this.perigo, tubo: this.tubo, segura: this.mode === 'ride' && !this.inp.hold && !this.emTubo && !!this.secao && this.a < 14, dica: this.dica() }; }

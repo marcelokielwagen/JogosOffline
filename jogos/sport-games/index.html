@@ -19,6 +19,7 @@
   <div id="hud" hidden>
     <div id="hPts"><b id="pts">0</b><span id="comb"></span><i id="combBar"><u></u></i></div>
     <div id="hOnda"><span id="ondaN">ONDA 1/3</span><i id="prog"><u></u></i></div>
+    <div id="mHud" hidden><span id="mPr"><i></i><i></i><i></i></span><span id="mLt"><b>S</b><b>U</b><b>R</b><b>F</b></span></div>
     <div id="hBot"><button id="bPausa" aria-label="Pausar">II</button><button id="bSom" aria-label="Som">♪</button></div>
     <div id="hVel"><i><u id="vel"></u></i><span>VELOCIDADE</span></div>
     <div id="aro" hidden><div id="aroSeta"></div><div id="aroZona"></div><span>SETA PRA CIMA = POUSAR</span></div>
@@ -35,11 +36,37 @@
     <div class="rodape"><span id="resumo"></span><button class="peq" id="mSom">♪ SOM</button><button class="peq" id="mTela">⛶ TELA CHEIA</button></div>
   </section>
 
-  <!-- SURF: dificuldade e como jogar -->
-  <section class="tela" id="sel" hidden>
-    <button class="voltar" id="selVoltar">◀ MENU</button>
-    <div class="painel larga">
+  <!-- SURF NO MAR LIVRE: praias, modo e como jogar -->
+  <section class="tela" id="msel" hidden>
+    <button class="voltar" id="mselVoltar">◀ MENU</button>
+    <div class="painel larga mar">
       <h2>🏄 SURF</h2>
+      <div class="cols">
+        <div id="praias"></div>
+        <div class="lado"><p id="pInfo"></p><ul id="pMetas" class="metas"></ul></div>
+      </div>
+      <div class="modos"><button class="modo" id="mSessao">SESSÃO<small>2:30 · 3 pranchas</small></button><button class="modo" id="mLivre">MAR LIVRE<small>sem relógio</small></button><button class="modo" id="mGigantes">GIGANTES ▶<small>campeonato com moto</small></button><span id="mdifs"></span></div>
+      <ul class="como">
+        <li><b>Reme</b> para qualquer lado com o dedo (ou setas). Vá <b>para o fundo ↑</b> buscar a próxima onda.</li>
+        <li><b>Pegar a onda</b>: quando ela chegar por trás, reme com ela <b>→↓</b> e toque <b>REMAR</b>. No aviso <b>LEVANTE!</b>, toque LEVANTAR.</li>
+        <li><b>Na onda</b>: ↓ desce e acelera, ↑ sobe, ← volta em direção à espuma (cutback). <b>SEGURAR</b> encaixa no tubo. SALTO no alto da onda voa.</li>
+        <li><b>Andar no mar</b>: suba segurando <b>↑</b> e passe por cima da crista. Você sai em pé atrás da onda: aponte <b>↓</b> logo para <b>voltar para ela</b>, ou siga para o fundo.</li>
+        <li><b>Furar</b>: se a espuma vier em cima, toque <b>FURAR</b> e passe por baixo. Junte <b>S-U-R-F</b> (duas letras ficam atrás da onda!) e desvie de pedras e barbatanas.</li>
+      </ul>
+      <button class="grande" id="mjogar">▶ SURFAR</button>
+    </div>
+  </section>
+  <section class="tela fundo" id="mfim" hidden>
+    <div class="painel larga"><h2 id="mfT">FIM DA SESSÃO</h2><div id="mfPts"></div><p class="sub" id="mfInfo"></p><ul id="mfMetas" class="metas"></ul>
+      <button class="grande" id="mfOutra">↻ SURFAR DE NOVO</button>
+      <button class="medio" id="mfPraias">🏖 ESCOLHER PRAIA</button></div>
+  </section>
+
+  <!-- ONDAS GIGANTES: dificuldade e como jogar -->
+  <section class="tela" id="sel" hidden>
+    <button class="voltar" id="selVoltar">◀ PRAIAS</button>
+    <div class="painel larga">
+      <h2>🌊 ONDAS GIGANTES</h2>
       <p class="sub">3 ondas · valem as 2 melhores notas dos juízes</p>
       <div id="difs"></div>
       <ul class="como">
@@ -105,6 +132,6 @@
 <div id="erro" hidden></div>
 
 <script type="module" src="js/nucleo.js"></script>
-<script src="../../js/versao.js" data-v="5"></script>
+<script src="../../js/versao.js" data-v="6"></script>
 </body>
 </html>

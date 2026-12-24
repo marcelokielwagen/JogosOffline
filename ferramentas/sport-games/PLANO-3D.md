@@ -73,3 +73,11 @@ Pedido do dono em 19/12/2026. Regra: entregar uma fase, parar e esperar o "OK".
 ## [CHECKPOINT DE SESSÃO] 24/12/2026: só surf e skate (v1.5)
 - BMX saiu para `guardados/sport-games-bmx/` (regras, cena, montanha, natureza, telas e testes da v1.4). Índices: surf 0, skate 1.
 - Capa sem BMX: `capa-foto.mjs pasta 0|1` + `capa.py`.
+
+## [CHECKPOINT DE SESSÃO] 24/12/2026: surf no MAR LIVRE, inspirado no Horizon Swell (v1.6, local)
+- **Regras:** `js/mar.js` (`Mar` herda de `Surf`; 6 praias em `PRAIAS`; modos sessão 2:30 com 3 pranchas e livre). Modos novos: `rema` (deitado), `tras` (em pé atrás da crista). Zonas: `frente` (w, negativo = água lisa) e `tras` (s = metros atrás da crista). `cruza()` sai por cima com ↑, `s<=0` volta para a onda.
+- **Uma onda só:** com s >= 26 a onda velha já está atrás da câmera e `troca()` põe o surfista à frente da nova (z + `SALTO_Z` = 60). Câmera, balanço do mar e texturas são deslocados junto (`uCosta`), por isso não se vê a emenda.
+- **Desenho:** `js/mar-cena.js` (herda de `SurfCena`: câmera de frente, remada, letras, pedras, barbatanas) e `motor/praias.js` (céu por horário, terra no horizonte). `uLivre` no sombreador liga o que é do mar livre; com 0 as ondas gigantes ficam como antes. `balanco()` e `costas()` são a mesma conta do sombreador.
+- Campeonato antigo (moto e 3 ondas) = botão GIGANTES, id `surf`; o novo é id `mar`.
+- Testes: `mar-robo.mjs N [dif]`, `mar-foto.mjs pasta praia hora [movel|pc] [dif] ["nome=cond@@..."]`, `mar-toque.mjs pasta toque|teclas|tranco|velhos`.
+- Ao publicar: `sw.js` incluir `js/mar.js`, `js/mar-cena.js`, `motor/praias.js`; próximo cache livre; rodar `ferramentas/suite/versoes.mjs`.

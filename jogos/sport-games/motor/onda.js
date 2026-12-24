@@ -29,7 +29,7 @@ export function rugas(x, c) { let h = 0, dx = 0, dc = 0; for (const [a, p, q, f]
 export const pesoRugas = (f, t) => ss(.10, .55, t) * ss(0, .55, f.ang - t);
 
 export const GLSL_ONDA = `
-uniform float uH,uAbre,uVida;
+uniform float uH,uAbre,uVida,uFar;
 float S(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
 const float PI_=3.14159265;const float G_=.01745329;
 struct Fo{float A,ang,H,ry,rz,zc,r,cai,fim;};
@@ -43,9 +43,9 @@ vec3 rugas(float x,float c){vec3 r=vec3(0.);float k;${RUG.map(([a, p, q, f]) => 
 // devolve (z,y), tangente no sentido costas -> praia, arco (para a textura correr parede acima) e fração até a ponta do lábio
 vec2 onda(float a,float seg,float t,out vec2 T,out float arco,out float fr,out float an,out Fo f){
   f=forma(a);float b=min(f.ang,150.*G_),gr=.11*f.H;vec2 p;
-  if(seg<.5){float e=gr*sqrt(max(1.-pow(b/f.ang,3.),0.));vec2 J=pt(f,b,e),d=tg(f,b);if(f.ang<PI_*.5)d=normalize(mix(d,vec2(-1.,0.),.35));else d=mix(vec2(-1.,.0),vec2(cos(150.*G_),-.5),S(90.*G_,150.*G_,b));
+  if(seg<.5){float e=gr*sqrt(max(1.-pow(b/f.ang,3.),0.));vec2 J=pt(f,b,e),d=tg(f,b);if(f.ang<PI_*.5)d=normalize(mix(d,vec2(-1.,0.),.35+.65*S(62.*G_,90.*G_,f.ang)));else d=mix(vec2(-1.,.0),vec2(cos(150.*G_),-.5),S(90.*G_,150.*G_,b));
     vec2 B=J+d*f.H*.45,C=vec2(J.x-f.H*2.6,f.H*.16),D=vec2(J.x-f.H*5.5,0.);fr=1.;an=b;
-    if(t<.35){float k=1.-t/.35;p=D-vec2(260.*k*k*k+k*3.,0.);T=vec2(1.,0.);}else{float k=1.-(t-.35)/.65,q=1.-k;p=q*q*q*J+3.*q*q*k*B+3.*q*k*k*C+k*k*k*D;T=-(3.*q*q*(B-J)+6.*q*k*(C-B)+3.*k*k*(D-C));T=normalize(T+vec2(1e-4,0.));}
+    if(t<.35){float k=1.-t/.35;p=D-vec2(uFar*k*k*k+k*3.,0.);T=vec2(1.,0.);}else{float k=1.-(t-.35)/.65,q=1.-k;p=q*q*q*J+3.*q*q*k*B+3.*q*k*k*C+k*k*k*D;T=-(3.*q*q*(B-J)+6.*q*k*(C-B)+3.*k*k*(D-C));T=normalize(T+vec2(1e-4,0.));}
     arco=f.ang*f.r+length(p-J);}
   else if(seg<1.5){float w=mix(b,f.ang,t),e=gr*sqrt(max(1.-pow(w/f.ang,3.),0.));p=pt(f,w,e);T=tg(f,w);fr=w/f.ang;an=w;arco=f.ang*f.r+(f.ang-w)*f.r*.3;}
   else if(seg<2.5){float w=f.ang*(1.-t);p=pt(f,w,0.);T=-tg(f,w);fr=1.-t;an=w;arco=w*f.r;}
