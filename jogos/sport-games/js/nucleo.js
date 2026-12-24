@@ -1,7 +1,6 @@
-// Sport Games — núcleo: menu, telas, controles de toque/teclado, juízes, medalhas. Três esportes: surf, skate e BMX.
+// Sport Games — núcleo: menu, telas, controles de toque/teclado, juízes, medalhas. Dois esportes: surf e skate.
 import { Surf, DIFS } from './surf.js';
 import { HalfPipe, HPD } from './halfpipe.js';
-import { BMX, BMD } from './bmx.js';
 import { Som } from './audio.js';
 import { Hud } from '../motor/hud.js';
 import { Audio3 } from '../motor/audio.js';
@@ -11,7 +10,7 @@ const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v 
 const stage = $('stage'), inp = { x: 0, y: 0, a: false, grab: false, hold: false };   // a = botão grande, grab = botão de cima, hold = segurar a prancha
 const vir = v => v.toFixed(1).replace('.', ',');
 
-// ---------- os três esportes ----------
+// ---------- os dois esportes ----------
 // tela/lista/botão = pedaços do index.html; volta = como se chama cada tentativa; res = texto do resultado
 const E = {
   surf: { J: new Surf(), D: DIFS, nome: 'SURF', ic: '🏄', sub: 'Ondas gigantes', cena: ['surf-cena', 'SurfCena'], tela: 'sel', difs: 'difs', jogar: 'jogar', espera: 'ENCHENDO O MAR…', volta: 'ONDA', prox: 'PRÓXIMA ONDA ▶', outra: '↻ SURFAR DE NOVO', refaz: '↻ RECOMEÇAR A ONDA', botoes: ['IMPULSO', 'SALTO'],
@@ -20,9 +19,6 @@ const E = {
   halfpipe: { J: new HalfPipe(), D: HPD, nome: 'SKATE', ic: '🛹', sub: 'Half-pipe na praia', cena: ['halfpipe-cena', 'HalfPipeCena'], tela: 'hsel', difs: 'hdifs', jogar: 'hjogar', espera: 'MONTANDO A RAMPA…', volta: 'CORRIDA', prox: 'PRÓXIMA CORRIDA ▶', outra: '↻ ANDAR DE NOVO', refaz: '↻ RECOMEÇAR', botoes: ['BOMBEAR', 'MANOBRA'],
     abre: () => 'bombeie no fundo da rampa!', frases: ['Tente de novo: pegue velocidade e mande giros!', 'Bronze! Boa. Procure giros e agarrões.', 'Prata! Quase lá.', 'OURO! A rampa é sua.'],
     guarda: (S, i) => { S.manobras += i.stats.manobras; S.quedas += i.stats.quedas; }, sub2: i => i.stats.manobras ? i.stats.manobras + ' manobra(s) completas · ' + i.stats.quedas + ' queda(s)' : 'Nenhuma manobra completa. Pegue velocidade e voe!', info: i => 'altura máx. ' + vir(i.stats.altMax) + ' m · giro máx. ' + Math.round(i.stats.giroMax) + '°' },
-  bmx: { J: new BMX(), D: BMD, nome: 'BMX', ic: '🚴', sub: 'Descida livre', cena: ['bmx-cena', 'BMXCena'], tela: 'bsel', difs: 'bdifs', jogar: 'bjogar', espera: 'SUBINDO A MONTANHA…', volta: 'DESCIDA', prox: 'PRÓXIMA MONTANHA ▶', outra: '↻ DESCER DE NOVO', refaz: '↻ RECOMEÇAR A DESCIDA', botoes: ['PEDALAR', 'SALTO'],
-    abre: J => J.tema.nome + ' · escolha o seu caminho!', frases: ['Tente de novo: passe nos portões e pouse alinhado!', 'Bronze! Boa. Tente mais manobras nos saltos.', 'Prata! Quase lá.', 'OURO! A montanha é sua!'],
-    guarda: (S, i) => { S.manobras += i.stats.manobras; S.quedas += i.stats.quedas; }, sub2: i => (i.stats.terminou ? 'Tempo ' + vir(i.stats.tempo) + ' s' : 'Não chegou ao fim') + ' · ' + i.stats.manobras + ' manobra(s) · ' + i.stats.quedas + ' queda(s)', info: i => i.stats.portoes + ' portões · voo máx. ' + vir(i.stats.altMax) + ' m · ' + i.stats.kmh + ' km/h' },
 };
 const IDS = Object.keys(E); for (const id of IDS) E[id].J.inp = inp;
 let esporte = 'surf', estado = 'menu', heat = null, retrato = false; const dif = {}; for (const id of IDS) dif[id] = Dados[id].normal.heats || Dados[id].facil.heats ? 'normal' : 'facil';
@@ -169,7 +165,7 @@ function quadro(agora) {
     if (surf) { if (h.tubo > 0) H3.energia(h.tubo / 6, 'NO TUBO  ' + vir(h.tubo) + ' s'); else if (H3.e) H3.semPlacar(); } H3.velocidade(esporte !== 'halfpipe' && h.v > .66 && !h.tubo ? (h.v - .66) * 1.8 : 0);
     set($('dicaPump'), 'dp', h.dica || '', (e, v) => { if (v) e.textContent = v; e.classList.toggle('v', !!v); });
     set($('aro'), 'ar', !!h.ar, (e, v) => e.hidden = !v); if (h.ar) $('aroSeta').style.transform = 'rotate(' + (180 + h.giro * (esporte === 'halfpipe' ? 2 : 1)) + 'deg)';
-    set($('btnB'), 'bb', surf ? h.ar ? 'MANOBRA' : 'SALTO' : esporte === 'bmx' ? h.ar ? 'MANOBRA' : 'SALTO' : h.ar ? 'AGARRAR' : 'MANOBRA', texto); set($('btnC'), 'bc', h.ar ? 'AGARRAR' : 'SEGURAR', texto);
+    set($('btnB'), 'bb', surf ? h.ar ? 'MANOBRA' : 'SALTO' : h.ar ? 'AGARRAR' : 'MANOBRA', texto); set($('btnC'), 'bc', h.ar ? 'AGARRAR' : 'SEGURAR', texto);
   }
   requestAnimationFrame(quadro);
 }

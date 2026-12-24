@@ -1,0 +1,11 @@
+// O Sport Games aberto pelo menu sem internet: surf e skate.   node offline.mjs pasta [endereço do site]
+import { abrir, dorme } from '../nascente/nav.mjs'; import { readFileSync } from 'node:fs';
+const [, , pasta, site] = process.argv, CACHE = (site ? await (await fetch(site + 'sw.js?x=' + Date.now())).text() : readFileSync(new URL('../../sw.js', import.meta.url), 'utf8')).match(/VERSAO = '([^']+)'/)[1]; let falhas = 0;
+const p = await abrir({ w: 844, h: 390, movel: true, url: '/manifest.webmanifest' }), base = site || p.base + '/', ok = (n, b, x = '') => { if (!b) falhas++; console.log(b ? 'OK   ' : 'FALHA', n, x); }, ate = async (c, s) => { for (const t = Date.now(); Date.now() - t < s * 1000;) { if (await p.av(c).catch(() => 0)) return true; await dorme(200); } return false; };
+await p.cmd('Page.navigate', { url: base + 'index.html' }); await dorme(1500);
+ok('guardou tudo no aparelho', await ate(`(async()=>{const k=await caches.keys();if(!k.includes('${CACHE}')||!navigator.serviceWorker.controller)return 0;const r=await navigator.serviceWorker.getRegistration();return !!r.active&&!r.installing&&!r.waiting})()`, 150), CACHE);
+await p.cmd('Network.enable'); await p.cmd('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+ok('capa guardada', await p.av(`fetch('capas/sport-games.webp').then(r=>r.ok)`)); ok('menu sem BMX', !/bmx/i.test(await p.av('document.body.textContent')));
+await p.cmd('Page.navigate', { url: base + 'jogos/sport-games/index.html?q=1&movel' }); ok('abre sem internet', await ate('!!window.__surf', 50)); ok('só surf e skate, v1.5', await p.av(`document.querySelectorAll('.esp').length===2&&/v1\\.5/.test(document.body.innerText)`));
+for (const [i, b] of [[0, 'jogar'], [1, 'hjogar']]) { await p.av(`document.querySelectorAll('.esp')[${i}].click();document.getElementById('${b}').click();1`); ok(['surf', 'skate'][i] + ' começa', await ate(`!!window.__jogo&&['ride','rola'].includes(__jogo.J.mode||__jogo.J.modo)`, 40)); await p.foto(`${pasta}/offline${i}.png`); await p.av(`document.getElementById('bPausa').click();document.getElementById('pSai').click();1`); await dorme(300); }
+const er = p.erros.filter(e => !/X4000/.test(e)); ok('sem erros', !er.length, er.slice(0, 2).join('\n').slice(0, 400)); console.log('falhas', falhas); p.fim();

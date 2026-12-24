@@ -1,5 +1,5 @@
-// Equilíbrio do skate e do BMX: node cinco-robo.mjs [halfpipe|bmx] [dif]  -> nota média (0 a 10) e soma das 2 melhores por habilidade
-const R = '../../jogos/sport-games/js/', { ROBOS } = await import(R + 'robos.js'); const L = { halfpipe: ['halfpipe.js', 'HalfPipe', 'HPD'], bmx: ['bmx.js', 'BMX', 'BMD'] };
+// Equilíbrio do skate: node cinco-robo.mjs [halfpipe] [dif]  -> nota média (0 a 10) e soma das 2 melhores por habilidade
+const R = '../../jogos/sport-games/js/', { ROBOS } = await import(R + 'robos.js'); const L = { halfpipe: ['halfpipe.js', 'HalfPipe', 'HPD'] };
 for (const [e, [arq, cl, df]] of Object.entries(L)) {
   if (process.argv[2] && process.argv[2] !== e) continue; const M = await import(R + arq), D = M[df];
   for (const dif of process.argv[3] ? [process.argv[3]] : ['facil', 'normal', 'dificil']) {

@@ -14,7 +14,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .topo h1 { font-size: calc(var(--u)*30); line-height: 1; letter-spacing: .05em; color: var(--amarelo); text-shadow: 0 calc(var(--u)*2) 0 var(--laranja), 0 calc(var(--u)*4) 0 #b3361a, 0 calc(var(--u)*7) 0 var(--tinta), calc(var(--u)*1.5) 0 0 var(--tinta), calc(var(--u)*-1.5) 0 0 var(--tinta); }
 .topo h1 em { font-style: normal; color: #fff; text-shadow: 0 calc(var(--u)*2) 0 var(--ciano), 0 calc(var(--u)*4) 0 #1a8fb0, 0 calc(var(--u)*7) 0 var(--tinta), calc(var(--u)*1.5) 0 0 var(--tinta), calc(var(--u)*-1.5) 0 0 var(--tinta); }
 .topo p { margin-top: calc(var(--u)*5); font-size: calc(var(--u)*7); letter-spacing: .4em; color: #fff; text-shadow: 0 calc(var(--u)*1) 0 var(--tinta); }
-#esportes { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u)*9); width: 82%; }
+#esportes { display: grid; grid-template-columns: repeat(2, 1fr); gap: calc(var(--u)*12); width: 62%; }
 .esp { position: relative; padding: calc(var(--u)*6) calc(var(--u)*3); background: linear-gradient(180deg, #ffd93a, #ff9d2e); border-radius: calc(var(--u)*5); border: calc(var(--u)*1.6) solid var(--tinta); box-shadow: 0 calc(var(--u)*3) 0 #b3501a, 0 calc(var(--u)*3) 0 calc(var(--u)*1.6) var(--tinta); color: var(--tinta); text-align: center; transition: transform .1s; }
 .esp:active { transform: translateY(calc(var(--u)*2)); }
 .esp .ic { font-size: calc(var(--u)*17); line-height: 1.1; display: block; }
@@ -93,7 +93,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .ajuda { display: none; margin: calc(var(--u)*2) 0; }
 @media (max-height: 420px) { .como { display: none; font-size: calc(var(--u)*5.2); line-height: 1.25; gap: calc(var(--u)*1.6); } .como.ver { display: grid; } .painel.mostra .sub, .painel.mostra [id$="difs"], .painel.mostra .grande { display: none !important; } .ajuda { display: inline-block; } }
 
-#hdifs, #bdifs { display: flex; gap: calc(var(--u)*5); }
+#hdifs { display: flex; gap: calc(var(--u)*5); }
 /* segurar a prancha: só no surf, ao alcance do polegar, à esquerda do IMPULSO */
 #btnC { right: calc(24px + clamp(80px, 17vh, 118px)*2 + 32px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); background: radial-gradient(circle at 35% 30%, #ffc4e0, #ff4f9a 70%); box-shadow: 0 6px 0 #a01c5c, 0 6px 0 4px var(--tinta); }
 #ctl:not([data-esporte="surf"]) #btnC { display: none; }

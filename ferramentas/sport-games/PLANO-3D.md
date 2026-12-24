@@ -69,3 +69,7 @@ Pedido do dono em 19/12/2026. Regra: entregar uma fase, parar e esperar o "OK".
 - Testes: `cinco-toque.mjs pasta 0|1|2 [pc]`, `cinco-robo.mjs halfpipe|bmx [dif]`, `surf-robo.mjs N`, `surf-fluidez.mjs`, `surf-manobras.mjs pasta`, `bmx-foto.mjs`; capa: `capa-foto.mjs` + `capa.py`.
 - `surf.js` precisa do número da onda em `comecar(dif, idx)`: sem ele tudo vira NaN.
 - Ao publicar: no `sw.js` tirar volei*, footbag*, disco*, patins, corrida-cena; incluir `js/bmx-cena.js`, `motor/montanha.js`, `motor/natureza.js`; próximo cache livre.
+
+## [CHECKPOINT DE SESSÃO] 24/12/2026: só surf e skate (v1.5)
+- BMX saiu para `guardados/sport-games-bmx/` (regras, cena, montanha, natureza, telas e testes da v1.4). Índices: surf 0, skate 1.
+- Capa sem BMX: `capa-foto.mjs pasta 0|1` + `capa.py`.
