@@ -12,7 +12,7 @@ export class Lote {
     const o = this.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, K = g.attributes.color; _n.getNormalMatrix(M); _c.set(cor);
     for (let i = 0; i < P.count; i++) {
       _v.fromBufferAttribute(P, i).applyMatrix4(M); this.p.push(_v.x, _v.y, _v.z);
-      _v.fromBufferAttribute(N, i).applyMatrix3(_n).normalize(); this.n.push(_v.x, _v.y, _v.z);
+      _v.fromBufferAttribute(N, i).applyMatrix3(_n).normalize(); if (!(_v.lengthSq() > .1)) _v.copy(CIMA); this.n.push(_v.x, _v.y, _v.z);
       this.u.push(U ? U.getX(i) * uvx : 0, U ? U.getY(i) * uvy : 0);
       K ? this.c.push(_c.r * K.getX(i), _c.g * K.getY(i), _c.b * K.getZ(i)) : this.c.push(_c.r, _c.g, _c.b);
     }

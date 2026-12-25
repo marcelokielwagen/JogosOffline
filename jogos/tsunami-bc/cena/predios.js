@@ -1,7 +1,9 @@
 // Arranha-céus. TERREO = os 12 prédios da frente, com entradas de verdade (viram abrigos na Fase 3). O resto da orla é simplificado.
-import { Z, ALT, GEMEAS, FIM, SENNA, orla, ale, semente } from './mundo.js';
+import { Z, ALT, GEMEAS, FIM, SENNA, TORRES, REPETE, orla, ale, semente } from './mundo.js';
 import { Lote, matriz } from './lote.js';
 import * as T from './texturas.js';
+import { letrasFG } from './torres.js';
+import { temLoja } from './lojas.js';
 import { PIZZA } from './pizzahot.js';
 // s = centro, w = largura, a = andares da torre, f = fachada, e = entrada
 export const TERREO = [
@@ -19,16 +21,14 @@ export function criarPredios(cena, Q, M) {
   // casca do térreo: piso, fundo, laterais e teto; a frente fica aberta para a entrada
   const casca = (s, w, h, cor, dentro = 0xe9e3d6, fundo = 12, lados = [-1, 1]) => { const z0 = Z.predios, zc = z0 + fundo / 2; if (h !== 4) P.caixa(s, base + .03, zc, w, .06, fundo, 0xcfc8bb); P.caixa(s, base + h / 2, z0 + fundo, w, h, .3, dentro).caixa(s, base + h + .2, zc, w + .5, .5, fundo + .6, cor); for (const k of lados) P.caixa(s + k * (w / 2 - .2), base + h / 2, zc, .4, h, fundo, cor); P.predio(s, base, z0 + fundo + 11, w, h + .4, 22, cor); };
   const pele = (x0, x1, h, z = Z.predios + .25) => { const w = x1 - x0; V.caixa((x0 + x1) / 2, base + h / 2, z, w, h, .03, 0xffffff); for (let i = 0, n = Math.max(1, Math.round(w / 1.9)); i <= n; i++) P.caixa(x0 + w * i / n, base + h / 2, z, .07, h, .12, 0x33383b); P.caixa((x0 + x1) / 2, base + 2.55, z, w, .07, .12, 0x33383b).caixa((x0 + x1) / 2, base + .08, z, w, .16, .14, 0x33383b); };
-  const parede = (x0, x1, h, cor, y0 = 0) => P.caixa((x0 + x1) / 2, base + y0 + (h - y0) / 2, Z.predios + .2, x1 - x0, h - y0, .4, cor);
+  const parede = (x0, x1, h, cor, y0 = 0) => temLoja(x0, x1) || P.caixa((x0 + x1) / 2, base + y0 + (h - y0) / 2, Z.predios + .2, x1 - x0, h - y0, .4, cor);
   // escada de emergência presa do lado de fora, com 9 lances
   const escadaFora = ex => { const z0 = Z.predios, d = 4.4; const ACO = 0x98a2a6, ESC = 0x6f7a7f, AM = 0xe0b62c, inc = -.59, co = Math.cos(inc); for (let k = 0; k < 9; k++) { const y = base + k * 3, sg = k % 2 ? 1 : -1, zc = z0 - .9, yq = u => y + 1.5 + u * Math.tan(sg * inc); for (const q of [-.56, .56]) { P.caixa(ex, y + 1.5, zc + q, d + 1.2, .2, .05, ESC, 0, 0, sg * inc); for (const [al, r, c] of [[1.02, .028, AM], [.55, .016, ACO]]) P.tubo([ex - 2.3, yq(-2.3) + al, zc + q], [ex + 2.3, yq(2.3) + al, zc + q], r, c, 6); for (let i = 0; i < 5; i++) { const u = -2.3 + i * 1.15; P.tubo([ex + u, yq(u), zc + q], [ex + u, yq(u) + 1.02, zc + q], .018, ACO, 5); } }
       for (let i = 0; i < 15; i++) { const u = -2.17 + i * .31; P.caixa(ex + u, yq(u) + .04, zc, .3, .035, 1.06, i % 2 ? 0xa8b1b4 : 0x9aa3a7).caixa(ex + u - .14 * sg, yq(u) + .06, zc, .03, .012, 1.06, AM); }
       P.caixa(ex + sg * (d / 2 + .8), y + 3, zc, 1.7, .08, 1.7, 0x8a9498); for (let i = 0; i < 7; i++) P.caixa(ex + sg * (d / 2 + .8) - .72 + i * .24, y + 3.045, zc, .03, .02, 1.66, 0x5d676b); for (const al of [.55, 1.02]) { P.caixa(ex + sg * (d / 2 + .8), y + 3 + al, zc - .82, 1.7, .045, .045, al > 1 ? AM : ACO); P.caixa(ex + sg * (d / 2 + 1.62), y + 3 + al, zc, .045, .045, 1.66, al > 1 ? AM : ACO); } }
     for (const a of [-3.3, 3.3]) P.tubo([ex + a, base, z0 - 1.6], [ex + a, base + 28, z0 - 1.6], .07, 0x6b7074, 6);
     letreiro('SAÍDA DE EMERGÊNCIA', ex, base + 2.6, z0 - .02, 2.6, .4, { fundo: '#0f7a3f' }); M.colisores.push({ x0: ex - 3.6, x1: ex + 3.6, z0: z0 - 1.7, z1: z0 + 1 }); };
-  // letras FG em relevo, feitas de blocos
-  const fg = (x, y, z, h) => { const e = h * .2, w = h * .68, o = h * .5, d = h * .09, b = (px, py, sx, sy) => { P.caixa(x + px, y + py, z, sx, sy, d, 0xffffff); P.caixa(x + px, y + py, z + d * .8, sx + h * .03, sy + h * .03, d * .7, 0x173a63); }; const F = o * .9, G = -o * .9;          // vista do mar, a esquerda é o x maior
-    b(F + w / 2 - e / 2, h / 2, e, h); b(F, h - e / 2, w, e); b(F + w * .1, h * .5, w * .8, e); b(G + w / 2 - e / 2, h / 2, e, h); b(G, h - e / 2, w, e); b(G, e / 2, w, e); b(G - w / 2 + e / 2, h * .28, e, h * .56); b(G - w * .2, h * .47, w * .6, e); };
+  const fg = (x, y, z, h) => letrasFG(P, x, y, z, h);
   semente(83); const luzMat = new THREE.MeshBasicMaterial({ vertexColors: true });
   TERREO.forEach((p, i) => { const a = i ? TERREO[i - 1].s + TERREO[i - 1].w / 2 : -190, b = p.s - p.w / 2; if (b > a) P.caixa((a + b) / 2, base - .1, Z.predios + 7, b - a, .2, 14.2, 0xb6b0a6); if (p.e === 'obra') P.caixa(p.s, base - .1, Z.predios + 14, p.w, .2, 28, 0xa39a88); });
   for (const p of TERREO) {
@@ -85,14 +85,14 @@ export function criarPredios(cena, Q, M) {
   escadaFora(-135); P.caixa(-135, base + 15.5, Z.predios + 2.6, 4, 31, 4, 0xd9d4c8);      // vão entre o hotel e o Azul Infinito
   // o resto da cidade: 3 fileiras ao longo da enseada
   semente(97);
-  const lixo = new Lote(), P0 = P, torre = (s, z, w, d, alt, f, coroa = 1) => { const fora = s > FIM, P = fora ? lixo : P0, [x, y, a] = orla(s, z), L = fora ? lixo : longe[f], t = new THREE.Color().setHSL(ale(.05, .6), .09, ale(.84, 1)), du = (ale(8) | 0) / 8; if (Math.abs(s - GEMEAS.s) < 125 && z < 330 || Math.abs(s - SENNA.s) < 52 && z > 135 && z < 240) return; L.predio(x, base, y, w, alt, d, t, a, 3.6, 3, 8, du); const k = LAJE[f]; P.caixa(x, base + alt + .4, y, w + .5, 1.1, d + .5, k, a);
+  const lixo = new Lote(), P0 = P, torre = (s, z, w, d, alt, f, coroa = 1) => { const fora = s > FIM, P = fora ? lixo : P0, [x, y, a] = orla(s, z), L = fora ? lixo : longe[f], t = new THREE.Color().setHSL(ale(.05, .6), .09, ale(.84, 1)), du = (ale(8) | 0) / 8; if (Math.abs(s - GEMEAS.s) < 125 && z < 330 || Math.abs(s - SENNA.s) < 52 && z > 135 && z < 240 || Object.values(TORRES).some(t => Math.abs(s - t.s) < (t.larg + w) / 2 && z < 165) || REPETE.some(t => Math.abs(s - t.s) < (t.larg + w) / 2 && Math.abs(z - t.z) < 34)) return; L.predio(x, base, y, w, alt, d, t, a, 3.6, 3, 8, du); const k = LAJE[f]; P.caixa(x, base + alt + .4, y, w + .5, 1.1, d + .5, k, a);
     if (alt > 45 && f !== 0) { const c = Math.cos(a), q = Math.sin(a), yy = y + -c * d / 2, xx = x - q * d / 2; for (const o of w > 19 ? [-.3, .3] : [0]) L.predio(xx + c * o * w, base + 6, yy - q * o * w, w * (w > 19 ? .26 : .45), alt - 8, 2.4, t, a, 3.6, 3, 8, du + .25); }
     if (coroa) { P.caixa(x, base + alt + 3, y, w * ale(.3, .6), ale(4, 8), d * .5, k, a); if (alt > 100 && ale() < .6) P.tubo([x, base + alt, y], [x, base + alt * 1.16, y], .5, 0xd6dde0, 5, .08); } };
   for (let s = 205; s < 3900;) { const w = ale(17, 29), n = s < 1100 ? 1 : s < 2600 ? .82 : 1.12; torre(s + w / 2, Z.predios + 13 + ale(3), w, ale(17, 24), (ale() < .18 ? ale(12, 30) : ale(42, 118)) * n, ale() < .16 ? 0 : ale() < .5 ? 1 : ale() < .55 ? 2 : ale() < .45 ? 3 : 4); s += w + ale(3, 13); }
   for (const [z, st, a, b] of [[160, 34, 50, 150], [212, 44, 40, 130], [275, 60, 25, 100], [350, 80, 15, 70]]) for (let s = -200 + ale(20); s < 3900; s += st * ale(.75, 1.3)) { if (z < 200 && s < 200 && [-62, 62].some(r => Math.abs(r - s) < 18)) continue; if (s < 200 && z > 300 && ale() < .5) continue; torre(s, z + ale(-8, 8), ale(17, 27), ale(16, 25), ale(a, b), ale() < .2 ? 0 : 1 + ale(4) | 0); }
-  torre(-207, 178, 24, 23, 82, 4); torre(56, 172, 25, 25, 226, 0); torre(-96, 170, 24, 22, 205, 4); torre(330, 128, 27, 25, 212, 0); torre(640, 130, 25, 24, 176, 1);
+  torre(-207, 178, 24, 23, 82, 4); torre(56, 172, 25, 25, 226, 0);
   const vid = new THREE.MeshPhysicalMaterial({ color: 0x9fb7bd, roughness: .04, metalness: 0, transparent: true, opacity: .26, envMapIntensity: 1.6, depthWrite: false });
-  F.forEach((m, i) => { cena.add(perto[i].malha(m), longe[i].malha(m, { sombra: false })); }); cena.add(P.malha(M.mat.obra = pintura()), B.malha(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .16, metalness: .12, envMapIntensity: 1.1 }), { sombra: false }), Fo.malha(new THREE.MeshStandardMaterial({ map: T.ramo(256), vertexColors: true, alphaTest: .45, side: THREE.DoubleSide, roughness: .8 })), G.malha(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .2, envMapIntensity: 1.3 }))); const vi = V.malha(vid, { sombra: false }); vi.renderOrder = 9; cena.add(vi);
+  F.forEach((m, i) => { cena.add(perto[i].malha(m), longe[i].malha(m, { sombra: false })); }); cena.add(P.malha(M.mat.obra = pintura()), B.malha(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .16, metalness: .12, envMapIntensity: 1.1 }), { sombra: false }), Fo.malha(M.mat.folha = new THREE.MeshStandardMaterial({ map: T.ramo(256), vertexColors: true, alphaTest: .45, side: THREE.DoubleSide, roughness: .8 })), G.malha(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .24, metalness: .2, envMapIntensity: 1.3 }))); const vi = V.malha(vid, { sombra: false }); vi.renderOrder = 9; cena.add(vi);
 }
 // pintura de parede: granulado, manchas de chuva e sujeira perto do chão, para as superfícies lisas não parecerem de plástico
 export function pintura() { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, envMapIntensity: .9 }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMu,vNu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMu=(modelMatrix*vec4(position,1.)).xyz;vNu=normal;');

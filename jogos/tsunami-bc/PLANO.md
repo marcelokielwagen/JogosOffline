@@ -53,7 +53,7 @@ Pedidos dele: botão de voltar, latinha virada certo com líquido, tontura, grit
 - **Tontura**: `J.alcool`/`J.tont` em `jogador/camera.js`; o sombreador final do jogo é trocado em `principal.js` (NÃO mexer em `lib/visual`). "Reduzir movimento" desliga o balanço e a visão dupla.
 - **Gritos**: SÓ as quatro frases dele. `som/vozes.bin` é feito por `ferramentas/tsunami-bc/vozes/` (`gera.ps1` = vozes do Windows, `grita.py` = estica as vogais e transforma em grito); `som/vozes.js` abre.
 - **Craque**: camisa amarela 10, inspirado, sem nome nem rosto de pessoa real. Não trocar isso.
-- **Torres gêmeas**: `GEMEAS` em `cena/mundo.js`, desenho em `cena/marcos.js`.
+- **Torres gêmeas**: `GEMEAS` em `cena/mundo.js`, desenho em `cena/torres.js`.
 - **Jet ski**: `jogador/jetski.js`. Etapas solto, mar, sobe, salto, crista, pulou/caiu. De frente e acelerando sobe; de lado, parado ou torto cai; destroços tiram equilíbrio; perto do prédio aparece "Pular para o prédio!". `W.piloto` alisa a crista perto dele.
 - **Vários dedos**: o navegador só gera `click` para um dedo sozinho. Todo botão usado durante a partida passa por `botao()` de `jogador/controles.js` (age no toque; som, recomeço, pular e voltar agem ao soltar). NÃO usar `onclick` direto em botão novo. `C.zera()` solta o direcional no recomeço, na troca de aplicativo e no toque cancelado. Teste: `multitoque.mjs celular|deitado`.
 - Testes novos: `gole.mjs`, `jetski.mjs` (acelerado), `jettoque.mjs` (tempo real com toques), `voltar.mjs` (botão pelo menu e direto), `ab.mjs` (custo por quadro contra uma cópia da versão antiga; vale com a máquina ocupada), `programas.mjs` (algo compila no meio da partida?). Com o computador ocupado, usar `LIMITE=280` e no máximo 3 testes juntos.
@@ -128,3 +128,9 @@ Pedidos dele com 4 fotos: avenida de mão única, calçada, rio com ponte, olhar
 - **Vendedor de picolé** (`gente/picole.js`): carrinho empurrado na beira (`VENDE`), para perto do jogador. Da foto NÃO foram copiados nome, telefone, Instagram nem marcas de cerveja.
 - **Vôlei** (`gente/volei.js`, quadra `VOLEI` em `praia.js`): rali com manchete, levantada e cortada. **Varredores**: `gari`, num = 16 na roupa.
 - Teste: `orla21.mjs <pasta>`.
+
+## v2.3 (25/12/2026)
+- **Patinete** (`jogador/patinete.js`): pega um dos azuis estacionados (`gente/rodas.js`, `PP`) e anda pela ciclofaixa em coordenadas da orla (s, z). Na fuga, quem chega ao Iate House (`IATE.s`) se salva; `onda.atraso` faz a onda chegar mais tarde no sul só nessa fuga. Teste: `ferramentas/tsunami-bc/patinete.js` (roteiro da `sessao.mjs`).
+- **Terceira pessoa** (`jogador/visao.js`) é a visão padrão a pé; o botão "1ª pessoa / 3ª pessoa" (tecla V) guarda a escolha e some no patinete e no jet ski.
+- **Quiosque**: churros, milho e água de coco (`jogador/lanche.js`). **Motos** e a moça de rosa: `cena/motos.js`, `gente/rodas.js`. **Prédios das fotos**: `cena/torres.js`; **lojas**: `cena/lojas.js`; **cabines**: `cena/cabine.js`; **parapentes**: `cena/parapentes.js`.
+- Saíram: "Faz o L", parapente antigo, balão do jet ski. **Pendente**: som, que ele não está gostando; vai mandar os originais.

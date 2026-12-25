@@ -1,6 +1,7 @@
 // O corpo do jogador visto pelos próprios olhos: mão com a lata, pernas na cadeira, chinelos.
 import { corpo } from '../cena/organico.js';
 import { Lote, copias, matriz } from '../cena/lote.js';
+import { criarLanche } from './lanche.js';
 import * as T from '../cena/texturas.js';
 import { altAreia, CADEIRA } from '../cena/mundo.js';
 const PELE = [.60, .345, .215];
@@ -10,7 +11,7 @@ export function criarCorpo(cena, cam, M) {
   const mao = new THREE.Group(), rot = T.lata(512), pf = [[0, -.0575], [.024, -.0585], [.0265, -.061], [.0285, -.058], [.0325, -.051], [.033, -.047], [.033, .046], [.0322, .050], [.0272, .0585], [.0268, .061], [.0258, .061], [.0248, .0572], [0, .057]].map(p => new THREE.Vector2(...p));
   const metal = new THREE.MeshStandardMaterial({ color: 0xd7dcdf, metalness: .9, roughness: .25 }), topo = new THREE.Mesh(new THREE.LatheGeometry(pf, 40), metal), rotulo = new THREE.Mesh(new THREE.CylinderGeometry(.0333, .0333, .0935, 48, 1, true), new THREE.MeshPhysicalMaterial({ map: rot.cor, normalMap: rot.normal, normalScale: new THREE.Vector2(.55, .55), metalness: .35, roughness: .24, clearcoat: .5, clearcoatRoughness: .1 })); rotulo.position.y = -.0005; rotulo.rotation.y = Math.PI * .56 + Math.PI;
   const anel = new Lote(); anel.geo(new THREE.TorusGeometry(.0068, .0014, 6, 18), matriz(0, .0585, -.006, 0, 1, Math.PI / 2), 0xcfd4d8).caixa(0, .0583, .003, .009, .0015, .011, 0xcfd4d8).geo(new THREE.CylinderGeometry(.0085, .0085, .001, 18), matriz(0, .0576, .014, 0, [1, 1, .75]), 0x15181a);   // abertura virada para a boca (+z), anel atrás dela
-  const lata = new THREE.Group(); lata.add(topo, rotulo, anel.malha(M.mat.metal)); mao.add(lata); const taca = criarTaca(mao);
+  const lata = new THREE.Group(); lata.add(topo, rotulo, anel.malha(M.mat.metal)); mao.add(lata); const taca = criarTaca(mao), lanche = criarLanche(mao, M);
   const p = [], R = .033, c = (g, r, y) => { const a = g * Math.PI / 180; return [Math.cos(a) * r, y, -Math.sin(a) * r]; }, pontas = [];
   const dedo = (angs, y0, y1, r0, r1) => { for (let i = 0; i < angs.length - 1; i++) { const n = angs.length - 1, a = c(angs[i], R + mix(r0, r1, i / n) * .94, mix(y0, y1, i / n)), b = c(angs[i + 1], R + mix(r0, r1, (i + 1) / n) * .94, mix(y0, y1, (i + 1) / n)); p.push([...a, ...b, mix(r0, r1, i / n), mix(r0, r1, (i + 1) / n)]); } const n = angs.length - 1; pontas.push([...c(angs[n], R + r1 * 1.75, y1)]); }, mix = (a, b, t) => a + (b - a) * t;
   dedo([2, 52, 104, 148], .034, .031, .0104, .0078); dedo([-2, 52, 108, 157], .0125, .0095, .0108, .0082); dedo([-3, 50, 104, 152], -.009, -.0115, .0102, .0078); dedo([-6, 40, 88, 128], -.029, -.0305, .0088, .0067);
@@ -38,10 +39,10 @@ export function criarCorpo(cena, cam, M) {
   const est = { gole: -1, x: 0, y: 0, tampa: 0 };
   let nivel = 1; return { per, sen, mao, larga: 0, copo: null,
     // troca a lata pelo copo do bar (e null devolve a lata)
-    serve(b) { this.copo = b ? { ...b, resta: 4 } : null; lata.visible = !b; taca.G.visible = !!b; nivel = 1; if (b) taca.pinta(b); fio.material.color.set(b ? b.cor : 0xe9bd3a); fio.material.emissive.set(b ? b.cor : 0x9a7000); }, gole() { if (est.gole < 0) est.gole = 0; }, bebendo: () => est.gole >= 0, inclina: 0,
-    atualiza(dt, t, j) { let b = 0; if (this.copo) { nivel += (Math.max(.02, this.copo.resta / 4) - nivel) * Math.min(1, dt * 1.6); taca.enche(nivel); } if (est.gole >= 0) { est.gole += dt / 3.1; const q = est.gole; b = q < .3 ? sm(q / .3) : q < .68 ? 1 : 1 - sm((q - .68) / .32); if (q >= 1) est.gole = -1; } this.inclina = b;
+    serve(b) { this.copo = b ? { ...b, resta: 4 } : null; const l = b?.tipo; lata.visible = !b; taca.G.visible = !!b && !l; lanche.mostra(l); if (l) lanche.sobra(l, 4); nivel = 1; if (b && !l) taca.pinta(b); fio.material.color.set(b ? b.cor : 0xe9bd3a); fio.material.emissive.set(b ? b.cor : 0x9a7000); }, gole() { if (est.gole < 0) est.gole = 0; }, bebendo: () => est.gole >= 0, inclina: 0,
+    atualiza(dt, t, j) { let b = 0; const l = this.copo?.tipo; if (l) lanche.sobra(l, this.copo.resta); else if (this.copo) { nivel += (Math.max(.02, this.copo.resta / 4) - nivel) * Math.min(1, dt * 1.6); taca.enche(nivel); } if (est.gole >= 0) { est.gole += dt / 3.1; const q = est.gole; b = q < .3 ? sm(q / .3) : q < .68 ? 1 : 1 - sm((q - .68) / .32); if (q >= 1) est.gole = -1; } this.inclina = b;
       est.x += (-j.vx * .02 - est.x) * Math.min(1, dt * 7); est.y += (j.vy * .02 - est.y) * Math.min(1, dt * 7); const ret = cam.aspect < 1, corre = j.corre || 0;
-      const bx = Math.sin(j.passo) * .012 * j.anda, by = Math.abs(Math.cos(j.passo)) * .014 * j.anda, P = mao.position; P.set(mix(ret ? .062 : .20, .005, b) + est.x + bx, mix(ret ? -.165 : -.165, ret ? -.078 : -.060, b) + est.y - by - corre * .10 - this.larga * .5 + Math.sin(t * 1.3) * .0018, mix(ret ? -.44 : -.40, -.215, b)); mao.rotation.set(mix(.10, 1.16, b) - corre * .2, mix(.12, -.12, b), mix(-.07, 0, b)); per.visible = j.sentado > .35; derrama(est.gole, t); } };
+      const bx = Math.sin(j.passo) * .012 * j.anda, by = Math.abs(Math.cos(j.passo)) * .014 * j.anda, P = mao.position; P.set(mix(ret ? .062 : .20, .005, b) + est.x + bx, mix(ret ? -.165 : -.165, l === 'coco' ? -.27 : l ? -.135 : ret ? -.078 : -.060, b) + est.y - by - corre * .10 - this.larga * .5 + Math.sin(t * 1.3) * .0018, mix(ret ? -.44 : -.40, -.215, b)); mao.rotation.set(mix(.10, l ? l === 'coco' ? .34 : .95 : 1.16, b) - corre * .2, mix(.12, -.12, b), mix(-.07, 0, b)); per.visible = j.sentado > .35; derrama(l ? -1 : est.gole, t); } };
 }
 // copo do bar: vidro, bebida, gelo e a fruta na borda
 function criarTaca(mao) {

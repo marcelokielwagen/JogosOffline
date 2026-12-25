@@ -8,6 +8,9 @@ export const CADEIRA = { x: -112, z: 13.2, a: .74 };   // a = para onde a cadeir
 export const RODA = { x: -256, z: -20 };
 export const GEMEAS = { s: 1750, z: 135, alt: 380 };        // as duas torres iguais do canto sul (maiores que as de verdade, para dominar de longe como na foto)
 export const SENNA = { s: 1010, z: 178, alt: 600 };           // Senna Tower: antes das gêmeas para quem olha da cadeira, e bem mais alta
+// prédios das fotos que se repetem pela orla (desenhados uma vez e copiados): par = o clássico e o de vidro, esguios, lado a lado; fg = branco com vidro verde-água
+export const REPETE = [['fg', -178, 170], ['par', -88, 172], ['fg', -28, 172], ['fg', 148, 160], ['par', 320, 124], ['fg', 440, 122], ['par', 500, 124], ['fg', 640, 122], ['par', 720, 124], ['fg', 830, 122], ['par', 935, 124], ['fg', 1130, 122], ['par', 1260, 124], ['fg', 1390, 122], ['par', 1560, 124]].map(([t, s, z], i) => ({ t, s, z, larg: t === 'par' ? 46 : 34, k: [1, .92, 1.08][i % 3] }));
+export const TORRES = { boreal: { s: 214, z: 116, alt: 225, larg: 50 }, neo: { s: 267, z: 116, alt: 172, larg: 48 }, one: { s: 385, z: 118, alt: 290, larg: 60 }, inf: { s: 560, z: 118, alt: 262, larg: 56 } };          // torres das fotos (cena/torres.js); larg = terreno reservado
 export const FIM = 1850;                              // a praia e a cidade acabam aqui, logo depois das torres gêmeas: daí em diante é morro
 export const ILHA = { x: 440, z: -430, rx: 78, rz: 46 };        // ilha no meio da enseada (e não na frente do navio)
 export const RUAS = [-62, 62];                       // ruas transversais

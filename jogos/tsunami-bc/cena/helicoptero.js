@@ -3,9 +3,9 @@
 import { Lote, matriz } from './lote.js';
 import { casco, chapa, borrao } from './casco.js';
 import { altura, lim, sua, mis } from './mundo.js';
-export const DESCE = { x: -141, z: 3 }, CHEGOU = 17;          // a quantos metros o jogador precisa estar para o homem descer
-const COMECA = 7, ESC = 1.3, ALT = 12.6, YAW = -.38, PARA = 15, ESPERA = 16.6, CORDA = 17, SAI = 18.6, CHAO = 25.5, SOBE = 27.5, VAI = 30, PORTA = [1.22, -.25, -.45];
-const ROTA = [[0, 330, 60, -400], [5, 130, 48, -210], [9, -30, 34, -80], [12.5, -112, 21, -16], [PARA, DESCE.x, ALT, DESCE.z], [VAI, DESCE.x, ALT, DESCE.z], [34, -128, 24, -30], [40, -60, 40, -90]], GIRO = 46;
+export const DESCE = { x: -129, z: -1 }, CHEGOU = 17;          // a quantos metros o jogador precisa estar para o homem descer
+const COMECA = 7, ESC = 1.3, ALT = 12.6, YAW = -.70, PARA = 15, ESPERA = 16.6, CORDA = 17, SAI = 18.6, CHAO = 25.5, SOBE = 27.5, VAI = 30, PORTA = [1.22, -.25, -.45];
+const ROTA = [[0, 330, 60, -400], [5, 130, 48, -210], [9, -30, 34, -80], [12.5, -112, 21, -16], [PARA, DESCE.x, ALT, DESCE.z], [VAI, DESCE.x, ALT, DESCE.z], [34, -112, 24, -34], [40, -50, 40, -92]], GIRO = 46;
 const Z0 = -4.8, LZ = 13.6, Y0 = -1.25, LY = 4.55;
 function pintura(lado, W) {          // desenha um lado inteiro: branco, faixas azuis, vidros e o nome bem grande
   const k = W / LZ, H = Math.round(LY * k), faz = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, c = faz(), r = faz(), g = c.getContext('2d'), q = r.getContext('2d'), X = z => (lado > 0 ? Z0 + LZ - z : z - Z0) * k, Y = y => (Y0 + LY - y) * k, az = '#2a2f9e';
@@ -45,7 +45,7 @@ export function criarHelicoptero(cena, Q, M) {
     const J = M.jogador, dj = Math.hypot(H.x - J.x, H.z - J.z, H.y - 2); H.som = lim(1.15 / (1 + (dj / 55) ** 1.7)) * (T < 0 ? 1 : 1 - sua(8, 20, T)) * (H.viu ? 1 : 1 - .5 * sua(3, 12, H.espera));          // esperando, o ronco baixa um pouco
     // corda: desce, fica esticada, e sobe depois que o homem chega ao chão
     const solta = T >= 0 ? 0 : sua(CORDA, CORDA + 1.5, t) * (1 - sua(SOBE, VAI, t)); corda.visible = solta > .01; const chao = altura(DESCE.x, DESCE.z); mao.set(...PORTA); mao.y = 1.12; G.localToWorld(mao); if (corda.visible) { const L = (mao.y - chao - .02) * solta; pe.set(mao.x + Math.sin(tt * 1.4) * .25 * (1 - .8 * lim((t - SAI) * 2)), mao.y - L, mao.z + Math.cos(tt * 1.1) * .2 * (1 - .8 * lim((t - SAI) * 2))); dir.subVectors(mao, pe); const l = dir.length(); corda.position.copy(pe).addScaledVector(dir, .5); corda.quaternion.setFromUnitVectors(CIMA, dir.divideScalar(l)); corda.scale.set(1, l, 1); }
-    if (!H.chegou && t > SAI - 1.1 && T < 0) { p.some = false; const k = sua(SAI, CHAO, t) * .55 + .45 * lim((t - SAI) / (CHAO - SAI)), top = mao.y - 2.35, y = mis(top, chao + .02, k), f = lim((y - pe.y) / Math.max(1, mao.y - pe.y)); p.yaw = -1.95 + Math.sin(t * .9) * .35 * (1 - k); p.x = mis(pe.x, mao.x, f) + Math.sin(p.yaw) * .2; p.z = mis(pe.z, mao.z, f) + Math.cos(p.yaw) * .2; p.y = y; p.desce = t > SAI && k < .99 ? 1 : 0; if (t >= CHAO) pousa(p); }
+    if (!H.chegou && t > SAI - 1.1 && T < 0) { p.some = false; const k = sua(SAI, CHAO, t) * .55 + .45 * lim((t - SAI) / (CHAO - SAI)), top = mao.y - 2.35, y = mis(top, chao + .02, k), f = lim((y - pe.y) / Math.max(1, mao.y - pe.y)); p.yaw = -2.25 + Math.sin(t * .9) * .35 * (1 - k); p.x = mis(pe.x, mao.x, f) + Math.sin(p.yaw) * .2; p.z = mis(pe.z, mao.z, f) + Math.cos(p.yaw) * .2; p.y = y; p.desce = t > SAI && k < .99 ? 1 : 0; if (t >= CHAO) pousa(p); }
     // sopro
     const forte = lim((23 - H.y) / 9) * (H.z > -30 ? 1 : 0) * (T < 0 ? 1 : 0); po2.opacity += (forte * .34 - po2.opacity) * Math.min(1, dt * 2); poeira.visible = po2.opacity > .01; if (poeira.visible) { for (let i = 0; i < NP; i++) { const q = po[i]; q.k += dt / (q.d || 1); if (q.k >= 1) { q.k = q.d ? 0 : Math.random(); q.d = 1.1 + Math.random() * 1.3; q.a = Math.random() * 6.283; q.r = 2 + Math.random() * 3; q.h = Math.random(); } const r = q.r + q.k * 11, x = H.x + Math.cos(q.a) * r, z = H.z + Math.sin(q.a) * r; pp[i * 3] = x; pp[i * 3 + 1] = altura(x, z) + .15 + q.h * q.k * 2.2 - (q.k > .85 ? (q.k - .85) * 14 : 0); pp[i * 3 + 2] = z; } pg.attributes.position.needsUpdate = true; } };
   H.ini(); return H;

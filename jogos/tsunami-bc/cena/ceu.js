@@ -10,7 +10,7 @@ export function criarCeu(R, cena, Q) {
     float F(vec2 p){float s=0.,a=.5;for(int i=0;i<7;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
     void main(){float a=(v.x-.5)*6.2831853,e=(v.y-.5)*3.14159265;vec3 d=vec3(cos(a)*cos(e),sin(e),sin(a)*cos(e));float y=max(d.y,0.),c=max(dot(d,sol),0.);
       vec3 k=mix(vec3(.30,.55,.90),vec3(.055,.20,.58),pow(y,.55));k=mix(k,nev,exp(-y*9.));
-      k+=vec3(1.,.86,.62)*(pow(c,8.)*.10+pow(c,90.)*.35+pow(c,900.)*1.6);
+      k+=vec3(1.,.86,.62)*(pow(c,8.)*.05+pow(c,90.)*.13+pow(c,900.)*.5);
       if(d.y>.004){vec2 p=d.xz/(d.y+.16);
         float al=smoothstep(.50,.82,F(p*vec2(.55,1.5)+3.7))*.42;k=mix(k,vec3(.93,.96,1.),al*smoothstep(.03,.3,y));     // véus altos
         float q=F(p*1.05+9.3),b=smoothstep(.545,.70,q),l=F(p*1.05+9.3+sol.xz*.09);vec3 nu=mix(vec3(.60,.68,.79),vec3(1.13,1.10,1.05),clamp(.62+(q-l)*5.,0.,1.));nu+=vec3(.5,.4,.25)*pow(c,12.)*(1.-b);
@@ -21,7 +21,7 @@ export function criarCeu(R, cena, Q) {
   domo.renderOrder = 5; domo.frustumCulled = false; cena.add(domo);
   // disco do sol (brilha com o bloom)
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, '#fff'); r.addColorStop(.16, '#fff'); r.addColorStop(.24, 'rgba(255,240,205,.32)'); r.addColorStop(1, 'rgba(255,230,180,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
-  const sol = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: new THREE.Color(5, 4.6, 3.8), blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sol.scale.setScalar(1300); sol.renderOrder = 6; cena.add(sol);
+  const sol = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: new THREE.Color(2.5, 2.35, 2.05), blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sol.scale.setScalar(820); sol.renderOrder = 6; cena.add(sol);
   cena.fog = new THREE.FogExp2(NEVOA.cor, NEVOA.dens);
   return { textura: alvo.texture, sol, segue(p) { domo.position.copy(p); sol.position.copy(SOL).multiplyScalar(7000).add(p); } };
 }

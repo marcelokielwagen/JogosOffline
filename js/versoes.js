@@ -1,5 +1,5 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-25 13:45", "Passeio Contemplativo v1.9: Nome novo: o AetherDrift agora se chama Passeio Contemplativo"];
+const ATUALIZADO = ["2026-12-25 13:58", "Tsunami em Balneário v2.3: Fuja de patinete até o Iate House, com o boneco visto de fora. Lanches no quiosque, motos elétricas, lojas e prédios novos, cabines da roda-gigante em bolha, parapentes e mais bicicletas."];
 const VERSOES = {
   "nascente": ["2026-12-25 13:20", [
     ["v2.4", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
@@ -128,7 +128,8 @@ const VERSOES = {
     ["v1.2", "Era moderna, tiros saem das torres e anel no túnel que dobra o tiro"],
     ["v1.1", "Jogo novo: batalha de castelos em 2D, com morro que se destrói"],
   ]],
-  "tsunami-bc": ["2026-12-25 13:20", [
+  "tsunami-bc": ["2026-12-25 13:58", [
+    ["v2.3", "Fuja de patinete até o Iate House, com o boneco visto de fora. Lanches no quiosque, motos elétricas, lojas e prédios novos, cabines da roda-gigante em bolha, parapentes e mais bicicletas."],
     ["v2.2", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v2.1", "Avenida de mão única, calçadão, rio com ponte, quiosques, Pizza Hot, Posto 5, vôlei, turma no gazebo e vendedor de picolé. O olhar segue o dedo e o helicóptero espera você chegar perto"],
     ["v2.0", "Mais tempo de praia, Estrada da Rainha, Senna Tower, bondinho, ilha, avião, helicóptero, ETs, bicicletas e patinetes, bar, parapente, jet ski novo e o craque que cai pedindo falta"],

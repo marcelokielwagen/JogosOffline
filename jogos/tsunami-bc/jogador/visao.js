@@ -1,0 +1,34 @@
+// Boneco visto de fora (terceira pessoa), a visão padrão a pé. Parte da câmera dos olhos (camera.js) e recua por trás do ombro; o botão troca para a primeira pessoa.
+import { altura, CADEIRA, lim, LIM } from '../cena/mundo.js';
+import { pose } from '../gente/poses.js';
+import { Lote } from '../cena/lote.js';
+import { criarLanche } from './lanche.js';
+const CHAVE = 'tsunami-bc-visao', macio = x => x * x * (3 - 2 * x);
+export function criarVisao(cena, cam, M, { J, corpo }) {
+  const povo = M.povo, p = povo.jetista, d = new THREE.Vector3(), l = new THREE.Vector3(), m = new THREE.Vector3(), cima = new THREE.Vector3(0, 1, 0); let k = 1, corpoYaw = J.yaw, dist = 3; let guarda = null; try { guarda = localStorage.getItem(CHAVE); } catch {}
+  const V = { fora: guarda !== '1', get on() { return k > .5; }, troca() { V.fora = !V.fora; try { localStorage.setItem(CHAVE, V.fora ? '3' : '1'); } catch {} }, ja() { k = V.fora ? 1 : 0; } };
+  // o que está na mão do boneco: a latinha, o copo do bar ou o lanche do quiosque
+  const mao = new THREE.Group(), la = new Lote(); la.tubo([0, -.06, 0], [0, .055, 0], .033, 0xf0b01e, 16).tubo([0, .055, 0], [0, .062, 0], .030, 0xd6dbdf, 16, .026).tubo([0, -.062, 0], [0, -.058, 0], .028, 0xd6dbdf, 16); const lata = la.malha(M.mat.metal, { sombra: false }); mao.add(lata);
+  const cp = new THREE.Mesh(new THREE.CylinderGeometry(.036, .030, .13, 18), new THREE.MeshStandardMaterial({ roughness: .2 })); mao.add(cp); const lanche = criarLanche(mao, M); mao.traverse(o => { o.frustumCulled = false; }); cena.add(mao); let copo;
+  // a câmera não entra em prédio, quiosque nem no chão
+  const barra = (x, z) => z > LIM.z1 + .1 || M.colisores.some(c => !c.r && !c.varrido && (c.x1 - c.x0) * (c.z1 - c.z0) > 5 && x > c.x0 - .25 && x < c.x1 + .25 && z > c.z0 - .25 && z < c.z1 + .25);
+  V.mao = v => { mao.visible = v; }; V.some = () => { p.on = 0; mao.visible = false; };
+  V.atualiza = (dt, t, noMenu) => {
+    k += Math.sign((V.fora ? 1 : 0) - k) * Math.min(Math.abs((V.fora ? 1 : 0) - k), dt / .35); if (J.levado) { k = 0; V.some(); corpo.mao.visible = !!M.jogando; return; }
+    if (k <= .001) { V.some(); corpo.mao.visible = !noMenu; return; }
+    const v = Math.hypot(...J.v), s = J.sentado, T = p.T, e = macio(k);
+    // para onde o corpo aponta: andando, para o lado em que anda; parado, acompanha o olhar com folga
+    let alvo = v > .5 && s < .1 ? Math.atan2(-J.v[0], -J.v[1]) : J.yaw, q = (alvo - corpoYaw) % 6.28319; if (q > 3.14159) q -= 6.28319; if (q < -3.14159) q += 6.28319; if (s > .1) { corpoYaw = CADEIRA.a; } else if (v > .5 || Math.abs(q) > .6) corpoYaw += q * Math.min(1, dt * (v > .5 ? 10 : 4));
+    if (s > .5) pose.cadeira(T, t, 1.3); else if (v > 3.6) pose.corre(T, J.passo, .7, J.medo || 0); else if (v > .3) pose.anda(T, J.passo, lim(v / 2.6, .3, 1)); else pose.parado(T, t, .7);
+    const seg = !M.fuga && corpo.larga < .5; if (seg && s < .5 && v < 3.6) pose.copo?.(T, corpo.inclina); else if (seg && corpo.inclina > .02) pose.copo?.(T, corpo.inclina);
+    let vy = (J.yaw + J.vira - corpoYaw) % 6.28319; if (vy > 3.14159) vy -= 6.28319; if (vy < -3.14159) vy += 6.28319; T[7] = lim(vy, -1.1, 1.1); T[6] = -lim(J.pit, -.4, .5) * .7;
+    const c = 1 - Math.exp(-(v > 1 ? 22 : 9) * dt); for (let i = 0; i < 42; i++) p.P[i] += (T[i] - p.P[i]) * c; if (J.golpe > 0) p.P[3] += .25;
+    p.on = 1; p.x = J.x; p.z = J.z; p.y = s > .1 ? altura(CADEIRA.x, CADEIRA.z) + (altura(J.x, J.z) - altura(CADEIRA.x, CADEIRA.z)) * (1 - s) : J.y; p.yaw = corpoYaw;
+    povo.povo.posa(p.i, 'homem', p.P, p); povo.povo.mao('homem', 1, m); const mm = povo.povo.M[6]; mao.visible = seg; mao.position.copy(m); mao.quaternion.setFromAxisAngle(cima, corpoYaw); if (corpo.inclina > .02) mao.rotateX(corpo.inclina * .9);
+    if (copo !== corpo.copo) { copo = corpo.copo; const tp = copo?.tipo; lata.visible = !copo; cp.visible = !!copo && !tp; if (copo && !tp) cp.material.color.set(copo.cor); lanche.mostra(tp); } if (copo?.tipo) lanche.sobra(copo.tipo, copo.resta);
+    // recuo por trás do ombro
+    const ret = cam.aspect < 1, D = ret ? 3.7 : 3.15; cam.updateMatrixWorld(); cam.getWorldDirection(d); l.set(1, 0, 0).applyQuaternion(cam.quaternion); let o = ret ? .30 : .55; if (barra(J.x + l.x * o, J.z + l.z * o)) o = 0; const px = J.x + l.x * o * e, pz = J.z + l.z * o * e, py = cam.position.y + (s > .5 ? .42 : .22) * e; let livre = D; for (let r = .3; r <= D; r += .2) if (barra(px - d.x * r, pz - d.z * r)) { livre = Math.max(.1, r - .25); break; }
+    dist += (livre - dist) * Math.min(1, dt * (livre < dist ? 18 : 3)); const w = dist * e, x = px - d.x * w, z = pz - d.z * w; cam.position.set(cam.position.x + (x - cam.position.x) * e, Math.max(altura(x, Math.min(z, 102)) + .45, py - d.y * w), cam.position.z + (z - cam.position.z) * e);
+    p.on = w > .75 ? 1 : 0; if (!p.on) mao.visible = false; corpo.mao.visible = k < .3 && !noMenu; if (k > .3) corpo.per.visible = false; };
+  V.ini = () => { V.ja(); corpoYaw = J.yaw; dist = 3; V.some(); }; return V;
+}

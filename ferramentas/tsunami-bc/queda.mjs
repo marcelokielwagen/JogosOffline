@@ -1,0 +1,2 @@
+// Vitrine da queda (leve, sem abrir o jogo).  node queda.mjs <foto.png> [instantes] [giros]
+import { abrir, dorme } from './nav.mjs'; const p = await abrir({ w: 1800, h: 620, url: `/ferramentas/tsunami-bc/queda.html?t=${process.argv[3] || '.3,.72,.98,1.4,1.8,2.1,3.2,4.5,6.8,7.7,8.35,8.8'}&g=${process.argv[4] || '0,1.57'}` }); await dorme(900); await p.foto(process.argv[2]); console.log(p.erros); p.fim();

@@ -3,9 +3,9 @@ import { orla, cortes, SOL, NEVOA } from './mundo.js';
 import * as T from './texturas.js';
 import { DIR_UV } from './ceu.js';
 export function criarMar(cena, ceu, Q) {
-  const u = { t: { value: 0 }, rec: { value: 0 }, D: { value: 1e5 }, H: { value: 0 }, ceu: { value: ceu.textura }, nrm: { value: T.agua(Q.movel ? 256 : 512) }, esp: { value: T.espuma(Q.movel ? 256 : 512) }, sol: { value: SOL }, nev: { value: NEVOA.cor }, dens: { value: NEVOA.dens } };
+  const u = { t: { value: 0 }, rec: { value: 0 }, D: { value: 1e5 }, atr: { value: 0 }, H: { value: 0 }, ceu: { value: ceu.textura }, nrm: { value: T.agua(Q.movel ? 256 : 512) }, esp: { value: T.espuma(Q.movel ? 256 : 512) }, sol: { value: SOL }, nev: { value: NEVOA.cor }, dens: { value: NEVOA.dens } };
   const faz = longe => new THREE.ShaderMaterial({ defines: { LG: longe }, uniforms: u, transparent: true, side: THREE.DoubleSide,
-    vertexShader: `attribute vec2 sd;attribute vec2 tg;uniform float t,rec,D,H;varying vec3 P,N;varying vec2 S;varying float E,A,Hc;
+    vertexShader: `attribute vec2 sd;attribute vec2 tg;uniform float t,rec,D,H,atr;varying vec3 P,N;varying vec2 S;varying float E,A,Hc;
     float r1(float n){return fract(sin(n*127.1)*43758.5453);}
     float rs(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(r1(i),r1(i+1.),f);}
     // devolve (altura, espuma). D = metros mar adentro
@@ -21,7 +21,7 @@ export function criarMar(cena, ceu, Q) {
       y=y*(1.-.45*rec)-5.4*rec*(1.-smoothstep(170.,620.,dr));e*=1.-.55*rec;return vec2(y,e);}
     void main(){vec2 o=onda(sd);float a=max(.6,sd.y*.012);float dD=(onda(sd+vec2(0,a)).x-onda(sd-vec2(0,a)).x)/(2.*a),dS=(onda(sd+vec2(a,0)).x-onda(sd-vec2(a,0)).x)/(2.*a);
       vec3 p=position;p.y+=o.x-4.8*rec*LG;vec3 T=vec3(tg.x,0.,-tg.y),F=vec3(-tg.y,0.,-tg.x);N=normalize(vec3(0,1,0)-T*dS-F*dD);
-      float z=-sd.y,chao=z<=0.?max(-7.,z*.052):2.3*(1.-pow(max(.0001,1.-min(z,70.)/70.),1.6));A=p.y-chao+20.*LG;Hc=o.x+5.4*rec*(1.-smoothstep(170.,620.,sd.y));if(sd.y>D+30.)p.y=min(p.y,-9.);E=o.y;P=p;S=sd;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+      float z=-sd.y,chao=z<=0.?max(-7.,z*.052):2.3*(1.-pow(max(.0001,1.-min(z,70.)/70.),1.6));A=p.y-chao+20.*LG;Hc=o.x+5.4*rec*(1.-smoothstep(170.,620.,sd.y));if(sd.y>D+30.+atr*470.*clamp((sd.x-250.)/1400.,0.,1.))p.y=min(p.y,-9.);E=o.y;P=p;S=sd;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fragmentShader: `uniform float t,dens,rec;uniform sampler2D ceu,nrm,esp;uniform vec3 sol,nev;varying vec3 P,N;varying vec2 S;varying float E,A,Hc;${DIR_UV}
     void main(){if(A<-.02)discard;vec3 v=cameraPosition-P;float d=length(v);v/=d;
       vec2 w=S;vec3 n1=texture2D(nrm,w*.115+vec2(t*.012,t*.045)).xyz*2.-1.,n2=texture2D(nrm,w*.031+vec2(-t*.009,t*.014)).xyz*2.-1.,n3=texture2D(nrm,w*.0062+vec2(t*.002,t*.003)).xyz*2.-1.;
@@ -32,7 +32,7 @@ export function criarMar(cena, ceu, Q) {
       vec3 c=mix(vec3(.075,.275,.275),vec3(.028,.185,.235),smoothstep(12.,190.,S.y));c=mix(vec3(.21,.37,.31),c,smoothstep(.2,2.4,A));
       c+=vec3(.06,.19,.165)*smoothstep(.25,1.,Hc)*pow(max(dot(-v,sol)*.5+.5,0.),2.);                 // luz atravessando a crista
       c=mix(c,texture2D(ceu,dirUv(normalize(R))).rgb,f);
-      float g=max(dot(R,sol),0.);c+=vec3(1.,.90,.70)*(pow(g,420.)*4.2+pow(g,60.)*.14)*mix(1.,.5,smoothstep(0.,1500.,d));
+      float g=max(dot(R,sol),0.);c+=vec3(1.,.90,.70)*(pow(g,420.)*.85+pow(g,60.)*.035)*mix(1.,.4,smoothstep(0.,1500.,d));
       float e1=texture2D(esp,w*vec2(.085,.115)+vec2(0.,t*.022)).r,e2=texture2D(esp,w*vec2(.31,.36)+vec2(t*.01,t*.035)).r,te=mix(e1*.6+e2*.5,.5,smoothstep(60.,420.,d));
       float q=E*1.15,es=smoothstep(1.02-q,1.30-q*.95,te+.30*E);
       float beira=smoothstep(.10,.03,A)*smoothstep(-.02,.015,A)*(.45+.55*e2);es=max(es,beira*.85);

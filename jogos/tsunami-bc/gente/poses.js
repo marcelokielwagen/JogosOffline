@@ -4,6 +4,27 @@ const s = Math.sin, c = Math.cos, m0 = Math.max, S = (T, b, x = 0, y = 0, z = 0)
 // piloto do jet ski, sentado e em pé: tronco, ombro x y z, cotovelo, coxa x z, joelho, pé
 export const JET = [[-.378, 1.046, .007, .292, .41, 1.172, .386, -.791, -.381], [-.855, 1.353, .043, .279, .338, .667, .298, -.197, -.471]];
 export const LIMPA = T => T.fill(0);
+// posturas da falta: bacia (x, giro, tombo), tronco, cabeça, ombro e cotovelo de cada lado, coxa, joelho e pé
+const P13 = (...v) => { const T = new Float32Array(42); v.forEach((q, b) => q && S(T, b, ...(Array.isArray(q) ? q : [q]))); return T; }, TB = new Float32Array(42);
+const FALTA = {
+  pe: P13(0, -.05, .1, [.1, 0, -.12], .3, [.1, 0, .12], .3, 0, -.08, 0, 0, -.08, 0),
+  tropeca: P13([-.30, .15, .35], [.22, -.2, .1], -.15, [1.5, 0, -1.0], .5, [1.1, 0, 1.2], .4, .35, -.5, -.2, [-.75, 0, .1], -1.35, -.4),
+  cai: P13([-.15, -.25, 1.32], [-.18, .1, -.15], [-.2, 0, .35], [1.5, 0, -.35], .9, [1.9, 0, .25], .5, .75, -.9, -.3, [.25, 0, .25], -1.2, -.3),
+  // as de baixo foram calculadas para o corpo todo encostar na areia e as mãos alcançarem a canela
+  lado: P13([-.37, -.35, 1.48], [-.73, 0, .03], [-.6, 0, .54], [.76, -.08, .28], .61, [.63, .29, -.35], .92, .85, -1.48, -.14, [1.67, 0, -.35], -1.58, -.3),
+  rola1: P13([0, -1.57, 1.58], [.02, 0, .16], -.1, [.57, -.06, .24], .44, [.43, .23, -.39], .73, [.83, 0, -.16], -1.87, -.55, [2.25, 0, -.38], -1.65, -.3),
+  rola2: P13([.08, -3.14, 1.5], [-.9, 0, .04], [-.6, 0, -.54], [.81, -.26, .57], .62, [.63, .01, -.12], .86, 1.3, -1.7, -.3, [1.55, 0, .02], -1.9, -.35),
+  rola3: P13([0, -4.71, 1.5], [-.18, 0, .24], [.27, .7, .02], [1.62, .02, -1.2], 1.91, [1.31, .29, -1.25], 2.01, [.08, 0, -.11], -1.1, -.6, [.08, 0, .23], -1.7, -.5),
+  rolou: P13([-.37, -.35 - 6.28319, 1.48], [-.73, 0, .03], [-.6, 0, .54], [.76, -.08, .28], .61, [.63, .29, -.35], .92, .85, -1.48, -.14, [1.67, 0, -.35], -1.58, -.3),
+  costas: P13([0, -1.57, 1.58], [.02, 0, .16], -.1, [.57, -.06, .24], .44, [.43, .23, -.39], .73, [.83, 0, -.16], -1.87, -.55, [2.25, 0, -.38], -1.65, -.3),
+  mao: P13([-.17, -1.15, 1.5], [-.14, 0, .54], [-.2, -.4, 0], [.51, -.11, .33], .61, [1.5, 0, .85], .2, [.9, 0, -.13], -1.71, -.63, [2.08, 0, -.3], -1.83, -.3),
+  senta: P13([.55, 0, -.01], [-.27, 0, -.05], [.05, .2, 0], [-.62, 0, -.32], .11, [.5, .05, -.15], .71, [1.39, 0, -.14], -.78, .11, [1.9, 0, -.03], -1.88, -.57),
+  joelho: P13([.12, 0, -.07], [-.2, 0, -.03], .15, [.51, -.02, .12], .74, [.2, 0, .25], .3, [1.7, 0, -.02], -1.77, -.06, [-.36, 0, -.35], -1.39, -.7),
+  sobe: P13([-.35, 0, 0], [-.35, 0, 0], .35, [.85, 0, .05], .5, [.1, 0, .25], .3, 1.05, -1.0, .1, .3, -.85, -.1)
+};
+// até quando, de qual postura para qual, desde quando
+const QUEDA = [[.28, 'pe', 'tropeca', 0], [.72, 'tropeca', 'cai', .28], [.98, 'cai', 'lado', .72], [1.32, 'lado', 'rola1', .98], [1.68, 'rola1', 'rola2', 1.32], [2.02, 'rola2', 'rola3', 1.68], [2.4, 'rola3', 'rolou', 2.02], [3.0, 'lado', 'costas', 2.4], [3.55, 'costas', 'costas', 3.0], [3.95, 'costas', 'mao', 3.55], [5.3, 'mao', 'mao', 3.95], [5.7, 'mao', 'costas', 5.3], [6.1, 'costas', 'costas', 5.7], [6.8, 'costas', 'senta', 6.1], [7.7, 'senta', 'senta', 6.8], [8.35, 'senta', 'joelho', 7.7], [8.8, 'joelho', 'sobe', 8.35], [9.25, 'sobe', 'manca', 8.8], [99, 'manca', 'manca', 9.25]];
+FALTA.manca = FALTA.pe; export const VOLTA = 9.0;          // a partir daqui ele já anda
 export const pose = {
   parado(T, t, f) { LIMPA(T); const q = s(t * .7 + f); S(T, 0, 0, 0, q * .03); S(T, 1, .02 + s(t * 1.6 + f) * .012, q * .1, -q * .05); S(T, 2, -.03, s(t * .4 + f * 3) * .5); S(T, 3, .08 + q * .04, 0, -.13); S(T, 4, .28); S(T, 5, .06 - q * .04, 0, .13); S(T, 6, .3); S(T, 7, q * .03, 0, -.05 - q * .03); S(T, 8, -.06); S(T, 9, .03); S(T, 10, -q * .03, 0, .05 - q * .03); S(T, 11, -.06); S(T, 12, .03); },
   conversa(T, t, f) { pose.parado(T, t, f); const g = m0(0, s(t * 1.1 + f * 2)); S(T, 5, .5 + g * .35, 0, .15 + g * .2); S(T, 6, 1.35 + s(t * 3.1 + f) * .25 * g); S(T, 2, -.05 + s(t * 2.3 + f) * .06, s(t * .5 + f) * .35); T[41] = m0(0, s(t * 6 + f) * s(t * 1.3 + f)) * .35; },
@@ -42,15 +63,16 @@ export const pose = {
   balcao(T, t, f, m) { pose.parado(T, t, f); const q = s(t * 5 + f) * .12; S(T, 3, .75 + q * (1 - m), 0, .05); S(T, 4, 1.1); S(T, 5, .75 - q * (1 - m) + m * .75, 0, -.05); S(T, 6, 1.1 - m * .95); S(T, 2, -.12 + m * .1, s(t * .4 + f) * .3 * (1 - m)); T[41] = m * .4; },
   // pilotando o jet ski: e = em pé (0 sentado, 1 em pé), o = para onde olha, l = curva, b = boca, el = braço do L para o alto (0..1). Ângulos ajustados para as mãos caírem nas manoplas.
   jet(T, e, o, l, b, el) { LIMPA(T); const m = i => JET[0][i] + (JET[1][i] - JET[0][i]) * e; S(T, 1, m(0), 0, -l * .10); S(T, 2, .18 + .1 * e, o); S(T, 3, m(1) + l * .10, m(2), -m(3)); S(T, 4, m(4) - l * .12); S(T, 5, (m(1) - l * .10) * (1 - el) + 2.95 * el, -m(2) * (1 - el), m(3) * (1 - el) + .22 * el); S(T, 6, (m(4) + l * .12) * (1 - el) + .15 * el); S(T, 7, m(5), 0, -m(6)); S(T, 8, m(7)); S(T, 9, m(8)); S(T, 10, m(5), 0, m(6)); S(T, 11, m(7)); S(T, 12, m(8)); T[41] = b; },
-  // pedindo falta: cai de lado, rola segurando a canela, encolhe e levanta a mão; u = segundos desde a queda
-  falta(T, t, u) { LIMPA(T); if (u > 7.4) { pose.levanta(T); T[41] = .1; return; } const cai = Math.min(1, u / .45), rola = u > .5 && u < 2.7 ? s((u - .5) / 2.2 * 6.283) : 0, mao = Math.min(1, m0(0, (u - 2.6) / .4)) * (u > 6.9 ? 0 : 1), dor = s(t * 5) * .06; S(T, 0, -.12 * cai, 0, 1.50 * cai + rola * .75); S(T, 1, -.42 * cai + dor, 0, -.10); S(T, 2, -.30 + dor, .15, .12); S(T, 7, 1.45 * cai, 0, -.04); S(T, 8, -1.75 * cai); S(T, 9, -.25); S(T, 10, 1.72 * cai + dor, 0, .10); S(T, 11, -1.70 * cai - dor); S(T, 12, -.30);
-    S(T, 3, 1.02 * cai, 0, .62 * cai); S(T, 4, .75); S(T, 5, 1.12 * (1 - mao) + .25 * mao, 0, -.10 * (1 - mao) + (1.62 + s(t * 6.5) * .16) * mao); S(T, 6, .50 * (1 - mao) + .12 * mao); T[39] = -.735 * cai + Math.abs(rola) * .05; T[41] = u < 6.9 ? .55 + .4 * s(t * 4.3) : .1; },
+  // pedindo falta (u = segundos): tropeça, cai, rola segurando a canela, se contorce de barriga para cima, levanta a mão, senta, levanta e volta mancando.
+  // Só as posturas: quem encosta o corpo na areia é povo.assenta(), e quem o leva para o lado é gente/multidao.js.
+  falta(T, t, u, passo) { const k = m0(0, QUEDA.findIndex(q => u < q[0])), [fim, A, B, ini] = QUEDA[k], x = Math.min(1, m0(0, (u - ini) / (fim - ini))), w = B.startsWith('rol') ? x : x * x * (3 - 2 * x), a = FALTA[A], b = FALTA[B]; LIMPA(T); if (B === 'manca') { pose.anda(TB, passo, .75); TB[10 * 3] *= .45; TB[11 * 3] = -.30; TB[3] = -.16 - .10 * m0(0, s(passo)); TB[15] = .25; TB[18] = .35; } for (let i = 0; i < 42; i++) T[i] = (a[i] || 0) * (1 - w) + (B === 'manca' ? TB[i] : b[i] || 0) * w;
+    const dor = u > .9 && u < 6.3 ? 1 : 0, q = s(t * 4.3) * dor; T[3] += q * .05; T[6] += s(t * 2.9) * .10 * dor; T[7] += s(t * 1.7) * .22 * dor; T[30] += q * .05; T[33] -= q * .07; if (u > 2.5 && u < 6) T[1] += s(t * 2.1) * .16; if (u > 3.7 && u < 5.4) { T[17] += s(t * 7) * .20; T[18] += .2 + s(t * 7 + .7) * .2; } T[41] = u < .25 ? .3 : u < 6.2 ? .5 + .45 * s(t * 3.7) : .12; },
   // sentado à mesa, comendo de vez em quando
   mesa(T, t, f) { LIMPA(T); const k = m0(0, s(t * .8 + f * 3)) ** 2; S(T, 0, .04); S(T, 1, -.14 + s(t * 1.2 + f) * .012); S(T, 2, -.1, s(t * .45 + f) * .35); S(T, 3, .72, 0, .06); S(T, 4, .95); S(T, 5, .72 + .42 * k, 0, -.06); S(T, 6, .95 + 1.05 * k); S(T, 7, 1.5, 0, -.08); S(T, 8, -1.5); S(T, 10, 1.46, 0, .08); S(T, 11, -1.42); T[39] = -.445; T[41] = k > .8 ? .4 : m0(0, s(t * 6 + f)) * .2 * (1 - k); },
   // vôlei: pronto para receber, manchete, levantada e cortada (b = momento do toque; a = altura do salto, 0..1)
   espera(T, t, f) { LIMPA(T); S(T, 0, -.12); S(T, 1, -.22); S(T, 2, .28); S(T, 7, .62, 0, -.17); S(T, 8, -.95); S(T, 9, .32); S(T, 10, .62, 0, .17); S(T, 11, -.95); S(T, 12, .32); S(T, 3, .6, 0, -.1); S(T, 4, .75); S(T, 5, .6, 0, .1); S(T, 6, .75); T[39] = -.115 + s(t * 4 + f) * .012; },
   manchete(T, b) { LIMPA(T); S(T, 0, -.16); S(T, 1, -.26 + .1 * b); S(T, 2, .36); S(T, 7, .85 - .3 * b, 0, -.2); S(T, 8, -1.25 + .45 * b); S(T, 9, .4); S(T, 10, .85 - .3 * b, 0, .2); S(T, 11, -1.25 + .45 * b); S(T, 12, .4); S(T, 3, .82 + .5 * b, 0, .30); S(T, 4, .04); S(T, 5, .82 + .5 * b, 0, -.30); S(T, 6, .04); T[39] = -.18 + .1 * b; },
-  levanta(T, b) { LIMPA(T); S(T, 1, .06); S(T, 2, .42); S(T, 7, .4 - .35 * b, 0, -.12); S(T, 8, -.65 + .55 * b); S(T, 9, .25); S(T, 10, .2 - .15 * b, 0, .12); S(T, 11, -.5 + .4 * b); S(T, 12, .25); S(T, 3, 2.35 + .35 * b, 0, .05); S(T, 4, 1.0 - .8 * b); S(T, 5, 2.35 + .35 * b, 0, -.05); S(T, 6, 1.0 - .8 * b); T[39] = -.06 + .06 * b; },
+  levantada(T, b) { LIMPA(T); S(T, 1, .06); S(T, 2, .42); S(T, 7, .4 - .35 * b, 0, -.12); S(T, 8, -.65 + .55 * b); S(T, 9, .25); S(T, 10, .2 - .15 * b, 0, .12); S(T, 11, -.5 + .4 * b); S(T, 12, .25); S(T, 3, 2.35 + .35 * b, 0, .05); S(T, 4, 1.0 - .8 * b); S(T, 5, 2.35 + .35 * b, 0, -.05); S(T, 6, 1.0 - .8 * b); T[39] = -.06 + .06 * b; },
   corta(T, b, a) { LIMPA(T); S(T, 0, .08 - .16 * b); S(T, 1, .24 - .52 * b, -.35 + .6 * b); S(T, 2, .1); S(T, 3, 2.3 - 1.7 * b, 0, -.2); S(T, 4, .35 + .5 * b); S(T, 5, 2.75 - .95 * b, 0, .12); S(T, 6, 1.35 - 1.25 * b); S(T, 7, -.15 + .4 * b, 0, -.08); S(T, 8, -1.1 * a); S(T, 10, -.3 + .5 * b, 0, .08); S(T, 11, -1.35 * a); S(T, 9, -.4 * a); S(T, 12, -.4 * a); T[39] = .46 * a; T[41] = .5 * b; },
   // segurando a prancha em pé na areia; guarda-vidas de olho no mar; empurrando o carrinho; varrendo
   prancha(T, t, f) { pose.parado(T, t, f); S(T, 1, -.16); S(T, 2, .02 + s(t * .9) * .05, s(t * .5 + f) * .5); S(T, 3, .62, 0, .1); S(T, 4, .5); S(T, 5, .62, 0, -.1); S(T, 6, .5); T[41] = m0(0, s(t * 5) * s(t * .9)) * .4; },

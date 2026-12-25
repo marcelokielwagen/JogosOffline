@@ -3,8 +3,8 @@
 // O quarto número de `osso` diz o que pintar: 2 avental, 3 plástico, 4 cocada branca, 5 queimada, 6 rosada, 7 rodilha.
 import { CADEIRA } from '../cena/mundo.js';
 const PI2 = Math.PI * 2, BASE = 1.768;
-// por onde passa: já vem chegando, para na frente da cadeira (5 s depois do começo), contorna a roda do craque pela água e segue
-export const CAMINHO = [[3.4, -3], [-1.7, -2.9], [-3.35, -1.8, 1], [-3.9, -4], [-3.9, -7.2], [-5.6, -10.3], [-12, -10.6]].map(([x, z, para]) => ({ x: CADEIRA.x + x, z: CADEIRA.z + z, para }));
+// por onde passa: vai de uma ponta à outra da praia; na frente da cadeira só para se tiver alguém perto
+export const INICIO = 3, CAMINHO = [[84, -8.6], [46, -8.2], [22, -7], [9, -5], [3.4, -3], [-1.7, -2.9], [-3.35, -1.8, 1], [-3.9, -4], [-3.9, -7.2], [-5.6, -10.3], [-12, -10.6], [-22, -8.4], [-52, -7.6]].map(([x, z, para]) => ({ x: CADEIRA.x + x, z: CADEIRA.z + z, para }));
 function faixa(aneis, n, osso, fecha) {          // liga anéis de pontos; devolve posição, normal e ossos
   const p = [], I = [], os = [], N = n + 1; aneis.forEach(f => { for (let i = 0; i <= n; i++) { const q = f(i / n * PI2); p.push(...q); os.push(...osso(q)); } }); for (let r = 0; r < aneis.length - 1; r++) for (let i = 0; i < n; i++) { const a = r * N + i, b = a + N; I.push(a, b, a + 1, a + 1, b, b + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(I); g.computeVertexNormals(); const nm = g.attributes.normal; for (let r = 0; r < aneis.length; r++) { const a = r * N, b = a + n, v = [0, 1, 2].map(k => nm.array[a * 3 + k] + nm.array[b * 3 + k]), l = Math.hypot(...v) || 1; for (const k of [a, b]) nm.setXYZ(k, v[0] / l, v[1] / l, v[2] / l); } return { p, n: Array.from(nm.array), I, os, fecha };

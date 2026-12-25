@@ -119,6 +119,8 @@ export class Povo {
     D[(i * NC + 43) * 4] = P[41];
   }
   mao(tipo, lado, out) { const [a, y, z] = this.tipos[tipo].maoP, m = this.M[lado < 0 ? 4 : 6], x = lado * a; out.x = m[0] * x + m[1] * y + m[2] * z + m[3]; out.y = m[4] * x + m[5] * y + m[6] * z + m[7]; out.z = m[8] * x + m[9] * y + m[10] * z + m[11]; return out; }
+  // encosta o corpo no chão: o ponto mais baixo (juntas, mãos, pés, cabeça, costas e quadril) fica na altura dada. Devolve quanto subir ou descer.
+  assenta(tipo, e, chao) { const tp = this.tipos[tipo], J = tp.juntas, M = this.M; let m = 1e9; const v = (b, x, y, z, r) => { const q = M[b]; m = Math.min(m, q[4] * x + q[5] * y + q[6] * z + q[7] - r * e); }, k = tp.kb; for (const b of [3, 5]) v(b, ...J[b], .055); for (const b of [4, 6]) v(b, ...J[b], .04); for (const l of [-1, 1]) { v(l < 0 ? 4 : 6, l * tp.maoP[0], tp.maoP[1], tp.maoP[2], .035); v(0, l * .10 * k, J[7][1], .05, .10); v(1, l * .09 * k, J[2][1] - .14, .02, .10); } for (const b of [8, 11]) v(b, ...J[b], .055); for (const b of [9, 12]) { v(b, J[b][0], .03, .06, .03); v(b, J[b][0], .03, -.17 * k, .025); } v(2, 0, tp.topo - .10, 0, .10); return chao - m; }
   comeca() { for (const l of this.lotes) l.c = 0; }
   mostra(i, tipo, perto) { const T = this.tipos[tipo], r = this.rou[i], k = perto ? 0 : 1, poe = L => { if (L) { const l = L[k]; l.id.array[l.c++] = i; } }; poe(T.corpo); if (r.camisa) poe(T.camisa); if (r.top) poe(T.top || T.camisa); if (r.calca) poe(T.calca); if (r.chapeu && T.chapeu) poe(T.chapeu); else if (r.cab >= 0) poe(T.cab[r.cab % T.cab.length]); poe(T.extra); }
   termina() { this.tex.needsUpdate = true; for (const l of this.lotes) { l.m.geometry.instanceCount = l.c; l.m.visible = l.c > 0; l.id.needsUpdate = true; } }
