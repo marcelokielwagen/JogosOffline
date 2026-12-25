@@ -1,0 +1,6 @@
+// fluidez e peso (rodar sozinho).   node fps.mjs [celular|pc]
+import { abrir, dorme } from '../nav.mjs';
+const cel = process.argv[2] === 'celular', p = await abrir({ w: cel ? 390 : 1920, h: cel ? 844 : 1080, dpr: cel ? 2 : 1, movel: cel, url: '/jogos/aetherdrift/' + (process.argv[3] || 'index.html') + '?teste#manifest' }); for (let i = 0; i < 160 && !(await p.av('!!window.__ad').catch(() => 0)); i++) await dorme(250);
+if (process.argv[3]) { await p.av('__ad.estado.saltou=true;__ad.jogar(1);0'); await dorme(6000); } else { await p.av('__ad.entrar();0'); await dorme(1200); } await p.av('__ad.V.fixar(2);__ad.alternarPiloto(true);sim(25);0'); await dorme(1000);
+console.log(process.argv[2], process.argv[3] || 'novo', JSON.stringify(await p.av(`(async()=>{const a=__ad,g=a.renderer.getContext(),px=new Uint8Array(4),t=[];for(let i=0;i<50;i++){const q=performance.now();a.passo(1/60);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);t.push(performance.now()-q)}t.sort((x,y)=>x-y);const I=a.renderer.info;I.autoReset=false;I.reset();a.passo(1/60);const r={msQuadro:+t[25].toFixed(1),chamadas:I.render.calls,triangulos:I.render.triangles,medir:a.medir};I.autoReset=true;return r})()`)));
+console.log('erros:', p.erros.slice(0, 2).join() || 'nenhum'); p.fim();

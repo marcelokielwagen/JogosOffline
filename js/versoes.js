@@ -1,5 +1,5 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-25 19:53", "Tsunami em Balneário v3.1: As pessoas desviam, pulam da frente do carro, reagem à buzina e ao empurrão e reclamam. O motorista sai do carro tomado. Corrida com o corpo mais reto."];
+const ATUALIZADO = ["2026-12-25 20:52", "Passeio Contemplativo v2.0: Jogo refeito: um vale dos Alpes realista, com corrida na rampa, voo livre, cachoeira, rio, vila, trem, bichos, pouso no prado, sons gravados e música opcional"];
 const VERSOES = {
   "nascente": ["2026-12-25 13:20", [
     ["v2.4", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
@@ -17,7 +17,8 @@ const VERSOES = {
     ["v1.2", "Regras novas, andares, duas águas e 3 dificuldades"],
     ["v1.1", "Jogo novo: aquedutos em 3D, com 12 fases"],
   ]],
-  "aetherdrift": ["2026-12-25 13:45", [
+  "aetherdrift": ["2026-12-25 20:52", [
+    ["v2.0", "Jogo refeito: um vale dos Alpes realista, com corrida na rampa, voo livre, cachoeira, rio, vila, trem, bichos, pouso no prado, sons gravados e música opcional"],
     ["v1.9", "Nome novo: o AetherDrift agora se chama Passeio Contemplativo"],
     ["v1.8", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v1.7", "Voo de parapente com visão do piloto, árvores e chão de fotos, pessoas nos 4 vales, balões e pouso no campo"],

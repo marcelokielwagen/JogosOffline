@@ -1,0 +1,7 @@
+// térmicas: entra em cada coluna, solta os controles e vê se sobe girando e sai no alto.   node termica.mjs <pasta>
+import { abrir, dorme } from '../nav.mjs';
+const p = await abrir({ w: 1280, h: 720, dpr: 1, url: '/jogos/aetherdrift/index.html?teste#manifest' }); for (let i = 0; i < 160 && !(await p.av('!!window.__ad').catch(() => 0)); i++) await dorme(250); await p.av('__ad.entrar();0'); await dorme(1300);
+console.log(await p.av(`(()=>{const a=__ad,P=a.plan,r=[];for(const T of a.TERMICAS){P.pos.set(T.x+30,a.NIVEL(T.z)+140,T.z+50);P.yaw=0;const y0=P.pos.y;let t=0,pe=1e9,mx=0,dentro=0;while(t<220){sim(1);t++;if(P.termica)dentro++;pe=Math.min(pe,a.folgaParede(P.pos.x,P.pos.y,P.pos.z).d);mx=Math.max(mx,P.pos.y);if(!P.termica&&dentro>10)break}r.push('entrou '+(y0|0)+' subiu a '+(mx|0)+' em '+t+' s, pedra '+pe.toFixed(0))}return r.join('\\n')})()`));
+await p.av('(()=>{const a=__ad,P=a.plan,T=a.TERMICAS[1];P.pos.set(T.x+30,a.NIVEL(T.z)+250,T.z+50);P.yaw=0;sim(9)})();0'); await dorme(1500); await p.foto(process.argv[2] + '/d-termica.png');
+// águia de perto
+await p.av(`(()=>{const a=__ad,g=a.aguias,m=new (a.camera.matrixWorld.constructor)();g.getMatrixAt(2,m);const e=m.elements;const P=(x,y,z)=>new (a.camera.position.constructor)(x,y,z);window.__vista={p:P(e[12]+3.2,e[13]+1.6,e[14]+4),a:P(e[12],e[13],e[14]),fov:50};a.passo(0);0})()`); await p.foto(process.argv[2] + '/d-aguia.png'); console.log('erros:', p.erros.slice(0, 3).join() || 'nenhum'); p.fim();
