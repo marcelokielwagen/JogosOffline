@@ -6,7 +6,7 @@ await p.av("window.CT={};for(const t of ['pointerdown','pointerup','pointercance
 { const c = await meio('#bComecar'); await p.toque(...c); } await dorme(700); await e("jogo.pular();1"); await dorme(900);
 // conta quantas vezes cada ação roda de verdade
 await e("window.N={};{const a=jogo.C.acao;jogo.C.acao=x=>{N[x]=(N[x]||0)+1;a(x)}}1"); const n = async a => await e(`N['${a}']||0`);
-const estado = () => e("[jogo.C.x,jogo.C.y,jogo.J.yaw,jogo.J.x,jogo.J.z,jogo.C.correr].join()").then(s => s.split(',').map(v => v === 'true' ? 1 : v === 'false' ? 0 : +v));
+const estado = () => e("[jogo.C.x,jogo.C.y,jogo.J.yaw,jogo.J.x,jogo.J.z,!!jogo.C.auto].join()").then(s => s.split(',').map(v => v === 'true' ? 1 : v === 'false' ? 0 : +v));
 // sentado: olhar com um dedo e beber com outro
 await e("jogo.corpo.serve({nome:'Cerveja',lata:1,forca:.13,cor:0xe9bd3a});1"); await dorme(150); await poe(2, W * .6, cy - 60); { const y0 = (await estado())[2]; await poe(1, ...await meio('#bGole')); await poe(2, W * .6 + 40, cy - 60); await dorme(80); diz('olhar + Dar um gole', await n('gole') === 1 && Math.abs((await estado())[2] - y0) > .02, 'goles ' + await n('gole')); await tira(1); }
 await poe(1, ...await meio('#bLevantar')); await tira(1); await dorme(1500); diz('olhar + Levantar', await n('levantar') === 1 && await e('jogo.J.quer===0'), 'vezes ' + await n('levantar')); await tira(2);

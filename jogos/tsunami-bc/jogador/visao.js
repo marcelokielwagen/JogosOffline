@@ -7,7 +7,8 @@ import { criarLanche } from './lanche.js';
 const CHAVE = 'tsunami-bc-visao', macio = x => x * x * (3 - 2 * x);
 export function criarVisao(cena, cam, M, { J, corpo }) {
   const povo = M.povo, p = povo.jetista, d = new THREE.Vector3(), l = new THREE.Vector3(), m = new THREE.Vector3(), cima = new THREE.Vector3(0, 1, 0); let k = 1, corpoYaw = J.yaw, dist = 3; let guarda = null; try { guarda = localStorage.getItem(CHAVE); } catch {}
-  const V = { fora: guarda !== '1', get on() { return k > .5; }, troca() { V.fora = !V.fora; try { localStorage.setItem(CHAVE, V.fora ? '3' : '1'); } catch {} }, ja() { k = V.fora ? 1 : 0; } };
+  const naMao = () => !!corpo.copo && !M.fuga && J.sentado < .6, atras = () => V.fora && !J.quer && J.sentado < .6 && !naMao();          // na cadeira e com algo comprado na mão é sempre pelos olhos; depois a câmera recua para trás do boneco
+  const V = { fora: guarda !== '1', get rotulo() { return V.fora && !naMao() ? '1ª pessoa' : '3ª pessoa'; }, naMao, get on() { return k > .5; }, troca() { V.fora = !V.fora; try { localStorage.setItem(CHAVE, V.fora ? '3' : '1'); } catch {} }, ja() { k = atras() ? 1 : 0; } };
   // o que está na mão do boneco: a cerveja, o copo ou o lanche que ele comprou
   const mao = new THREE.Group(), la = new Lote(); la.tubo([0, -.06, 0], [0, .055, 0], .033, 0xf0b01e, 16).tubo([0, .055, 0], [0, .062, 0], .030, 0xd6dbdf, 16, .026).tubo([0, -.062, 0], [0, -.058, 0], .028, 0xd6dbdf, 16); const lata = la.malha(M.mat.metal, { sombra: false }); mao.add(lata);
   const cp = new THREE.Mesh(new THREE.CylinderGeometry(.036, .030, .13, 18), new THREE.MeshStandardMaterial({ roughness: .2 })); mao.add(cp); const lanche = criarLanche(mao, M); mao.traverse(o => { o.frustumCulled = false; }); cena.add(mao); let copo, vs = 0, gira = 0, segura = 0; const P0 = new Float32Array(42);
@@ -15,7 +16,7 @@ export function criarVisao(cena, cam, M, { J, corpo }) {
   const barra = (x, z) => z > LIM.z1 + .1 || M.colisores.some(c => !c.r && !c.varrido && (c.x1 - c.x0) * (c.z1 - c.z0) > 5 && x > c.x0 - .25 && x < c.x1 + .25 && z > c.z0 - .25 && z < c.z1 + .25);
   V.mao = v => { mao.visible = v; }; V.some = () => { p.on = 0; mao.visible = false; };
   V.atualiza = (dt, t, noMenu) => {
-    k += Math.sign((V.fora ? 1 : 0) - k) * Math.min(Math.abs((V.fora ? 1 : 0) - k), dt / .35); if (J.levado) { k = 0; V.some(); corpo.mao.visible = !!M.jogando; return; }
+    { const a = (atras() ? 1 : 0) - k; k += Math.sign(a) * Math.min(Math.abs(a), dt / (J.quer || J.sentado > .01 ? .8 : .35)); } if (J.levado) { k = 0; V.some(); corpo.mao.visible = !!M.jogando; return; }
     if (k <= .001) { V.some(); corpo.mao.visible = !noMenu; return; }
     const v = Math.hypot(...J.v), s = J.sentado, T = p.T, e = macio(k);
     // para onde o corpo aponta: andando, para o lado em que anda; parado, acompanha o olhar com folga

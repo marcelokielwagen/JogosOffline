@@ -147,3 +147,12 @@ Pedidos dele com 4 fotos: avenida de mão única, calçada, rio com ponte, olhar
 - **Homem da live** (`gente/live.js`): roupa preta, "Biel Turismo", boné, mochila e celular. Fica 23 m à esquerda da cadeira (seta na tela até ouvir), fala a gravação (`fala_live` em `gritos.bin`, feita por `ferramentas/tsunami-bc/vozes/live.py`) a menos de 6,5 m; a boca segue `gente/boca-live.js`. Perto dele a tia da cocada não grita.
 - **Comprar cocada** da tia (`COCADAS` em `jogador/lanche.js`, R$ 8): perto dela aparecem os três sabores; ela para e atende por até 12 s.
 - `som.toca` devolve `{segue, para}` para falas compridas.
+
+## v2.7 (25/12/2026)
+- **Música original** (`som/musica.bin`, feita por `ferramentas/tsunami-bc/vozes/musica.py`, sem amostra nem melodia de terceiros) no jet ski, patinete, bicicleta e moto: abafada devagar, abre com a velocidade, melodia cheia no turbo (`tocaMusica` em `som/som.js`).
+- Na cadeira a visão é em **primeira pessoa**; ao levantar, recua para a terceira (`atras()` em `jogador/visao.js`).
+- **Correr** a pé: um toque vai em frente sozinho (`C.auto`), outro para. Vale antes e depois do alarme.
+- Com algo comprado na mão a visão é em primeira pessoa até acabar; o botão "3ª pessoa" joga fora o que sobrou (`trocaVisao`).
+- Biel maior (1,2) e à vista da cadeira; balões em cima dele e da tia só de perto (`gente/balao.js`), sem seta.
+- Saíram as frases gritadas ("socorro", "ai pagé"...) e `vozes.bin`; no pânico ficam só os berros gravados.
+- Os ETs param e dançam para o jogador que chega a menos de 7 m.

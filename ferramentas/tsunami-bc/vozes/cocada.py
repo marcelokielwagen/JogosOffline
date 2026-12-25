@@ -16,6 +16,6 @@ def mexe(arq, tira, poe):
         if q not in tira: nova[q] = [len(out), t]; out += d[i:i + (t + 1) // 2]
     for q, z in poe.items(): nova[q] = [len(out), len(z)]; out += adpcm(z)
     j = json.dumps({'taxa': c['taxa'], 'n': nova}, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); open(arq, 'wb').write(struct.pack('<I', len(j)) + j + out); print(os.path.basename(arq), len(B), '->', os.path.getsize(arq))
-mexe(f'{SOM}/gritos.bin', ['fala_cocada'], {'fala_cocada': y}); mexe(f'{SOM}/vozes.bin', ['cocada'], {})
+mexe(f'{SOM}/gritos.bin', ['fala_cocada'], {'fala_cocada': y})
 print('duração', round(len(y) / R, 2), 'rms', round(float(np.sqrt((y * y).mean())), 2)); q = R // 10; print([int(20 * np.log10(np.sqrt((y[i:i + q] ** 2).mean()) + 1e-6)) for i in range(0, len(y) - q, q)])
 if len(sys.argv) > 4: w.write(sys.argv[4], R, (y * 30000).astype(np.int16))

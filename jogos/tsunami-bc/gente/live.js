@@ -3,7 +3,7 @@ import { CADEIRA } from '../cena/mundo.js';
 import { Lote, matriz } from '../cena/lote.js';
 import { DURA, ABRE } from './boca-live.js';
 import { pose } from './poses.js';
-export const LIVE = { x: CADEIRA.x - 23, z: 14, anda: 2.4 }, PERTO = 6.5, CALA = 14;          // à esquerda da cadeira; quem ainda não ouviu a fala vê uma seta na tela (principal.js)
+export const LIVE = { x: CADEIRA.x - 19, z: 11, anda: 1.5 }, PERTO = 6.5, CALA = 9;          // à esquerda da cadeira, à vista de quem está sentado
 const letreiro = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d'), f = (t, x, y, tam, larg, cor) => { g.font = `900 ${tam}px "Arial Black", Arial, sans-serif`; g.fillStyle = cor; g.fillText(t, x, y, larg); }; g.textAlign = 'center'; g.textBaseline = 'middle';
   f('BIEL', 256, 72, 128, 400, '#f6f6f4'); g.fillStyle = '#e02020'; g.fillRect(40, 138, 432, 9); f('TURISMO', 256, 196, 92, 470, '#f6f6f4');          // camisa e mochila: 0 a 256
   f('BIEL', 170, 318, 92, 300, '#f6f6f4'); f('TURISMO', 170, 380, 42, 260, '#ff3b30');          // boné: x 0 a 340, y 256 a 412
