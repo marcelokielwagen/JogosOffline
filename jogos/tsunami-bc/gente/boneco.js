@@ -33,7 +33,7 @@ if(osso.w<.45){float topo=texelFetch(uOs,ivec2(39,r),0).a,baixo=texelFetch(uOs,i
   if(cab>.5)m=smoothstep(1.60,1.66,rep.y+max(rep.z,-.2)*.9)*.013;
   if(topo>.5&&topo<2.5||topo>4.5)m=max(m,(1.-a*.6)*smoothstep(topo>4.5?1.17:.95,topo>4.5?1.20:1.0,rep.y)*smoothstep(1.44,1.38,rep.y)*step(abs(rep.x),.27)*.016);
   if(baixo<.5&&a<.5)m=max(m,smoothstep(.72,.80,rep.y)*smoothstep(1.0,.95,rep.y)*.012);q-=normal*m;}
-else if(osso.w<1.45||osso.w>11.9)q+=normal*.003;if(osso.w<.45){float nu=texelFetch(uOs,ivec2(41,r),0).a;if(nu>15.){if(nu>25.){if(rep.y<.085)q+=normal*.016;}else if(rep.y>.07&&a<.5)q+=normal*(.020+.010*smoothstep(.45,.10,rep.y)+.004*sin(rep.y*48.))*smoothstep(.93,.84,rep.y);}}return q;}`;
+else if(osso.w<1.45||osso.w>11.9)q+=normal*.003;if(osso.w<.45){float nu=texelFetch(uOs,ivec2(41,r),0).a;if(nu>.42&&nu<.5&&a<.5){if(rep.y<.085)q-=normal*.010;else q+=normal*(.010+.026*smoothstep(.90,.74,rep.y)*smoothstep(.07,.13,rep.y)+.003*sin(rep.y*52.))*smoothstep(.93,.84,rep.y);}if(nu>15.){if(nu>25.){if(rep.y<.085)q+=normal*.016;}else if(rep.y>.07&&a<.5)q+=normal*(.020+.010*smoothstep(.45,.10,rep.y)+.004*sin(rep.y*48.))*smoothstep(.93,.84,rep.y);}}return q;}`;
 const FRAG = `#include <common>
 varying vec3 vR;varying vec4 vX;varying vec2 vU;flat varying vec4 c0,c1,c2,c3,c4;uniform sampler2D uTex;uniform vec3 uPele;float vCab;
 float bw(float a){return step(vCab,a+.5)*step(a-.5,vCab);}
@@ -75,6 +75,8 @@ void veste(){vs=vec3(0.);vCab=floor(vX.x+.5);vec3 p=vR;float ax=abs(p.x),br=vX.y
       float s1=abs(ax-(.019+(1.578-p.y)*.34));k*=1.-.34*smoothstep(.0040,.0,s1)*smoothstep(1.528,1.538,p.y)*smoothstep(1.582,1.574,p.y);
       for(int i=0;i<3;i++){float y0=1.614+(float(i)-1.)*.0065*(1.+(ax-.045)*22.);k*=1.-.34*smoothstep(.0014,.0,abs(p.y-y0))*smoothstep(.044,.050,ax)*smoothstep(.070,.058,ax);}
       k*=1.-.28*smoothstep(.0026,.0,abs(p.y-1.599+abs(ax-.031)*-.35))*smoothstep(.016,.022,ax)*smoothstep(.048,.040,ax);k*=1.-.20*smoothstep(.018,.0,length(vec2((ax-.047)*.9,p.y-1.556)));}
+    if(c2.a>.42&&c2.a<.5){if(p.y>1.47&&p.z<.01){float n=rnd(floor(p.xy*900.)),b=smoothstep(1.566,1.548,p.y-ax*.42)*smoothstep(1.475,1.492,p.y);if(ax<.025&&abs(p.y-1.527)<.0085)b=0.;k=mix(k,vec3(.20,.185,.175)*(.55+.9*n),b*.62);}          // homem da live: barba por fazer, calça e tênis pretos
+      if(br<.5&&p.y<.99){k=c2.rgb*(.9+.12*sin(p.y*90.+sin(ax*60.)));if(p.y<.085)k=p.y<.020?vec3(.62):vec3(.018);}}
     if(c2.a>15.&&c2.a<25.){if(br<.5&&p.y<.99&&p.y>.06)k=c2.rgb*(.92+.08*sin(p.y*90.+sin(ax*60.)));}          // calça comprida
     if(c2.a>25.){vec2 q=vec2(p.x*46.+.5*floor(p.y*46.),p.y*46.),f=fract(q)-.5;k=c1.rgb*mix(1.,.55,step(length(f),.24)*step(.5,fract(ax*7.+p.y*2.)));          // macacão de ET, short de bolinhas, meia e tênis
       if(p.y>1.02&&p.y<1.05&&br<.5)k=c1.rgb*.45;if(br<.5&&p.y>.64&&p.y<1.0){vec2 g=vec2((p.z<0.?p.x:p.x+.5)*17.+.5*floor(p.y*17.),p.y*17.),h=fract(g)-.5;k=mix(vec3(.012),c1.rgb*1.1,step(length(h),.27));if(p.y>.975)k=vec3(.02);}
@@ -84,7 +86,7 @@ void veste(){vs=vec3(0.);vCab=floor(vX.x+.5);vec3 p=vR;float ax=abs(p.x),br=vX.y
   if(bw(12.)>.5){vs=c3.rgb*(.85+.35*sin(atan(p.z,p.x)*34.+p.y*9.)*sin(p.y*30.+p.x*50.));return;}
   if(bw(10.)>.5){vs=vec3(.80,.62,.34)*(.75+.25*step(.5,fract(p.y*95.+.5*step(.5,fract(atan(p.x,p.z)*16.)))))*(p.y>1.64&&p.y<1.672?.3:1.);return;}
   if(bw(8.)>.5){if(topo>1.5&&topo<2.5){if(br>.30)discard;}{vs=tecido(camisa(p,ax),p);return;}}
-  if(bw(9.)>.5){vec3 k=estampa(c2.rgb,p,c4.z);if(p.y>.975)k*=.82;if(p.z<0.&&p.y>.90&&p.y<.99&&abs(ax-.012-(.99-p.y)*.12)<.0035)k=vec3(.88);{vs=tecido(k,p);return;}}
+  if(bw(9.)>.5){if(c2.a>.42&&c2.a<.5&&p.y<.74)discard;vec3 k=estampa(c2.rgb,p,c4.z);if(p.y>.975)k*=.82;if(p.z<0.&&p.y>.90&&p.y<.99&&abs(ax-.012-(.99-p.y)*.12)<.0035&&!(c2.a>.42&&c2.a<.5))k=vec3(.88);{vs=tecido(k,p);return;}}
   {vs=tiaPeca(p);return;}}
 float prega(vec3 p){return .0035*sin(p.y*34.+sin(p.x*23.+p.z*9.)*2.2)*smoothstep(1.30,1.0,p.y)*step(.90,p.y)+.004*sin(atan(p.z,abs(p.x)-.1)*7.+p.y*13.)*step(p.y,.90)+.003*sin((abs(p.x)*.8+p.y)*70.)*smoothstep(.10,.17,abs(p.x));}`;
 export class Povo {

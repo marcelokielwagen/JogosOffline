@@ -142,3 +142,8 @@ Pedidos dele com 4 fotos: avenida de mão única, calçada, rio com ponte, olhar
 - **Passada** do boneco em terceira pessoa: `gente/passada.js` (curvas de quadril, joelho e tornozelo; caminhada vira corrida aos poucos). A multidão segue com `pose.anda`/`pose.corre`.
 - **Mão vazia** até comprar. `VENDE` em `jogador/lanche.js`: casinha de telhado = churros e milho; balcão de toldo = cerveja, caipirinha e água de coco.
 - **Veículos** (`jogador/patinete.js`): qualquer patinete, bicicleta ou moto, parado, caído ou de quem passa (`rodas.derruba`). Batida só com as rodas encostando (`MEIO`); acima de 7 m/s de diferença a pessoa cai.
+
+## v2.6 (25/12/2026)
+- **Homem da live** (`gente/live.js`): roupa preta, "Biel Turismo", boné, mochila e celular. Fica 23 m à esquerda da cadeira (seta na tela até ouvir), fala a gravação (`fala_live` em `gritos.bin`, feita por `ferramentas/tsunami-bc/vozes/live.py`) a menos de 6,5 m; a boca segue `gente/boca-live.js`. Perto dele a tia da cocada não grita.
+- **Comprar cocada** da tia (`COCADAS` em `jogador/lanche.js`, R$ 8): perto dela aparecem os três sabores; ela para e atende por até 12 s.
+- `som.toca` devolve `{segue, para}` para falas compridas.
