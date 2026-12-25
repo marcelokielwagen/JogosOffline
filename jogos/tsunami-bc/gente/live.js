@@ -35,7 +35,7 @@ export function criarLive(cena, povo, M, p, viraPara, esbarra, tia) {
   S.cala = j => S.fala > 0 || Math.hypot(j.x - p.x, j.z - p.z) < CALA;
   S.ini = () => { voz?.para(); voz = null; Object.assign(S, { fala: 0, folga: 0, ida: 1, a: 0, g: 0, ouviu: 0 }); };
   S.anda = (dt, t) => { const j = M.jogador, dx = j.x - p.x, dz = j.z - p.z, d = Math.hypot(dx, dz), k = Math.min(1, dt * 4); S.folga -= dt; if (S.fala > 0) S.fala -= dt;
-    if (M.jogando && d < PERTO && S.fala <= 0 && S.folga < 0 && !(tia.berra > 0) && !M.jet?.on && !M.pat?.on && !M.asa?.on) { voz = M.som?.('fala_live', p.x, p.z, 2.1, { alcance: 11, fixo: 1, eco: .03 }); if (voz) { S.fala = DURA; S.ouviu = 1; S.folga = DURA + 25; } }
+    if (M.jogando && d < PERTO && S.fala <= 0 && S.folga < 0 && !(tia.berra > 0) && !M.jet?.on && !M.pat?.on && !M.car?.on && !M.asa?.on) { voz = M.som?.('fala_live', p.x, p.z, 2.1, { alcance: 11, fixo: 1, eco: .03 }); if (voz) { S.fala = DURA; S.ouviu = 1; S.folga = DURA + 25; } }
     const olha = S.fala > -.1 && S.fala > 0 || d < 3.5, w = M.jogando && !olha ? .75 : 0; if (S.fala > 0) voz?.segue(p.x, p.z);
     if ((p.x - LIVE.x) * S.ida > LIVE.anda) S.ida *= -1; p.x += S.ida * w * S.a * dt; p.z += (LIVE.z - p.z) * .3 * dt; esbarra(p, dt, .24); S.a += ((w ? 1 : 0) - S.a) * k; S.g += ((S.fala > 0 ? 1 : 0) - S.g) * k;
     p.yaw = viraPara(p.yaw, olha ? Math.atan2(-dx, -dz) : -S.ida * 1.571, Math.min(1, dt * 3.5)); p.passoA += dt * w * 4.6; pose.live(p.T, p.passoA, t, p.f, S.a, S.g);

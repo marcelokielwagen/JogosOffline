@@ -12,4 +12,6 @@ export const gritos = () => pacote('./gritos.bin', '');
 export const motores = () => pacote('./motor.bin', '');
 // música original do jet ski, em duas camadas que tocam juntas (ferramentas/tsunami-bc/vozes/musica.py)
 export const musica = () => pacote('./musica.bin', 'musica_');
+// funk original dos carros e a placa batendo (ferramentas/tsunami-bc/vozes/funk.py)
+export const funk = () => pacote('./funk.bin', 'funk_');
 async function pacote(arq, pre) { const r = await fetch(new URL(arq, import.meta.url)); if (!r.ok) throw new Error(arq + ' ' + r.status); const b = await r.arrayBuffer(), h = new DataView(b).getUint32(0, true), c = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, h))), B = new Uint8Array(b, 4 + h), S = {}; for (const n in c.n) S[pre + n] = [taxa(abre(B, ...c.n[n]), c.taxa)]; return S; }

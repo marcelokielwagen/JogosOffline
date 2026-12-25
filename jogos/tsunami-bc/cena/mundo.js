@@ -38,7 +38,11 @@ export function altAreia(s, z) {
   const seca = sua(9, 20, z) * (1 - sua(66, 70, z));
   return perfilAreia(z) + seca * ((fbm(s * .16, z * .16, 3) - .5) * .32 + (ruido(s * .9, z * .9) - .5) * .06);
 }
+// guia rebaixada da calçada dos prédios: 1 = no nível da calçada, 0 = no nível da rua
+export const RAMPAS = [-118, -62, -4, 30, 62, 114, 160], RAMPA = 1.25;          // onde há faixa de pedestre, e até onde a rampa entra na calçada
+export const rebaixo = s => { let k = 1; for (const q of RAMPAS) k = Math.min(k, sua(1.5, 2.4, Math.abs(s - q))); return k; };
 export function altura(s, z) {
+  if (z >= Z.passeio && z < Z.passeio + RAMPA) { const k = rebaixo(s); if (k < 1) return ALT.calcada - (ALT.calcada - ALT.rua - .015) * (1 - k) * (1 - (z - Z.passeio) / RAMPA); }
   if (z < Z.calcada) return altAreia(s, z);
   if (z < Z.p1 || z >= Z.passeio) return ALT.calcada;
   return ALT.rua;

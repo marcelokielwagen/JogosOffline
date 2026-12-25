@@ -171,3 +171,9 @@ Pedidos dele com 4 fotos: avenida de mão única, calçada, rio com ponte, olhar
 ## v2.9
 - Patinete de volta ao **azul** (pedido do Marcelo); motos elétricas seguem como sempre.
 - **Quem está voando de parapente sobrevive**: o vento da onda levanta o parapente por cima dela (`al` em `jogador/parapente.js`); perto da onda não dá para pousar (`longe()`).
+
+## v3.0 (25/12/2026)
+- Avenida: `cena/comuns.js` (carros comuns), `cena/funk.js` + `som/funk.bin` (três carros com funk original).
+- Boneco e câmera: `jogador/ginga.js` + `gente/movimentos.bin` (Quaternius, CC0; conversor em `ferramentas/tsunami-bc/gente/movimentos.py`).
+- Carros dirigíveis: `jogador/carro.js` (física própria). Testes: `dirige.mjs`, `batidas.mjs`, `carrotoque.mjs`, `carrocusto.mjs`.
+- `gente/passada.js` ficou sem uso e saiu do cache.

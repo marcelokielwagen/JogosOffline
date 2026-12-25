@@ -4,7 +4,7 @@ import { ALT, CICLO, altura, orla, lim, sua, mis } from '../cena/mundo.js';
 const Z0 = 71.2, Z1 = 94.6;          // do calçadão até a segunda faixa da avenida
 const PI = Math.PI, NORTE = -176, SAIDA = 184;          // entre estes dois pontos dá para descer e andar a pé
 export const IATE = { s: 1698, entra: 1650 };
-export const NOME = ['a bicicleta', 'o patinete', 'a moto'], MOTIVO = (f, tipo = 1) => [`A onda alcançou ${NOME[tipo]}`, `Faltavam ${f} metros para o Iate House. Pegue ${NOME[tipo]} assim que o mar recuar e use o turbo.`];
+export const NOME = ['a bicicleta', 'o patinete', 'a moto', 'o carro'], MOTIVO = (f, tipo = 1) => [`A onda alcançou ${NOME[tipo]}`, `Faltavam ${f} metros para o Iate House. Pegue ${NOME[tipo]} assim que o mar recuar e ${tipo === 3 ? 'acelere sem parar' : 'use o turbo'}.`];
 export function criarPatinete(cena, cam, C, M, Q, { onda, corpo }) {
   const J = M.jogador, R = () => M.povo.rodas, L = []; let G = null, cur = null;          // L = veículos que o jogador já usou e deixou por aí
   const novo = (tipo, br) => { let v = L.find(q => q !== cur && !q.G.visible && q.tipo === tipo && q.br === br); if (!v) { v = { tipo, br, G: R().veiculo(tipo, br) }; cena.add(v.G); L.push(v); } v.G.visible = true; return v; };
@@ -32,7 +32,7 @@ export function criarPatinete(cena, cam, C, M, Q, { onda, corpo }) {
   const poe = r => { const [x, z, a] = orla(K.s, K.z); G.position.set(x, altura(0, K.z), z); G.rotation.set(0, h + a, r); return [x, z, a]; };
   K.solta = () => { K.on = 0; cur = null; lente(0); M.povo.jetista.on = 0; };
   K.atualiza = (dt, t) => {
-    espera -= dt; const T = onda.T; onda.atraso(M.fuga && K.on ? dt * .5 : K.on || K.modo === 'caiu' ? 0 : -dt * .5);
+    espera -= dt; const T = onda.T; if (!M.car?.on && M.car?.modo !== 'caiu') onda.atraso(M.fuga && K.on ? dt * .5 : K.on || K.modo === 'caiu' ? 0 : -dt * .5);
     if (K.modo === 'caiu') { J.tl += dt; const k = J.tl; [J.x, J.z] = orla(K.s, K.z += Math.max(6, onda.vel) * .5 * dt); cam.position.set(J.x + Math.sin(k * 1.7) * .8, ALT.calcada + 1.6 + Math.sin(k * 2.1) * 1.1, J.z); cam.rotation.set(Math.sin(k * 2.3) * .7, cy + k * 1.1, Math.sin(k * 1.9) * 1.1 + k * .4); return; }
     if (T > 0) for (const v of L) if (v !== cur && v.G.visible && onda.frente(v.s) > v.z) v.G.visible = false; if (!K.on) return;
     let [ex, ey] = C.eixos(); if (!C.correndo() && ey > .2) K.turbo = 0; const freia = ey > .35, gas = !freia && (C.correndo() || ey < -.2 || !!K.turbo), tb = K.turbo && gas ? 1 : 0; tf += (tb - tf) * Math.min(1, dt * 2); if (freia) K.turbo = 0;

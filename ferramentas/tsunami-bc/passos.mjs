@@ -1,0 +1,6 @@
+// Calibra a passada: quanto o corpo avança por ciclo sem o pé de apoio escorregar, para cada velocidade.  node passos.mjs
+import { abrir } from './nav.mjs'; const p = await abrir({ w: 480, h: 270 });
+console.log(await p.av(`(async()=>{jogo.parado=true;const g=await import('/jogos/tsunami-bc/jogador/ginga.js'),P=jogo.povo.povo,q=jogo.povo.jetista,T=new Float32Array(42),R={x:0,y:0,z:0,yaw:0,esc:1},H=P.tipos.homem.juntas,N=120,L=[];
+for(const v of[.6,1.1,1.6,2.1,2.7,3.3,4,4.7,5.5]){const F=[];for(let i=0;i<=N;i++){g.marcha(T,i/N*6.28319,v);P.posa(q.i,'homem',T,R);const c=[9,12].map(b=>{const M=P.M[b],x=H[b][0],f=z=>[M[4]*x+M[6]*z+M[7],M[8]*x+M[10]*z+M[11]];return[f(.05),f(-.15)]});F.push(c)}
+let av=0,alt=[];const D=[];for(let i=0;i<N;i++){let m=9,k=0,j=0;for(const a of[0,1])for(const b of[0,1])if(F[i][a][b][0]<m){m=F[i][a][b][0];k=a;j=b}av+=F[i+1][k][j][1]-F[i][k][j][1];alt.push([m,(F[i+1][k][j][1]-F[i][k][j][1])*N])}const mn=Math.min(...alt.map(a=>a[0]));const E=alt.filter(a=>a[0]<mn+.02).map(a=>a[1]).sort((a,b)=>a-b);const med=E[E.length>>1];
+L.push('v '+v+'  ciclo usado '+g.ciclo(v).toFixed(2)+' m, sem escorregar '+med.toFixed(2)+' m ('+E.length+' de '+N+' com o pé no chão), total '+av.toFixed(2))}return L.join('\\n')})()`)); console.log(p.erros.slice(0, 3)); p.fim();

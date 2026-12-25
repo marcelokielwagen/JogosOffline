@@ -1,0 +1,17 @@
+// Movimento a pé e câmera: anda, corre, vira, pula e rola; mede pé escorregando, câmera dentro de parede e tranco.  node ginga.mjs <pasta> [celular]
+import { abrir, dorme } from './nav.mjs'; const [, , pasta, modo] = process.argv, p = await abrir(modo ? { w: 390, h: 844, movel: true, dpr: 2 } : { w: 960, h: 540 });
+await p.av("jogo.pular();document.getElementById('bComecar').click();jogo.parado=true;jogo.V.fixar(2);document.getElementById('hud').style.opacity=0;1"); await dorme(500);
+await p.av(`window.tec=(c,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code:c}));window.anda=(s,f)=>{const n=Math.round(s*60),R=[];for(let i=0;i<n;i++){jogo.passo(1/60);if(f)R.push(f())}return R};
+window.pes=()=>{const q=jogo.povo.jetista,P=jogo.povo.povo;P.posa(q.i,'homem',q.P,q);return[9,12].map(b=>{const m=P.M[b],J=P.tipos.homem.juntas[b];const v=[J[0],.004,-.05];return[m[0]*v[0]+m[1]*v[1]+m[2]*v[2]+m[3],m[4]*v[0]+m[5]*v[1]+m[6]*v[2]+m[7]-jogo.J.y,m[8]*v[0]+m[9]*v[1]+m[10]*v[2]+m[11]]})};
+window.escorrega=s=>{const R=anda(s,pes);let a=0,n=0,b=9,c=-9;for(let i=1;i<R.length;i++){const lo=Math.min(R[i][0][1],R[i][1][1]);b=Math.min(b,lo);c=Math.max(c,lo);for(const k of[0,1])if(R[i][k][1]<.03&&R[i-1][k][1]<.03&&R[i][k][1]<=R[i][1-k][1]){a+=Math.hypot(R[i][k][0]-R[i-1][k][0],R[i][k][2]-R[i-1][k][2])*60;n++}}return'pé apoiado anda '+(a/(n||1)).toFixed(2)+' m/s; pé mais baixo '+b.toFixed(3)+' a '+c.toFixed(3)};1`);
+const J = "(()=>{const J=jogo.J;return Math.hypot(...J.v).toFixed(2)})()", foto = async n => { await p.av('jogo.V.render();1'); await dorme(60); await p.foto(`${pasta}/${n}.png`); };
+await p.av("jogo.ir(20,78,1.571);anda(1);1"); await foto('parado');
+await p.av("tec('KeyW',1);1"); const emb = await p.av("anda(1.2,()=>Math.hypot(...jogo.J.v)).map((v,i)=>i%9?null:v.toFixed(1)).filter(Boolean).join(' ')"); console.log('embala', emb); console.log('andando', await p.av('escorrega(3)'), await p.av(J)); await foto('anda');
+await p.av("tec('ShiftLeft',1);anda(1);1"); console.log('correndo', await p.av('escorrega(3)'), await p.av(J)); await foto('corre');
+await p.av("tec('KeyD',1);anda(.35);1"); await foto('curva'); await p.av("tec('KeyD',0);anda(.6);1");
+await p.av("tec('Space',1);tec('Space',0);1"); await p.av('anda(.3);1'); await foto('pulo'); console.log('altura do pulo', await p.av("Math.max(...anda(.7,()=>jogo.J.h)).toFixed(2)"));
+await p.av("anda(.5);tec('KeyC',1);tec('KeyC',0);1"); for (let i = 0; i < 4; i++) { await p.av('anda(.22);1'); await foto('rola' + i); } console.log('giro que sobra', await p.av("anda(.6);jogo.povo.jetista.P[0].toFixed(2)"));
+console.log('para', await p.av("tec('KeyW',0);tec('ShiftLeft',0);anda(.8,()=>Math.hypot(...jogo.J.v)).map((v,i)=>i%6?null:v.toFixed(1)).filter(Boolean).join(' ')"));
+// câmera: anda à toa e gira perto das paredes, quiosques e prédios
+console.log('câmera', await p.av(`(()=>{const M=jogo.M,c=jogo.cam.position;let den=0,n=0,tr=0,ult=null,uv=null,sem=7,ale=()=>(sem=sem*16807%2147483647)/2147483647;const cx=M.colisores.filter(c=>!c.r&&(c.x1-c.x0)*(c.z1-c.z0)>5);tec('KeyW',1);for(let v=0;v<24;v++){const q=cx[Math.floor(ale()*cx.length)];jogo.ir(Math.max(-170,Math.min(170,(q.x0+q.x1)/2)),Math.min(100,q.z0-1.2),ale()*6.28);ult=uv=null;const g=(ale()-.5)*5;for(let i=0;i<100;i++){jogo.C.dx=g;jogo.passo(1/60);n++;if(cx.some(k=>!k.varrido&&c.x>k.x0&&c.x<k.x1&&c.z>k.z0&&c.z<k.z1))den++;if(!isFinite(c.x+c.y+c.z))return'NaN'}}tec('KeyW',0);return den+' de '+n+' quadros dentro de parede'})()`));
+console.log(p.erros.slice(0, 4)); p.fim();
