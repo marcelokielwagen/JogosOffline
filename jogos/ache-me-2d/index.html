@@ -19,7 +19,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #c.arrasta{cursor:grabbing}
 .ib{width:44px;height:44px;border-radius:12px;border:0;background:var(--painel);display:grid;place-items:center;font-size:24px;font-weight:600;text-decoration:none;color:var(--texto);padding:0;flex:none}
 .ib:active,.botao:active,.chip:active{transform:scale(.96)}
-#hud{position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;align-items:center;pointer-events:none}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:82px;right:8px;display:flex;gap:6px;align-items:center;pointer-events:none}
 #hud>*{pointer-events:auto}
 .pilula{background:var(--painel);border-radius:12px;height:44px;padding:0 13px;display:flex;align-items:center;gap:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #titulo{flex:1;min-width:0;justify-content:space-between}#titulo b{overflow:hidden;text-overflow:ellipsis;font-weight:600}#cont{color:var(--foco);font-weight:700}
@@ -53,8 +53,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #carregando{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--fundo);color:var(--suave);z-index:15}
 #carregando i{width:34px;height:34px;border-radius:50%;border:3px solid var(--linha);border-top-color:var(--foco);animation:gira .8s linear infinite}@keyframes gira{to{transform:rotate(1turn)}}
 #inicio{position:fixed;inset:0;overflow-y:auto;background:var(--fundo);z-index:10;padding:max(12px,env(safe-area-inset-top)) max(14px,calc(50vw - 590px)) calc(28px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
-#inicio header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-#inicio .ib{background:#232526}
+#inicio header{padding-left:72px;min-height:44px;display:flex;align-items:center;gap:12px;margin-bottom:14px}
+#inicio h1{white-space:nowrap}#inicio .ib{background:#232526}
 h1{margin:0;font-size:32px;font-weight:750;letter-spacing:-.02em;flex:1}
 #resumo{color:var(--suave);font-size:14px;text-align:right;line-height:1.35;font-variant-numeric:tabular-nums}
 #difs{display:flex;background:#232526;border-radius:12px;padding:4px;max-width:440px}
@@ -87,7 +87,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 18px;text-alig
 @media(orientation:portrait){#barra{right:86px}#zoom{right:10px;bottom:calc(126px + env(safe-area-inset-bottom));flex-direction:row;gap:8px}#zoom .ib{width:52px;height:48px}}
 /* celular deitado: objetos numa coluna à esquerda, para a cena ficar maior */
 @media(max-height:480px) and (orientation:landscape){
-  #hud{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}
+  #hud{left:calc(82px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}
   #barra{left:env(safe-area-inset-left);right:auto;top:60px;width:102px;padding:0 8px 8px;flex-direction:column;overflow:hidden auto;touch-action:pan-y}
   .chip,.chip.texto{width:86px;height:74px;font-size:12px;padding:4px}.chip canvas{width:40px;height:40px}.chip.grupo canvas{width:34px;height:34px}
   #lupa{right:calc(10px + env(safe-area-inset-right));bottom:18px}
@@ -119,7 +119,6 @@ dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:0 0 18px;text-alig
 
 <main id="inicio">
   <header>
-    <a id="sair" class="ib" href="../../index.html" aria-label="Voltar para os jogos"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
     <h1>Ache-me</h1>
     <span id="resumo"></span>
   </header>
@@ -437,6 +436,6 @@ document.addEventListener('visibilitychange', () => { ult = performance.now(); }
 window.__acheme = { J, cam, CENAS, get ITENS() { return ITENS; }, get GR() { return GR; }, get cena() { return cena; }, get foto() { return foto; }, paraTela, paraMundo, prender, novoJogo, toque, distancia, Save, zMin, zMax, abrirMenu };
 
 </script>
-<script src="../../js/versao.js" data-v="12"></script>
+<script src="../../js/versao.js" data-v="13"></script>
 </body>
 </html>

@@ -58,7 +58,10 @@ svg { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round
 canvas#tela { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
 
 /* barra de cima */
-#topo { position: fixed; z-index: 5; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left)); }
+#topo { position: fixed; z-index: 5; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px calc(88px + env(safe-area-inset-left)); min-height: 44px; } /* a esquerda é do botão Sair (js/suite.js) */
+/* com o botão Sair sobra menos espaço: na partida, celular estreito não mostra as estrelas */
+@media (max-width: 430px) { #topo:has(#bPausa:not([hidden])) .estrelas { display: none; } }
+@media (max-width: 350px) { #topo .estrelas { display: none; } }
 .redondo { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; text-decoration: none;
   background: linear-gradient(180deg, #5f8bff, #2b4fd8); border: 2px solid #9fc0ff; box-shadow: 0 3px 0 #1a2f8a, 0 5px 10px rgba(0, 0, 0, .3); }
 .redondo:active { transform: translateY(2px); box-shadow: 0 1px 0 #1a2f8a; }
@@ -293,7 +296,6 @@ html, body, #semgl { background: #140d10; }
 <canvas id="tela" aria-label="Tabuleiro de joias em 3D"></canvas>
 
 <header id="topo">
-  <a id="sair" class="redondo" href="../../index.html" aria-label="Voltar para a coleção de jogos" title="Coleção de jogos"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
   <div class="pilula vidas" title="Vidas"><i class="ico">&#9829;</i><b id="hVidas">5</b><small id="hVidaT"></small></div>
   <div class="pilula moedas" title="Moedas"><i class="ico moeda"></i><b id="hMoedas">0</b></div>
   <div class="pilula estrelas" title="Estrelas"><i class="ico">&#9733;</i><b id="hEstrelas">0</b></div>
@@ -8557,6 +8559,6 @@ function ensaiar() {
 Foto.prontas.then(() => { Patio.preparar(1); aquecer(Patio.cena, Patio.cam); Patio.sair(); ensaiar(); irInicio(); requestAnimationFrame(quadro); window.__pronto = true; }); // as fotos ficam prontas em um instante
 
 </script>
-<script src="../../js/versao.js" data-v="10"></script>
+<script src="../../js/versao.js" data-v="11"></script>
 </body>
 </html>

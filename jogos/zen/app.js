@@ -294,7 +294,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { if 
 
 try { if (history.state && history.state.zen) history.replaceState(null, ''); } catch (e) { /* arquivo local */ }
 for (const s of ['#inicio', '#partida']) document.querySelector(s).classList.toggle('fora', s === '#partida');
-$('sair').hidden = !/\/jogos\//.test(location.pathname);          // dentro da coleção aparece o botão "Todos os jogos"
 bordas(); aplicarCalmo(); aplicarSom();
 if (S.jogo === 'okay') setTimeout(() => Zen.Jardim3D.carregar(), 60);      // prepara o jardim 3D enquanto o menu está na tela; o Loop não usa
 Des.conferir(S); Des.gravar();                                    // fases já concluídas contam para pedras e desafios

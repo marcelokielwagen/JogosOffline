@@ -87,7 +87,7 @@ body[data-tela=partida] .jardim { opacity: 0; }
 .tela.fora * { pointer-events: none !important; }
 .barra {
   display: flex; align-items: center; gap: 6px; width: 100%;
-  padding: calc(10px + var(--topo)) calc(12px + var(--dir)) 10px calc(12px + var(--esq));
+  padding: calc(10px + var(--topo)) calc(12px + var(--dir)) 10px calc(82px + var(--esq)); /* canto do botão Sair (js/suite.js) */
 }
 .redondo {
   flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
@@ -102,6 +102,7 @@ body[data-tela=partida] .jardim { opacity: 0; }
 #inicio { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 #inicio .barra { max-width: 1080px; margin: 0 auto; }
 #inicio h1 { flex: 1; min-width: 0; font-size: 34px; white-space: nowrap; font-weight: 300; padding-left: 8px; }
+@media (max-width: 400px) { #inicio h1 { font-size: 25px; padding-left: 2px; } }
 .colunas {
   display: grid; gap: 28px; max-width: 1080px; margin: 0 auto;
   padding: 6px calc(20px + var(--dir)) calc(36px + var(--base)) calc(20px + var(--esq));
@@ -293,7 +294,8 @@ input[type=checkbox]:checked::after { translate: 20px 0; }
   .fim { left: auto; right: calc(12px + var(--dir)); bottom: calc(12px + var(--base)); width: 300px; translate: 0 0; padding: 14px; gap: 10px; animation-name: aparecer; }
   .fim-botoes button { min-height: 46px; font-size: 16px; }
 }
-@media (max-width: 380px) { .um-jogo #inicio h1 { font-size: 27px; padding-left: 2px; } }
+@media (max-width: 380px) { .um-jogo #inicio h1 { font-size: 25px; padding-left: 2px; } }
+@media (max-width: 350px) { .um-jogo #inicio h1 { font-size: 17px; } }
 @media (max-width: 340px) { .premios { grid-template-columns: minmax(0, 1fr); } .folha.larga { padding: 16px; } .jogos { gap: 8px; } .jogo { padding: 12px; } .jogo .nome { font-size: 16px; } }
 /* opção "Menos movimento" (o app.js liga data-movimento) */
 [data-movimento=menos], [data-movimento=menos] *, [data-movimento=menos] *::before, [data-movimento=menos] *::after { animation-duration: .01s !important; transition-duration: .01s !important; }

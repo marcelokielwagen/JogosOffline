@@ -1,7 +1,8 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-25 13:03", "Sport Games v1.8: Surf mais real: a onda nasce como ondulação no fundo, sobe e empina até chegar em você; mar azul refletindo o céu, espuma só onde quebra e rastro da prancha mais macio"];
+const ATUALIZADO = ["2026-12-25 13:20", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"];
 const VERSOES = {
-  "nascente": ["2026-12-24 12:28", [
+  "nascente": ["2026-12-25 13:20", [
+    ["v2.4", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v2.3", "O som suave de girar e assentar as peças voltou, no lugar da pedra gravada"],
     ["v2.2", "Sons gravados de água, vento, mar, chuva, bichos e pedra; capa nova"],
     ["v2.1", "Água com correnteza e espuma, mar novo, sombra de nuvens, clima por hora do dia e grama com vento; sem zoom no toque duplo"],
@@ -16,7 +17,8 @@ const VERSOES = {
     ["v1.2", "Regras novas, andares, duas águas e 3 dificuldades"],
     ["v1.1", "Jogo novo: aquedutos em 3D, com 12 fases"],
   ]],
-  "aetherdrift": ["2026-12-23 10:05", [
+  "aetherdrift": ["2026-12-25 13:20", [
+    ["v1.8", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v1.7", "Voo de parapente com visão do piloto, árvores e chão de fotos, pessoas nos 4 vales, balões e pouso no campo"],
     ["v1.6", "Visual realista: montanhas, sombras, reflexo nos lagos, árvores, céu e nuvens; corrigida a tela que apagava; capa nova"],
     ["v1.5", "Imagem nova, com mais brilho, cor e acabamento"],
@@ -25,14 +27,16 @@ const VERSOES = {
     ["v1.2", "Aquedutos do Sol"],
     ["v1.1", "Jogo novo: Vale da Brisa"],
   ]],
-  "luz-zen": ["2026-12-24 13:44", [
+  "luz-zen": ["2026-12-25 13:20", [
+    ["v1.6", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v1.5", "Luz que corre com calma pelo caminho, brilho macio, final mais manso e sons gravados da natureza"],
     ["v1.4", "Botão de voltar ao menu aparecendo"],
     ["v1.3", "400 fases, 7 formatos de tabuleiro e cores com mais contraste"],
     ["v1.2", "Efeitos especiais ao quase terminar e ao terminar a fase"],
     ["v1.1", "Jogo novo: Candeia e Loop Zen juntos, do jardim ao santuário, com 70 fases"],
   ]],
-  "zen": ["2026-12-23 15:42", [
+  "zen": ["2026-12-25 13:20", [
+    ["v2.0", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v1.9", "Cinco jardins em 3D, sons naturais, 30 desafios, desafio do dia, recordes e prêmios, sem zoom acidental e capa nova"],
     ["v1.8", "Ricochet virou Estilingue Zen, com mira menos sensível"],
     ["v1.7", "Ricochet mais relaxante: progresso continua entre lançamentos e mira com mais folga"],
@@ -43,7 +47,8 @@ const VERSOES = {
     ["v1.2", "Um cartão para cada jogo no menu e capas próprias"],
     ["v1.1", "Jogo novo: Loop Zen e Ricochet Zen, com 300 fases em 3 dificuldades"],
   ]],
-  "ache-me-2d": ["2026-12-23 21:51", [
+  "ache-me-2d": ["2026-12-25 13:20", [
+    ["v2.3", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v2.2", "Sapos e objetos dos pontos turísticos mais escondidos, só com parte à vista; mais tempo para ganhar estrelas e capa nova"],
     ["v2.1", "20 cenas de sapos, 20 pontos turísticos e 20 estilo revista no lugar das 30 de riscos; filtros e capa nova"],
     ["v2.0", "A cena abre inteira e o zoom fica por sua conta"],
@@ -57,7 +62,8 @@ const VERSOES = {
     ["v1.2", "Botão de voltar ao menu"],
     ["v1.1", "Jogo refeito em 2D: praia ilustrada, zoom, lupa e áreas secretas"],
   ]],
-  "cozinha-da-le": ["2026-12-24 13:48", [
+  "cozinha-da-le": ["2026-12-25 13:20", [
+    ["v2.3", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v2.2", "Lelaine reclama na cozinha e abraça todos no final; rostos novos, cabelo liso da Mafalda e capa nova"],
     ["v2.1", "Cenário do México, comidas típicas mexicanas e chilenas, fumaça nas comidas quentes e pratos especiais"],
     ["v2.0", "Visual, animações e sons realistas, final com abraço, cenários da praia e dos Alpes chilenos e capa nova"],
@@ -71,7 +77,8 @@ const VERSOES = {
     ["v1.2", "7 pratos novos no lugar das frutas e comidas maiores"],
     ["v1.1", "Jogo novo: empilhar pratos e servir o balcão, com 3 personagens e 11 fantasias"],
   ]],
-  "ticos-crown": ["2026-12-24 13:03", [
+  "ticos-crown": ["2026-12-25 13:20", [
+    ["v2.1", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v2.0", "Só joias e resgate: saíram os outros cinco desafios e entraram 215 fases novas"],
     ["v1.9", "Visual sombrio, fases maiores, sons e capa novos"],
     ["v1.8", "300 desafios em 15 mundos, mapa e visual novos"],
@@ -83,7 +90,8 @@ const VERSOES = {
     ["v1.2", "Virou Coroa do Minhoca, sem a pintura, com 3 dicas por nível"],
     ["v1.1", "Jogo novo, então chamado Tico's Crown: joias, resgate, canhão e pintura, com 22 níveis"],
   ]],
-  "pinball-show": ["2026-12-24 16:28", [
+  "pinball-show": ["2026-12-25 13:20", [
+    ["v2.0", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v1.9", "Agora só com a mesa do espaço, sem código; os dragões viraram um jogo separado"],
     ["v1.8", "Mesa dos Dragões com arena e batalha, sons gravados, bola cromada, placar de fliperama e trilha nova"],
     ["v1.7", "Bola de aço que reflete a mesa, chão com reflexo, galáxia, fumaça e câmera lenta"],
@@ -94,10 +102,12 @@ const VERSOES = {
     ["v1.2", "Visual neon dos anos 80"],
     ["v1.1", "Primeira versão da mesa, com 3 andares"],
   ]],
-  "pinball-medieval": ["2026-12-24 16:28", [
+  "pinball-medieval": ["2026-12-25 13:20", [
+    ["v1.2", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v1.1", "Jogo novo, separado do Galatic: castelo, dragões, arena e duelo em 3 rodadas, aberto desde o começo"],
   ]],
-  "ponte-zero": ["2026-12-23 20:47", [
+  "ponte-zero": ["2026-12-25 13:20", [
+    ["v2.2", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v2.1", "Câmera firme, ação desde o primeiro segundo, sons de guerra gravados e sem zoom no toque duplo"],
     ["v2.0", "Caminhos surpresa que mudam o cenário, bombas, gigante que cai do céu e inimigos novos"],
     ["v1.9", "Visual realista, 5 dificuldades, zumbis novos, minas, caminhão, chuva e neblina"],
@@ -110,13 +120,15 @@ const VERSOES = {
     ["v1.2", "Virou Soldier Survivor: estilo desenho, armas novas e 4 níveis com chefes"],
     ["v1.1", "Jogo novo, então chamado Ponte Zero: a ponte contra zumbis"],
   ]],
-  "morro-abaixo": ["2026-12-23 23:27", [
+  "morro-abaixo": ["2026-12-25 13:20", [
+    ["v1.5", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v1.4", "Destruir as três torres vence, ×2 abre o tiro em dois alvos, campo maior, visual com profundidade, sons gravados, medalhas e recorde"],
     ["v1.3", "Balões de bônus, caixas de armas, prêmios, vento e 24 fases"],
     ["v1.2", "Era moderna, tiros saem das torres e anel no túnel que dobra o tiro"],
     ["v1.1", "Jogo novo: batalha de castelos em 2D, com morro que se destrói"],
   ]],
-  "tsunami-bc": ["2026-12-24 17:29", [
+  "tsunami-bc": ["2026-12-25 13:20", [
+    ["v2.2", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v2.1", "Avenida de mão única, calçadão, rio com ponte, quiosques, Pizza Hot, Posto 5, vôlei, turma no gazebo e vendedor de picolé. O olhar segue o dedo e o helicóptero espera você chegar perto"],
     ["v2.0", "Mais tempo de praia, Estrada da Rainha, Senna Tower, bondinho, ilha, avião, helicóptero, ETs, bicicletas e patinetes, bar, parapente, jet ski novo e o craque que cai pedindo falta"],
     ["v1.9", "Pessoas, carrões e entradas realistas, Hotel Marambaia, bar, FG, sombreiros, botão Fazer o L, comandos mais fáceis e vista ampla"],
@@ -126,7 +138,8 @@ const VERSOES = {
     ["v1.5", "Gritos em português, tontura, 15 abrigos, torres gêmeas, jet ski e vários dedos ao mesmo tempo"],
     ["v1.4", "Jogo novo: sobrevivência em 3D, com multidão, onda gigante, abrigos sorteados e finais"],
   ]],
-  "sport-games": ["2026-12-25 13:03", [
+  "sport-games": ["2026-12-25 13:20", [
+    ["v1.9", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v1.8", "Surf mais real: a onda nasce como ondulação no fundo, sobe e empina até chegar em você; mar azul refletindo o céu, espuma só onde quebra e rastro da prancha mais macio"],
     ["v1.7", "Surf: arrancada forte logo no começo da onda, surfista nova com roupa de neoprene e movimentos contínuos, mais fácil entrar na onda"],
     ["v1.6", "Surf no mar livre: reme para qualquer lado, passe por cima da onda e volte para ela. 6 praias, letras S-U-R-F, tubos e estrelas para ganhar"],
@@ -137,7 +150,8 @@ const VERSOES = {
     ["v1.1", "Os 7 esportes refeitos em 3D, com cenários e jogadas novas"],
     ["v1.0", "Jogo novo: 7 esportes em pixel art"],
   ]],
-  "paciencia": ["2026-12-23 09:56", [
+  "paciencia": ["2026-12-25 13:20", [
+    ["v2.0", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v1.9", "Visual novo de madeira e feltro, com cartas que levantam, viram e pousam"],
     ["v1.8", "Menu por categorias e botão de voltar"],
     ["v1.7", "Toque novo, cartas maiores e nível Muito fácil"],
@@ -148,7 +162,8 @@ const VERSOES = {
     ["v1.2", "Estatísticas, ajustes, sons e revisão visual"],
     ["v1.1", "Jogo novo"],
   ]],
-  "freecell": ["2026-12-23 09:56", [
+  "freecell": ["2026-12-25 13:20", [
+    ["v1.7", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v1.6", "Visual novo de madeira e feltro, com cartas que levantam, viram e pousam"],
     ["v1.5", "Menu por categorias e botão de voltar"],
     ["v1.4", "Toque novo, cartas maiores e nível Muito fácil"],
@@ -156,7 +171,8 @@ const VERSOES = {
     ["v1.2", "Cartas e letras maiores no celular"],
     ["v1.1", "Jogo novo, com níveis"],
   ]],
-  "cruzadas": ["2026-12-23 09:56", [
+  "cruzadas": ["2026-12-25 13:20", [
+    ["v2.1", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v2.0", "Visual novo de papel, com letra à caneta"],
     ["v1.9", "Letra errada pisca em vermelho e some sozinha"],
     ["v1.8", "Menu por categorias e botão de voltar"],
@@ -168,7 +184,8 @@ const VERSOES = {
     ["v1.2", "Estatísticas, ajustes, sons e revisão visual"],
     ["v1.1", "Jogo novo"],
   ]],
-  "caca-palavras": ["2026-12-23 09:56", [
+  "caca-palavras": ["2026-12-25 13:20", [
+    ["v1.8", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v1.7", "Visual novo, com letras de madeira gravadas em 3D"],
     ["v1.6", "Menu por categorias e botão de voltar"],
     ["v1.5", "Palavras na diagonal em todas as fases"],

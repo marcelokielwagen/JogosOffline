@@ -118,7 +118,7 @@ const JO = (() => {
   // A tela de jogo é reconhecida pelo link "←" do topo que leva para a tela inicial.
   // Enquanto a janela de pausa está aberta, os relógios param (JO.pausado()) e o Pinball congela.
   const inicio = () => new URL('index.html', raiz).href;
-  const pausado = () => !!document.querySelector('#jo-pausa[open]');
+  const pausado = () => 'saindo' in document.documentElement.dataset || !!document.querySelector('#jo-pausa[open]');
   function pausar() {
     const d = document.getElementById('jo-pausa');
     if (d && !d.open) { document.querySelectorAll('dialog[open]').forEach(x => x.close()); d.showModal(); som('toque'); }
@@ -127,10 +127,7 @@ const JO = (() => {
     const topo = document.querySelector('.topo'), h1 = topo && topo.querySelector('h1');
     const voltar = topo && [...topo.querySelectorAll('a')].find(a => a.href === inicio());
     if (!voltar || !h1) return;
-    const sair = document.createElement('a');
-    sair.className = 'icone-btn jo-sair'; sair.href = inicio();
-    sair.setAttribute('aria-label', 'Sair para a tela inicial dos jogos');
-    sair.innerHTML = '<span aria-hidden="true">✕</span> Sair';
+    const sair = JO_SAIDA.criar('preso'); // botão padrão de js/suite.js
     // Nas Cruzadas a seta também volta para a lista de grades; ali ela fica e o Sair entra antes.
     if (voltar.id) voltar.before(sair); else voltar.replaceWith(sair);
     const bp = document.createElement('button');
@@ -142,7 +139,7 @@ const JO = (() => {
     d.id = 'jo-pausa';
     d.innerHTML = '<h2>⏸ Jogo pausado</h2><p>O jogo está parado. Volte quando quiser.</p>' +
       '<button class="btn principal" data-continuar>▶ Continuar</button>' +
-      `<a class="btn jo-sair-grande" href="${inicio()}">✕ Sair para a tela de jogos</a>`;
+      `<a class="btn jo-sair-grande" href="${inicio()}">Voltar para os jogos</a>`;
     d.querySelector('[data-continuar]').addEventListener('click', () => d.close());
     document.body.appendChild(d);
   });

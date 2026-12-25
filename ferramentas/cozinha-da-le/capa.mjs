@@ -11,7 +11,7 @@ await p.av(`(()=>{localStorage.clear();const {pers,vagas}=__le;
  jogadas=1;hud=()=>{};botoesSom=()=>{};
  const pil=[['pizza','pizza','lasanha','salmao','salmao','salmao'],null,null,['sushi','sushi','macarrao','macarrao','macarrao','macarrao'],['lasanha','hamburguer','hamburguer','hamburguer'],['yakissoba','pizza','pizza','salmao','salmao'],null,['macarrao','lasanha','lasanha','lasanha'],['hamburguer','sushi','sushi'],['salmao','pizza','pizza','pizza','pizza'],['lasanha','yakissoba','yakissoba','hamburguer','hamburguer','hamburguer']];
  vagas.forEach((v,i)=>{if(pil[i])v.pilha=pil[i];});
- document.querySelector('.voltar').style.display='none';})()`);
+ document.querySelector('jo-saida').style.display='none';})()`);
 await dorme(1500);
 await p.av(`(()=>{const {pers}=__le;pers.forEach(q=>{q.ox=0;q.oy=.2;q.pisca=0;q.piscaT=9;});})()`); await dorme(120);
 const r = await p.cmd('Page.captureScreenshot', { format: 'png' });

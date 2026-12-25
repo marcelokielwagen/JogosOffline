@@ -41,7 +41,7 @@
   .topo { flex-wrap: wrap; padding: 4px 0; gap: 5px; }
   .topo h1 { display: none; }
   .topo .icone-btn { height: 38px; }
-  .topo .icone-btn:not(.jo-sair) { flex: 1; width: auto; }
+  .topo .icone-btn { flex: 1; width: auto; }
   .modos { grid-template-columns: 1fr 1fr; }
   .modos button { min-height: 34px; font-size: .8rem; }
   .barra { flex-wrap: wrap; margin: 6px 0; align-content: start; }

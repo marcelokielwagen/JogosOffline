@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Jogo fechado</title>
+<link rel="icon" href="icones/app-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px 24px calc(24px + env(safe-area-inset-bottom));background:#000;color:#fff;text-align:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1{margin:0;font-size:26px}p{margin:0;max-width:30ch;font-size:18px;line-height:1.45;color:#c4c4ca}
+button{margin-top:22px;min-height:52px;padding:0 26px;border:0;border-radius:14px;background:#2c2c2e;color:#fff;font:650 17px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+</style>
+</head>
+<body>
+<h1>Jogo fechado</h1>
+<p id="como"></p>
+<button id="abrir" type="button"></button>
+<script>
+// Página mostrada quando o aparelho não deixa o aplicativo se fechar sozinho. O jogo já foi desligado.
+(() => {
+  const $ = id => document.getElementById(id), ua = navigator.userAgent;
+  let de = 'suite'; try { de = sessionStorage.getItem('jo:fechou') || 'suite'; } catch (e) {}
+  // só aceita voltar para um jogo desta mesma pasta
+  const base = new URL('./', location.href).pathname, resto = de.startsWith(base) ? de.slice(base.length) : '';
+  const jogo = /^jogos\/[\w-]+\/(index\.html)?(\?[\w=&-]*)?$/.test(resto) ? resto : '', destino = jogo || 'index.html';
+  const iphone = /iPhone|iPod|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  $('como').textContent = iphone ? 'Para voltar ao celular, deslize o dedo de baixo para cima na tela.' : /Android/.test(ua) ? 'Para voltar ao celular, deslize o dedo de baixo para cima ou toque no botão de início.' : 'Pode fechar esta janela.';
+  $('abrir').textContent = jogo ? 'Abrir o jogo de novo' : 'Voltar para os jogos';
+  const abrir = () => location.replace(destino);
+  $('abrir').addEventListener('click', abrir);
+  // quando a pessoa abrir o aplicativo de novo, já aparece a lista de jogos
+  let saiu = false;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saiu = true; else if (saiu) abrir(); });
+})();
+</script>
+</body>
+</html>

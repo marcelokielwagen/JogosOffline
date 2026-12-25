@@ -1,4 +1,4 @@
-// Menu estilo loja e botão de voltar só para quem entra pela suíte. As partes não dependem umas das outras: podem rodar juntas.
+// Menu estilo loja e botão Sair padrão (voltar para os jogos só para quem entra pela suíte). As partes não dependem umas das outras: podem rodar juntas.
 //   node testes.mjs menu <pasta das fotos>    node testes.mjs offline    node testes.mjs jogos 1/4   (até 4/4) ou nomes: jogos paciencia,freecell
 import { abrir, dorme } from '../nascente/nav.mjs';
 const [, , parte, arg] = process.argv, F = parte === 'menu' ? arg : '';
@@ -27,7 +27,7 @@ if (parte === 'menu') {
   ok('versão do menu igual à do jogo', !dif, dif && `${dif}: normal só se ainda não foi publicado`);
   for (const [g, n] of [['nascente', 12], ['morro-abaixo', 3]]) {
     await toque(`.ver[data-jogo=${g}]`); const r = await p.av(`(()=>{const d=document.querySelector('#novidades'),b=d.querySelector('.btn').getBoundingClientRect();return {a:d.open,n:d.querySelectorAll('dt').length,t:d.querySelector('.feito').textContent.length,b:b.bottom<=innerHeight,p:location.pathname}})()`);
-    await foto('novidades-' + g); ok('novidades de ' + g, r.a && r.n === n && r.t > 10 && r.b && r.p === '/index.html', JSON.stringify(r)); await toque('#novidades [data-fecha]'); ok('fecha', !(await p.av(`document.querySelector('#novidades').open`)));
+    await foto('novidades-' + g); ok('novidades de ' + g, r.a && r.n >= n && r.t > 10 && r.b && r.p === '/index.html', JSON.stringify(r)); await toque('#novidades [data-fecha]'); ok('fecha', !(await p.av(`document.querySelector('#novidades').open`)));
   }
   await toque('#atualizado'); ok('última atualização abre', await p.av(`document.querySelector('#novidades').open&&!document.querySelector('.historico').innerHTML`)); await toque('#novidades [data-fecha]'); await p.av('scrollTo(0,0)');
   ok('alvos de toque de 44 ou mais', await p.av(`[...document.querySelectorAll('main a,main button')].every(e=>e.getBoundingClientRect().height>=44)`));
@@ -44,13 +44,30 @@ if (parte === 'menu') {
 if (parte === 'jogos') {
   await p.cmd('Network.enable'); await p.cmd('Network.setBlockedURLs', { urls: ['*/sw.js'] }); // guardar tudo no aparelho é da parte offline; aqui só atrasaria
   await ir('index.html'); const [i, n] = arg.split('/').map(Number), l = (await p.av(links)).filter((h, x) => n ? x % n === i - 1 : arg.split(',').some(a => h.includes(a)));
+  // Botão Sair padrão (js/suite.js): um só, no canto, com toque de verdade; a janela para o jogo e oferece as saídas certas.
+  const S = `document.querySelector('jo-saida')`, D = `${S}.shadowRoot.querySelector('dialog')`;
+  const temSair = async () => { await espera(`!!${S}`, 40, 100); if (l.some(h => /nascente/.test(h))) { await dorme(1500); await p.av(`document.querySelector('#d-dif[open] [data-d="0"]')?.click()`).catch(() => 0); } }, // a pergunta da primeira visita do Nascente fica na frente de tudo
+     opcoes = () => p.av(`[...${S}.shadowRoot.querySelectorAll('[data-f]')].map(b=>b.dataset.f).join()`), aberta = () => p.av(D + '.open');
+  const tocar = async q => { const [x, y] = await p.av(`(()=>{const r=${S}.shadowRoot.querySelector('${q}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); await p.toque(x, y); await dorme(350); };
   for (const h of l) {
-    await ir('manifest.webmanifest'); await ir(h); const d = await voltas(), arrumado = await cabe();
-    await p.cmd('Page.reload'); await chegou(h); const d2 = await voltas();
-    await ir('index.html'); await toque(`#todos a[href="${h}"] ~ .jogar`); const abriu = await chegou(h), s = await voltas(); await p.cmd('Page.reload'); await chegou(h); const s2 = await voltas();
-    ok(h, abriu && d === 0 && d2 === 0 && s > 0 && s2 > 0 && arrumado, `direto ${d}, recarregado ${d2} | pela suíte ${s}, recarregado ${s2}`);
+    await ir('manifest.webmanifest'); await ir(h); await temSair(); const d = await voltas(), arrumado = await cabe(), o1 = await opcoes();
+    await p.cmd('Page.reload'); await chegou(h); await temSair(); const d2 = await voltas(), o2 = await opcoes();
+    ok(h + ' pelo link', !d && !d2 && arrumado && o1 === 'fechar,seguir' && o2 === o1, `links ${d} e ${d2}, opções ${o1}`);
+    await ir('index.html'); await toque(`#todos a[href="${h}"] ~ .jogar`); const abriu = await chegou(h); await temSair(); const o3 = await opcoes(); await p.cmd('Page.reload'); await chegou(h); await temSair(); await dorme(1200); const o4 = await opcoes();
+    const r = await p.av(`(()=>{const r=${S}.shadowRoot.querySelector('.sair').getBoundingClientRect();return [document.querySelectorAll('jo-saida').length,r.x,r.y,r.width,r.height].map(Math.round)})()`);
+    ok(h + ' pela suíte', abriu && o3 === 'jogos,fechar,seguir' && o4 === o3 && r[0] === 1 && r[1] <= 14 && r[2] <= 16 && r[4] >= 44, `botão ${r}`);
+    await tocar('.sair'); const a = await aberta(), t = await p.av('performance.now()'), q = await p.av('new Promise(r=>{let v=0;requestAnimationFrame(()=>v=1);setTimeout(()=>r(v),300)})'), t2 = await p.av('performance.now()');
+    await tocar('[data-f=seguir]'); const segue = await p.av('new Promise(r=>{requestAnimationFrame(()=>r(1));setTimeout(()=>r(0),2000)})');
+    ok(h + ' para e continua', a && t === t2 && !q && segue && !(await aberta()));
+    await tocar('.sair'); await tocar('[data-f=jogos]'); ok(h + ' volta para os jogos', await chegou('index.html'));
+    await toque(`#todos a[href="${h}"] ~ .jogar`); await chegou(h); await temSair(); await dorme(800); await p.av('window.close=()=>{}'); // aqui o navegador de teste se fecharia de verdade
+    await tocar('.sair'); await tocar('[data-f=fechar]'); const fechou = await chegou('fechado.html'), txt = await p.av(`document.body.innerText`); await p.av(`document.querySelector('#abrir').click()`);
+    ok(h + ' fecha tudo', fechou && /Voltar para os jogos/.test(txt) && await chegou('index.html'));
   }
-  if (i === 1 || /paciencia/.test(arg)) { await ir('index.html'); await p.av(`document.querySelector('#todos a[href*=paciencia]').click()`); await chegou('jogos/paciencia/index.html'); await p.av(`document.querySelector('.jo-sair').click()`); await chegou('index.html'); ok('Sair volta à suíte', await p.av('document.title') === 'Jogos Offline'); }
+  if (i === 1 || /paciencia/.test(arg)) { // fechar quem entrou direto pelo link: só dá para abrir o mesmo jogo
+    await ir('manifest.webmanifest'); await ir('jogos/paciencia/index.html'); await temSair(); await p.av('window.close=()=>{}'); await tocar('.sair'); await tocar('[data-f=fechar]'); await chegou('fechado.html');
+    const txt = await p.av('document.body.innerText'); await p.av(`document.querySelector('#abrir').click()`); ok('direto: abre o jogo de novo', /Abrir o jogo de novo/.test(txt) && await chegou('jogos/paciencia/index.html')); await temSair(); ok('e continua direto', await opcoes() === 'fechar,seguir');
+  }
   fim();
 }
 if (parte === 'offline') {
@@ -59,5 +76,5 @@ if (parte === 'offline') {
   await p.cmd('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
   await ir('index.html'); await dorme(500);
   ok('menu sem internet: imagens', await p.av(`document.images.length===17&&Promise.all([...document.images].map(i=>{const n=new Image();n.src=i.src;return n.decode().then(()=>1,()=>0)})).then(a=>a.every(Boolean))`));
-  await p.av(`document.querySelector('#todos a[href*=freecell]').click()`); await chegou('jogos/freecell/index.html'); ok('jogo abre sem internet', /FreeCell/i.test(await p.av('document.title')) && await voltas() > 0); fim();
+  await p.av(`document.querySelector('#todos a[href*=freecell]').click()`); await chegou('jogos/freecell/index.html'); ok('jogo abre sem internet', /FreeCell/i.test(await p.av('document.title')) && await espera(`!!document.querySelector('jo-saida')`)); await ir('fechado.html'); ok('página de fechado sem internet', /Jogo fechado/.test(await p.av('document.title'))); fim();
 }

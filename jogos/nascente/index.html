@@ -37,6 +37,7 @@
   /* ---- cabeçalho ---- */
   .topo { position: fixed; left: 0; right: 0; top: 0; padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
     display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; pointer-events: none; }
+  .topo { padding-left: calc(88px + env(safe-area-inset-left)); } /* canto do botão Sair (js/suite.js) */
   .topo > * { pointer-events: auto; }
   .fase-atual { text-shadow: 0 0 6px var(--nevoa), 0 0 14px var(--nevoa), 0 0 2px var(--nevoa); pointer-events: none; min-width: 0; margin-right: auto; }
   .topo > .redondo { flex: none; color: inherit; }
@@ -121,7 +122,6 @@
 <canvas id="tela" tabindex="0" aria-label="Tabuleiro do jogo. Use as setas para escolher uma peça e a barra de espaço para girar."></canvas>
 
 <div class="topo">
-  <a class="redondo" href="../../index.html" aria-label="Voltar para a tela inicial"><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></a>
   <div class="fase-atual"><h1 id="nome"></h1><p class="onde" id="onde"></p><p><span class="gotas" id="gotas"></span><span id="contagem"></span></p></div>
   <div class="som">
     <input id="volume" type="range" min="0" max="100" aria-label="Volume">
@@ -3017,6 +3017,6 @@ abrirFase(salvo.fase, { texto: 'Nascente' }).then(() => requestAnimationFrame(qu
 // ganchos de teste (só no computador do desenvolvedor)
 if (location.hostname === '127.0.0.1' || location.hostname === 'localhost') window.__nascente = { THREE, FASES, TIPOS, J, Cam, Som, R, cena, camera, salvo, MUNDOS, DIFS, lerFase, correr, completa, venceu, vazamentos, certa, unidadeCerta, atendido, focarAndar, U, assinatura, girar, desfazer, reiniciar, pedirDica, abrirFase, montar, passo, resolver() { for (const u of J.F.unidades) if (!u.membros[0].fixa) { if (u.membros[0].tipo === 'torneira') { for (let k = 0; k < 3 && !unidadeCerta(u); k++) girar(u.membros[0]); continue; } let n = 0; while (!unidadeCerta(u) && n++ < 4) girar(u.membros[0]); } } };
 </script>
-<script src="../../js/versao.js" data-v="13"></script>
+<script src="../../js/versao.js" data-v="14"></script>
 </body>
 </html>

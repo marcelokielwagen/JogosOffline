@@ -41,9 +41,6 @@ button.grande { background: linear-gradient(180deg, #ffd88f, #f2b65a); color: #6
   padding: 14px 40px; border-radius: 999px; box-shadow: 0 6px 20px rgba(214, 140, 60, .35), inset 0 1px 0 rgba(255, 255, 255, .7); transition: transform .15s; }
 button.grande:hover { transform: translateY(-1px) scale(1.02); }
 button.grande:active { transform: scale(.97); }
-#sair { position: fixed; left: calc(14px + env(safe-area-inset-left)); top: calc(14px + env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 50%;
-  background: var(--vidro); color: var(--tinta); display: grid; place-items: center; box-shadow: var(--sombra); }
-#sair svg { width: 22px; height: 22px; }
 
 /* ---------- painéis (fases, conclusão) ---------- */
 #fases, #concluida { position: fixed; inset: 0; z-index: 11; display: grid; place-items: center; padding: 18px; background: rgba(255, 244, 228, .25); }
@@ -70,7 +67,7 @@ button.grande:active { transform: scale(.97); }
 /* ---------- HUD ---------- */
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
 #hud > * { pointer-events: auto; }
-#topoEsq { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); background: var(--vidro);
+#topoEsq { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: calc(60px + env(safe-area-inset-top)); background: var(--vidro);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: 18px; padding: 9px 14px 10px; box-shadow: var(--sombra); pointer-events: none; }
 #nomeFase { font-weight: 700; font-size: 15px; letter-spacing: .03em; }
 
@@ -125,7 +122,7 @@ body.toque #ajuda { display: none; }
 @media (max-width: 560px) {
   #bPiloto span { display: none; }
   #bPiloto { padding: 12px; }
-  #aviso { top: calc(124px + env(safe-area-inset-top)); font-size: 14px; }
+  #aviso { top: calc(172px + env(safe-area-inset-top)); font-size: 14px; }
   #topoEsq { padding: 8px 12px; }
 }
 
@@ -153,7 +150,6 @@ body.toque #ajuda { display: none; }
 
 <!-- abertura: o mundo já aparece ao fundo, girando devagar -->
 <section id="abertura">
-  <a id="sair" href="../../index.html" aria-label="Voltar para a coleção de jogos" title="Coleção de jogos"><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg></a>
   <div class="titulo">
     <h1>AetherDrift</h1>
     <p class="sub">Solar Valley</p>
@@ -8459,6 +8455,6 @@ window.sim = (seg, e = { x: 0, y: 0, sopro: false }) => {
 
 })();
 </script>
-<script src="../../js/versao.js" data-v="7"></script>
+<script src="../../js/versao.js" data-v="8"></script>
 </body>
 </html>
