@@ -10,8 +10,8 @@ import { topoPredio } from './jetski.js';
 const PI = Math.PI, ESC = 1.28, FRENTE = 101.3, FUNDO = 126, TETO = 230;
 export const TERMICAS = [[-95, 34], [36, 52], [132, 24], [-20, -70], [400, 10], [760, 20], [1180, 10]];
 export const TOMBOS = {
-  onda: ['A onda alcançou o parapente', 'Ganhe altura antes de ela chegar: puxe para trás e voe onde as gaivotas giram. O ar também sobe bem na frente da onda.'],
-  agua: ['O parapente desceu na enchente', 'Depois da onda não há chão para pousar. Fique alto ou desça no terraço de um prédio.'] };
+  onda: ['A onda alcançou o parapente', 'Decole antes de ela chegar. Quem já está no ar passa por cima da onda.'],
+  agua: ['O parapente desceu na enchente', 'Depois da onda não há chão para pousar. Continue voando ou desça no terraço de um prédio.'] };
 function vela() {          // asa em gomos estufados, linhas e cadeirinha, tudo em uma peça só
   const L = new Lote(), NX = 26, SUB = 3, CORES = [0xff6a1f, 0xff6a1f, 0xffffff, 0x1f57c8, 0x1f57c8], p = [], c = [], I = [], k = new THREE.Color();
   for (let i = 0; i < NX; i++) { const m = Math.abs((i + .5) / NX * 2 - 1); k.set(CORES[m > .92 ? 3 : m > .62 ? 0 : m > .54 ? 2 : m > .2 ? 3 : 0]); const o = p.length / 3, NP = PERFIL.length, f = i % 2 ? 1 : .9; for (let s = 0; s <= SUB; s++) { const u = (i + s / SUB) / NX * 2 - 1, inf = 1 + .16 * Math.sin(s / SUB * PI); for (const [z, y] of PERFIL) { p.push(...ponto(u, z, y > 0 ? y * inf : y * (2 - inf)).map(q => q * ESC)); c.push(k.r * f, k.g * f, k.b * f); } } for (let s = 0; s < SUB; s++) for (let j = 0; j < NP; j++) { const a = o + s * NP + j, b = o + s * NP + (j + 1) % NP; I.push(a, b, a + NP, b, b + NP, a + NP); } }
@@ -40,7 +40,8 @@ export function criarParapente(cena, cam, C, M, Q, { onda, cheia, corpo }) {
   // em cima do prédio: outro impulso
   K.decola = () => { if (K.modo !== 'telhado') return; K.modo = 'voa'; K.h = 0; K.v = 11; K.vy = 4; imp = 1.6; predio = null; desce = 0; K.fala('No ar de novo!', 2); };
   const terra = () => K.z > -1 && K.z < 102 && K.s > -184 && K.s < 186;
-  K.podeDescer = () => K.on && K.modo === 'voa' && terra() && K.alt < 60 && imp <= 0 && onda.T < CHEGA + 4;
+  const longe = () => onda.T < 10 || K.z - onda.frente(K.s) > 190;          // perto da onda não dá para pousar: o vento dela segura o parapente no ar
+  K.podeDescer = () => K.on && K.modo === 'voa' && terra() && K.alt < 60 && imp <= 0 && onda.T < CHEGA + 4 && longe();
   K.desce = () => { if (K.podeDescer()) desce = 1; };
   const larga = () => { K.on = 0; K.modo = 'solto'; G.visible = false; M.povo.jetista.on = 0; };
   K.solta = larga;
@@ -69,9 +70,9 @@ export function criarParapente(cena, cam, C, M, Q, { onda, cheia, corpo }) {
       let chao = altura(K.s, lim(K.z, 0, 101)), podeP = terra(); predio = null;
       if (K.s > 190) { if (K.z > 96) { K.z = 96; segura(K.h > 0 ? .9 : -.9); } } else if (K.z > FRENTE) { const [pr, tp] = teto(K.s); if (K.y < tp + .6) { if (z0 <= FRENTE + .4) { K.z = FRENTE; segura(K.h > 0 ? .9 : -.9); J.tranco = Math.max(J.tranco, .15); } else { K.s = s0; K.z = z0; const [p2, t2] = teto(s0); predio = p2; chao = p2 ? t2 : tp; } } else { predio = pr; chao = tp; if (K.z > FUNDO) { K.z = FUNDO; segura(0); } } }
       { const a = (K.s - ILHA.x) / (ILHA.rx + 14), b = (orla(K.s, K.z)[1] - ILHA.z) / (ILHA.rz + 14), r = Math.hypot((orla(K.s, K.z)[0] - ILHA.x) / (ILHA.rx + 14), b); if (r < 1 && a > -9) { podeP = 0; chao = 44 * (1 - r * r); if (K.y < chao + 6) { K.y = chao + 6; K.vy = Math.max(K.vy, 3); } } }
-      const na = agua(K.s, K.z); K.alt = K.y - .95 - Math.max(chao, na); if (na > chao && K.y < na + .6 && !cena2) return cai(T > CHEGA + 6 ? 'agua' : 'onda');
+      const na = agua(K.s, K.z); if (T > 10) { const rc2 = K.z - onda.frente(K.s), al = Math.max(na + 3.5, (onda.H * 1.03 + 4.5) * sua(190, 22, rc2)); if (K.y < al) { K.y = Math.max(K.y + Math.min(al - K.y, 34 * dt), na + .9); K.vy = Math.max(K.vy, 0); } if (!longe()) { desce = 0; if (!predio && K.y < chao + 4) { K.y += (chao + 4 - K.y) * Math.min(1, dt * 3); K.vy = Math.max(K.vy, 0); } } }          /* quem está voando sobrevive: o ar empurrado pela onda levanta o parapente por cima dela */ K.alt = K.y - .95 - Math.max(chao, na); if (na > chao && K.y < na + .6 && !cena2) return cai(T > CHEGA + 6 ? 'agua' : 'onda');
       if (predio && predio.a > 9 && K.y - .95 < chao + .12 && K.vy < 1 && K.z > 104.5) { K.modo = 'telhado'; K.y = chao + .95; K.v = K.vy = 0; K.pr = predio; inc = 0; J.tranco = .3; M.som?.('pedra0', J.x, J.z, .8); K.fala(M.fuga ? 'Você está no alto! A onda não chega aqui.' : 'Pousou no terraço! Que vista.', 4); }
-      else if (podeP && !predio) { if (K.y - .95 < chao + .05 && K.vy < 0) return pousa(); }
+      else if (podeP && !predio && longe()) { if (K.y - .95 < chao + .05 && K.vy < 0) return pousa(); }
       else if (K.y < chao + 6 && !predio) { K.y = Math.max(K.y, chao + 2.4); K.vy = Math.max(K.vy, 2.6); if (aviso < 0) { aviso = 8; K.fala(K.z < 0 ? 'Cuidado com a água! Volte para a praia para pousar.' : 'Aqui não dá para pousar. Volte para a praia.', 3); } } else if (predio && K.y - .95 < chao) { K.y = chao + .95; K.vy = Math.max(0, K.vy); }
     } else if (K.modo === 'telhado') { K.alt = K.y - ALT.calcada; inc = 0; freio = 0; const e = Math.min(1, dt * 2.5); K.z += (105.4 - K.z) * e; K.s += (lim(K.s, K.pr.s - K.pr.w / 2 + 3.5, K.pr.s + K.pr.w / 2 - 3.5) - K.s) * e; K.h -= volta(K.h) * e; }
     // desenho: vela, piloto e câmera

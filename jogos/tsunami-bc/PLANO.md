@@ -167,3 +167,7 @@ Pedidos dele com 4 fotos: avenida de mão única, calçada, rio com ponte, olhar
 - **Painel** (`jogador/painel.js`): mapa redondo, fôlego, modos, rótulos nos veículos. F = veículo/entrar, E = comer/sentar, Q = jogar fora.
 - Patinete anda no calçadão, na ciclovia e nas duas faixas. Esteira do jet ski: `renderOrder` tem de ser maior que o do mar (8).
 - Custo: cerca de 1 ms a mais por quadro que a v2.7 (`ab.mjs`, celular simulado).
+
+## v2.9
+- Patinete de volta ao **azul** (pedido do Marcelo); motos elétricas seguem como sempre.
+- **Quem está voando de parapente sobrevive**: o vento da onda levanta o parapente por cima dela (`al` em `jogador/parapente.js`); perto da onda não dá para pousar (`longe()`).
