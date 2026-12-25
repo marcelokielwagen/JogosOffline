@@ -6,7 +6,7 @@ const JOGOS = [
   { c: 'aetherdrift', u: 'aetherdrift/index.html', n: 'Passeio Contemplativo', k: 'relaxar', f: 'Voo de parapente por 4 vales', d: 'Gente acenando, festas, balões, cachoeiras e pouso no campo.' },
   { c: 'luz-zen', u: 'luz-zen/index.html', n: 'Luz Zen', k: 'relaxar', f: 'Acenda flores e lanternas', d: 'Do jardim ao santuário: 400 fases e sons que mudam com a luz.' },
   { c: 'zen-ricochet', u: 'zen/index.html?jogo=okay', n: 'Estilingue Zen', k: 'relaxar', f: 'Mire, solte o seixo e relaxe', d: 'Cinco jardins japoneses, 150 fases, 30 desafios e um desafio por dia.' },
-  { c: 'ache-me-2d', u: 'ache-me-2d/index.html', n: 'Ache-me', k: 'achar', f: 'Objetos escondidos', d: '130 cenários: fotos, sapos, pontos turísticos do mundo e estilo revista.' },
+  { c: 'ache-me-2d', u: 'ache-me-2d/index.html', n: 'Ache-me', k: 'achar', f: 'Objetos escondidos', d: '207 cenários: fotos, sapos, pontos turísticos do mundo e estilo revista.' },
   { c: 'cozinha-da-le', u: 'cozinha-da-le/index.html', n: 'Cozinha da Le', k: 'achar', f: 'Empilhe os pratos e sirva', d: 'Um balcão cheio de comida e dois cachorros fantasiados.' },
   { c: 'ticos-crown', u: 'ticos-crown/index.html', n: 'Crown & Chaos', k: 'achar', f: 'Desafios do Rei Minhoca', d: '300 desafios em 15 mundos: joias, resgates e baús.' },
   { c: 'pinball-show', u: 'pinball-show/index.html', n: 'Galatic Pinball', k: 'acao', f: 'Fliperama no espaço', d: '6 missões, loopings em planetas, cometa, astronauta e nave.' },

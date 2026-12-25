@@ -1,5 +1,5 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-25 14:31", "Tsunami em Balneário v2.5: Corrida mais natural, pegue qualquer patinete, bicicleta ou moto (até derrubando quem passa), batida só quando encosta e quiosques separados: um de churros e milho, outro de bebidas"];
+const ATUALIZADO = ["2026-12-25 14:34", "Ache-me v2.4: 77 mapas novos: 33 de sapos, 15 pontos turísticos e 29 em preto e branco. 53 mapas de foto refeitos, com menos bagunça e objetos maiores e mais à vista."];
 const VERSOES = {
   "nascente": ["2026-12-25 13:20", [
     ["v2.4", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
@@ -48,7 +48,8 @@ const VERSOES = {
     ["v1.2", "Um cartão para cada jogo no menu e capas próprias"],
     ["v1.1", "Jogo novo: Loop Zen e Ricochet Zen, com 300 fases em 3 dificuldades"],
   ]],
-  "ache-me-2d": ["2026-12-25 13:20", [
+  "ache-me-2d": ["2026-12-25 14:34", [
+    ["v2.4", "77 mapas novos: 33 de sapos, 15 pontos turísticos e 29 em preto e branco. 53 mapas de foto refeitos, com menos bagunça e objetos maiores e mais à vista."],
     ["v2.3", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
     ["v2.2", "Sapos e objetos dos pontos turísticos mais escondidos, só com parte à vista; mais tempo para ganhar estrelas e capa nova"],
     ["v2.1", "20 cenas de sapos, 20 pontos turísticos e 20 estilo revista no lugar das 30 de riscos; filtros e capa nova"],
