@@ -177,3 +177,7 @@ Pedidos dele com 4 fotos: avenida de mão única, calçada, rio com ponte, olhar
 - Boneco e câmera: `jogador/ginga.js` + `gente/movimentos.bin` (Quaternius, CC0; conversor em `ferramentas/tsunami-bc/gente/movimentos.py`).
 - Carros dirigíveis: `jogador/carro.js` (física própria). Testes: `dirige.mjs`, `batidas.mjs`, `carrotoque.mjs`, `carrocusto.mjs`.
 - `gente/passada.js` ficou sem uso e saiu do cache.
+
+## v3.1 (25/12/2026)
+- Pessoas: `gente/reacao.js` (desvio, pulo de lado, susto, reclamação, tropeço, volta ao lugar, motorista do carro tomado); poses com os movimentos gravados.
+- Costas retas na corrida: `apruma` em `jogador/ginga.js`. Testes: `gentegta.mjs`, `closes.mjs`, `perfil.mjs`, `pesogente.mjs`.

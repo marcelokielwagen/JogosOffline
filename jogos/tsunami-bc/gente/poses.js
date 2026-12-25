@@ -1,5 +1,7 @@
 // Poses: escrevem os ângulos desejados em T. O corpo vai até eles aos poucos, então toda troca de pose sai macia.
 // Positivo em x = para a frente nas pernas e braços; negativo em x = inclinar o tronco para a frente.
+import { quadro, media } from './movimentos.js';
+import { marcha, apoio, apruma, retoParado } from '../jogador/ginga.js';
 const s = Math.sin, c = Math.cos, m0 = Math.max, S = (T, b, x = 0, y = 0, z = 0) => { T[b * 3] = x; T[b * 3 + 1] = y; T[b * 3 + 2] = z; };
 // piloto do jet ski, sentado e em pé: tronco, ombro x y z, cotovelo, coxa x z, joelho, pé
 export const JET = [[-.378, 1.046, .007, .292, .41, 1.172, .386, -.791, -.381], [-.855, 1.353, .043, .279, .338, .667, .298, -.197, -.471]];
@@ -27,11 +29,15 @@ const QUEDA = [[.28, 'pe', 'tropeca', 0], [.72, 'tropeca', 'cai', .28], [.98, 'c
 FALTA.manca = FALTA.pe; export const VOLTA = 9.0;          // a partir daqui ele já anda
 export const pose = {
   parado(T, t, f) { LIMPA(T); const q = s(t * .7 + f); S(T, 0, 0, 0, q * .03); S(T, 1, .02 + s(t * 1.6 + f) * .012, q * .1, -q * .05); S(T, 2, -.03, s(t * .4 + f * 3) * .5); S(T, 3, .08 + q * .04, 0, -.13); S(T, 4, .28); S(T, 5, .06 - q * .04, 0, .13); S(T, 6, .3); S(T, 7, q * .03, 0, -.05 - q * .03); S(T, 8, -.06); S(T, 9, .03); S(T, 10, -q * .03, 0, .05 - q * .03); S(T, 11, -.06); S(T, 12, .03); },
-  conversa(T, t, f) { pose.parado(T, t, f); const g = m0(0, s(t * 1.1 + f * 2)); S(T, 5, .5 + g * .35, 0, .15 + g * .2); S(T, 6, 1.35 + s(t * 3.1 + f) * .25 * g); S(T, 2, -.05 + s(t * 2.3 + f) * .06, s(t * .5 + f) * .35); T[41] = m0(0, s(t * 6 + f) * s(t * 1.3 + f)) * .35; },
+  // roda de conversa: ora fala com as mãos, ora escuta e balança a cabeça
+  conversa(T, t, f) { quadro(T, 'parado', t / 2.5 + f); const q = s(t * .55 + f * 2.1), k = q > .2 ? 1 : q < -.1 ? 0 : (q + .1) / .3; if (k > 0) quadro(T, 'conversa', t / 2.93 + f, k); T[6] += s(t * 2.3 + f) * .07 * (1 - k); T[7] += s(t * .5 + f) * .35; T[41] = k * m0(0, s(t * 6 + f)) * .35; retoParado(T); pose.chaoFirme(T); },
   copo(T, g) { S(T, 5, .62 + g * .62, 0, .1 - g * .28); S(T, 6, 1.35 + g * .95); if (g > .3) T[6] += g * .28; },         // braço direito com a lata
-  anda(T, p, a = 1) { LIMPA(T); const q = s(p), k = c(p); S(T, 0, 0, q * .06 * a, k * .03); S(T, 1, -.05, -q * .14 * a); S(T, 2, .03, q * .05); S(T, 7, q * .46 * a); S(T, 8, -(.08 + m0(0, k) * .85 * a)); S(T, 9, .08 - m0(0, -k) * .2); S(T, 10, -q * .46 * a); S(T, 11, -(.08 + m0(0, -k) * .85 * a)); S(T, 12, .08 - m0(0, k) * .2); S(T, 3, -q * .42 * a, 0, -.09); S(T, 4, .32 + m0(0, -q) * .2); S(T, 5, q * .42 * a, 0, .09); S(T, 6, .32 + m0(0, q) * .2); T[39] = -.022 + Math.abs(k) * .022; },
-  corre(T, p, f, medo) { LIMPA(T); const q = s(p), k = c(p); S(T, 0, -.14, q * .16, k * .05); S(T, 1, -.16, -q * .34); S(T, 2, .22, medo > .72 ? s(p * .31 + f) * 1.0 : s(p * .2 + f) * .25); S(T, 7, .28 + q * .86); S(T, 8, -(.3 + m0(0, k) * 1.5)); S(T, 9, .1 - m0(0, -k) * .5); S(T, 10, .28 - q * .86); S(T, 11, -(.3 + m0(0, -k) * 1.5)); S(T, 12, .1 - m0(0, k) * .5);
-    if (medo > .82) { S(T, 3, 2.5 + s(p * .9) * .35, 0, -.35); S(T, 4, .7 + s(p * 1.3) * .4); S(T, 5, 2.4 - s(p * .9 + 1) * .35, 0, .35); S(T, 6, .7 + s(p * 1.1) * .4); } else { S(T, 3, -q * 1.0, 0, -.16); S(T, 4, 1.45 - q * .25); S(T, 5, q * 1.0, 0, .16); S(T, 6, 1.45 + q * .25); } T[39] = -.07 + Math.abs(k) * .085; T[41] = .45 + .55 * m0(0, s(p * .23 + f)); },
+// caminhada gravada; p = PI por pisada, a = tamanho da passada
+  anda(T, p, a = 1) { quadro(T, 'anda', p / 6.28319 - .25); const m = media('anda'); for (let i = 0; i < 39; i++) T[i] = m[i] + (T[i] - m[i]) * a; apruma(T, m[0], m[3], -.06); T[41] = 0; pose.chaoFirme(T); },
+  chaoFirme(T) { T[39] = apoio(T); T[40] = 0; },
+  // parado de verdade: respira e troca o peso de perna
+  quieto(T, t, f) { quadro(T, 'parado', t / 2.5 + f); retoParado(T); T[41] = 0; pose.chaoFirme(T); },
+  corre(T, p, f, medo, v = 4) { marcha(T, p, v); S(T, 2, .05, medo > .72 ? s(p * .31 + f) * 1.0 : s(p * .2 + f) * .25); if (medo > .82) { S(T, 3, 2.5 + s(p * .9) * .35, 0, -.35); S(T, 4, .7 + s(p * 1.3) * .4); S(T, 5, 2.4 - s(p * .9 + 1) * .35, 0, .35); S(T, 6, .7 + s(p * 1.1) * .4); } T[41] = .45 + .55 * m0(0, s(p * .23 + f)); },
   cadeira(T, t, f) { LIMPA(T); S(T, 0, .42); S(T, 1, .06 + s(t * 1.3 + f) * .012); S(T, 2, -.3, s(t * .35 + f) * .55); S(T, 7, 1.27, 0, -.1); S(T, 8, -1.42 + .1 * s(f * 5)); S(T, 9, .12); S(T, 10, 1.3, 0, .1); S(T, 11, -1.5); S(T, 12, .12); S(T, 3, .25, 0, -.36); S(T, 4, 1.05); S(T, 5, .25, 0, .36); S(T, 6, 1.05); T[39] = -.565; T[40] = .1; },
   areia(T, t, f) { LIMPA(T); S(T, 0, .3); S(T, 1, -.22 + s(t * 1.2 + f) * .015); S(T, 2, -.1, s(t * .4 + f) * .6); S(T, 7, 1.85, 0, -.14); S(T, 8, -1.95); S(T, 9, .2); S(T, 10, 1.6, 0, .2); S(T, 11, -1.2); S(T, 12, .1); S(T, 3, .95, 0, -.05); S(T, 4, .55); S(T, 5, -.55, 0, .25); S(T, 6, .1); T[39] = -.82; },
   deita(T, t, f, brucos) { LIMPA(T); S(T, 0, brucos ? -1.53 : 1.5); S(T, 1, brucos ? .06 : s(t * 1.2 + f) * .015); if (brucos) { S(T, 2, .1, 1.1); S(T, 3, 2.75, 0, -.5); S(T, 4, 1.5); S(T, 5, 2.75, 0, .5); S(T, 6, 1.5); S(T, 8, -.1); S(T, 11, -.75 - .6 * m0(0, s(t * .6 + f))); T[39] = -.83; } else { S(T, 2, -.12); S(T, 3, .06, 0, -.3); S(T, 5, 2.9, 0, .35); S(T, 6, 2.1); S(T, 7, .02, 0, -.06); S(T, 10, .75, 0, .05); S(T, 11, -1.35); T[39] = -.82; } },

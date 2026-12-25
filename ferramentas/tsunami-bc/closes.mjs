@@ -1,0 +1,10 @@
+// Fotos de perto das pessoas: fuga, susto, pulo de lado, reclamação e tombo do carro.  node closes.mjs <pasta>
+import { abrir, dorme } from './nav.mjs'; const pasta = process.argv[2], p = await abrir({ w: 560, h: 420 });
+await p.av(`jogo.pular();document.getElementById('bComecar').click();jogo.parado=true;jogo.V.fixar(0);document.getElementById('hud').style.opacity=0;window.an=s=>{for(let i=0;i<s*60;i++)jogo.passo(1/60)};window.G=jogo.povo.G;jogo.C.acao('levantar');an(1);window.R=jogo.povo.reacao;window.perto=(q,d=3.6)=>{for(let i=0;i<2;i++){const c=jogo.cam,a=q.yaw+1.35;c.position.set(q.x+Math.sin(a)*d,q.y+1.35,q.z+Math.cos(a)*d);c.rotation.set(-.08,a,0);c.fov=48;c.updateProjectionMatrix();c.updateMatrixWorld();jogo.povo.atualiza(.0001,jogo.t,c,jogo.onda)}jogo.V.render();return q.est+' '+q.tipo+' costas '+((q.P[0]+q.P[3])*-57.3).toFixed(0)};1`); await dorme(400);
+const foto = async (n, x) => { console.log(n, await p.av(x)); await p.foto(`${pasta}/c-${n}.png`); };
+await foto('conversa', "(()=>{const q=G.find(p=>p.faz==='conversa');jogo.ir(q.x+6,q.z+6);an(.2);return perto(q)})()");
+await p.av("window.q=G.find(p=>p.faz==='passeia'&&p.tipo==='mulher'&&p.z0>60)||G.find(p=>p.faz==='passeia'&&p.z0>60);jogo.ir(q.x+5,q.z-4);an(.3);1"); await foto('passeia', 'perto(q)');
+await foto('pula', "q.ox=q.x+3;q.oz=q.z;q.pede=1;q.v=[0,-4];q.est='pula';q.te=0;an(.25);perto(q)"); await foto('xinga', 'an(1.6);perto(q)');
+await foto('atropelada', "q.v=[4,-2];q.bola=1;q.est='cai';q.te=0;an(.3);perto(q)"); await foto('chao', 'an(1.1);perto(q)');
+await p.av("jogo.calma=1e9;while(jogo.onda.T<19)jogo.passo(1/30);1"); console.log(await p.av("(()=>{const L=G.filter(p=>p.est==='foge'&&!p.some&&p.te>1&&p.ve);return 'fugindo '+L.length+', costas em média '+(L.reduce((s,p)=>s-(p.P[0]+p.P[3])*57.3,0)/L.length).toFixed(0)+', a mais caída '+Math.max(...L.map(p=>-(p.P[0]+p.P[3])*57.3)).toFixed(0)})()"));
+for (let i = 0; i < 3; i++) await foto('foge' + i, `(()=>{const L=G.filter(p=>p.est==='foge'&&!p.some&&p.te>1&&p.ve);return perto(L[${i}*3%L.length])})()`); console.log(p.erros.slice(0, 4)); p.fim();
