@@ -3,7 +3,7 @@ const CATEGORIAS = [['relaxar', 'Para relaxar'], ['achar', 'Combinar e achar'], 
 // c = capa e ícone, u = pasta, n = nome, f = frase curta, d = descrição, k = categoria
 const JOGOS = [
   { c: 'nascente', u: 'nascente/index.html', n: 'Nascente', k: 'relaxar', f: 'Gire os canais e leve a água', d: '800 fases em 38 mundos, com boeiros, torneiras e estrela dourada.' },
-  { c: 'aetherdrift', u: 'aetherdrift/index.html', n: 'AetherDrift', k: 'relaxar', f: 'Voo de parapente por 4 vales', d: 'Gente acenando, festas, balões, cachoeiras e pouso no campo.' },
+  { c: 'aetherdrift', u: 'aetherdrift/index.html', n: 'Passeio Contemplativo', k: 'relaxar', f: 'Voo de parapente por 4 vales', d: 'Gente acenando, festas, balões, cachoeiras e pouso no campo.' },
   { c: 'luz-zen', u: 'luz-zen/index.html', n: 'Luz Zen', k: 'relaxar', f: 'Acenda flores e lanternas', d: 'Do jardim ao santuário: 400 fases e sons que mudam com a luz.' },
   { c: 'zen-ricochet', u: 'zen/index.html?jogo=okay', n: 'Estilingue Zen', k: 'relaxar', f: 'Mire, solte o seixo e relaxe', d: 'Cinco jardins japoneses, 150 fases, 30 desafios e um desafio por dia.' },
   { c: 'ache-me-2d', u: 'ache-me-2d/index.html', n: 'Ache-me', k: 'achar', f: 'Objetos escondidos', d: '130 cenários: fotos, sapos, pontos turísticos do mundo e estilo revista.' },

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f8e9d4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="../../js/suite.js"></script>
-<title>AetherDrift: Solar Valley</title>
+<title>Passeio Contemplativo</title>
 <style>
 /* AetherDrift — tudo claro, quente e suave: creme, pêssego, sálvia, menta, terracota e ouro. */
 :root {
@@ -30,10 +30,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round
 /* ---------- abertura ---------- */
 #abertura { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
   background: radial-gradient(ellipse at 50% 38%, rgba(255, 250, 240, .55), rgba(255, 238, 215, .15) 60%, transparent 80%); text-align: center; padding: 24px; }
-.titulo h1 { margin: 0; font-size: clamp(46px, 11vw, 96px); font-weight: 700; letter-spacing: .02em; color: #fffaf1;
+.titulo h1 { margin: 0; font-size: clamp(36px, 11vw, 88px); line-height: 1.08; font-weight: 700; letter-spacing: .02em; color: #fffaf1;
   text-shadow: 0 2px 0 rgba(214, 150, 98, .35), 0 8px 30px rgba(214, 150, 98, .45); }
-.titulo .sub { margin: 2px 0 0; font-size: clamp(18px, 4vw, 28px); letter-spacing: .5em; text-transform: uppercase; color: #fff4e2;
-  text-shadow: 0 2px 14px rgba(200, 130, 80, .5); padding-left: .5em; }
 .titulo .lema { margin: 14px 0 0; font-size: 16px; color: #fffaf3; text-shadow: 0 1px 8px rgba(170, 110, 70, .55); }
 .nota { font-size: 13px; color: var(--tinta2); margin: 0; }
 #abertura .nota { color: #fffaf3; text-shadow: 0 1px 6px rgba(170, 110, 70, .6); }
@@ -151,8 +149,7 @@ body.toque #ajuda { display: none; }
 <!-- abertura: o mundo já aparece ao fundo, girando devagar -->
 <section id="abertura">
   <div class="titulo">
-    <h1>AetherDrift</h1>
-    <p class="sub">Solar Valley</p>
+    <h1>Passeio Contemplativo</h1>
     <p class="lema">decole dos cumes e voe devagar de parapente pelos vales</p>
   </div>
   <button id="bComecar" class="grande" disabled>preparando…</button>
@@ -8455,6 +8452,6 @@ window.sim = (seg, e = { x: 0, y: 0, sopro: false }) => {
 
 })();
 </script>
-<script src="../../js/versao.js" data-v="8"></script>
+<script src="../../js/versao.js" data-v="9"></script>
 </body>
 </html>
