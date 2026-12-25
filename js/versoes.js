@@ -1,5 +1,5 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-25 14:09", "Tsunami em Balneário v2.4: A vendedora de cocada agora grita com uma voz gravada de verdade"];
+const ATUALIZADO = ["2026-12-25 14:31", "Tsunami em Balneário v2.5: Corrida mais natural, pegue qualquer patinete, bicicleta ou moto (até derrubando quem passa), batida só quando encosta e quiosques separados: um de churros e milho, outro de bebidas"];
 const VERSOES = {
   "nascente": ["2026-12-25 13:20", [
     ["v2.4", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
@@ -128,7 +128,8 @@ const VERSOES = {
     ["v1.2", "Era moderna, tiros saem das torres e anel no túnel que dobra o tiro"],
     ["v1.1", "Jogo novo: batalha de castelos em 2D, com morro que se destrói"],
   ]],
-  "tsunami-bc": ["2026-12-25 14:09", [
+  "tsunami-bc": ["2026-12-25 14:31", [
+    ["v2.5", "Corrida mais natural, pegue qualquer patinete, bicicleta ou moto (até derrubando quem passa), batida só quando encosta e quiosques separados: um de churros e milho, outro de bebidas"],
     ["v2.4", "A vendedora de cocada agora grita com uma voz gravada de verdade"],
     ["v2.3", "Fuja de patinete até o Iate House, com o boneco visto de fora. Lanches no quiosque, motos elétricas, lojas e prédios novos, cabines da roda-gigante em bolha, parapentes e mais bicicletas."],
     ["v2.2", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],

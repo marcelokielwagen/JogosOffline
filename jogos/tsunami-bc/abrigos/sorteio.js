@@ -33,7 +33,7 @@ const nm = a => a.art + ' ' + a.nome, em = a => (a.art === 'o' ? 'no ' : 'na ') 
 export const TEXTO = {
   escada: a => ['Você sobreviveu', a.tipo === 'externa' ? 'A escada levava até o alto do prédio, acima da altura da onda.' : 'A escada estava livre e levava para cima. O concreto aguentou, e a onda passou lá embaixo.', a.tipo === 'externa' ? 'degraus inteiros e a luz verde acesa.' : 'a placa verde acesa e a porta da escada aberta.'],
   jetski: () => ['Você surfou o tsunami', 'Encarou a parede de água de frente, passou por cima e pulou para o prédio antes da pancada.', 'de frente e com velocidade, o jet ski sobe. De lado ou parado, ele vira.'],
-  iate: () => ['Você escapou de patinete', 'Correu a orla inteira na frente da onda e subiu no Iate House, os prédios mais altos do canto sul.', 'a onda bate primeiro no norte. Quem sai cedo e usa o turbo chega antes dela.'],
+  iate: a => ['Você escapou de ' + ['bicicleta', 'patinete', 'moto elétrica'][a?.veiculo ?? 1], 'Correu a orla inteira na frente da onda e subiu no Iate House, os prédios mais altos do canto sul.', 'a onda bate primeiro no norte. Quem sai cedo e usa o turbo chega antes dela.'],
   elevador: () => ['O elevador parou no meio do caminho', 'A água derrubou a energia e a cabine encheu. Em emergência, use sempre a escada.', 'a placa da escada estava apagada e só o elevador estava aberto.'],
   corrente: () => ['A porta da escada estava acorrentada', 'Você ficou preso no térreo quando a onda quebrou os vidros.', 'a placa verde estava acesa, mas havia uma corrente na porta.'],
   vidro: () => ['Os vidros não seguraram a água', 'O térreo não tinha saída para cima e foi tomado em segundos.', 'as luzes piscavam e entulho tapava a porta da escada.'],

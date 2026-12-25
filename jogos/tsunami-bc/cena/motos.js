@@ -25,10 +25,10 @@ export const materialMoto = () => new THREE.MeshStandardMaterial({ vertexColors:
 // lugar livre no calçadão, perto do ponto desejado (não encosta em árvore, banco, poste ou quiosque)
 export function livre(M, x, z, w, d) { const bate = X => M.colisores.some(c => c.r ? Math.abs(c.x - X) < w + c.r && Math.abs(c.z - z) < d + c.r : c.x0 < X + w && c.x1 > X - w && c.z0 < z + d && c.z1 > z - d); for (let k = 0; k < 24; k++) { const X = x + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .8; if (!bate(X)) return X; } return null; }
 export function criarMotos(cena, Q, M) {
-  semente(733); const A = [], B = [], y = ALT.calcada, bota = (L, x, z, yaw) => { L.push(matriz(x, y, z, yaw, 1, 0, .10)); if (x < 200) M.colisores.push({ x, z, r: .62 }); };
+  semente(733); const A = [], B = [], y = ALT.calcada, bota = (L, x, z, yaw) => { L.push(matriz(x, y, z, yaw, 1, 0, .10)); if (x < 200) { const c = { x, z, r: .62 }; M.colisores.push(c); P.push({ L, i: L.length - 1, x, z, yaw, c }); } }, P = M.motosPar = [];
   // a branca da moça fica na beira da areia, perto da cadeira
-  const xm = livre(M, -121.5, 71.6, 1.3, .9) ?? -121.5; M.moca = { x: xm, z: 71.6, yaw: 1.95 }; B.push(matriz(xm, y, 71.6, 1.95)); M.colisores.push({ x: xm, z: 71.6, r: .75 });
+  const xm = livre(M, -121.5, 71.6, 1.3, .9) ?? -121.5; M.moca = { x: xm, z: 71.6, yaw: 1.95 }; B.push(matriz(xm, y, 71.6, 1.95)); { const c = { x: xm, z: 71.6, r: .75 }; M.colisores.push(c); P.push({ L: B, i: 0, x: xm, z: 71.6, yaw: 1.95, c, moca: 1 }); }
   for (const [x, z, n, q] of [[-112, 80.4, 2, 0], [-66, 80.4, 2, 1], [-24, 80.4, 2, 0], [12, 72.4, 1, 1], [52, 80.4, 2, 0], [84, 72.4, 1, 1], [126, 80.4, 2, 1], [150, 72.4, 1, 0]]) { const X = livre(M, x, z, n * .62 + .3, .95); if (X === null) continue; for (let i = 0; i < n; i++) bota((i + q) % 2 ? B : A, X + (i - (n - 1) / 2) * 1.15, z, (z > 76 ? .35 : Math.PI - .35) + ale(-.06, .06)); }
   for (let s = 230; s < 1650; s += Q.movel ? 190 : 95) { const [x, z, a] = orla(s, 80.4); bota((s / 95 | 0) % 2 ? A : B, x, z, a + .35); }
-  const mt = M.mat.moto = materialMoto(); M.motoGeo = [moto(0xf5b400, 0x17191b), moto(0xf4f5f3, 0x6e2a1e)]; [A, B].forEach((l, i) => { const m = copias(M.motoGeo[i], mt, l); m.frustumCulled = false; const G = new THREE.Group(); G.add(m); cena.add(G); M.soltos.push(G); });
+  const mt = M.mat.moto = materialMoto(); M.motoGeo = [moto(0xf5b400, 0x17191b), moto(0xf4f5f3, 0x6e2a1e)]; [A, B].forEach((l, i) => { const m = copias(M.motoGeo[i], mt, l); m.frustumCulled = false; m.userData.fora = new Set(); for (const q of P) if (q.L === l) { q.m = m; q.br = i; q.L = null; } const G = new THREE.Group(); G.add(m); cena.add(G); M.soltos.push(G); });
 }

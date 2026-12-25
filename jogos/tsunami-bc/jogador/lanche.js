@@ -1,6 +1,9 @@
 // O que se compra no quiosque e vai para a mão: churros no papel, milho cozido na palha e coco gelado. A cada mordida sobra menos.
 import { Lote, matriz } from '../cena/lote.js';
+import { BEBIDAS } from '../cena/marambaia.js';
 export const LANCHES = [{ nome: 'Churros', preco: 12, tipo: 'churros', de: 'o churros', forca: 0 }, { nome: 'Milho', preco: 10, tipo: 'milho', de: 'o milho', forca: 0 }, { nome: 'Água de coco', preco: 15, tipo: 'coco', de: 'a água de coco', forca: 0, bebe: 1 }];
+// a casinha de telhado vende comida; o balcão de toldo, só bebida
+export const VENDE = { casa: LANCHES.slice(0, 2), balcao: [{ nome: 'Cerveja', preco: 10, lata: 1, forca: .13, cor: 0xe9bd3a }, BEBIDAS[0], LANCHES[2]] };
 export function criarLanche(mao, M) {
   const mt = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, side: THREE.DoubleSide }), G = {}, poe = (g, L) => { const m = L.malha(mt, { sombra: false }); m.frustumCulled = false; g.add(m); return m; };
   // churros: três palitos estriados com açúcar e doce de leite, dentro do papel

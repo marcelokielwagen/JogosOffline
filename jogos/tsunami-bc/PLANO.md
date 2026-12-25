@@ -137,3 +137,8 @@ Pedidos dele com 4 fotos: avenida de mão única, calçada, rio com ponte, olhar
 
 ## v2.4 (25/12/2026)
 - Voz da vendedora de cocada gravada de verdade: `fala_cocada` em `som/gritos.bin`, feita por `ferramentas/tsunami-bc/vozes/cocada.py`; a boca segue `BOCA` em `gente/multidao.js`. A gravação original não vai para o GitHub.
+
+## v2.5 (25/12/2026)
+- **Passada** do boneco em terceira pessoa: `gente/passada.js` (curvas de quadril, joelho e tornozelo; caminhada vira corrida aos poucos). A multidão segue com `pose.anda`/`pose.corre`.
+- **Mão vazia** até comprar. `VENDE` em `jogador/lanche.js`: casinha de telhado = churros e milho; balcão de toldo = cerveja, caipirinha e água de coco.
+- **Veículos** (`jogador/patinete.js`): qualquer patinete, bicicleta ou moto, parado, caído ou de quem passa (`rodas.derruba`). Batida só com as rodas encostando (`MEIO`); acima de 7 m/s de diferença a pessoa cai.
