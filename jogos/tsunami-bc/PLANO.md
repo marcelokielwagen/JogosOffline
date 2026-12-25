@@ -134,3 +134,6 @@ Pedidos dele com 4 fotos: avenida de mão única, calçada, rio com ponte, olhar
 - **Terceira pessoa** (`jogador/visao.js`) é a visão padrão a pé; o botão "1ª pessoa / 3ª pessoa" (tecla V) guarda a escolha e some no patinete e no jet ski.
 - **Quiosque**: churros, milho e água de coco (`jogador/lanche.js`). **Motos** e a moça de rosa: `cena/motos.js`, `gente/rodas.js`. **Prédios das fotos**: `cena/torres.js`; **lojas**: `cena/lojas.js`; **cabines**: `cena/cabine.js`; **parapentes**: `cena/parapentes.js`.
 - Saíram: "Faz o L", parapente antigo, balão do jet ski. **Pendente**: som, que ele não está gostando; vai mandar os originais.
+
+## v2.4 (25/12/2026)
+- Voz da vendedora de cocada gravada de verdade: `fala_cocada` em `som/gritos.bin`, feita por `ferramentas/tsunami-bc/vozes/cocada.py`; a boca segue `BOCA` em `gente/multidao.js`. A gravação original não vai para o GitHub.
