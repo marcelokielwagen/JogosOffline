@@ -1,8 +1,8 @@
 // Parapentes: vários, pequenos, voando devagar sobre o morro atrás da roda-gigante. Cada um faz um oito na frente da encosta, inclinando nas curvas.
 import { copias, matriz, Lote } from './lote.js';
-const NX = 18, PERFIL = [[-.32, .02], [-.27, .20], [-.10, .30], [.15, .24], [.42, .12], [.68, 0], [.35, -.02], [0, -.03], [-.24, -.05]], NP = PERFIL.length, ESC = 1.55;
+const NX = 18; export const PERFIL = [[-.32, .02], [-.27, .20], [-.10, .30], [.15, .24], [.42, .12], [.68, 0], [.35, -.02], [0, -.03], [-.24, -.05]]; const NP = PERFIL.length, ESC = 1.55;
 // ponto da vela: u = -1..1 de ponta a ponta
-const ponto = (u, cz, cy) => { const f = u * 1.12, corda = 2.7 * (1 - .5 * u ** 4); return [Math.sin(f) * 6.1, 1.6 + Math.cos(f) * 5.4 + cy * corda, cz * corda]; };
+export const ponto = (u, cz, cy) => { const f = u * 1.12, corda = 2.7 * (1 - .5 * u ** 4); return [Math.sin(f) * 6.1, 1.6 + Math.cos(f) * 5.4 + cy * corda, cz * corda]; };
 function asa(brancos) {          // vela em gomos ; brancos = 1 devolve só os gomos brancos, 0 os coloridos (a cor vem da cópia)
   const p = [], c = [], I = []; for (let i = 0; i < NX; i++) { const m = Math.abs((i + .5) / NX * 2 - 1), k = m < .3 || m > .9 ? 1 : .82, br = m > .5 && m < .74 ? 1 : 0; if (br !== brancos) continue; const o = p.length / 3; for (const q of [i, i + 1]) for (const [z, y] of PERFIL) { p.push(...ponto(q / NX * 2 - 1, z, y)); c.push(k, k, k); } for (let j = 0; j < NP; j++) { const a = o + j, b = o + (j + 1) % NP; I.push(a, b, a + NP, b, b + NP, a + NP); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(I); g.computeVertexNormals(); return g;

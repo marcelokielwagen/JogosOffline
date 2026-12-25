@@ -14,24 +14,40 @@
 
 <div id="hud" hidden>
   <div id="manche" aria-hidden="true"><i></i></div>
-  <div id="medidas" hidden>
-    <p id="dist"><span>Onda a</span> <b id="distN">2 km</b></p>
-    <div id="folego"><span>Fôlego</span><i><b id="folegoN"></b></i></div>
+  <div id="rotulos" aria-hidden="true"><p hidden>_<kbd>F</kbd></p><p hidden>_<kbd>F</kbd></p><p hidden>_<kbd>F</kbd></p></div>
+  <div id="radar">
+    <canvas id="mapa" width="104" height="104" aria-label="Mapa da orla"></canvas>
+    <div id="folego" role="img" aria-label="Fôlego"><svg viewBox="0 0 12 16" aria-hidden="true"><path d="M7.5 0L1 9h4l-1.5 7L11 6.2H6.6z"/></svg><i><b id="folegoN"></b></i></div>
+    <div id="medidas" hidden><p id="dist"><span>Onda a</span> <b id="distN">2 km</b></p></div>
   </div>
-  <p id="dica" role="status"></p>
+  <div id="avisos">
+    <p id="alerta" role="alert" hidden><svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 1L23 21H1z" fill="#ffd34d"/><path d="M12 8v6M12 16.6v1.6" stroke="#3a1108" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>ALERTA: TSUNAMI CHEGANDO!</b> ENCONTRE UM ABRIGO ALTO</span></p>
+    <p id="dica" role="status"></p>
+  </div>
+  <div id="modo" aria-hidden="true">
+    <div id="modos">
+      <svg viewBox="0 0 24 24"><circle cx="14" cy="3.6" r="2.3"/><path d="M13 7.4l-4.6 1.4-1.8 4M13 7.4l-1.6 6 3.6 2.6.6 5.6M11.4 13.4L9 17l-4.6 1.4M13.4 8.4l2.4 3 3.4.6"/></svg>
+      <svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.4"/><circle cx="19" cy="19" r="2.4"/><path d="M8.4 18.4h7.4L13.2 4h-3.4M15.8 18.4l-.6-3"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M2 14.5h17.5l2.5-3-6-1.6-3-4.4h-2.6M2 14.5L4.4 11h7.8M3.4 14.5L5 17.4h12.4l2.1-2.9M2 21c2 0 2-1.2 4-1.2S8 21 10 21s2-1.2 4-1.2 2 1.2 4 1.2 2-1.2 4-1.2"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M2 9.5C4.5 3.8 8 2 12 2s7.500 1.800 10 7.500c-3-1.800-6.500-2.500-10-2.500S5 7.700 2 9.500zM2.600 9.300L11 17M21.400 9.300L13 17M8.600 7.300L11.400 17M15.400 7.300L12.600 17"/><circle cx="12" cy="18.200" r="1.500"/><path d="M12 19.700l2.600 2.300"/></svg>
+    </div>
+    <p id="modoN">A pé</p>
+  </div>
   <p id="setaJet" aria-hidden="true" hidden></p>
   <div id="botoes">
-    <button type="button" id="bEntrar" hidden>Entrar</button>
+    <button type="button" id="bEntrar" data-t="F" hidden>Entrar</button>
     <button type="button" id="bBar0" class="bar" hidden></button>
     <button type="button" id="bBar1" class="bar" hidden></button>
     <button type="button" id="bBar2" class="bar" hidden></button>
-    <button type="button" id="bTras" hidden>Olhar p/ trás</button>
-    <button type="button" id="bEmpurra" hidden>Empurrar</button>
-    <button type="button" id="bTurbo" hidden>Turbo</button>
-    <button type="button" id="bPulo" hidden>Pular</button>
-    <button type="button" id="bCorrer" hidden>Correr</button>
-    <button type="button" id="bGole">Dar um gole</button>
-    <button type="button" id="bLevantar">Levantar</button>
+    <button type="button" id="bNao" data-t="Q" hidden>Agora não</button>
+    <button type="button" id="bTras" data-t="Q" hidden>Olhar p/ trás</button>
+    <button type="button" id="bEmpurra" data-t="Espaço" hidden>Empurrar</button>
+    <button type="button" id="bTurbo" data-t="T" hidden>Turbo</button>
+    <button type="button" id="bPulo" data-t="Espaço" hidden>Pular</button>
+    <button type="button" id="bCorrer" data-t="Shift" hidden>Correr</button>
+    <button type="button" id="bGole" data-t="E">Dar um gole</button>
+    <button type="button" id="bFora" data-t="Q" hidden>Jogar fora</button>
+    <button type="button" id="bLevantar" data-t="E">Levantar</button>
   </div>
 </div>
 
@@ -61,6 +77,6 @@
 <script>window.THREE = __T.THREE; window.EXTRA = __T.EXTRA;</script>
 <script src="../../lib/visual/visual.js"></script>
 <script type="module" src="principal.js"></script>
-<script src="../../js/versao.js" data-v="17"></script>
+<script src="../../js/versao.js" data-v="18"></script>
 </body>
 </html>

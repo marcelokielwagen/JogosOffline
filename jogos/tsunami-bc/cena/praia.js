@@ -22,7 +22,7 @@ function geoGuardaSol() {           // pano com 8 gomos alternados, babado e var
 }
 export function criarPraia(cena, Q, M) {
   const N = Q.movel ? 512 : 1024, ta = T.areia(N), aniso = Q.movel ? 4 : 12; ta.cor.anisotropy = ta.normal.anisotropy = aniso;
-  const mat = new THREE.MeshStandardMaterial({ map: ta.cor, normalMap: ta.normal, normalScale: new THREE.Vector2(1.1, 1.1), roughness: .96, envMapIntensity: .8 }), ut = { t: { value: 0 } };
+  const mat = new THREE.MeshStandardMaterial({ map: ta.cor, normalMap: ta.normal, normalScale: new THREE.Vector2(2.1, 2.1), roughness: .96, envMapIntensity: .8 }), ut = { t: { value: 0 } };
   mat.onBeforeCompile = s => { s.uniforms.t = ut.t;           // areia molhada: escura, lisa e espelhada perto da água
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 sz;varying vec2 vSz;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvSz=sz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSz;uniform float t;float molha;float hs(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float rs(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}')

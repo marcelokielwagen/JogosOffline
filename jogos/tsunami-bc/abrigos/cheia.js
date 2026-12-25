@@ -1,12 +1,12 @@
 // A cidade alagada depois da onda: um espelho de água barrenta com espuma e destroços boiando.
 import { SOL, NEVOA, ale } from '../cena/mundo.js';
-import { DIR_UV } from '../cena/ceu.js';
+import { NO_CEU, uCeu } from '../cena/ceu.js';
 export function criarCheia(cena, ceu, mar, Q, M) {
-  const u = { t: { value: 0 }, fr: { value: -1e6 }, ceu: { value: ceu.textura }, nrm: mar.u.nrm, esp: mar.u.esp, sol: { value: SOL }, nev: { value: NEVOA.cor }, dens: { value: NEVOA.dens } };
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(14000, 9000, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec3 P;void main(){vec4 w=modelMatrix*vec4(position,1.);P=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: `uniform float t,fr,dens;uniform sampler2D ceu,nrm,esp;uniform vec3 sol,nev;varying vec3 P;${DIR_UV}
+  const u = { t: { value: 0 }, fr: { value: -1e6 }, ...uCeu(ceu.textura), nrm: mar.u.nrm, esp: mar.u.esp, sol: { value: SOL }, nev: { value: NEVOA.cor }, dens: { value: NEVOA.dens } };
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(14000, 9000, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec3 P;void main(){vec4 w=modelMatrix*vec4(position,1.);P=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: `uniform float t,fr,dens;uniform sampler2D nrm,esp;uniform vec3 sol,nev;varying vec3 P;${NO_CEU}
     void main(){if(P.z>fr)discard;vec3 v=cameraPosition-P;float d=length(v);v/=d;vec2 w=P.xz-vec2(0.,t*2.6);float pe=exp(-d*.006);
     vec3 a=texture2D(nrm,w*.045+vec2(t*.02,0.)).xyz*2.-1.,b=texture2D(nrm,w*.011-vec2(t*.008,0.)).xyz*2.-1.;vec3 n=normalize(vec3(a.x*.30*pe+b.x*.16,1.,a.y*.30*pe+b.y*.16));
-    float mar=smoothstep(-20.,-900.,P.z);vec3 c=mix(vec3(.270,.235,.155),vec3(.050,.205,.215),mar);c*=.7+.6*max(dot(n,sol),0.);vec3 R=reflect(-v,n);R.y=abs(R.y)+.015;float f=.03+.85*pow(1.-max(dot(n,v),0.),4.);c=mix(c,texture2D(ceu,dirUv(normalize(R))).rgb,f*.62);
+    float mar=smoothstep(-20.,-900.,P.z);vec3 c=mix(vec3(.270,.235,.155),vec3(.050,.205,.215),mar);c*=.7+.6*max(dot(n,sol),0.);vec3 R=reflect(-v,n);R.y=abs(R.y)+.015;float f=.03+.85*pow(1.-max(dot(n,v),0.),4.);c=mix(c,noCeu(normalize(R)),f*.62);
     c+=vec3(1.,.9,.7)*pow(max(dot(R,sol),0.),180.)*.9;
     float e1=texture2D(esp,w*vec2(.012,.02)).r,e2=texture2D(esp,w*vec2(.06,.075)).r,e3=texture2D(esp,w*.21).r;float te=mix(e1*.55+e2*.4+e3*.25*pe,.55,smoothstep(500.,2600.,d));float es=smoothstep(.56,.90,te)*(1.-.5*mar);c=mix(c,vec3(.80,.79,.73),es*.85);
     float k=d*dens;c=mix(nev,c,exp(-k*k));gl_FragColor=vec4(c,1.);}` })); m.frustumCulled = false; m.visible = false; cena.add(m);

@@ -74,6 +74,8 @@ export const RECEITAS = {
   soco: () => nivel([cheio(soma(soma(filtra(sopro(.28, .022, .0008), 'lp', 2600), batida(88, .055, .28), 0, 1.5), filtra(sopro(.1, .008, .0005), 'bp', 1500, 1), .004, .9), 1.8)], .9),
   // papel do churros amassando; mordida crocante e mastigar
   papel: () => { const y = novo(.9); for (let i = 0; i < 16; i++) soma(y, filtra(sopro(.12, al(.008, .03), .002), 'bp', al(2200, 5200), 1.2), al(.75), al(.3, 1)); return nivel([y], .5); },
+  // mordida na cocada: casquinha de açúcar quebrando em camadas e dois croques de mastigar
+  crocante: () => { const y = novo(.95), estala = (t0, n, dur, f0, f1, a) => { for (let i = 0; i < n; i++) soma(y, filtra(sopro(.035, al(.0015, .006), .0006), 'bp', al(f0, f1), 1.8), t0 + dur * al() ** 1.5, al(.4, 1) * a); }; soma(y, filtra(sopro(.12, .022, .002), 'lp', 900), .005, .9); estala(0, 34, .13, 2200, 7200, 1); estala(.02, 12, .10, 900, 2200, .8); estala(.38, 16, .08, 1400, 4600, .5); soma(y, filtra(sopro(.09, .02, .004), 'lp', 1000), .38, .35); estala(.62, 13, .08, 1200, 3900, .36); soma(y, filtra(sopro(.09, .02, .004), 'lp', 900), .62, .28); return nivel([y], .8); },
   morde: () => { const y = novo(1.5); for (let i = 0; i < 9; i++) soma(y, filtra(sopro(.06, al(.004, .012), .001), 'bp', al(1500, 3800), 1.4), i * .012 + al(.01), al(.5, 1)); for (const t of [.42, .72, 1.02]) for (let i = 0; i < 5; i++) soma(y, filtra(sopro(.09, al(.01, .025), .004), 'lp', al(700, 1600)), t + al(.07), al(.25, .6)); return nivel([y], .6); },
   // motor elétrico do patinete: zumbido fino
   motorzinho: () => nivel([filtra(feito(.62, t => (Math.sin(PI2 * 210 * t) + .5 * Math.sin(PI2 * 421 * t + 1) + .35 * Math.sin(PI2 * 840 * t) + br() * .12) * Math.sin(Math.PI * lim(t / .62))), 'lp', 1500)], .4),

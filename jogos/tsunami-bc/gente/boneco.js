@@ -28,12 +28,12 @@ function bacia(tp, leve) {          // saia do avental, rodilha, bacia e cocadas
 const VERT = `attribute float aId;attribute vec4 osso,labio;attribute vec3 rep;uniform highp sampler2D uOs;
 mat4 oss(float b){ivec2 p=ivec2(int(b+.5)*3,int(aId+.5));vec4 x=texelFetch(uOs,p,0),y=texelFetch(uOs,p+ivec2(1,0),0),z=texelFetch(uOs,p+ivec2(2,0),0);return mat4(x.x,y.x,z.x,0.,x.y,y.y,z.y,0.,x.z,y.z,z.z,0.,x.w,y.w,z.w,1.);}
 mat4 dobra(){return oss(osso.x)*(1.-osso.z)+oss(osso.y)*osso.z;}
-vec3 solto(){int r=int(aId+.5);vec3 q=position+labio.xyz*.05*texelFetch(uOs,ivec2(43,r),0).x;float a=step(2.5,osso.x)*step(osso.x,6.5);
+vec3 solto(){int r=int(aId+.5);vec3 q=position+labio.xyz*.05*texelFetch(uOs,ivec2(43,r),0).x;float a=step(2.5,osso.x)*step(osso.x,6.5),nuu=texelFetch(uOs,ivec2(41,r),0).a,eu=step(.9,nuu)*step(nuu,1.1);
 if(osso.w<.45){float topo=texelFetch(uOs,ivec2(39,r),0).a,baixo=texelFetch(uOs,ivec2(40,r),0).a,cab=texelFetch(uOs,ivec2(42,r),0).a,m=0.;          // o corpo encolhe um pouco por baixo da roupa e do cabelo
   if(cab>.5)m=smoothstep(1.60,1.66,rep.y+max(rep.z,-.2)*.9)*.013;
   if(topo>.5&&topo<2.5||topo>4.5)m=max(m,(1.-a*.6)*smoothstep(topo>4.5?1.17:.95,topo>4.5?1.20:1.0,rep.y)*smoothstep(1.44,1.38,rep.y)*step(abs(rep.x),.27)*.016);
-  if(baixo<.5&&a<.5)m=max(m,smoothstep(.72,.80,rep.y)*smoothstep(1.0,.95,rep.y)*.012);q-=normal*m;}
-else if(osso.w<1.45||osso.w>11.9)q+=normal*.003;if(osso.w<.45){float nu=texelFetch(uOs,ivec2(41,r),0).a;if(nu>.42&&nu<.5&&a<.5){if(rep.y<.085)q-=normal*.010;else q+=normal*(.010+.026*smoothstep(.90,.74,rep.y)*smoothstep(.07,.13,rep.y)+.003*sin(rep.y*52.))*smoothstep(.93,.84,rep.y);}if(nu>15.){if(nu>25.){if(rep.y<.085)q+=normal*.016;}else if(rep.y>.07&&a<.5)q+=normal*(.020+.010*smoothstep(.45,.10,rep.y)+.004*sin(rep.y*48.))*smoothstep(.93,.84,rep.y);}}return q;}`;
+  if(eu>.5&&a>.5&&topo>.5)m+=.018*smoothstep(1.16,1.22,rep.y)*smoothstep(1.46,1.42,rep.y);if(baixo<.5&&a<.5)m=max(m,smoothstep(.72,.80,rep.y)*smoothstep(1.0,.95,rep.y)*.012);q-=normal*m;}
+else if(osso.w<1.45||osso.w>11.9)q+=normal*.003;else if(osso.w>7.9&&osso.w<8.5){float an=atan(rep.z,rep.x);q+=normal*(smoothstep(1.28,1.0,rep.y)*(.011+.008*sin(an*5.+rep.y*7.))*(1.-a)-.014*smoothstep(1.28,1.36,rep.y)*smoothstep(.13,.18,abs(rep.x))-eu*.016*smoothstep(.12,.18,abs(rep.x)));}else if(osso.w>8.9&&osso.w<9.5)q+=normal*smoothstep(.80,.55,rep.y)*(.008+.006*sin(atan(rep.z,abs(rep.x)-.1)*4.+rep.y*9.));if(osso.w<.45){float nu=texelFetch(uOs,ivec2(41,r),0).a;if(nu>.42&&nu<.5&&a<.5){if(rep.y<.085)q-=normal*.010;else q+=normal*(.010+.026*smoothstep(.90,.74,rep.y)*smoothstep(.07,.13,rep.y)+.003*sin(rep.y*52.))*smoothstep(.93,.84,rep.y);}if(nu>.9&&nu<1.1&&rep.y<.035)q+=normal*vec3(.010,.004,.010);if(nu>15.){if(nu>25.){if(rep.y<.085)q+=normal*.016;}else if(rep.y>.07&&a<.5)q+=normal*(.020+.010*smoothstep(.45,.10,rep.y)+.004*sin(rep.y*48.))*smoothstep(.93,.84,rep.y);}}return q;}`;
 const FRAG = `#include <common>
 varying vec3 vR;varying vec4 vX;varying vec2 vU;flat varying vec4 c0,c1,c2,c3,c4;uniform sampler2D uTex;uniform vec3 uPele;float vCab;
 float bw(float a){return step(vCab,a+.5)*step(a-.5,vCab);}
@@ -50,7 +50,10 @@ vec3 estampa(vec3 k,vec3 p,float t){          // bermudas e camisetas: listras, 
   if(t<2.5){vec2 q=vec2(atan(p.z,p.x)*2.6+floor(p.y*9.)*.5,p.y*9.),f=fract(q)-.5;float a=atan(f.y,f.x),r=length(f);return mix(k,mix(vec3(.92,.90,.82),k*.35,step(r,.09)),step(r,.30+.10*cos(a*5.+floor(q.y)*2.)));}
   if(t<3.5)return mix(k,vec3(.9),step(abs(p.y-1.23),.035)+step(abs(p.y-.72),.03));
   return mix(k,k*.5,step(.5,fract(p.y*16.))*.6+step(.5,fract(atan(p.z,p.x)*4.))*.4);}
-vec3 tecido(vec3 k,vec3 p){return k*.96;}
+// dobras do pano: vincos compridos e tortos, que puxam da axila e do quadril
+float rv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rnd(i),rnd(i+vec2(1,0)),f.x),mix(rnd(i+vec2(0,1)),rnd(i+vec2(1,1)),f.x),f.y);}
+float dobraP(vec3 p){float l=0.,ax=abs(p.x);vec2 q=vec2(p.x*7.+p.z*8.,p.y*7.);q+=(rv(q*.9+3.)-.5)*1.5;float a=1.-abs(rv(vec2(q.x*.9+q.y*1.5,q.y*.9-q.x*1.1)*1.25+l)*2.-1.),b=1.-abs(rv(vec2(q.x*2.1-q.y*1.3,q.y*2.+q.x)*1.1+l+9.)*2.-1.);float f=p.y>.96?smoothstep(1.42,1.22,p.y)*.75+.25+smoothstep(.12,.2,ax)*.3:.8;return ((a*a*1.1+b*b*.55)-.55)*f;}
+vec3 tecido(vec3 k,vec3 p){float d=dobraP(p);return k*(.86+.20*smoothstep(-.35,.75,d))*(.97+.06*sin(p.y*900.)*sin((p.x+p.z)*900.)*smoothstep(4.,1.5,length(vViewPosition)));}
 // letras de 3 x 5 quadradinhos: BRASIL
 float letra(vec2 q){if(q.x<0.||q.x>=6.||q.y<0.||q.y>=1.)return 0.;int g[6]=int[6](31471,27565,11245,31183,29847,18727);int n=int(q.x);vec2 f=vec2(fract(q.x)*4.,(1.-q.y)*5.);if(f.x>=3.)return 0.;int b=14-(int(f.y)*3+int(f.x));return float((g[n]>>b)&1);}
 vec3 camisa(vec3 p,float ax){vec3 k=estampa(c1.rgb,p,c4.y);
@@ -81,14 +84,14 @@ void veste(){vs=vec3(0.);vCab=floor(vX.x+.5);vec3 p=vR;float ax=abs(p.x),br=vX.y
     if(c2.a>25.){vec2 q=vec2(p.x*46.+.5*floor(p.y*46.),p.y*46.),f=fract(q)-.5;k=c1.rgb*mix(1.,.55,step(length(f),.24)*step(.5,fract(ax*7.+p.y*2.)));          // macacão de ET, short de bolinhas, meia e tênis
       if(p.y>1.02&&p.y<1.05&&br<.5)k=c1.rgb*.45;if(br<.5&&p.y>.64&&p.y<1.0){vec2 g=vec2((p.z<0.?p.x:p.x+.5)*17.+.5*floor(p.y*17.),p.y*17.),h=fract(g)-.5;k=mix(vec3(.012),c1.rgb*1.1,step(length(h),.27));if(p.y>.975)k=vec3(.02);}
       if(p.y<.25&&p.y>.075){vec2 h=fract(vec2(atan(p.z,ax-.1)*2.2,p.y*20.))-.5;k=mix(vec3(.012),c1.rgb,step(length(h),.26));}if(p.y<=.075)k=p.y<.016?vec3(.85):c2.rgb;}
-    if(c2.a<1.5&&c2.a>.5&&p.y<.018)k=c2.rgb;{vs=k;return;}}
+    if(c2.a<1.5&&c2.a>.5&&br<.5){if(p.y<.020)k=vec3(.022);else{float fx=abs(ax-.112);if(p.y>.03&&p.y<.10&&p.z<-.03&&abs(fx-(p.z+.16)*.36)<.009)k=vec3(.03);}}{vs=k;return;}}
   if(vCab<1.5){vec4 t=texture2D(uTex,vU);if(t.a<.30)discard;{vs=c3.rgb*(.25+1.75*t.r);return;}}
   if(bw(12.)>.5){vs=c3.rgb*(.85+.35*sin(atan(p.z,p.x)*34.+p.y*9.)*sin(p.y*30.+p.x*50.));return;}
   if(bw(10.)>.5){vs=vec3(.80,.62,.34)*(.75+.25*step(.5,fract(p.y*95.+.5*step(.5,fract(atan(p.x,p.z)*16.)))))*(p.y>1.64&&p.y<1.672?.3:1.);return;}
   if(bw(8.)>.5){if(topo>1.5&&topo<2.5){if(br>.30)discard;}{vs=tecido(camisa(p,ax),p);return;}}
   if(bw(9.)>.5){if(c2.a>.42&&c2.a<.5&&p.y<.74)discard;vec3 k=estampa(c2.rgb,p,c4.z);if(p.y>.975)k*=.82;if(p.z<0.&&p.y>.90&&p.y<.99&&abs(ax-.012-(.99-p.y)*.12)<.0035&&!(c2.a>.42&&c2.a<.5))k=vec3(.88);{vs=tecido(k,p);return;}}
   {vs=tiaPeca(p);return;}}
-float prega(vec3 p){return .0035*sin(p.y*34.+sin(p.x*23.+p.z*9.)*2.2)*smoothstep(1.30,1.0,p.y)*step(.90,p.y)+.004*sin(atan(p.z,abs(p.x)-.1)*7.+p.y*13.)*step(p.y,.90)+.003*sin((abs(p.x)*.8+p.y)*70.)*smoothstep(.10,.17,abs(p.x));}`;
+float prega(vec3 p){return .0080*dobraP(p)+.4*(.0035*sin(p.y*34.+sin(p.x*23.+p.z*9.)*2.2)*smoothstep(1.30,1.0,p.y)*step(.90,p.y)+.004*sin(atan(p.z,abs(p.x)-.1)*7.+p.y*13.)*step(p.y,.90)+.003*sin((abs(p.x)*.8+p.y)*70.)*smoothstep(.10,.17,abs(p.x)));}`;
 export class Povo {
   constructor(cena, n, Q) {
     const D = DADOS; this.n = n; this.dados = new Float32Array(NC * 4 * n); this.rou = Array.from({ length: n }, () => ({})); this.tex = new THREE.DataTexture(this.dados, NC, n, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; const u = { value: this.tex };

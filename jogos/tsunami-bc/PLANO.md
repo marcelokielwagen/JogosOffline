@@ -156,3 +156,14 @@ Pedidos dele com 4 fotos: avenida de mão única, calçada, rio com ponte, olhar
 - Biel maior (1,2) e à vista da cadeira; balões em cima dele e da tia só de perto (`gente/balao.js`), sem seta.
 - Saíram as frases gritadas ("socorro", "ai pagé"...) e `vozes.bin`; no pânico ficam só os berros gravados.
 - Os ETs param e dançam para o jogador que chega a menos de 7 m.
+
+## v2.8 (visual da foto de referência e parapente)
+- **Referência**: foto estilo GTA mandada pelo Marcelo. "Não quero só o painel, gráfico igual também." Prédios não mudaram.
+- **Luz e cor**: dia já com nuvens (`tempoFecha`, base .30), fecha de vez com a onda; areia dourada com relevo; onda verde translúcida que enrola, com trechos lisos; navio sobe de pé antes de tombar.
+- **Homem**: camiseta com dobras (`dobraP` em `gente/boneco.js`; ajustes só dele usam num = 1), bermuda, chinelo, óculos escuros (`jogador/visao.js`); câmera mais perto. Patinete preto, jet ski branco.
+- **Quiosques**: madeira e palha (`cena/rustico.js`), mesmo lugar e formato.
+- **Parapente** (`jogador/parapente.js`): 4 na areia; sobe nas térmicas e na frente da onda; pousa na areia, na avenida ou no terraço; finais `voo` e `terraco`.
+- **Cocada**: uma mordida rápida em 1ª pessoa (vale na fuga), recupera fôlego; Q joga fora ou recusa a tia.
+- **Painel** (`jogador/painel.js`): mapa redondo, fôlego, modos, rótulos nos veículos. F = veículo/entrar, E = comer/sentar, Q = jogar fora.
+- Patinete anda no calçadão, na ciclovia e nas duas faixas. Esteira do jet ski: `renderOrder` tem de ser maior que o do mar (8).
+- Custo: cerca de 1 ms a mais por quadro que a v2.7 (`ab.mjs`, celular simulado).

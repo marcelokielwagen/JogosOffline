@@ -1,7 +1,7 @@
 // O jet ski em si, estilo Sea-Doo (pedido do Marcelo): casco esculpido por seções, capô com vincos, banco esportivo, para-brisa fumê e painel que mostra a velocidade.
 // Proa em -z. As manoplas ficam onde estão os braços de jetski.js: não mudar a posição delas.
 import { Lote, matriz } from '../cena/lote.js';
-const PI = Math.PI, lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), AMARELO = 0xffd400, PRETO = 0x111417, GRAFITE = 0x23282c, AGUA = 0x00b8b0;
+const PI = Math.PI, lim = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), AMARELO = 0xeef1f3, PRETO = 0x111417, GRAFITE = 0x23282c, AGUA = 0x8d979d;
 // meia seção em cada ponto do comprimento: [z, quilha y, quina x y, borda x y, beirada x y, piso de fora x y, piso de dentro x y, pedestal x y, centro y]
 const SEC = [
   [-1.74, .40, .03, .43, .06, .50, .05, .54, .04, .555, .03, .565, .02, .575, .58],
@@ -38,7 +38,7 @@ export function modeloJetski(G, M, Q) {
   const T = [], F = [], capo = z => z < -.50, ld = [-1, 1];
   for (const s of ld) {
     T.push(casca('fundo', s, z => z < -1.25 ? AMARELO : PRETO, { n }), casca('lado', s, AMARELO, { n, m: 6 }), casca('ombro', s, z => z > 1.2 ? PRETO : AMARELO, { n }), casca('beirada', s, z => capo(z - .12) ? AMARELO : PRETO, { n }), casca('pedestal', s, (z, v) => z < -.62 - v * .25 ? AMARELO : z < .2 ? PRETO : GRAFITE, { n }), casca('centro', s, z => z < -1.32 ? AMARELO : PRETO, { n }));
-    F.push(casca('friso', s, 0x0c0e10, { n, m: 6 }), casca('poco', s, 0x1a1e21, { n, m: 2, z0: -.55 }), casca('piso', s, (z, v) => capo(z) ? AMARELO : v > .12 && v < .9 && Math.floor(z * 26) % 2 ? 0x0b7f7b : 0x15191c, { n: n * 2, z0: -.5 })); T.push(casca('piso', s, z => z < -.95 ? AMARELO : PRETO, { n: n >> 1, z1: -.5 }), casca('poco', s, AMARELO, { n: n >> 1, m: 2, z1: -.55 }));
+    F.push(casca('friso', s, 0x0c0e10, { n, m: 6 }), casca('poco', s, 0x1a1e21, { n, m: 2, z0: -.55 }), casca('piso', s, (z, v) => capo(z) ? AMARELO : v > .12 && v < .9 && Math.floor(z * 26) % 2 ? 0x6f797f : 0x15191c, { n: n * 2, z0: -.5 })); T.push(casca('piso', s, z => z < -.95 ? AMARELO : PRETO, { n: n >> 1, z1: -.5 }), casca('poco', s, AMARELO, { n: n >> 1, m: 2, z1: -.55 }));
   }
   junta(tinta, ...T); junta(fosco, ...F);
   // popa fechada
