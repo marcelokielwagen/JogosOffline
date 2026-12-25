@@ -1,5 +1,5 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-24 17:29", "Tsunami em Balneário v2.1: Avenida de mão única, calçadão, rio com ponte, quiosques, Pizza Hot, Posto 5, vôlei, turma no gazebo e vendedor de picolé. O olhar segue o dedo e o helicóptero espera você chegar perto"];
+const ATUALIZADO = ["2026-12-25 13:03", "Sport Games v1.8: Surf mais real: a onda nasce como ondulação no fundo, sobe e empina até chegar em você; mar azul refletindo o céu, espuma só onde quebra e rastro da prancha mais macio"];
 const VERSOES = {
   "nascente": ["2026-12-24 12:28", [
     ["v2.3", "O som suave de girar e assentar as peças voltou, no lugar da pedra gravada"],
@@ -126,7 +126,8 @@ const VERSOES = {
     ["v1.5", "Gritos em português, tontura, 15 abrigos, torres gêmeas, jet ski e vários dedos ao mesmo tempo"],
     ["v1.4", "Jogo novo: sobrevivência em 3D, com multidão, onda gigante, abrigos sorteados e finais"],
   ]],
-  "sport-games": ["2026-12-24 17:03", [
+  "sport-games": ["2026-12-25 13:03", [
+    ["v1.8", "Surf mais real: a onda nasce como ondulação no fundo, sobe e empina até chegar em você; mar azul refletindo o céu, espuma só onde quebra e rastro da prancha mais macio"],
     ["v1.7", "Surf: arrancada forte logo no começo da onda, surfista nova com roupa de neoprene e movimentos contínuos, mais fácil entrar na onda"],
     ["v1.6", "Surf no mar livre: reme para qualquer lado, passe por cima da onda e volte para ela. 6 praias, letras S-U-R-F, tubos e estrelas para ganhar"],
     ["v1.5", "Só surf e skate; o BMX saiu; capa nova"],

@@ -24,8 +24,8 @@ const VAGAS = [[.055, .21, .62, .62], [-.12, .36, .9, .26], [.31, .62, 1.3, .10]
 export function balanco(x, z, t) { let h = 0; for (const [a, b, f, m] of VAGAS) h += sin(x * a + z * b + t * f) * m; return h; }
 // costas da onda: mesma curva do sombreador. s = distância atrás da crista
 export function costas(f, s) {
-  const b = min(f.ang, 150 * G), jz = f.zc - f.rz * sin(b), jy = f.ry * (1 - cos(b)); let dz = -f.rz * cos(b), dy = f.ry * sin(b), l = hypot(dz, dy) || 1; dz /= l; dy /= l;
-  if (f.ang < PI / 2) { const k = .35 + .65 * ss(62 * G, 90 * G, f.ang); dz = lerp(dz, -1, k); dy = lerp(dy, 0, k); } else { const k = ss(90 * G, 150 * G, b); dz = lerp(-1, cos(150 * G), k); dy = lerp(0, -.5, k); } l = hypot(dz, dy); dz /= l; dy /= l;
+  const b = min(f.ang, 150 * G), jz = f.zc - f.rz * sin(b), jy = f.ry * (1 - cos(b)) - f.mr; let dz = -f.rz * cos(b), dy = f.ry * sin(b) - 2 * f.mr / (.28 * f.ang), l = hypot(dz, dy) || 1; dz /= l; dy /= l;
+  if (f.ang < PI / 2) { const k = max(f.arr, .35 + .65 * ss(62 * G, 90 * G, f.ang)); dz = lerp(dz, -1, k); dy = lerp(dy, 0, k); } else { const k = ss(90 * G, 150 * G, b); dz = lerp(-1, cos(150 * G), k); dy = lerp(0, -.5, k); } l = hypot(dz, dy); dz /= l; dy /= l;
   const H = f.H, bz = -dz * H * .45, by = jy + dy * H * .45; let y = 0; if (s < H * 5.5) { let a = 0, c = 1; for (let i = 0; i < 14; i++) { const k = (a + c) / 2, q = 1 - k; 3 * q * q * k * bz + 3 * q * k * k * H * 2.6 + k * k * k * H * 5.5 < s ? a = k : c = k; } const k = a, q = 1 - k; y = q * q * q * jy + 3 * q * q * k * by + 3 * q * k * k * H * .16; } return { y, z: jz - s, z0: jz };
 }
 
@@ -42,13 +42,15 @@ export class Mar extends Surf {
   soltar() { this.mode = 'rema'; this.avisa('solta'); }
   // prepara a próxima onda: ela vem do horizonte e começa a quebrar à esquerda do surfista
   proxima(a0) {
-    const d = this.d, p = this.praia, W = this.w_, r = Math.random; this.P = { H: d.H * (.88 + .24 * r()), abre: 0, vida: .3 }; W.t = 0; W.wp0 = d.wp * (.95 + .1 * r()); W.wp = W.wp0; W.ph = r() * 6.28; W.xb = this.x - (a0 ?? 6 + r() * 5) - W.wp0 * CALMA * (-this.w / (d.c - .6));
+    const d = this.d, p = this.praia, W = this.w_, r = Math.random; this.P = { H: d.H * (.88 + .24 * r()), abre: 0, vida: .3, cria: 0, red: 1 }; this.cresce(); W.t = 0; W.wp0 = d.wp * (.95 + .1 * r()); W.wp = W.wp0; W.ph = r() * 6.28; W.xb = this.x - (a0 ?? 6 + r() * 5) - W.wp0 * CALMA * (-this.w / (d.c - .6));
     // seções: normal, tubo, rápida e lenta, conforme a praia
     const L = this.trechos = [], pes = { tubo: p.tubo, rapida: p.rapida, lenta: p.lenta }; let t = 3 + r() * 1.5, ant = ''; while (t < d.dur - 3) { const S = Object.keys(pes).filter(k => k !== ant && pes[k]), tot = S.reduce((q, k) => q + pes[k], 0); let k = r() * tot, tipo = S[0]; for (const q of S) { if ((k -= pes[q]) <= 0) { tipo = q; break; } } const du = tipo === 'tubo' ? 5 + r() * 2 : 3.6 + r() * 1.8; L.push({ t0: t, t1: t + du, tipo }); t += du + 1.6 + r() * 2; ant = tipo; }
     this.secoes = L.filter(q => q.tipo === 'tubo').map(q => [q.t0, q.t1]); this.avisado = -1; this.trecho = null; this.objs = []; this.prox = 2.2; this.pega = 0; this.pode = false; this.semPega = false; this.furou = false; this.lostT = 0; this.fechou = false;
   }
+  // de longe é só uma ondulação lisa; perto da praia ela sobe, empina e mostra a parede
+  cresce() { this.P.vida = .30 + .70 * ss(-27, -4, this.w); this.P.cria = ss(-25, -2.5, this.w); }
   // a onda velha ficou para trás da câmera: o surfista passa para a frente da nova sem ninguém notar
-  troca() { const f = forma(this.a, this.P), z = costas(f, this.s).z + SALTO_Z; this.zona = 'frente'; this.w = -z; this.proxima(); this.w = forma(this.a, this.P).zc - z; this.avisa('troca', SALTO_Z); }
+  troca() { const f = forma(this.a, this.P), z = costas(f, this.s).z + SALTO_Z; this.zona = 'frente'; this.w = -z; this.proxima(); this.w = forma(this.a, this.P).zc - z; this.cresce(); this.avisa('troca', SALTO_Z); }
   encerra() { if (!this.surfou) return; this.surfou = false; const g = Math.round(this.pts - this.ptsOnda); this.stats.melhor = max(this.stats.melhor, g); this.on.evento('ONDA ' + this.ondas, 'otimo', g, 1); }
   acaba(tipo) { this.encerra(); this.mode = 'parado'; this.on.fim({ tipo, pts: this.pts, stats: this.stats, letras: this.letras }); }
   get surfando() { return this.mode === 'ride' || this.mode === 'air' || this.mode === 'tras'; }
@@ -60,7 +62,7 @@ export class Mar extends Surf {
     if (T && this.avisado !== T.t0) { this.avisado = T.t0; this.avisa(T.tipo === 'tubo' ? 'abrindo' : T.tipo); }
     const mult = T ? { rapida: 1.22, lenta: .66, tubo: 1 }[T.tipo] : 1; this.multS = lerp(this.multS || 1, mult, 1 - Math.exp(-1.4 * dt)); const longe = anda ? clamp(this.a - 8, 0, 9) : m === 'rema' && this.zona === 'frente' ? clamp((this.a - 9) * 1.6, 0, 14) : 0; this.corre = lerp(this.corre || 0, longe, 1 - Math.exp(-2 * dt)); W.wp = W.wp0 * this.multS * (1 + .05 * sin(W.t * .7 + W.ph)) * (1 + .055 * this.corre);   // quem dispara na frente leva a parte forte da onda junto
     W.xb += W.wp * (m === 'rema' && this.zona === 'frente' ? CALMA : 1) * dt;
-    this.P.abre += clamp((sec ? 1 : 0) - this.P.abre, -.55 * dt, .55 * dt); if (m === 'rema' && this.zona === 'frente') this.P.vida = .30 + .70 * ss(-27, -4, this.w);
+    this.P.abre += clamp((sec ? 1 : 0) - this.P.abre, -.55 * dt, .55 * dt); if (m === 'rema' && this.zona === 'frente') this.cresce();
     if (this.subindo > 0) this.subindo -= dt; if (this.mergulho > 0) this.mergulho -= dt;
     if (m === 'ride') this.ride(dt); else if (m === 'air') { this.noAr(dt); this.coisas(dt); } else if (m === 'tras') this.tras(dt); else if (m === 'rema') this.rema(dt);
     else if (m === 'wipe') { const k = this.wipe; k.t += dt; if (k.t > 2.6) { if (!this.livre && this.pranchas <= 0) return this.acaba('pranchas'); this.wipe = null; this.mode = 'rema'; this.zona = 'tras'; this.s = 14; this.v = 0; this.dir = 1.2; this.om = 0; this.avisa('voltou'); } }
@@ -92,7 +94,7 @@ export class Mar extends Surf {
     if (this.w >= alt * .96) { this.zona = 'tras'; this.s = .3; if (this.furou) { this.stats.furadas++; this.pontua('FUROU A ONDA!', 60, 'bom', 'fura'); this.avisa('curva', .6); } else if (!this.semPega) this.on.evento('A ONDA PASSOU', 'bom', 0, 1); }
   }
   levanta(q) {
-    const W = this.w_; this.mode = 'ride'; this.zona = 'frente'; W.t = 0; this.P.vida = 1; this.w = max(this.w, .2); this.dir = -.5; this.om = 0; this.v = max(this.v, W.wp * (1.15 + .3 * q)); this.vx = this.v * .85; this.vw = -.6; this.subindo = SOBE; this.embalo = 4.4 + .8 * q; this.ondas++; this.stats.ondas = this.ondas; this.surfou = true; this.ptsOnda = this.pts; this.boost = 0;
+    const W = this.w_; this.mode = 'ride'; this.zona = 'frente'; W.t = 0; this.P.vida = this.P.cria = 1; this.w = max(this.w, .2); this.dir = -.5; this.om = 0; this.v = max(this.v, W.wp * (1.15 + .3 * q)); this.vx = this.v * .85; this.vw = -.6; this.subindo = SOBE; this.embalo = 4.4 + .8 * q; this.ondas++; this.stats.ondas = this.ondas; this.surfou = true; this.ptsOnda = this.pts; this.boost = 0;
     Object.assign(this, { lay: null, pump: null, pumpCool: .5, flo: null, cut: 0, rasga: 0, sobe: 0, topo: 0, volt: 0, emTubo: false, tubo: 0, cospe: 0, segurou: false, rebote: 0, resto: 0, labT: 0, salto: 0, holdAnt: true, baixo: 0, drop: false, lostT: 0, pode: false, repete: {} });
     this.pontua(q > .72 ? 'ENTRADA PERFEITA!' : 'DE PÉ!', 60 + 160 * q, q > .72 ? 'otimo' : 'bom'); this.avisa('levanta', q);
   }

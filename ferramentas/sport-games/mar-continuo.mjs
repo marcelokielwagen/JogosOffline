@@ -1,0 +1,5 @@
+// A água sob o surfista não pode dar tranco enquanto a onda cresce: node mar-continuo.mjs  (maior passo por quadro, por zona)
+import { Mar, roboMar, PRAIAS } from '../../jogos/sport-games/js/mar.js';
+import { forma, ponto } from '../../jogos/sport-games/motor/onda.js';
+for (const p of PRAIAS) { const R = {}; for (let i = 0; i < 6; i++) { const S = new Mar(); S.praia = p; let fim = 0; S.on = { evento() {}, fim: () => fim = 1 }; S.comecar('normal'); S.soltar(); let ant = null, n = 0; while (!fim && n++ < 12000) { roboMar(S, 1 / 60, .75); S.passo(1 / 60); if (S.mode !== 'rema' && S.mode !== 'ride' && S.mode !== 'tras') { ant = null; continue; } const c = S.zona === 'tras' ? S.s : S.w, q = S.piso(S.a, S.zona, c, S.agua), k = S.mode + S.zona; if (ant && ant.k === k && Math.abs(c - ant.c) < 1) { const r = R[k] ??= [0, 0]; r[0] = Math.max(r[0], Math.abs(q.y - ant.y)); r[1] = Math.max(r[1], Math.abs(q.z - ant.z)); } ant = { k, c, y: q.y, z: q.z }; } }
+  console.log(p.id.padEnd(9), Object.entries(R).map(([k, v]) => `${k} dy ${v[0].toFixed(2)} dz ${v[1].toFixed(2)}`).join(' | ')); }

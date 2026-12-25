@@ -88,3 +88,9 @@ Pedido do dono em 19/12/2026. Regra: entregar uma fase, parar e esperar o "OK".
 - **Roupa:** `macacao: 'surf'` (neoprene pintado no corpo, sem a regata solta).
 - Fotos em sequência: `mar-tira.mjs arquivo.jpg "condicao" passo quadros [praia] [zoom] ["mando"]`.
 - Publicado com cache v192.
+
+## [CHECKPOINT DE SESSÃO] 25/12/2026: onda vindo mais real (v1.8, publicada com cache v193.1)
+- **Forma:** `P.cria` (0 = ondulação lisa longe, 1 = parede armada; `Mar.cresce()` calcula por `w`) e `P.red` (crista arredondada no ombro, `f.mr`), iguais em `onda.js` (JS e sombreador) e `costas()` em `mar.js`. GIGANTES não usa nenhum dos dois.
+- **Água:** ondulação do mar por ponto da tela (`GLSL_MAR`), céu refletido azul em vez de cinza, textura contínua entre mar e parede, riscos verticais e manchas de espuma só perto de onde quebra. Rastro da prancha mais macio e também na água plana.
+- Testes: `mar-continuo.mjs` (tranco da água sob o surfista) e `mar-robo.mjs N dif praia`.
+- Ao publicar: subir para v1.8 em `js/versoes.js`, próximo cache livre; outra conversa mexe em `sport.css` e `index.html` (botão Sair).
