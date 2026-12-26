@@ -1,0 +1,4 @@
+// A luz durante a onda: tempo fechando, onda perto e cidade alagada.  [RAIZ=] node ondafotos.mjs <pasta> <prefixo>
+import { abrir, dorme } from './nav.mjs'; const [, , pasta, pre] = process.argv, p = await abrir({ w: 720, h: 405 });
+await p.av("jogo.pular();document.getElementById('bComecar').click();jogo.parado=true;jogo.V.fixar(0);document.getElementById('hud').style.opacity=0;jogo.C.acao('levantar');jogo.calma=1e9;while(jogo.onda.T<1)jogo.passo(1/30);jogo.J.v=[0,0];1"); await dorme(300);
+for (const T of [22, 46, 60]) { await p.av(`(()=>{while(jogo.onda.T<${T})jogo.passo(1/30);jogo.V.fixar(2);const c=jogo.cam;c.position.set(-10,12,99);c.rotation.set(-.05,${T === 60 ? 1.1 : .35},0,'YXZ');c.updateMatrixWorld();jogo.ceu.segue(c.position);jogo.V.render();jogo.V.fixar(0)})()`); await p.foto(`${pasta}/${pre}-onda${T}.png`); } console.log(p.erros.slice(0, 4)); p.fim();

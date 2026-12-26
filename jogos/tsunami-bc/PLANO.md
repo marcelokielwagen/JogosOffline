@@ -181,3 +181,7 @@ Pedidos dele com 4 fotos: avenida de mão única, calçada, rio com ponte, olhar
 ## v3.1 (25/12/2026)
 - Pessoas: `gente/reacao.js` (desvio, pulo de lado, susto, reclamação, tropeço, volta ao lugar, motorista do carro tomado); poses com os movimentos gravados.
 - Costas retas na corrida: `apruma` em `jogador/ginga.js`. Testes: `gentegta.mjs`, `closes.mjs`, `perfil.mjs`, `pesogente.mjs`.
+
+## v3.2 (25/12/2026)
+- Luz e materiais: sombra de longe, sombra mais fria, reflexo da avenida nos carros e vidros (cena/luz.js); areia, asfalto, reboco e casca com fotos CC0 da Poly Haven (cena/fotos.js, fotos/).
+- Corrida em 3a pessoa: a gravação torcia o tronco 38 graus e tombava 21 para o lado, com os braços quase parados. Corrigido em jogador/ginga.js, visao.js e camera.js. Conferir com ferramentas/tsunami-bc/torto.mjs.

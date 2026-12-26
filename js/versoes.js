@@ -1,5 +1,5 @@
 // Gerado por ferramentas/suite/versoes.mjs. Pasta do jogo: [data e hora de Brasília da última atualização, [[versão, o que foi feito], ...da mais nova para a mais antiga]].
-const ATUALIZADO = ["2026-12-25 20:52", "Passeio Contemplativo v2.0: Jogo refeito: um vale dos Alpes realista, com corrida na rampa, voo livre, cachoeira, rio, vila, trem, bichos, pouso no prado, sons gravados e música opcional"];
+const ATUALIZADO = ["2026-12-25 20:54", "Tsunami em Balneário v3.2: Sol, sombras, areia, asfalto e prédios mais realistas, com reflexo da avenida nos carros. O boneco agora corre com o corpo reto e os braços acompanhando as pernas."];
 const VERSOES = {
   "nascente": ["2026-12-25 13:20", [
     ["v2.4", "Botão Sair igual em todos os jogos, sempre no canto de cima: para o jogo e deixa voltar para os jogos, fechar tudo ou continuar"],
@@ -130,7 +130,8 @@ const VERSOES = {
     ["v1.2", "Era moderna, tiros saem das torres e anel no túnel que dobra o tiro"],
     ["v1.1", "Jogo novo: batalha de castelos em 2D, com morro que se destrói"],
   ]],
-  "tsunami-bc": ["2026-12-25 19:53", [
+  "tsunami-bc": ["2026-12-25 20:54", [
+    ["v3.2", "Sol, sombras, areia, asfalto e prédios mais realistas, com reflexo da avenida nos carros. O boneco agora corre com o corpo reto e os braços acompanhando as pernas."],
     ["v3.1", "As pessoas desviam, pulam da frente do carro, reagem à buzina e ao empurrão e reclamam. O motorista sai do carro tomado. Corrida com o corpo mais reto."],
     ["v3.0", "Agora dá para dirigir os carros, com freio de mão, derrapagem e batidas. Boneco que corre, pula e rola com movimento real, câmera nova, avenida renovada e carros com funk."],
     ["v2.9", "Quem está voando de parapente sobrevive e passa por cima da onda. Patinete azul de volta"],

@@ -2,6 +2,7 @@
 import { Z, ALT, GEMEAS, FIM, SENNA, TORRES, REPETE, orla, ale, semente } from './mundo.js';
 import { Lote, matriz } from './lote.js';
 import * as T from './texturas.js';
+import { detalhe } from './fotos.js';
 import { letrasFG } from './torres.js';
 import { temLoja } from './lojas.js';
 import { PIZZA } from './pizzahot.js';
@@ -98,4 +99,4 @@ export function criarPredios(cena, Q, M) {
 export function pintura() { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82, envMapIntensity: .9 }); m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMu,vNu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMu=(modelMatrix*vec4(position,1.)).xyz;vNu=normal;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vMu,vNu;float hh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}float ru(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}`).replace('#include <color_fragment>', `#include <color_fragment>
-{vec3 a=abs(vNu);vec2 p=a.x>a.z?vMu.zy:vMu.xy;if(a.y>.6)p=vMu.xz;float d=length(vViewPosition),g=ru(p*46.)*.5+ru(p*11.)*.5,man=ru(p*vec2(1.7,.22))*.6+ru(p*vec2(6.,.5))*.4;float k=1.+(g-.5)*.13*smoothstep(45.,8.,d);if(a.y<.6){k*=mix(.86,1.03,smoothstep(.25,.6,man));k*=mix(.76,1.,smoothstep(.0,.55,vMu.y-2.5));}diffuseColor.rgb*=k;}`); }; return m; }
+{vec3 a=abs(vNu);vec2 p=a.x>a.z?vMu.zy:vMu.xy;if(a.y>.6)p=vMu.xz;float d=length(vViewPosition),g=ru(p*46.)*.5+ru(p*11.)*.5,man=ru(p*vec2(1.7,.22))*.6+ru(p*vec2(6.,.5))*.4;float k=1.+(g-.5)*.13*smoothstep(45.,8.,d);if(a.y<.6){k*=mix(.86,1.03,smoothstep(.25,.6,man));k*=mix(.76,1.,smoothstep(.0,.55,vMu.y-2.5));}diffuseColor.rgb*=k;}`); }; return detalhe(m, 'reboco', { metros: 2.6, relevo: .34, cor: .16, asp: .2, plano: 'parede', longe: 55 }); }

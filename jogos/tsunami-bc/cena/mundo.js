@@ -15,7 +15,7 @@ export const FIM = 1850;                              // a praia e a cidade acab
 export const ILHA = { x: 440, z: -430, rx: 78, rz: 46 };        // ilha no meio da enseada (e não na frente do navio)
 export const RUAS = [-62, 62];                       // ruas transversais
 export const SOL = new THREE.Vector3(.34, .62, -.70).normalize();
-export const NEVOA = { cor: new THREE.Color(.62, .76, .88), dens: .00016 };
+export const NEVOA = { cor: new THREE.Color(.62, .76, .88), dens: .00030 };
 
 let _s = 77; export const semente = n => { _s = n; };
 export const ale = (a = 1, b) => { _s = (_s * 1664525 + 1013904223) >>> 0; const r = _s / 4294967296; return b === undefined ? r * a : a + r * (b - a); };

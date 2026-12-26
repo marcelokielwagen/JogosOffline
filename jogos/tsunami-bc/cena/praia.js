@@ -2,6 +2,7 @@
 import { Z, LIM, CADEIRA, orla, cortes, altAreia, perfilAreia, ale, semente } from './mundo.js';
 import { Lote, espalha, matriz } from './lote.js';
 import * as T from './texturas.js';
+import { detalhe } from './fotos.js';
 import { ocupado } from './posto.js';
 export const TUBO = 0xdfe3e6, VOLEI = [-84, 50];
 
@@ -30,6 +31,7 @@ export function criarPraia(cena, Q, M) {
         float bm=vSz.y+(rs(vSz*vec2(.07,.0)+3.)-.5)*4.+(rs(vSz*vec2(.4,.6))-.5)*1.2;molha=smoothstep(10.5,5.5,bm);diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.47,.45),molha);float seco=smoothstep(10.2,10.6,bm)*smoothstep(11.6,10.9,bm);diffuseColor.rgb*=1.-seco*.13*rs(vSz*9.);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.13,smoothstep(.5,1.,molha));')
       .replace('#include <normal_fragment_maps>', 'vec3 nLisa=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nLisa,max(molha*.965,smoothstep(40.,220.,vViewPosition.z)*.7)));'); };
+  detalhe(mat, 'areia', { metros: 1.7, relevo: .75, cor: .30, asp: 0, longe: 70, quebra: true });
   const malha = (Ls, Lz, alt) => { const p = [], uv = [], sz = [], I = [], n = Lz.length; for (const s of Ls) for (const z of Lz) { const [x, w] = orla(s, z); p.push(x, alt(s, z), w); uv.push(s / 5, -z / 5); sz.push(s, z); } for (let i = 0; i < Ls.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j; I.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('sz', new THREE.Float32BufferAttribute(sz, 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; cena.add(m); return m; };
   const passo = Q.movel ? 2 : 1.25, Ls = []; for (let s = -212; s < 212; s += passo) Ls.push(s); Ls.push(212); const Lz = [-134, -110, -90, -74, -60, -48, -38, -30, -22, -14, -8]; for (let z = -3; z < 70; z += passo) Lz.push(z); Lz.push(70);
   malha(Ls, Lz, altAreia); malha(cortes(212, 2320, 200, 6, 60), [-134, -90, -50, -20, -5, 0, 4, 9, 16, 28, 44, 58, 70], (s, z) => perfilAreia(z));
