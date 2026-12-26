@@ -185,3 +185,11 @@ Pedidos dele com 4 fotos: avenida de mão única, calçada, rio com ponte, olhar
 ## v3.2 (25/12/2026)
 - Luz e materiais: sombra de longe, sombra mais fria, reflexo da avenida nos carros e vidros (cena/luz.js); areia, asfalto, reboco e casca com fotos CC0 da Poly Haven (cena/fotos.js, fotos/).
 - Corrida em 3a pessoa: a gravação torcia o tronco 38 graus e tombava 21 para o lado, com os braços quase parados. Corrigido em jogador/ginga.js, visao.js e camera.js. Conferir com ferramentas/tsunami-bc/torto.mjs.
+
+## v3.3 (25/12/2026) - vida urbana, caos e conquistas
+- Mar (cena/agito.js): jet skis com espuma e zerinhos, um explode nas pedras do molhe, lanchas com tapetes flutuantes. Caiaque e banana boat (jogador/boias.js) usam as regras do jet ski, com menos folga.
+- Areia: caixinhas de som, tiozão, alerta no celular e barracas voando (gente/caos.js); viatura, prisão e perseguição (gente/policia.js); cachorros (gente/cachorros.js); toalhas com estampa e objetos (cena/praia.js); carrinhos (cena/carrinhos.js). Quem é quem: gente/elenco.js.
+- Avenida: ônibus com teto que dá para subir (cena/onibus.js); postes, sombra da onda e helicóptero da TV (cena/clima.js, cálculo da sombra em cena/luz.js).
+- Rota secreta: parapente para o sul, com vento de cauda, até a pista laranja no morro do bondinho; final no mirante (finais.js, unipraias).
+- Selos (jogador/selos.js): 6, guardados no aparelho em jo:tsunami:selos.
+- Ferramentas: novo.mjs (fotos) e mecanicas.mjs (joga sozinho as novidades).

@@ -1,9 +1,12 @@
 // Luz: sombra de longe (calculada uma vez, o sol não anda), sombra mais fria e reflexo da avenida de verdade nos carros e vidros.
 import { SOL } from './mundo.js';
+// sombra da onda: [distância da frente, altura, força]. Um vetor só, dividido por todos os materiais (três.js não copia este tipo).
+export const SOMBRA = new Float32Array(4);
 export function preparaLuz() {
   const C = THREE.ShaderChunk, a = C.lights_fragment_begin, i = a.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'), f = a.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )'); if (i < 0 || f < i) throw new Error('luz: motor 3D mudou');
   // só o primeiro sol ilumina; o segundo empresta a sombra de longe, que entra onde a de perto acaba
-  C.lights_fragment_begin = 'float sombraSol=1.;\n' + a.slice(0, i) + `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
+  THREE.ShaderLib.physical.uniforms.ondaS = { value: SOMBRA }; C.lights_pars_begin = 'uniform vec4 ondaS;\n' + C.lights_pars_begin;
+  C.lights_fragment_begin = 'float sombraSol=1.,sombraO=0.;if(ondaS.z>.002){vec3 pO=(vec4(-vViewPosition-viewMatrix[3].xyz,0.)*viewMatrix).xyz;sombraO=smoothstep(-15.,15.,ondaS.y-pO.y-(pO.z+ondaS.x)*.5+3.*sin(pO.x*.05)+1.5*sin(pO.x*.13+2.))*ondaS.z;}\n' + a.slice(0, i) + `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
   getDirectionalLightInfo(directionalLights[0],directLight);
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
   if(receiveShadow){DirectionalLightShadow sP=directionalLightShadows[0];sombraSol=getShadow(directionalShadowMap[0],sP.shadowMapSize,sP.shadowIntensity,sP.shadowBias,sP.shadowRadius,vDirectionalShadowCoord[0]);
@@ -12,6 +15,7 @@ export function preparaLuz() {
    #endif
    directLight.color*=sombraSol;}
   #endif
+  directLight.color*=1.-.94*sombraO;
   RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
 #endif
 ` + a.slice(f);
@@ -22,7 +26,7 @@ float arS=max(dot(normalize(-vViewPosition),directionalLights[0].direction),0.);
 #else
 ${g}
 #endif`);
-  C.lights_fragment_end += '\nreflectedLight.directSpecular*=.38;reflectedLight.indirectDiffuse*=mix(vec3(.80,.88,1.02),vec3(1.),sombraSol);';          // o sol espelha bem menos em vidro, lata e areia molhada; na sombra a luz do céu é mais fraca e azulada
+  C.lights_fragment_end += '\nreflectedLight.directSpecular*=.38;reflectedLight.indirectDiffuse*=mix(vec3(.80,.88,1.02),vec3(1.),sombraSol)*mix(vec3(1.),vec3(.60,.73,.92),sombraO);';          // o sol espelha bem menos em vidro, lata e areia molhada; na sombra a luz do céu é mais fraca e azulada
 }
 export function criarLuz(cena, Q) {
   const L = new THREE.DirectionalLight(0xffffff, 0), k = L.shadow, c = k.camera; L.castShadow = true; k.mapSize.set(Q.movel ? 3072 : 4096, Q.movel ? 1024 : 2048); k.bias = -.0006; k.normalBias = .12; k.radius = 1.4; k.autoUpdate = false;

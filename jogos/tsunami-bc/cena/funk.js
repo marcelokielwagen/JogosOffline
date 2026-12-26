@@ -4,6 +4,7 @@ import { TREME } from './carroes.js';
 import { VINHO } from './comuns.js';
 export const FUNK = [{ s: -89, cor: VINHO }, { s: 43, cor: 0xf2b400 }], RODANDO = 0x1450b4;          // vinho, amarelo e azul (o que circula)
 export const naVaga = s => FUNK.some(f => s > f.s - 5 && s < f.s + 9.5);          // a vaga dele e a de trás, livre para ver os alto-falantes
+export const ONIBUS = { s: -28 }, noPonto = s => Math.abs(s - ONIBUS.s) < 8.6;          // vaga do ônibus (cena/onibus.js)
 const BATIDA = 22500 / 48000 / 4, GRAVE = [0, 8, 10, 16, 23, 24, 26];          // mesmos passos de ferramentas/tsunami-bc/vozes/funk.py
 export function criarFunk(M) {
   const F = M.funk = { L: FUNK.map(f => { const [x, z] = orla(f.s, VAGA); return { x, z, parado: 1 }; }), forca: 0, relogio: null, perto: null, d: 1e3 };

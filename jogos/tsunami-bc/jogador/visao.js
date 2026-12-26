@@ -21,7 +21,7 @@ export function criarVisao(cena, cam, M, { J, corpo }) {
   // a câmera não entra em prédio, quiosque nem no chão
   let grandes = [], nCol = -1; const vizinhos = [];
   const separa = () => { if (nCol !== M.colisores.length) { nCol = M.colisores.length; grandes = M.colisores.filter(c => !c.r && (c.x1 - c.x0) * (c.z1 - c.z0) > 5); } vizinhos.length = 0; for (const c of grandes) if (!c.varrido && J.x > c.x0 - 6 && J.x < c.x1 + 6 && J.z > c.z0 - 6 && J.z < c.z1 + 6) vizinhos.push(c); };          // só os que a câmera pode alcançar neste quadro
-  const barra = (x, z) => { if (z > LIM.z1 + .1) return true; for (const c of vizinhos) if (x > c.x0 - .25 && x < c.x1 + .25 && z > c.z0 - .25 && z < c.z1 + .25) return true; return false; };
+  const barra = (x, z) => { if (z > LIM.z1 + .1) return true; if (M.jogador.sobre) return false; for (const c of vizinhos) if (x > c.x0 - .25 && x < c.x1 + .25 && z > c.z0 - .25 && z < c.z1 + .25) return true; return false; };
   V.mao = v => { mao.visible = v; }; V.some = () => { solto = 1; lente(0); p.on = 0; oculos.visible = false; mao.visible = false; };
   V.atualiza = (dt, t, noMenu) => {
     { const a = (atras() ? 1 : 0) - k; k += Math.sign(a) * Math.min(Math.abs(a), dt / (J.quer || J.sentado > .01 ? .8 : corpo.ehCocada() ? .22 : .35)); } if (J.levado) { k = 0; V.some(); corpo.mao.visible = !!M.jogando; return; }
